@@ -21,14 +21,20 @@ namespace DanCI.BOQ.Core.Pricing
     /// <summary>Composant d'une composition : materiau (nom de la liste des prix) et quantite par unite d'ouvrage.</summary>
     public sealed class CompositionItem
     {
+        /// <summary>Nom du materiau ; « {type} » et « {materiau} » sont remplaces par le type et le materiau Revit de la ligne.</summary>
         [JsonPropertyName("materiau")] public string Material { get; set; }
+        [JsonPropertyName("unite")] public string Unit { get; set; }
         [JsonPropertyName("parUnite")] public decimal PerUnit { get; set; }
+        [JsonPropertyName("note")] public string Note { get; set; }
     }
 
     /// <summary>Composition propre a des articles (remplace la composition type) : ex. une porte = 1 bloc-porte.</summary>
     public sealed class CompositionRule
     {
         [JsonPropertyName("articles")] public PatternList Articles { get; set; }
+        /// <summary>Facultatif : la regle ne s'applique que si le materiau Revit de la ligne correspond (ex. « *carrel* »).</summary>
+        [JsonPropertyName("materiauModele")] public PatternList ModelMaterial { get; set; }
+        [JsonPropertyName("designation")] public string Designation { get; set; }
         [JsonPropertyName("composants")] public List<CompositionItem> Items { get; set; } = new List<CompositionItem>();
     }
 
@@ -65,6 +71,29 @@ namespace DanCI.BOQ.Core.Pricing
             if (EquipmentPctOfLabour == null) return 0m;
             if (lot != null && EquipmentPctOfLabour.TryGetValue(lot, out decimal p)) return p;
             return EquipmentPctOfLabour.TryGetValue("*", out decimal d) ? d : 0m;
+        }
+
+        /// <summary>
+        /// Hypotheses du projet completees par celles de l'installation : compositions de l'installation si le projet
+        /// n'en a pas, materiaux de l'installation absents de la liste du projet (prix vide). Jamais de prix ajoute.
+        /// </summary>
+        public static SubDetailSettings Merge(SubDetailSettings project, SubDetailSettings installation)
+        {
+            if (project == null) return installation ?? new SubDetailSettings();
+            if (installation == null) return project;
+            // Copie : les hypotheses enregistrees du projet ne sont pas modifiees.
+            var r = new SubDetailSettings
+            {
+                SchemaVersion = project.SchemaVersion, HourlyRate = project.HourlyRate,
+                HourlyRateByLot = project.HourlyRateByLot ?? new Dictionary<string, decimal>(StringComparer.Ordinal),
+                EquipmentPctOfLabour = project.EquipmentPctOfLabour ?? new Dictionary<string, decimal>(StringComparer.Ordinal),
+                SiteCostsPct = project.SiteCostsPct, OverheadPct = project.OverheadPct, RiskPct = project.RiskPct, ProfitPct = project.ProfitPct,
+                Compositions = project.Compositions != null && project.Compositions.Count > 0 ? project.Compositions : installation.Compositions ?? new List<CompositionRule>(),
+                MaterialPrices = new List<MaterialPrice>(project.MaterialPrices ?? new List<MaterialPrice>())
+            };
+            foreach (MaterialPrice m in installation.MaterialPrices ?? new List<MaterialPrice>())
+                if (r.Price(m.Material) == null) r.MaterialPrices.Add(new MaterialPrice { Material = m.Material, Unit = m.Unit, Price = null });
+            return r;
         }
 
         public MaterialPrice Price(string material) =>
@@ -217,14 +246,41 @@ namespace DanCI.BOQ.Core.Pricing
             return rows;
         }
 
+        private static string Dominant(BoqLine line, Func<ElementQuantity, string> pick) =>
+            line.Contributions.Select(c => pick(c.Element)).Where(v => !string.IsNullOrWhiteSpace(v))
+                .GroupBy(v => v.Trim(), StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+
+        /// <summary>« Bloc-porte — {type} » -> « Bloc-porte — Porte simple : 90x210 » ; valeur absente -> « Bloc-porte ».</summary>
+        public static string Fill(string template, string type, string material)
+        {
+            string t = template ?? string.Empty;
+            foreach (var (key, value) in new[] { ("{type}", type), ("{materiau}", material) })
+            {
+                if (!t.Contains(key)) continue;
+                if (!string.IsNullOrWhiteSpace(value)) t = t.Replace(key, value.Trim());
+                else t = t.Replace(" — " + key, string.Empty).Replace(" - " + key, string.Empty).Replace(" " + key, string.Empty).Replace(key, string.Empty);
+            }
+            return t.Trim();
+        }
+
         /// <summary>Composition par unite d'ouvrage (quantites par unite, pertes comprises si le PU les inclut).</summary>
         public static List<SubDetailComponent> Composition(BoqLine line, string article, MaterialSettings m, SubDetailSettings s, decimal losses)
         {
             var list = new List<SubDetailComponent>();
-            CompositionRule rule = s.Compositions?.FirstOrDefault(r => r.Articles != null && !r.Articles.IsEmpty && r.Articles.IsMatch(article));
+            string modelMaterial = Dominant(line, e => e.Material);
+            string modelType = Dominant(line, e => string.IsNullOrWhiteSpace(e.TypeName) ? null :
+                (string.IsNullOrWhiteSpace(e.Family) ? e.TypeName : e.Family + " : " + e.TypeName));
+            CompositionRule rule = s.Compositions?.FirstOrDefault(r => r.Articles != null && !r.Articles.IsEmpty && r.Articles.IsMatch(article) &&
+                (r.ModelMaterial == null || r.ModelMaterial.IsEmpty || (!string.IsNullOrWhiteSpace(modelMaterial) && r.ModelMaterial.IsMatch(modelMaterial))));
             if (rule != null)
             {
-                foreach (var it in rule.Items) list.Add(new SubDetailComponent { Material = it.Material, PerUnit = it.PerUnit * losses, Basis = "composition du projet (sous_detail.json)" });
+                string origin = "composition " + (string.IsNullOrWhiteSpace(rule.Designation) ? "de sous_detail.json" : "« " + rule.Designation + " » (sous_detail.json)");
+                foreach (var it in rule.Items.Where(i => i.PerUnit > 0m))
+                    list.Add(new SubDetailComponent
+                    {
+                        Material = Fill(it.Material, modelType, modelMaterial), Unit = it.Unit, PerUnit = Math.Round(it.PerUnit * losses, 6),
+                        Basis = origin + (string.IsNullOrWhiteSpace(it.Note) ? string.Empty : " — " + it.Note) + (losses != 1m ? " ; pertes ×" + losses.ToString("0.###", Fr) : string.Empty)
+                    });
                 return list;
             }
             string kind = line.Contributions.GroupBy(c => c.Element.Kind).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();

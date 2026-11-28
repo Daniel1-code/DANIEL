@@ -33,7 +33,7 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Sous-detail enregistre dans le projet ; null = celui de l'installation (config\sous_detail.json).</summary>
         public SubDetailSettings ProjectSubDetail => savedSubDetail;
 
-        private SubDetailSettings EffectiveSubDetail => savedSubDetail ?? outcome?.Configuration?.SubDetail ?? new SubDetailSettings();
+        private SubDetailSettings EffectiveSubDetail => SubDetailSettings.Merge(savedSubDetail, outcome?.Configuration?.SubDetail);
 
         public ObservableCollection<MaterialPriceRow> SubDetailMaterials { get; } = new ObservableCollection<MaterialPriceRow>();
         public System.ComponentModel.ICollectionView SubDetailView { get; private set; }
@@ -137,7 +137,7 @@ namespace DanCI.BOQ.UI.ViewModels
                 HourlyRateByLot = new Dictionary<string, decimal>(b.HourlyRateByLot ?? new Dictionary<string, decimal>(), StringComparer.Ordinal),
                 EquipmentPctOfLabour = new Dictionary<string, decimal>(b.EquipmentPctOfLabour ?? new Dictionary<string, decimal>(), StringComparer.Ordinal),
                 SiteCostsPct = fc ?? 0m, OverheadPct = fg ?? 0m, RiskPct = al ?? 0m, ProfitPct = bn ?? 0m,
-                Compositions = b.Compositions ?? new List<CompositionRule>(),
+                Compositions = savedSubDetail?.Compositions ?? new List<CompositionRule>(), // compositions propres au projet seulement : celles de l'installation restent a jour
                 MaterialPrices = new List<MaterialPrice>()
             };
             s.EquipmentPctOfLabour["*"] = eq ?? 0m;

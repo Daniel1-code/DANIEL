@@ -2737,6 +2737,27 @@ décomposée matériaux / main-d'œuvre / matériel. Les prix existants ne sont 
 Dans Excel, les hypothèses et les prix d'achat sont des cellules modifiables : K, matériaux, déboursé
 sec et prix de vente se recalculent par formules.
 
+## 4 septuagies. Sous-détail : compositions des portes et du carrelage (0.59.0)
+
+Compositions livrées dans `config/sous_detail.json`. Ce sont des **quantités par unité**, sans aucun
+prix :
+
+| Article | Composition par unité |
+|---|---|
+| 07.01 Porte (une ligne par type) | 1 **bloc-porte du type Revit** (ex. « Bloc-porte — Porte simple : 90x210 »), 1 ensemble de quincaillerie, scellement (4 kg de ciment, 0,01 m³ de sable) |
+| 08.14 Carrelage de sol | 1 m² de **carreau du matériau Revit**, 5 kg de mortier-colle, 0,5 kg de joint |
+| 08.15 Faïence murale | 1 m² de faïence du matériau Revit, 4 kg de mortier-colle, 0,3 kg de joint |
+| 08.04 Plinthes h = 10 cm | 1 ml de plinthe, 0,5 kg de mortier-colle, 0,05 kg de joint |
+| 08.03 Revêtement de sol, 08.06 Revêtement mural | même composition que le carrelage ou la faïence, **seulement si le matériau Revit est un carrelage** (carrelage, grès, céramique, faïence) ; un parquet ou une moquette reste sans composition |
+
+Chaque type de porte et chaque carreau du modèle apparaît comme un matériau distinct dans l'onglet
+**Sous-détail des prix**, avec son propre prix d'achat à saisir. Les pertes de coupe viennent de
+`coefficients.json` quand le prix porte sur la quantité nette.
+
+Les ratios de colle et de joint sont des hypothèses courantes, à valider avec la fiche technique du
+produit. Les compositions de l'installation s'appliquent aussi aux projets déjà enregistrés en 0.58.0.
+Les prix d'achat saisis dans le projet sont conservés.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

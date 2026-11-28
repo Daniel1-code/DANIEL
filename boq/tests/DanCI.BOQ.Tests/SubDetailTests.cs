@@ -140,5 +140,69 @@ namespace DanCI.BOQ.Tests
                 }
             }
         }
+
+        private static ElementQuantity Door(long id, string type) => new ElementQuantity
+        {
+            ElementId = id, Category = "OST_Doors", Kind = QuantityKinds.Count, Unit = BoqUnit.Each, Value = 1,
+            Family = "Porte simple", TypeName = type, Level = "RDC", MethodCode = "T"
+        };
+
+        private static ElementQuantity Floor(long id, string material, double m2, string finish = null) => new ElementQuantity
+        {
+            ElementId = id, Category = "OST_Floors", Kind = QuantityKinds.FloorFinish, Unit = BoqUnit.SquareMeter, Value = m2,
+            Material = material, Family = "Sol", TypeName = "Finition", Level = "RDC", MethodCode = "T",
+            Parameters = finish == null ? new Dictionary<string, string>() : new Dictionary<string, string> { ["FinitionEstimee"] = finish }
+        };
+
+        [Fact]
+        public void Portes_un_bloc_porte_par_type_Revit_et_carrelage_colle_sans_prix_invente()
+        {
+            BoqConfiguration c = ConfigurationLoader.LoadDirectory(TestData.ConfigDirectory()).Configuration;
+            BoqResult boq = new BoqEngine().Build(new[]
+            {
+                Door(1, "90x210"), Door(2, "90x210"), Door(3, "80x210"),
+                Floor(10, "Carrelage grès 60x60", 40, "Sol"), Floor(11, "Parquet chêne", 25)
+            }, c);
+            SubDetailSettings s = c.SubDetail;
+            Assert.NotEmpty(s.Compositions);
+            Assert.All(s.MaterialPrices, m => Assert.Null(m.Price));
+            var rows = PriceSubDetail.Build(boq, c.Materials, c.Planning, s);
+            var doors = rows.Where(r => r.ArticleCode == "07.01").ToList();
+            Assert.Equal(2, doors.Count);
+            Assert.Contains(doors, r => r.Components.Any(k => k.Material == "Bloc-porte — Porte simple : 90x210" && k.PerUnit == 1m && k.Unit == "U"));
+            Assert.Contains(doors, r => r.Components.Any(k => k.Material == "Bloc-porte — Porte simple : 80x210"));
+            Assert.All(doors, r => Assert.Contains(r.Components, k => k.Material.StartsWith("Quincaillerie")));
+            Assert.All(doors, r => Assert.Contains(r.Missing, m => m.Contains("Bloc-porte")));
+            SubDetailRow tile = rows.Single(r => r.ArticleCode == "08.14");
+            Assert.Contains(tile.Components, k => k.Material == "Carreau de sol — Carrelage grès 60x60");
+            Assert.Contains(tile.Components, k => k.Material == "Mortier-colle");
+            Assert.Contains(tile.Components, k => k.Material == "Joint de carrelage");
+            // Revetement de sol generique : composition carrelage seulement si le materiau Revit est un carrelage.
+            SubDetailRow parquet = rows.Single(r => r.ArticleCode == "08.03");
+            Assert.False(parquet.HasComposition);
+            // Avec des prix saisis, le sous-detail de la porte est complet.
+            s = SubDetailSettings.Merge(new SubDetailSettings { HourlyRate = 5m }, c.SubDetail);
+            foreach (var m in s.MaterialPrices) m.Price = 2m;
+            s.MaterialPrices.Add(new MaterialPrice { Material = "Bloc-porte — Porte simple : 90x210", Unit = "U", Price = 150m });
+            SubDetailRow d90 = PriceSubDetail.Build(boq, c.Materials, c.Planning, s).First(r => r.Components.Any(k => k.Material.EndsWith("90x210")));
+            Assert.True(d90.IsComplete);
+            Assert.Equal(d90.Components.Sum(k => k.Amount.Value), d90.Materials.Value);
+            Assert.Contains(d90.Components, k => k.Amount == 150m * k.PerUnit);
+        }
+
+        [Fact]
+        public void Fusion_projet_installation_ne_modifie_pas_le_projet()
+        {
+            var inst = new SubDetailSettings { Compositions = { new CompositionRule { Articles = new PatternList(new[] { "07.01*" }) } } };
+            inst.MaterialPrices.Add(new MaterialPrice { Material = "Mortier-colle", Unit = "kg" });
+            var project = new SubDetailSettings { HourlyRate = 3m, MaterialPrices = new List<MaterialPrice> { new MaterialPrice { Material = "Ciment", Unit = "kg", Price = 0.3m } } };
+            SubDetailSettings m = SubDetailSettings.Merge(project, inst);
+            Assert.Single(m.Compositions);
+            Assert.Equal(0.3m, m.Price("Ciment").Price);
+            Assert.Null(m.Price("Mortier-colle").Price);
+            Assert.Empty(project.Compositions);
+            Assert.Single(project.MaterialPrices);
+            Assert.Equal("Carreau", PriceSubDetail.Fill("Carreau — {materiau}", null, null));
+        }
     }
 }

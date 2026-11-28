@@ -261,7 +261,7 @@ namespace DanCI.BOQ.Addin.Analysis
             {
                 Schedule = schedule,
                 PlanOverrides = LoadPlanOverrides(doc),
-                SubDetail = LoadSubDetail(doc) ?? outcome.Configuration?.SubDetail,
+                SubDetail = DanCI.BOQ.Core.Pricing.SubDetailSettings.Merge(LoadSubDetail(doc), outcome.Configuration?.SubDetail),
                 Project = identity ?? ReadProjectInfo(doc),
                 Cover = cover ?? new CoverSettings(),
                 Boq = outcome.Boq,
