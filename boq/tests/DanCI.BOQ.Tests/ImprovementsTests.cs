@@ -185,7 +185,8 @@ namespace DanCI.BOQ.Tests
         {
             var load = DanCI.BOQ.Core.Configuration.ConfigurationLoader.LoadDirectory(TestData.ConfigDirectory());
             Assert.False(load.HasErrors, string.Join(" | ", load.Issues));
-            Assert.True(load.Configuration.Materials.Concretes.Count >= 4);
+            Assert.NotEmpty(load.Configuration.Materials.Concretes);
+            Assert.All(load.Configuration.Materials.Concretes, b => Assert.Equal(350m, b.CementKg)); // tout beton dose a 350 kg/m3
             Assert.Equal(50m, load.Configuration.Materials.CementBagKg);
         }
 

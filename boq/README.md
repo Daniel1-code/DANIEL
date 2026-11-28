@@ -2907,6 +2907,31 @@ coffrage ni armatures. Ratios estimés (`extraction.json`, à valider) :
 | Escaliers | 90 kg/m³ |
 | Voiles et pieds-droits | 70 kg/m³ |
 
+## 4 duodeoctogies. Tout le béton dosé à 350 kg/m³ (0.64.0)
+
+**Tout le béton armé** est désormais **dosé à 350 kg/m³** de ciment :
+- fondations, poteaux, poutres, dalles, rives, voiles et pieds-droits, escaliers ;
+- et aussi le béton des voiries et dallages extérieurs.
+
+Ce dosage vaut quelle que soit la classe inscrite dans le nom du matériau (C20/25, C25/30, ou
+aucune classe).
+
+| Composant | Quantité par m³ (`materiaux.json`, à valider) |
+|---|---|
+| Ciment | 350 kg |
+| Sable | 0,43 m³ |
+| Gravier | 0,83 m³ |
+| Eau | 175 l |
+
+- **Articles.** Les articles de béton s'intitulent « Béton armé dosé à 350 kg/m³ pour … » et sont
+  choisis par catégorie (fondations 02.03, poteaux 03.01, poutres 03.02, dalles 03.03, voiles 03.04,
+  escaliers 03.05, rives 03.09). Un béton sans classe dans son matériau n'est donc plus « non
+  classé ». Les anciens articles C20/25 (02.02, 03.06) ne sont plus utilisés.
+- **Effets.** Les approvisionnements (ciment en kg et en sacs, sable, gravier, eau) et le sous-détail
+  des prix utilisent ce dosage.
+- **Inchangé.** Le béton de propreté reste dosé à 150 kg/m³ (article 02.01) ; les mortiers de pose et
+  d'enduit sont inchangés.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

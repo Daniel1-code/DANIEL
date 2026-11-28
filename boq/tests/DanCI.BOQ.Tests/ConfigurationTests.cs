@@ -74,7 +74,7 @@ namespace DanCI.BOQ.Tests
             BoqResult r = new BoqEngine().Build(new[] { column, c2025, foundationRebar, wall, door }, config);
 
             Assert.Equal("03.01", Line(r, 1001).Code);
-            Assert.Equal("03.06", Line(r, 1002).Code);
+            Assert.Equal("03.02", Line(r, 1002).Code); // tout beton dose a 350 kg/m3 : classe ignoree
             Assert.Equal("02.05", Line(r, 1003).Code);
             Assert.Equal("05.01", Line(r, 1004).Code);
             Assert.Equal("07.01", Line(r, 1005).ArticleCode);

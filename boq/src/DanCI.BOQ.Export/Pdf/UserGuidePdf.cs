@@ -238,7 +238,7 @@ namespace DanCI.BOQ.Export.Pdf
                 H2(col, "Ce dont la maquette a besoin");
                 Table(col, new[] { "Élément de la maquette", "Pourquoi" },
                     new[] { "Niveaux nommés", "Le BOQ, le planning et la simulation sont organisés par niveau, du plus bas au plus haut." },
-                    new[] { "Matériaux renseignés", "La classe du béton (C25/30…) est lue dans le nom du matériau ; un matériau « Par défaut » est signalé." },
+                    new[] { "Matériaux renseignés", "Un élément est reconnu en béton par son matériau ; tout béton armé est dosé à 350 kg/m³. Un matériau « Par défaut » est signalé." },
                     new[] { "Pièces placées et fermées", "Carrelage, faïence, plinthes, enduits et peinture estimés se calculent à partir des pièces." },
                     new[] { "Phases (rénovation)", "Choisir la phase des travaux pour ne pas compter l'existant." },
                     new[] { "Armatures (facultatif)", "Si elles sont modélisées, elles sont comptées ; sinon un ratio kg/m³ est appliqué et signalé." });
@@ -330,6 +330,7 @@ namespace DanCI.BOQ.Export.Pdf
                     "Lisez le tableau de bord, puis l'onglet Audit : corrigez la maquette si nécessaire et relancez Analyser.");
                 H2(col, "Ce que fait l'analyse");
                 Bullets(col,
+                    "Dosage : TOUT le béton armé est dosé à 350 kg/m³ de ciment (fondations, poteaux, poutres, dalles, voiles, escaliers…), quelle que soit la classe inscrite dans le matériau (materiaux.json).",
                     "Béton armé : volume par matériau après jointures, pour les poteaux, poutres, dalles, fondations, escaliers, toitures-terrasses, éléments structurels et murs STRUCTURELS (pieds-droits, voiles porteurs).",
                     "Coffrage et armatures (modélisées, sinon ratio estimé) : pour tous ces éléments de structure en béton ; jamais pour un mur non structurel.",
                     "Murs non structurels (architecturaux) : maçonnerie de blocs de ciment creux de 15 cm (jusqu'à 17,5 cm d'épaisseur) ou de 20 cm, même s'ils sont modélisés en béton ; ouvertures déduites.",
@@ -634,7 +635,7 @@ namespace DanCI.BOQ.Export.Pdf
                     new[] { "Le PDF ne se crée pas", "Composants PDF absents : ETAPE2 et ETAPE3 dans le même dossier que ETAPE1, puis Installer.cmd." },
                     new[] { "Quantités doublées", "Vérifiez la phase métrée et les liens cochés (deux instances d'un lien = deux bâtiments)." },
                     new[] { "Pièces sans finitions", "Placez des pièces fermées (Architecture > Pièce), puis relancez Analyser." },
-                    new[] { "Béton « classe non reconnue »", "Mettez la classe dans le nom du matériau (par exemple « Béton C25/30 »)." },
+                    new[] { "Béton non reconnu", "Donnez à l'élément un matériau dont le nom contient « béton » (ou de classe structurelle Béton) ; il sera dosé à 350 kg/m³." },
                     new[] { "Beaucoup de lignes À chiffrer", "Onglet BPU, « Seulement les lignes à chiffrer », ou Modèle Excel des prix." },
                     new[] { "Simulation 4D lente", "Lecture rapide cochée, vue 3D plus petite, vitesse « Normale » ; envoyez le rapport de simulation." },
                     new[] { "Environnement de chantier absent", "Case Environnement de chantier cochée ; lisez la ligne d'état du Studio et envoyez-en une capture." },

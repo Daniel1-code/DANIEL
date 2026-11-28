@@ -76,7 +76,7 @@ namespace DanCI.BOQ.Tests
             Assert.Equal(4m, r0.Equipment);                     // 10 % MO
             // Quantites par m3 du dosage C25/30 (pertes de coefficients.json si le PU porte sur la quantite nette).
             decimal f = boq.PricedQuantity == PricedQuantity.Nette ? boq.AllLines.First(l => l.Code == r0.Code).CoefficientFactor : 1m;
-            decimal expectedMat = 375m * f * 0.2m + 0.42m * f * 20m + 0.82m * f * 30m + 180m * f * 0.01m;
+            decimal expectedMat = 350m * f * 0.2m + 0.43m * f * 20m + 0.83m * f * 30m + 175m * f * 0.01m; // dose a 350 kg/m3
             Assert.Equal(expectedMat, r0.Materials.Value, 2);
             Assert.Equal(System.Math.Round(40m + 4m + r0.Materials.Value, 2), r0.DryCost);
             Assert.Equal(System.Math.Round(r0.DryCost.Value * 1.21m, 2), r0.SalePrice);

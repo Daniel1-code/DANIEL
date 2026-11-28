@@ -261,8 +261,8 @@ namespace DanCI.BOQ.Export.Pdf
                 new[]
                 {
                     new[] { "#NIVEAU RDC (cote 0,00 m) — Lot 03 Gros œuvre / Superstructure" },
-                    new[] { "03.01", "Béton armé pour poteaux C25/30", "m³", "16,00", "16,80", "185,00", "3 108,00", "Mesuré" },
-                    new[] { "03.02", "Béton armé pour poutres C25/30", "m³", "22,40", "23,52", "185,00", "4 351,20", "Mesuré" },
+                    new[] { "03.01", "Béton armé dosé à 350 kg/m³ pour poteaux", "m³", "16,00", "16,80", "185,00", "3 108,00", "Mesuré" },
+                    new[] { "03.02", "Béton armé dosé à 350 kg/m³ pour poutres", "m³", "22,40", "23,52", "185,00", "4 351,20", "Mesuré" },
                     new[] { "03.05", "Armatures HA (ratio 100 kg/m³)", "kg", "1 600", "1 680", "1,45", "2 436,00", "Estimé" },
                     new[] { "#NIVEAU RDC — Lot 05 Maçonnerie" },
                     new[] { "05.01", "Maçonnerie de blocs creux ép. 15", "m²", "312,50", "321,88", "", "", "À chiffrer" }
