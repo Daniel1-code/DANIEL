@@ -2865,6 +2865,28 @@ fichier. Le message de « Exporter Excel / PDF » cite aussi le fichier `_Planni
    - Le guide est enregistré dans `Documents\DanCI\BOQ\` et s'ouvre aussitôt. Les composants PDF
      sont nécessaires.
 
+## 4 sex et septuagies. Murs structurels / architecturaux, coffrage limité à l'ossature (0.63.0)
+
+1. **Coffrage** : seulement **poteaux, poutres, dalles (et rives) et pieds-droits** (murs
+   structurels). Fondations, escaliers et toitures ne sont plus coffrés par défaut. Pour les
+   remettre, ajoutez leurs catégories dans `extraction.json`, clé `coffrage.categoriesOssature`.
+2. **Murs.** Un mur est en **béton armé** (volume, coffrage, armatures) seulement s'il est
+   **structurel**. C'est le cas si l'une de ces conditions est remplie :
+   - la case « Structurel » est cochée dans Revit ;
+   - son usage est porteur ou de contreventement ;
+   - le nom de son type contient « pied-droit », « piedroit », « voile » ou « porteur »
+     (`extraction.json`, `murs.typesStructurels`).
+3. **Autres murs = murs architecturaux** : maçonnerie de **blocs de ciment creux de 15 cm**
+   (épaisseur jusqu'à 17,5 cm, réglable avec `murs.epaisseurMaxBloc15Mm`) ou de **20 cm** au-delà,
+   articles 05.02 et 05.01.
+   - Cela s'applique même s'ils sont modélisés en béton : la quantité est alors marquée « Estimé »,
+     avec l'explication.
+   - Ils n'ont ni volume de béton, ni coffrage, ni armatures (pas de ratio).
+   - Pour revenir à l'ancien comportement : `murs.murNonStructurelEnMaconnerie: false`.
+4. Les murs dont le matériau ou le type évoque des blocs de ciment (bloc, parpaing, agglo, ciment)
+   sont classés en blocs de 15 ou de 20 d'après leur **épaisseur réelle**, et non plus seulement
+   d'après le nom du type.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

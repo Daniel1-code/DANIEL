@@ -33,11 +33,22 @@
     "fondationsPleineFouille": false,
     "typesSurTerrePlein": ["*terre*plein*", "*dallage*"],
     "deduireContacts": true,
-    // Coffrage SEULEMENT sur l'ossature (catégories ci-dessous) et sur les éléments déclarés
-    // structurels dans Revit (mur porteur, sol structurel...). Voiles et bétons non structurels : pas de coffrage.
+    // Coffrage SEULEMENT sur les poteaux, poutres et dalles (catégories ci-dessous) et sur les murs
+    // STRUCTURELS (pieds-droits, voiles porteurs : voir « murs »). Murs non structurels : ni coffrage ni armatures.
+    // Pour coffrer aussi fondations, escaliers ou toitures-terrasses, ajoutez "OST_StructuralFoundation",
+    // "OST_Stairs", "OST_StairsRuns", "OST_StairsLandings", "OST_Roofs".
     "ossatureSeulement": true,
-    "categoriesOssature": ["OST_StructuralColumns", "OST_StructuralFraming", "OST_Floors", "OST_EdgeSlab", "OST_StructuralFoundation",
-                           "OST_Stairs", "OST_StairsRuns", "OST_StairsLandings", "OST_Roofs"]
+    "categoriesOssature": ["OST_StructuralColumns", "OST_StructuralFraming", "OST_Floors", "OST_EdgeSlab"]
+  },
+
+  // Murs. Un mur n'est en béton armé (volume, coffrage, armatures) que s'il est STRUCTUREL :
+  // case « Structurel » cochée dans Revit, usage porteur, ou type dont le nom correspond à « typesStructurels »
+  // (pied-droit, voile...). Sinon c'est un mur ARCHITECTURAL : maçonnerie de blocs de ciment creux
+  // de 15 cm (épaisseur jusqu'à epaisseurMaxBloc15Mm) ou de 20 cm (au-delà), même s'il est modélisé en béton.
+  "murs": {
+    "typesStructurels": ["*pied*droit*", "*piedroit*", "*voile*", "*porteur*"],
+    "murNonStructurelEnMaconnerie": true,
+    "epaisseurMaxBloc15Mm": 175
   },
 
   // Ratios d'armatures, appliqués UNIQUEMENT aux éléments en béton qui ne portent aucune
@@ -49,7 +60,7 @@
     { "categorie": "OST_StructuralColumns", "designation": "poteaux", "kgParM3": 150, "source": "Ordre de grandeur (100 à 200)", "aValider": true },
     { "categorie": "OST_StructuralFraming", "designation": "poutres", "kgParM3": 120, "source": "Ordre de grandeur (90 à 150)", "aValider": true },
     { "categorie": "OST_Floors", "designation": "dalles", "kgParM3": 90, "source": "Ordre de grandeur (60 à 110)", "aValider": true },
-    { "categorie": "OST_Walls", "designation": "voiles", "kgParM3": 70, "source": "Ordre de grandeur (40 à 90)", "aValider": true },
+    { "categorie": "OST_Walls", "designation": "voiles et pieds-droits (murs structurels)", "kgParM3": 70, "source": "Ordre de grandeur (40 à 90)", "aValider": true },
     { "categorie": ["OST_Stairs", "OST_StairsRuns", "OST_StairsLandings"], "designation": "escaliers", "kgParM3": 90, "source": "Ordre de grandeur (70 à 110)", "aValider": true },
     { "categorie": "OST_EdgeSlab", "designation": "rives de dalle", "kgParM3": 100, "source": "Ordre de grandeur (80 à 120)", "aValider": true },
     { "categorie": "OST_Roofs", "designation": "toitures-terrasses en béton", "kgParM3": 90, "source": "Ordre de grandeur (60 à 110)", "aValider": true },

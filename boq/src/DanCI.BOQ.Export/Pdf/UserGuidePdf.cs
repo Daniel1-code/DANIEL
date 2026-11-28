@@ -330,8 +330,10 @@ namespace DanCI.BOQ.Export.Pdf
                     "Lisez le tableau de bord, puis l'onglet Audit : corrigez la maquette si nécessaire et relancez Analyser.");
                 H2(col, "Ce que fait l'analyse");
                 Bullets(col,
-                    "Béton : volume par matériau après jointures ; coffrage : faces latérales et sous-faces moins les contacts ; armatures modélisées ou ratio.",
-                    "Maçonnerie : surface des murs, ouvertures déduites ; enduits et peintures modélisés ou estimés à partir des pièces.",
+                    "Béton armé : volume par matériau après jointures, pour les poteaux, poutres, dalles, fondations et les murs STRUCTURELS (pieds-droits, voiles porteurs).",
+                    "Coffrage : seulement les poteaux, poutres, dalles et pieds-droits (faces latérales et sous-faces, moins les contacts). Armatures : modélisées, sinon ratio, jamais pour un mur non structurel.",
+                    "Murs non structurels (architecturaux) : maçonnerie de blocs de ciment creux de 15 cm (jusqu'à 17,5 cm d'épaisseur) ou de 20 cm, même s'ils sont modélisés en béton ; ouvertures déduites.",
+                    "Enduits et peintures modélisés ou estimés à partir des pièces.",
                     "Terrassements : fouilles calculées sous les fondations depuis le terrain naturel, décapage, remblai, évacuation avec foisonnement.",
                     "Menuiseries, charpente métallique, couverture, étanchéité, réseaux : comptés selon les règles du catalogue.",
                     "Chaque quantité est rattachée à un article du catalogue (regles_mapping.json) ; ce qui ne correspond à aucun article va dans « Exclus » avec la raison.");
@@ -397,8 +399,11 @@ namespace DanCI.BOQ.Export.Pdf
                     "Estimer les finitions que la maquette ne modélise pas : carrelage, faïence, enduits, peinture et plafonds calculés à partir des pièces (marqués Estimé), retirés là où la maquette les modélise déjà.",
                     "Hauteur de faïence des pièces humides.",
                     "Enregistrer les paramètres du projet : obligatoire pour que les réglages soient pris en compte.");
-                Note(col, "Armatures", "Les armatures modélisées (barres, armatures de surface et de chemin, treillis soudés) sont comptées directement : longueur × masse linéique du diamètre. " +
-                                       "Un ratio (kg/m³, fichier extraction.json) n'est appliqué qu'aux éléments en béton sans armature modélisée, et il est marqué Estimé.");
+                Note(col, "Murs : structurels ou architecturaux", "Un mur est en béton armé (volume, coffrage, armatures) seulement s'il est STRUCTUREL : case « Structurel » cochée dans ses propriétés Revit, " +
+                                       "usage porteur, ou type dont le nom contient « pied-droit », « voile » ou « porteur ». Tous les autres murs sont des murs architecturaux : maçonnerie de blocs " +
+                                       "de ciment creux de 15 cm (épaisseur jusqu'à 17,5 cm) ou de 20 cm, sans coffrage ni armatures. Réglages : extraction.json, section « murs ».");
+                Note(col, "Coffrage et armatures", "Coffrage : poteaux, poutres, dalles et pieds-droits seulement (extraction.json, « categoriesOssature » pour ajouter fondations ou escaliers). " +
+                                       "Armatures modélisées (barres, armatures de surface et de chemin, treillis soudés) comptées directement ; sinon ratio kg/m³, marqué Estimé.", Blue);
             };
             // 8 ------------------------------------------------------------------------------------------------
             yield return col =>

@@ -40,11 +40,13 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
         private readonly MaterialClassifier materials;
 
         private readonly IProgressSink progress;
+        private readonly WallSettings walls;
 
-        public ConcreteExtractor(ElementDescriber describer, MaterialClassifier materials, IProgressSink progress)
+        public ConcreteExtractor(ElementDescriber describer, MaterialClassifier materials, IProgressSink progress, WallSettings walls = null)
         {
             this.describer = describer;
             this.materials = materials;
+            this.walls = walls ?? new WallSettings();
             this.progress = progress ?? NoProgress.Instance;
         }
 
@@ -73,6 +75,12 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                 if (e is Wall wall && (wall.WallType.Kind == WallKind.Curtain || wall.IsStackedWall))
                 {
                     // Mur-rideau : menuiserie. Mur empile : ses membres sont des murs, comptes un par un.
+                    continue;
+                }
+                if (walls.NonStructuralAsMasonry && !IsStructuralOrNotWall(e))
+                {
+                    // Mur architectural (non structurel) : maconnerie de blocs de ciment creux, ni beton, ni coffrage, ni armatures.
+                    report.Count(report.Skipped, "Mur non structurel : métré en maçonnerie de blocs");
                     continue;
                 }
                 if (e is Stairs stairs && stairs.GetStairsRuns().Count > 0)
@@ -150,6 +158,13 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                 report.Note(IssueSeverity.Warning, "BETON_SANS_MATERIAU",
                     "Élément " + e.Id.Value + " en béton sans matériau : volume mesuré, classe de béton inconnue.", e.Id.Value);
             }
+        }
+
+        /// <summary>Vrai sauf pour un mur NON structurel (ou une piece Part decoupee dans un tel mur).</summary>
+        private bool IsStructuralOrNotWall(Element e)
+        {
+            Element target = e is Part part ? SourceOf(part) : e;
+            return !(target is Wall w) || WallStructure.IsStructural(w, walls);
         }
 
         /// <summary>Element d'origine d'une Part (premier element source du modele courant).</summary>

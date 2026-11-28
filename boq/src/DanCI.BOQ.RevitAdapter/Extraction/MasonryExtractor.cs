@@ -75,9 +75,11 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
         {
             Document doc = describer.Document;
             ElementId coreMaterial = CoreMaterial(wall.WallType);
-            if (materials.ConcreteReason(coreMaterial) != null)
+            bool structural = WallStructure.IsStructural(wall, settings.Walls);
+            bool concreteCore = materials.ConcreteReason(coreMaterial) != null;
+            if (concreteCore && (structural || !settings.Walls.NonStructuralAsMasonry))
             {
-                return; // voile beton : son volume est metre par ConcreteExtractor
+                return; // voile / pied-droit en beton arme : volume, coffrage et armatures metres par ailleurs
             }
 
             double exterior = SideArea(wall, ShellLayerType.Exterior);
@@ -132,11 +134,34 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             q.Parameters["OuverturesDeduitesM2"] = deduction.OpeningsDeductedM2.ToString("0.####", fr);
             q.Parameters["OuverturesRajouteesM2"] = deduction.OpeningsKeptM2.ToString("0.####", fr);
             q.Parameters["NbOuvertures"] = openings.Count.ToString(fr);
-            q.Parameters["Structurel"] = (wall.get_Parameter(BuiltInParameter.WALL_STRUCTURAL_SIGNIFICANT)?.AsInteger() ?? 0) == 1 ? "Oui" : "Non";
+            q.Parameters["Structurel"] = structural ? "Oui" : "Non";
+            // Murs en blocs de ciment (ou mur architectural modelise en beton) : blocs creux de 15 ou de 20 selon l'epaisseur.
+            string materialName = q.Material ?? string.Empty;
+            bool cementBlocks = concreteCore || BlockMaterial(materialName) || BlockMaterial(wall.WallType?.Name);
+            if (cementBlocks)
+            {
+                double mm = RevitUnits.ToMillimeters(wall.Width);
+                int bloc = WallRules.BlockCm(mm, settings.Walls);
+                q.Parameters["BlocCm"] = bloc.ToString(fr);
+                if (concreteCore)
+                {
+                    q.Material = "Blocs de ciment creux de " + bloc + " cm";
+                    q.Assumption = (string.IsNullOrEmpty(q.Assumption) ? string.Empty : q.Assumption + " ; ") +
+                                   "mur NON structurel modélisé en « " + materialName + " » (" + mm.ToString("0", fr) + " mm) : métré en maçonnerie de blocs creux de " + bloc +
+                                   " cm, sans béton, coffrage ni armatures (cochez « Structurel » dans Revit pour un pied-droit / voile)";
+                    q.Reliability = Reliability.Estimated;
+                }
+            }
             report.Quantities.Add(q);
         }
 
-        private static ElementId CoreMaterial(WallType type)
+        private static bool BlockMaterial(string name)
+        {
+            string n = (name ?? string.Empty).ToLowerInvariant();
+            return n.Contains("bloc") || n.Contains("parpaing") || n.Contains("agglo") || n.Contains("ciment") || n.Contains("cmu") || n.Contains("concrete masonry");
+        }
+
+                private static ElementId CoreMaterial(WallType type)
         {
             CompoundStructure cs = type.GetCompoundStructure();
             if (cs == null)

@@ -59,6 +59,9 @@ namespace DanCI.BOQ.Core.Extraction
 
         [JsonPropertyName("coffrage")] public FormworkSettings Formwork { get; set; } = new FormworkSettings();
 
+        /// <summary>Murs structurels (beton arme) et murs architecturaux (blocs de ciment creux).</summary>
+        [JsonPropertyName("murs")] public WallSettings Walls { get; set; } = new WallSettings();
+
         /// <summary>
         /// Ratios d'armatures (kg/m³ de beton) appliques aux elements en beton SANS armature
         /// modelisee. Une categorie sans ratio produit une quantite MANQUANTE, jamais une
@@ -265,27 +268,59 @@ namespace DanCI.BOQ.Core.Extraction
         [JsonPropertyName("deduireContacts")] public bool DeductContacts { get; set; } = true;
 
         /// <summary>
-        /// Coffrage SEULEMENT sur l'ossature : poteaux, poutres, dalles (et rives), fondations, escaliers,
-        /// et tout element declare structurel dans Revit (mur porteur...). Les voiles et autres elements
-        /// en beton non structurels ne recoivent pas de coffrage.
+        /// Coffrage SEULEMENT sur l'ossature : poteaux, poutres, dalles (et rives), et les murs STRUCTURELS
+        /// (pieds-droits, voiles porteurs). Les murs non structurels ne recoivent ni coffrage ni armatures.
         /// </summary>
         [JsonPropertyName("ossatureSeulement")] public bool FrameworkOnly { get; set; } = true;
 
-        /// <summary>Categories de l'ossature, toujours coffrees (quand l'element est en beton).</summary>
+        /// <summary>Categories de l'ossature, toujours coffrees (quand l'element est en beton). Murs : selon « murs ».</summary>
         [JsonPropertyName("categoriesOssature")] public List<string> FrameworkCategories { get; set; } = new List<string>
         {
-            "OST_StructuralColumns", "OST_StructuralFraming", "OST_Floors", "OST_EdgeSlab", "OST_StructuralFoundation",
-            "OST_Stairs", "OST_StairsRuns", "OST_StairsLandings", "OST_Roofs"
+            "OST_StructuralColumns", "OST_StructuralFraming", "OST_Floors", "OST_EdgeSlab"
         };
+    }
+
+    /// <summary>
+    /// Murs : un mur n'est metre en beton arme (volume, coffrage, armatures) que s'il est STRUCTUREL
+    /// (case « Structurel » de Revit, usage porteur, ou type reconnu : pied-droit, voile...). Un mur
+    /// non structurel est un mur architectural : maconnerie de blocs de ciment creux de 15 ou de 20 cm.
+    /// </summary>
+    public sealed class WallSettings
+    {
+        /// <summary>Types de murs toujours structurels (motifs sur le nom du type).</summary>
+        [JsonPropertyName("typesStructurels")]
+        public PatternList StructuralTypes { get; set; } = new PatternList(new[] { "*pied*droit*", "*piedroit*", "*voile*", "*porteur*" });
+
+        /// <summary>Mur non structurel modelise en beton : metre en maconnerie de blocs (vrai) ou en beton (faux).</summary>
+        [JsonPropertyName("murNonStructurelEnMaconnerie")] public bool NonStructuralAsMasonry { get; set; } = true;
+
+        /// <summary>Epaisseur maximale (mm) d'un mur en blocs de 15 ; au-dela : blocs de 20.</summary>
+        [JsonPropertyName("epaisseurMaxBloc15Mm")] public double MaxBlock15Mm { get; set; } = 175;
+    }
+
+    /// <summary>Regles pures des murs (testables sans Revit).</summary>
+    public static class WallRules
+    {
+        public const string StructuralParameter = "Structurel";
+
+        /// <summary>Mur structurel : case Structurel, usage porteur / contreventement, ou type reconnu.</summary>
+        public static bool IsStructural(bool structuralFlag, bool bearingUsage, string typeName, WallSettings s) =>
+            structuralFlag || bearingUsage ||
+            (s?.StructuralTypes != null && !s.StructuralTypes.IsEmpty && !string.IsNullOrWhiteSpace(typeName) && s.StructuralTypes.IsMatch(typeName));
+
+        /// <summary>Blocs de ciment creux : 15 jusqu'a l'epaisseur maximale, 20 au-dela.</summary>
+        public static int BlockCm(double thicknessMm, WallSettings s) => thicknessMm <= (s?.MaxBlock15Mm ?? 175) ? 15 : 20;
     }
 
     /// <summary>Regle pure : un element en beton recoit-il un coffrage ?</summary>
     public static class FormworkScope
     {
+        /// <param name="declaredStructural">Pour un MUR : mur structurel (pied-droit, voile porteur). Ignore pour les autres categories.</param>
         public static bool IsFramework(string category, bool declaredStructural, FormworkSettings s)
         {
             if (s == null || !s.FrameworkOnly) return true;
-            return declaredStructural || (category != null && (s.FrameworkCategories ?? new List<string>()).Contains(category));
+            if (category == "OST_Walls") return declaredStructural;
+            return category != null && (s.FrameworkCategories ?? new List<string>()).Contains(category);
         }
     }
 
