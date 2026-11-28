@@ -2887,6 +2887,26 @@ fichier. Le message de « Exporter Excel / PDF » cite aussi le fichier `_Planni
    sont classés en blocs de 15 ou de 20 d'après leur **épaisseur réelle**, et non plus seulement
    d'après le nom du type.
 
+## 4 septem et septuagies. Fondations, escaliers et éléments structurels : coffrés et armés (0.63.1)
+
+Retour sur la 0.63.0. Sont **coffrés**, avec des **armatures** modélisées ou estimées par ratio :
+- les poteaux, poutres, dalles et rives ;
+- les **fondations**, les **escaliers** (volées et paliers) et les **toitures-terrasses** en béton ;
+- **tout autre élément en béton déclaré structurel** dans Revit ;
+- les murs structurels (pieds-droits, voiles porteurs).
+
+Seuls les murs **non structurels** restent en maçonnerie de blocs creux de 15 ou de 20 cm, sans
+coffrage ni armatures. Ratios estimés (`extraction.json`, à valider) :
+
+| Élément | Ratio |
+|---|---|
+| Fondations | 60 kg/m³ |
+| Poteaux | 150 kg/m³ |
+| Poutres | 120 kg/m³ |
+| Dalles | 90 kg/m³ |
+| Escaliers | 90 kg/m³ |
+| Voiles et pieds-droits | 70 kg/m³ |
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

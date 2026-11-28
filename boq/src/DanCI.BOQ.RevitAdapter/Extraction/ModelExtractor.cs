@@ -197,8 +197,10 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             bool structural = false;
             // Murs : coffres seulement s'ils sont structurels (pieds-droits, voiles porteurs).
             if (e is Wall w) structural = WallStructure.IsStructural(w, walls);
+            else if (e is Floor f) structural = (f.get_Parameter(BuiltInParameter.FLOOR_PARAM_IS_STRUCTURAL)?.AsInteger() ?? 0) == 1;
+            else if (e is FamilyInstance fi) structural = fi.StructuralType != Autodesk.Revit.DB.Structure.StructuralType.NonStructural;
             bool keep = FormworkScope.IsFramework(category, structural, s);
-            if (!keep) report.Count(report.Skipped, "Coffrage : hors poteaux, poutres, dalles et pieds-droits");
+            if (!keep) report.Count(report.Skipped, "Coffrage : béton non structurel (hors ossature)");
             return keep;
         }
 

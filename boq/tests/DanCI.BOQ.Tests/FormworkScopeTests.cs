@@ -17,10 +17,13 @@ namespace DanCI.BOQ.Tests
             Assert.True(FormworkScope.IsFramework("OST_StructuralFraming", false, s));
             Assert.True(FormworkScope.IsFramework("OST_Floors", false, s));
             Assert.True(FormworkScope.IsFramework("OST_EdgeSlab", false, s));
-            // Coffrage limite aux poteaux, poutres, dalles et pieds-droits (murs structurels).
-            Assert.False(FormworkScope.IsFramework("OST_StructuralFoundation", false, s));
-            Assert.False(FormworkScope.IsFramework("OST_StructuralFoundation", true, s)); // « structurel » ne compte que pour les murs
-            Assert.False(FormworkScope.IsFramework("OST_Stairs", false, s));
+            // Ossature en beton : fondations, escaliers, toitures-terrasses, et tout element declare structurel.
+            Assert.True(FormworkScope.IsFramework("OST_StructuralFoundation", false, s));
+            Assert.True(FormworkScope.IsFramework("OST_Stairs", false, s));
+            Assert.True(FormworkScope.IsFramework("OST_StairsRuns", false, s));
+            Assert.True(FormworkScope.IsFramework("OST_Roofs", false, s));
+            Assert.True(FormworkScope.IsFramework("OST_GenericModel", true, s));     // element generique declare structurel
+            Assert.False(FormworkScope.IsFramework("OST_Columns", false, s));        // poteau architectural non structurel
             Assert.False(FormworkScope.IsFramework("OST_Walls", false, s));          // mur architectural
             Assert.True(FormworkScope.IsFramework("OST_Walls", true, s));            // pied-droit / voile porteur
             Assert.False(FormworkScope.IsFramework("OST_GenericModel", false, s));

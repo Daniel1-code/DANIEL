@@ -330,8 +330,8 @@ namespace DanCI.BOQ.Export.Pdf
                     "Lisez le tableau de bord, puis l'onglet Audit : corrigez la maquette si nécessaire et relancez Analyser.");
                 H2(col, "Ce que fait l'analyse");
                 Bullets(col,
-                    "Béton armé : volume par matériau après jointures, pour les poteaux, poutres, dalles, fondations et les murs STRUCTURELS (pieds-droits, voiles porteurs).",
-                    "Coffrage : seulement les poteaux, poutres, dalles et pieds-droits (faces latérales et sous-faces, moins les contacts). Armatures : modélisées, sinon ratio, jamais pour un mur non structurel.",
+                    "Béton armé : volume par matériau après jointures, pour les poteaux, poutres, dalles, fondations, escaliers, toitures-terrasses, éléments structurels et murs STRUCTURELS (pieds-droits, voiles porteurs).",
+                    "Coffrage et armatures (modélisées, sinon ratio estimé) : pour tous ces éléments de structure en béton ; jamais pour un mur non structurel.",
                     "Murs non structurels (architecturaux) : maçonnerie de blocs de ciment creux de 15 cm (jusqu'à 17,5 cm d'épaisseur) ou de 20 cm, même s'ils sont modélisés en béton ; ouvertures déduites.",
                     "Enduits et peintures modélisés ou estimés à partir des pièces.",
                     "Terrassements : fouilles calculées sous les fondations depuis le terrain naturel, décapage, remblai, évacuation avec foisonnement.",
@@ -402,7 +402,7 @@ namespace DanCI.BOQ.Export.Pdf
                 Note(col, "Murs : structurels ou architecturaux", "Un mur est en béton armé (volume, coffrage, armatures) seulement s'il est STRUCTUREL : case « Structurel » cochée dans ses propriétés Revit, " +
                                        "usage porteur, ou type dont le nom contient « pied-droit », « voile » ou « porteur ». Tous les autres murs sont des murs architecturaux : maçonnerie de blocs " +
                                        "de ciment creux de 15 cm (épaisseur jusqu'à 17,5 cm) ou de 20 cm, sans coffrage ni armatures. Réglages : extraction.json, section « murs ».");
-                Note(col, "Coffrage et armatures", "Coffrage : poteaux, poutres, dalles et pieds-droits seulement (extraction.json, « categoriesOssature » pour ajouter fondations ou escaliers). " +
+                Note(col, "Coffrage et armatures", "Coffrage : poteaux, poutres, dalles, fondations, escaliers, toitures-terrasses, tout élément déclaré structurel et pieds-droits (extraction.json, « categoriesOssature »). " +
                                        "Armatures modélisées (barres, armatures de surface et de chemin, treillis soudés) comptées directement ; sinon ratio kg/m³, marqué Estimé.", Blue);
             };
             // 8 ------------------------------------------------------------------------------------------------

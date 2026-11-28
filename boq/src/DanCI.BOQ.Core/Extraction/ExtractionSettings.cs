@@ -268,15 +268,17 @@ namespace DanCI.BOQ.Core.Extraction
         [JsonPropertyName("deduireContacts")] public bool DeductContacts { get; set; } = true;
 
         /// <summary>
-        /// Coffrage SEULEMENT sur l'ossature : poteaux, poutres, dalles (et rives), et les murs STRUCTURELS
-        /// (pieds-droits, voiles porteurs). Les murs non structurels ne recoivent ni coffrage ni armatures.
+        /// Coffrage sur l'ossature : poteaux, poutres, dalles (et rives), fondations, escaliers, toitures-terrasses,
+        /// tout element declare structurel dans Revit, et les murs STRUCTURELS (pieds-droits, voiles porteurs).
+        /// Les murs non structurels (architecturaux, en blocs) ne recoivent ni coffrage ni armatures.
         /// </summary>
         [JsonPropertyName("ossatureSeulement")] public bool FrameworkOnly { get; set; } = true;
 
         /// <summary>Categories de l'ossature, toujours coffrees (quand l'element est en beton). Murs : selon « murs ».</summary>
         [JsonPropertyName("categoriesOssature")] public List<string> FrameworkCategories { get; set; } = new List<string>
         {
-            "OST_StructuralColumns", "OST_StructuralFraming", "OST_Floors", "OST_EdgeSlab"
+            "OST_StructuralColumns", "OST_StructuralFraming", "OST_Floors", "OST_EdgeSlab", "OST_StructuralFoundation",
+            "OST_Stairs", "OST_StairsRuns", "OST_StairsLandings", "OST_Roofs"
         };
     }
 
@@ -319,8 +321,8 @@ namespace DanCI.BOQ.Core.Extraction
         public static bool IsFramework(string category, bool declaredStructural, FormworkSettings s)
         {
             if (s == null || !s.FrameworkOnly) return true;
-            if (category == "OST_Walls") return declaredStructural;
-            return category != null && (s.FrameworkCategories ?? new List<string>()).Contains(category);
+            if (category == "OST_Walls") return declaredStructural; // pied-droit / voile porteur ; mur architectural = blocs
+            return declaredStructural || (category != null && (s.FrameworkCategories ?? new List<string>()).Contains(category));
         }
     }
 
