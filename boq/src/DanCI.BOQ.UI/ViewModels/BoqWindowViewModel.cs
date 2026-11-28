@@ -1237,7 +1237,36 @@ namespace DanCI.BOQ.UI.ViewModels
             (!ganttCriticalOnly || t.IsCritical);
         public ObservableCollection<GanttMilestoneView> GanttMilestones { get; } = new ObservableCollection<GanttMilestoneView>();
         public string LateSummary { get; private set; } = string.Empty;
-        private ICommand freezeBaselineCommand, clearBaselineCommand;
+        private ICommand freezeBaselineCommand, clearBaselineCommand, exportMsProjectCommand;
+
+        /// <summary>Planning affiche (avec vos durees, decalages, reference, avancement) au format XML de MS Project / Primavera P6.</summary>
+        public ICommand ExportMsProjectCommand => exportMsProjectCommand ?? (exportMsProjectCommand = new RelayCommand(_ =>
+        {
+            if (WorkPlan == null || WorkPlan.Tasks.Count == 0) return;
+            string title = ProjectIdentity?.Name;
+            if (string.IsNullOrWhiteSpace(title)) title = outcome?.DocumentTitle ?? "Projet";
+            string safe = string.Join("_", title.Split(System.IO.Path.GetInvalidFileNameChars(), StringSplitOptions.RemoveEmptyEntries)).Trim();
+            var dlg = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = "Exporter le planning vers MS Project / Primavera P6",
+                Filter = "Planning MS Project XML (*.xml)|*.xml",
+                FileName = (string.IsNullOrEmpty(safe) ? "Projet" : safe) + "_Planning_MSProject.xml",
+                InitialDirectory = !string.IsNullOrEmpty(ProjectFilePath) ? System.IO.Path.GetDirectoryName(ProjectFilePath) : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+            };
+            if (dlg.ShowDialog() != true) return;
+            try
+            {
+                DanCI.BOQ.Core.Planning.MsProjectXmlWriter.WriteFile(dlg.FileName, WorkPlan, outcome?.Configuration?.Planning, title,
+                    (outcome?.Boq?.Currency ?? DanCI.BOQ.Core.Pricing.Currency.USD).ToString());
+                Status = "Planning exporté (" + WorkPlan.Tasks.Count + " tâches, " + WorkPlan.Milestones.Count + " jalons) : " + dlg.FileName +
+                         " — MS Project : Fichier > Ouvrir (type XML). Primavera P6 : Fichier > Importer > Microsoft Project XML.";
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "/select,\"" + dlg.FileName + "\"") { UseShellExecute = true });
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                Status = "Planning NON exporté : " + ex.Message;
+            }
+        }, _ => WorkPlan != null && WorkPlan.Tasks.Count > 0));
 
         public ICommand FreezeBaselineCommand => freezeBaselineCommand ?? (freezeBaselineCommand = new RelayCommand(_ =>
         {

@@ -1225,6 +1225,8 @@
                             <Button Content="📌 Figer la référence" Command="{Binding FreezeBaselineCommand}" Margin="12,0,0,0" Tag="violet"
                                     ToolTip="Enregistre le planning actuel comme référence : chaque barre montrera ensuite en gris sa position de référence et son glissement en jours."/>
                             <Button Content="Effacer la référence" Command="{Binding ClearBaselineCommand}" Margin="4,0,0,0"/>
+                            <Button Content="📤 Exporter vers MS Project / Primavera…" Command="{Binding ExportMsProjectCommand}" Margin="12,0,0,0" Tag="primary"
+                                    ToolTip="Enregistre ce planning (tâches, liens, calendrier, jalons, référence, avancement) au format XML de MS Project. MS Project : Fichier &gt; Ouvrir. Primavera P6 : Fichier &gt; Importer &gt; Microsoft Project XML."/>
                         </WrapPanel>
                         <WrapPanel Margin="0,6,0,0">
                             <TextBlock Text="Filtrer :" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,6,0"/>

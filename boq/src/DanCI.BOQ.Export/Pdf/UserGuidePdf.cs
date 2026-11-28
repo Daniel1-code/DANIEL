@@ -323,7 +323,8 @@ namespace DanCI.BOQ.Export.Pdf
                     "Saisissez l'avancement réel (%) : les retards apparaissent.",
                     "Proposer un enchaînement, ↺ Réinitialiser le planning : reviennent aux calculs automatiques.");
                 if (gantt != null && gantt.Count > 0) Figure(col, gantt[0], "Figure 3 — Gantt produit par l'extension (projet exemple).", 300);
-                Note(col, "MS Project et Primavera", "L'export crée aussi <projet>_Planning_MSProject.xml. Ouvrez-le dans MS Project (Fichier > Ouvrir, type XML) " +
+                Note(col, "MS Project et Primavera", "Onglet Planning, bouton « Exporter vers MS Project / Primavera… » : choisissez où enregistrer le fichier XML " +
+                                                    "(le bouton Exporter Excel / PDF le crée aussi, sous le nom <projet>_Planning_MSProject.xml). Ouvrez-le dans MS Project (Fichier > Ouvrir, type XML) " +
                                                     "ou importez-le dans Primavera P6 (Fichier > Importer > Microsoft Project XML). Calendrier, lots, tâches, liens avec délais, débuts imposés, " +
                                                     "avancement, référence et jalons sont repris ; les ouvrages de chaque tâche sont dans ses notes.", Blue);
             };

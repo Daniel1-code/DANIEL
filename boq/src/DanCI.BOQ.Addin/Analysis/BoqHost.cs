@@ -2351,7 +2351,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 BoqLog.Warn("Révision non enregistrée : " + ex.Message);
             }
             SetStatus(result.Errors.Count == 0
-                ? result.Files.Count + " fichier(s) écrit(s) (Excel, PDF, CSV) dans " + folder +
+                ? result.Files.Count + " fichier(s) écrit(s) (Excel, PDF, planning MS Project / Primavera « _Planning_MSProject.xml », CSV) dans " + folder +
                   (result.Warnings.Count > 0 ? " — ATTENTION : " + string.Join(" | ", result.Warnings) : string.Empty)
                 : "Export PARTIEL — " + string.Join(" | ", result.Errors) + " — autres fichiers écrits dans " + folder);
             Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });

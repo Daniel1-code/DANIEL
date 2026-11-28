@@ -2824,6 +2824,14 @@ Les prix d'achat saisis dans le projet sont conservés.
    4 Mo malgré le convertisseur. Les erreurs du journal gardent le nom des méthodes, sans les numéros de
    ligne.
 
+## 4 tres et septuagies. Export MS Project / Primavera visible (0.61.1)
+
+Le fichier pour MS Project et Primavera était bien créé par « Exporter Excel / PDF », mais rien ne le
+montrait. Nouveau bouton **📤 Exporter vers MS Project / Primavera…** dans l'onglet **Planning**, à
+côté de « Figer la référence ». Il enregistre le planning **affiché**, avec vos durées, décalages,
+équipes, débuts imposés, référence et avancement, à l'endroit choisi, puis ouvre le dossier sur le
+fichier. Le message de « Exporter Excel / PDF » cite aussi le fichier `_Planning_MSProject.xml`.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

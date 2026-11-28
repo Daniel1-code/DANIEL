@@ -8,7 +8,7 @@ using System.Xml;
 using DanCI.BOQ.Core.Model;
 using DanCI.BOQ.Core.Planning;
 
-namespace DanCI.BOQ.Export.Planning
+namespace DanCI.BOQ.Core.Planning
 {
     /// <summary>
     /// Planning au format XML de Microsoft Project (MSPDI), que Primavera P6 importe aussi
