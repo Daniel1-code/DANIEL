@@ -2803,6 +2803,27 @@ Les prix d'achat saisis dans le projet sont conservés.
    chemin, treillis soudés) sont déjà comptées directement ; le ratio ne s'applique qu'aux éléments
    en béton sans armature modélisée.
 
+## 4 duo et septuagies. Vidéo MP4 et guide utilisateur (0.61.0)
+
+1. **Vidéo MP4.** Le bouton « Enregistrer la vidéo » du Studio 4D propose désormais le MP4 par
+   défaut (l'AVI reste possible).
+   - L'enregistrement se fait en AVI, puis un **programme séparé**
+     (`DanCI.BOQ.VideoConvert.exe`, livré avec l'extension) le convertit en MP4 H.264, en arrière-plan.
+   - Il utilise l'encodeur Media Foundation **intégré à Windows 10/11** : aucun composant à installer.
+   - En cas de succès, l'AVI est supprimé. En cas d'échec, l'AVI est gardé et un message l'indique.
+     Revit n'attend pas la conversion et ne peut pas être affecté par l'encodeur.
+   - Le format des appels Windows a été contrôlé sur les en-têtes officiels (identifiants et ordre des
+     méthodes). La lecture de l'AVI est testée, mais l'encodage lui-même n'a pas pu être exécuté ici
+     (pas de Windows) : il reste à confirmer sur un poste.
+2. **Guide utilisateur PDF** (`Guide_utilisateur_DanCI-BOQ_<version>.pdf`, 15 pages, en français) :
+   installation, premiers pas, lecture du BOQ, réglages du métré, prix, sous-détail, descriptif et
+   temps unitaires, planning et Gantt, Studio 4D, exports, hypothèses à valider, paramètres du projet,
+   dépannage. Les illustrations (tableau de bord, Gantt) sont produites par l'extension sur un projet
+   exemple ; ce ne sont pas des captures d'écran de Revit.
+3. **Paquet.** Les fichiers de débogage (.pdb) ne sont plus livrés, pour garder chaque fichier sous
+   4 Mo malgré le convertisseur. Les erreurs du journal gardent le nom des méthodes, sans les numéros de
+   ligne.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

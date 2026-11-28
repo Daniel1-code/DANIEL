@@ -223,8 +223,8 @@ namespace DanCI.BOQ.UI.Studio
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
                 Title = "Enregistrer la vidéo de la simulation 4D",
-                Filter = "Vidéo AVI (*.avi)|*.avi",
-                FileName = "Simulation 4D " + DateTime.Now.ToString("yyyy-MM-dd HH-mm", Fr) + ".avi",
+                Filter = "Vidéo MP4 — légère, se partage partout (*.mp4)|*.mp4|Vidéo AVI — sans conversion (*.avi)|*.avi",
+                FileName = "Simulation 4D " + DateTime.Now.ToString("yyyy-MM-dd HH-mm", Fr) + ".mp4",
                 InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos)
             };
             if (dlg.ShowDialog() != true) return;

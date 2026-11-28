@@ -956,7 +956,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 Rectangle r = ui.GetWindowRectangle();
                 byte[] jpeg = sim4DGrabber.Capture(app.MainWindowHandle, r.Left, r.Top, r.Right, r.Bottom, f.Label, f.Progress, f.Title);
                 if (jpeg == null) return "⚠ vidéo : capture de la vue impossible — ";
-                if (sim4DVideo == null) sim4DVideo = new DanCI.BOQ.Core.Video.AviWriter(sim4DVideoPath, sim4DGrabber.Width, sim4DGrabber.Height, f.RecordFps);
+                if (sim4DVideo == null) sim4DVideo = new DanCI.BOQ.Core.Video.AviWriter(AviPathFor(sim4DVideoPath), sim4DGrabber.Width, sim4DGrabber.Height, f.RecordFps);
                 sim4DVideo.AddFrame(jpeg);
                 return "⏺ " + sim4DVideo.Frames + " image(s) enregistrée(s) — ";
             }
@@ -1071,13 +1071,75 @@ namespace DanCI.BOQ.Addin.Analysis
                 return null;
             }
             string path = sim4DVideoPath;
+            string avi = AviPathFor(path);
             int n = sim4DVideo.Frames;
             try { sim4DVideo.Close(); } catch (Exception ex) { BoqLog.Warn("Studio 4D, fermeture de la vidéo : " + ex.Message); }
             sim4DVideo = null;
-            sim4DLastVideo = path;
             sim4DVideoPath = null;
-            SetStatus("🎬 Vidéo enregistrée : " + path + " (" + n + " images). Lisible avec VLC ou le Lecteur Windows Media.");
-            return "🎬 Vidéo enregistrée (" + n + " images) : " + path + " — ";
+            if (!IsMp4(path))
+            {
+                sim4DLastVideo = path;
+                SetStatus("🎬 Vidéo enregistrée : " + path + " (" + n + " images). Lisible avec VLC ou le Lecteur Windows Media.");
+                return "🎬 Vidéo enregistrée (" + n + " images) : " + path + " — ";
+            }
+            sim4DLastVideo = path;
+            ConvertToMp4(avi, path, n);
+            return "🎬 Vidéo enregistrée (" + n + " images), conversion en MP4 en cours : " + path + " — ";
+        }
+
+        private static bool IsMp4(string path) => path != null && path.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>MP4 demande : l'enregistrement se fait en AVI a cote, puis il est converti.</summary>
+        private static string AviPathFor(string path) => IsMp4(path) ? Path.ChangeExtension(path, ".avi") : path;
+
+        /// <summary>
+        /// Conversion AVI -> MP4 (H.264 de Windows) par un programme SEPARE, en arriere-plan : Revit n'attend
+        /// pas et ne peut pas etre affecte par l'encodeur. Succes : l'AVI est supprime ; echec : il est garde.
+        /// </summary>
+        private void ConvertToMp4(string avi, string mp4, int frames)
+        {
+            System.Windows.Threading.Dispatcher ui = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+            void Report(string text) => ui.BeginInvoke(new Action(() => SetStatus(text)));
+            string exe = Path.Combine(Path.GetDirectoryName(typeof(BoqHost).Assembly.Location) ?? string.Empty, "DanCI.BOQ.VideoConvert.exe");
+            if (!File.Exists(exe))
+            {
+                Report("🎬 Vidéo enregistrée en AVI (convertisseur MP4 absent de l'installation) : " + avi);
+                return;
+            }
+            SetStatus("🎬 Vidéo enregistrée (" + frames + " images) : conversion en MP4 en cours…");
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    var psi = new System.Diagnostics.ProcessStartInfo(exe)
+                    {
+                        UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true
+                    };
+                    psi.ArgumentList.Add(avi);
+                    psi.ArgumentList.Add(mp4);
+                    using (var p = System.Diagnostics.Process.Start(psi))
+                    {
+                        string err = p.StandardError.ReadToEnd();
+                        p.StandardOutput.ReadToEnd();
+                        if (!p.WaitForExit(15 * 60 * 1000)) { try { p.Kill(); } catch { } err = "délai dépassé"; }
+                        if (p.HasExited && p.ExitCode == 0 && File.Exists(mp4) && new FileInfo(mp4).Length > 0)
+                        {
+                            try { File.Delete(avi); } catch (Exception ex) { BoqLog.Warn("Studio 4D, suppression de l'AVI : " + ex.Message); }
+                            Report("🎬 Vidéo MP4 prête : " + mp4 + " (" + frames + " images, " + (new FileInfo(mp4).Length / 1024.0 / 1024.0).ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) + " Mo).");
+                        }
+                        else
+                        {
+                            BoqLog.Warn("Studio 4D, conversion MP4 : " + err.Trim());
+                            Report("⚠ Conversion en MP4 impossible (" + err.Trim() + ") : la vidéo reste en AVI : " + avi);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    BoqLog.Warn("Studio 4D, conversion MP4 : " + ex.Message);
+                    Report("⚠ Conversion en MP4 impossible (" + ex.Message + ") : la vidéo reste en AVI : " + avi);
+                }
+            });
         }
 
         private static DanCI.BOQ.Core.Planning.Sim4DCamera.Vec V(XYZ p) => new DanCI.BOQ.Core.Planning.Sim4DCamera.Vec(p.X, p.Y, p.Z);

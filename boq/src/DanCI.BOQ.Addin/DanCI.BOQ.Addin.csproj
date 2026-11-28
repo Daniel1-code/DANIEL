@@ -32,6 +32,8 @@
     <ProjectReference Include="..\DanCI.BOQ.RevitAdapter\DanCI.BOQ.RevitAdapter.csproj" />
     <ProjectReference Include="..\DanCI.BOQ.Export\DanCI.BOQ.Export.csproj" />
     <ProjectReference Include="..\DanCI.BOQ.UI\DanCI.BOQ.UI.csproj" />
+    <!-- Convertisseur AVI -> MP4 (programme separe) : construit avant, copie dans le paquet. -->
+    <ProjectReference Include="..\DanCI.BOQ.VideoConvert\DanCI.BOQ.VideoConvert.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Manifests\*.template" />
@@ -116,12 +118,15 @@
       -->
       <_DanCINative Include="$(OutDir)runtimes/win-x64/native/questpdf_skia.dll" />
       <_DanCIConfig Include="$(OutDir)config/*.json" />
+      <_DanCIVideo Include="$(MSBuildProjectDirectory)/../DanCI.BOQ.VideoConvert/bin/$(Configuration)/$(DanCIDotNet)-windows/win-x64/DanCI.BOQ.VideoConvert.exe;$(MSBuildProjectDirectory)/../DanCI.BOQ.VideoConvert/bin/$(Configuration)/$(DanCIDotNet)-windows/win-x64/DanCI.BOQ.VideoConvert.dll;$(MSBuildProjectDirectory)/../DanCI.BOQ.VideoConvert/bin/$(Configuration)/$(DanCIDotNet)-windows/win-x64/DanCI.BOQ.VideoConvert.runtimeconfig.json;$(MSBuildProjectDirectory)/../DanCI.BOQ.VideoConvert/bin/$(Configuration)/$(DanCIDotNet)-windows/win-x64/DanCI.BOQ.VideoConvert.deps.json" />
       <!-- Installeur pour les postes sans SDK : double-clic sur Installer.cmd. -->
       <_DanCIInstaller Include="$(MSBuildProjectDirectory)/../../install/*.*" Exclude="$(MSBuildProjectDirectory)/../../install/pdf/**" />
     </ItemGroup>
     <Copy SourceFiles="@(_DanCIPayload)" DestinationFolder="$(DanCIStageRoot)/DanCI.BOQ" />
     <Copy SourceFiles="@(_DanCIConfig)" DestinationFolder="$(DanCIStageRoot)/DanCI.BOQ/config" />
     <Copy SourceFiles="@(_DanCINative)" DestinationFolder="$(DanCIStageRoot)/DanCI.BOQ" />
+    <Copy SourceFiles="@(_DanCIVideo)" DestinationFolder="$(DanCIStageRoot)/DanCI.BOQ" />
+    <Error Condition="!Exists('$(DanCIStageRoot)/DanCI.BOQ/DanCI.BOQ.VideoConvert.exe')" Text="Paquet incomplet : convertisseur video MP4 absent." />
     <Error Condition="!Exists('$(DanCIStageRoot)/DanCI.BOQ/questpdf_skia.dll')"
            Text="Paquet incomplet : questpdf_skia.dll (natif Windows x64 de QuestPDF) absent, le PDF echouerait dans Revit." />
     <Error Condition="!Exists('$(DanCIStageRoot)/DanCI.BOQ/questpdf_fonts_lato.br')"
