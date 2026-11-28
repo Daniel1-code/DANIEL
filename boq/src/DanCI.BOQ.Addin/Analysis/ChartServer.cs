@@ -144,6 +144,9 @@ namespace DanCI.BOQ.Addin.Analysis
 
         public const string EnvironmentLayer = "chantier";
 
+        /// <summary>Derniere erreur du dessin 3D (null = aucune) : affichee dans la ligne d'etat du Studio.</summary>
+        public static string LastRenderError { get; set; }
+
         /// <summary>Environnement de chantier (terrain, palissade, grue, echafaudages...) : dessin seulement.</summary>
         public static void ShowEnvironment(Document doc, IEnumerable<(DanCI.BOQ.Core.Planning.TriMesh Mesh, string Color)> meshes)
         {
@@ -161,6 +164,16 @@ namespace DanCI.BOQ.Addin.Analysis
         }
 
         public static void HideEnvironment() => instance?.UpdateMeshes(instance.documentKey, EnvironmentLayer, new List<Tri>());
+
+        /// <summary>Nombre de triangles de l'environnement de chantier actuellement dessines pour ce document (0 = rien).</summary>
+        public static int EnvironmentTriangles(Document doc)
+        {
+            if (instance == null) return 0;
+            lock (instance.gate)
+            {
+                return instance.documentKey == DocumentKey(doc) && instance.meshLayers.TryGetValue(EnvironmentLayer, out var l) ? l.Count : 0;
+            }
+        }
 
         public static void Hide4D()
         {
@@ -387,6 +400,7 @@ namespace DanCI.BOQ.Addin.Analysis
             {
                 // Jamais d'exception dans la boucle de rendu de Revit : on journalise et on n'affiche plus rien.
                 BoqLog.Error("Dessin 3D DanCI en échec.", ex);
+                LastRenderError = ex.GetType().Name + " : " + ex.Message;
                 lock (gate)
                 {
                     layers.Clear();

@@ -547,6 +547,7 @@ namespace DanCI.BOQ.Addin.Analysis
                     }
                     catch (Exception ex)
                     {
+                        sim4DSky = true; // fond non modifiable sur ce poste : on n'essaie pas a chaque image
                         problems.Add("style de la vue : " + ex.Message);
                     }
                 }
@@ -764,7 +765,10 @@ namespace DanCI.BOQ.Addin.Analysis
             DanCI.BOQ.UI.Chart.ViewChartViewModel.Current.Status = (recordInfo ?? string.Empty) + (problems.Count > 0 ? "⚠ " + string.Join(" ; ", problems) + " — " : "✓ ") +
                 "Revit, vue « " + Sim4DViewName + " » — " + f.Label + (heavy ? string.Empty : " (image légère)") + " · " + sim4DProfiler.Summary() + " : " + visSet.Count + " élément(s) affiché(s) dont " + sim4DColored.Count +
                 " en cours (couleur du lot), " + inProgress.Count + " en construction (" + (meshes.Count > 0 ? meshes.Count + " partie(s) en vraie géométrie" + (parts.Count > 0 ? " + " : string.Empty) : string.Empty) + (parts.Count > 0 || meshes.Count == 0 ? parts.Count + " rang(s) simplifié(s)" : string.Empty) + (f.RealShapes ? ", " + sim4DShapes.Count + " volume(s) temporaire(s)" : " dessiné(s)") + ")" +
-                (sim4DShapeErrors > 0 ? " ⚠ " + sim4DShapeErrors + " forme(s) illisible(s) (voir le journal)" : string.Empty) + (allCount < f.All.Count ? " ; " + (f.All.Count - allCount) + " pièce(s) / élément(s) non affichables en 3D ignorés" : string.Empty) + ".";
+                (sim4DShapeErrors > 0 ? " ⚠ " + sim4DShapeErrors + " forme(s) illisible(s) (voir le journal)" : string.Empty) + (allCount < f.All.Count ? " ; " + (f.All.Count - allCount) + " pièce(s) / élément(s) non affichables en 3D ignorés" : string.Empty) +
+                (!f.Environment ? string.Empty : sim4DSiteProblem != null ? " ⚠ Environnement de chantier NON dessiné : " + sim4DSiteProblem
+                    : " · environnement de chantier : " + ChartServer.EnvironmentTriangles(doc).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) + " faces") +
+                (ChartServer.LastRenderError != null ? " ⚠ Dessin 3D en échec (" + ChartServer.LastRenderError + ")" : string.Empty) + ".";
             if (activated && !reframed)
             {
                 // La vue vient d'etre activee : Revit l'ouvre apres ce tour ; une seconde image la cadre.
@@ -1382,6 +1386,8 @@ namespace DanCI.BOQ.Addin.Analysis
             return sim4DGroundZ.Value;
         }
         private string sim4DSiteKey;
+        /// <summary>Raison pour laquelle l'environnement de chantier n'est pas dessine (affichee dans la ligne d'etat).</summary>
+        private string sim4DSiteProblem;
 
         /// <summary>Terrain, palissade, grue, echafaudages : redessines seulement quand l'etat du chantier change.</summary>
         private void ShowSite(Document doc, Sim4DFrame f)
@@ -1409,13 +1415,20 @@ namespace DanCI.BOQ.Addin.Analysis
                 string key = Math.Round(st.Structure, 2) + "|" + st.Crane + "|" + st.Scaffold + "|" + (st.Crane ? Math.Round(st.SlewDeg).ToString(System.Globalization.CultureInfo.InvariantCulture) : "-") + "|" +
                              (dig.Excavating ? Math.Round(st.Phase, 2).ToString(System.Globalization.CultureInfo.InvariantCulture) : "-") + "|" + dig.Dug + "|" + dig.Open + "|" +
                              sim4DBox.Value.Min + sim4DBox.Value.Max;
-                if (key == sim4DSiteKey) return;
+                // Rien a redessiner seulement si le chantier n'a pas change ET qu'il est bien encore dessine
+                // (le dessin peut avoir ete efface : fermeture du Studio, autre projet, erreur d'affichage).
+                if (key == sim4DSiteKey && ChartServer.EnvironmentTriangles(doc) > 0) return;
+                var parts = DanCI.BOQ.Core.Planning.SiteEnvironment.Build(P(sim4DBox.Value.Min), P(sim4DBox.Value.Max), st, dig);
+                ChartServer.ShowEnvironment(doc, parts.Select(p => (p.Mesh, p.Color)));
                 sim4DSiteKey = key;
-                ChartServer.ShowEnvironment(doc, DanCI.BOQ.Core.Planning.SiteEnvironment.Build(P(sim4DBox.Value.Min), P(sim4DBox.Value.Max), st, dig)
-                    .Select(p => (p.Mesh, p.Color)));
+                int tris = ChartServer.EnvironmentTriangles(doc);
+                sim4DSiteProblem = tris > 0 ? null : "aucun volume de chantier produit";
+                if (tris == 0) BoqLog.Warn("Studio 4D, environnement de chantier : rien à dessiner (" + parts.Count + " partie(s)).");
             }
             catch (Exception ex)
             {
+                sim4DSiteKey = null;
+                sim4DSiteProblem = ex.Message;
                 BoqLog.Warn("Studio 4D, environnement de chantier : " + ex.Message);
             }
         }
@@ -1483,6 +1496,9 @@ namespace DanCI.BOQ.Addin.Analysis
             sim4DPitsShown = -1;
             try { ChartServer.HideExcavations(); } catch (Exception) { }
             try { ChartServer.Hide4D(); } catch (Exception) { }
+            try { ChartServer.HideEnvironment(); } catch (Exception) { }
+            sim4DSiteKey = null;
+            sim4DGroundZ = null;
             app.ActiveUIDocument.RefreshActiveView();
             SetStatus("Studio 4D fermé : la vue « " + Sim4DViewName + " » montre de nouveau tout le modèle (couleurs retirées).");
         });

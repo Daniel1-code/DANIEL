@@ -2832,6 +2832,21 @@ côté de « Figer la référence ». Il enregistre le planning **affiché**, av
 équipes, débuts imposés, référence et avancement, à l'endroit choisi, puis ouvre le dossier sur le
 fichier. Le message de « Exporter Excel / PDF » cite aussi le fichier `_Planning_MSProject.xml`.
 
+## 4 quattuor et septuagies. Studio 4D : export MS Project et environnement de chantier (0.61.2)
+
+1. **Export MS Project / Primavera dans le Studio 4D.** Nouveau bouton **📤 MS Project /
+   Primavera…** à côté de « Rapport ». C'est le même planning que dans l'onglet Planning.
+2. **Environnement de chantier qui n'apparaissait pas.** Trois défauts sont corrigés.
+   - À la fermeture du Studio, l'environnement n'était pas retiré et l'extension croyait qu'il était
+     encore dessiné. À la réouverture, ou après un effacement du dessin 3D, elle ne le redessinait
+     plus tant que le chantier n'avait pas changé. Il est maintenant redessiné dès qu'il manque, et
+     retiré à la fermeture.
+   - Si le fond « ciel » ne pouvait pas être appliqué à la vue, l'extension réessayait à chaque image
+     (ralentissement). Elle n'essaie plus qu'une fois.
+   - La ligne d'état du Studio indique maintenant **« environnement de chantier : N faces »**, ou
+     **« Environnement de chantier NON dessiné : raison »**, ou **« Dessin 3D en échec (…) »**. Si
+     l'environnement reste invisible, ce message donne la cause.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
