@@ -261,6 +261,8 @@
                             ToolTip="Voir le PDF page par page et le classeur Excel feuille par feuille AVANT d'écrire les fichiers."/>
                     <Button Content="Exporter Excel / PDF" Command="{Binding ExportCommand}" Tag="green"
                             ToolTip="Classeur Excel (page de garde, BOQ à formules vivantes, récapitulatif, détail du métré, audit, hypothèses), PDF prêt à signer, et CSV bruts."/>
+                    <Button Content="📘 Guide illustré" Click="UserGuide_Click" Tag="violet"
+                            ToolTip="Crée le guide utilisateur en PDF, illustré par les vraies captures des onglets de cette fenêtre sur votre projet (analysez d'abord). La fenêtre fait défiler ses onglets pendant quelques secondes."/>
                     <Button Content="Écrire les codes dans le modèle" Command="{Binding WriteParametersCommand}" Tag="orange"
                             ToolTip="Écrit DanCI_BOQ_Code et DanCI_BOQ_Lot sur les éléments métrés du modèle hôte. Seule action qui MODIFIE le modèle : confirmation demandée, une seule annulation (Ctrl+Z)."/>
                 </StackPanel>

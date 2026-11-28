@@ -57,6 +57,9 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Enregistre le fichier projet .danciboq.json (forfaits, phase, liens).</summary>
         void RequestSaveProject(ProjectFile project);
 
+        /// <summary>Guide utilisateur PDF illustre avec les vraies captures des onglets (PNG par ecran).</summary>
+        void RequestUserGuide(System.Collections.Generic.IReadOnlyDictionary<string, byte[]> captures);
+
         /// <summary>Ecrit DanCI_BOQ_Code / DanCI_BOQ_Lot dans le modele (apres confirmation).</summary>
         void RequestWriteParameters();
 

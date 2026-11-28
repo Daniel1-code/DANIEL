@@ -22,9 +22,12 @@ namespace DanCI.BOQ.Export.Pdf
 
         /// <param name="dashboardSvg">Tableau de bord exporte d'un projet exemple (facultatif).</param>
         /// <param name="ganttSvgs">Pages de Gantt d'un projet exemple (facultatif).</param>
-        public static byte[] Generate(string dashboardSvg = null, IReadOnlyList<string> ganttSvgs = null)
+        /// <param name="captures">Vraies captures des fenetres sur le poste de l'utilisateur (PNG), par ecran :
+        /// fenetre, boq, audit, forfaits, bpu, sousdetail, planning, parametres, studio, descriptif, temps (facultatif).</param>
+        public static byte[] Generate(string dashboardSvg = null, IReadOnlyList<string> ganttSvgs = null, IReadOnlyDictionary<string, byte[]> captures = null)
         {
             BoqPdfWriter.EnsureConfigured();
+            shots = captures ?? new Dictionary<string, byte[]>();
             return Document.Create(doc =>
             {
                 doc.Page(page =>
@@ -54,6 +57,43 @@ namespace DanCI.BOQ.Export.Pdf
                     });
                 });
             }).GeneratePdf();
+        }
+
+        [ThreadStatic] private static IReadOnlyDictionary<string, byte[]> shots;
+
+        /// <summary>Maquette annotee, puis la vraie capture de l'ecran si elle a ete prise sur le poste.</summary>
+        private static void Screen(ColumnDescriptor col, string svg, string caption, float height, string captureKey)
+        {
+            Figure(col, svg, caption + " (maquette annotée : les numéros renvoient aux explications).", height);
+            if (captureKey != null && shots != null && shots.TryGetValue(captureKey, out byte[] png) && png != null && png.Length > 0)
+            {
+                col.Item().PaddingTop(4).Border(0.5f).BorderColor(Colors.Grey.Lighten1).Image(png).FitWidth();
+                col.Item().AlignCenter().Text("Capture réelle de cet écran sur votre projet.").FontSize(8).Italic().FontColor(Colors.Grey.Darken2);
+            }
+        }
+
+        /// <summary>Vraie capture seule (ecrans sans maquette).</summary>
+        private static void Shot(ColumnDescriptor col, string key, string caption)
+        {
+            if (shots == null || !shots.TryGetValue(key, out byte[] png) || png == null || png.Length == 0) return;
+            col.Item().PaddingTop(4).Border(0.5f).BorderColor(Colors.Grey.Lighten1).Image(png).FitWidth();
+            col.Item().AlignCenter().Text(caption + " — capture réelle sur votre projet.").FontSize(8).Italic().FontColor(Colors.Grey.Darken2);
+        }
+
+        /// <summary>Explication des pastilles numerotees.</summary>
+        private static void Callouts(ColumnDescriptor col, params string[] items)
+        {
+            int i = 0;
+            foreach (string s in items)
+            {
+                i++;
+                col.Item().PaddingLeft(4).Row(r =>
+                {
+                    r.ConstantItem(18).Height(15).Background("#E8590C").AlignCenter().AlignMiddle().Text(i.ToString()).FontColor(Colors.White).Bold().FontSize(8.5f);
+                    r.ConstantItem(7);
+                    r.RelativeItem().Text(T(s));
+                });
+            }
         }
 
         // ------------------------------------------------------------ mise en forme
@@ -137,7 +177,7 @@ namespace DanCI.BOQ.Export.Pdf
         private static void Figure(ColumnDescriptor col, string svg, string caption, float height)
         {
             if (string.IsNullOrEmpty(svg)) return;
-            col.Item().PaddingTop(6).Border(0.5f).BorderColor(Colors.Grey.Lighten1).Height(height).Svg(svg).FitArea();
+            col.Item().PaddingTop(6).Border(0.5f).BorderColor(Colors.Grey.Lighten1).MaxHeight(Math.Max(height, 330)).Svg(svg).FitArea();
             col.Item().AlignCenter().Text(caption).FontSize(8).Italic().FontColor(Colors.Grey.Darken2);
         }
 
@@ -158,252 +198,448 @@ namespace DanCI.BOQ.Export.Pdf
                 "Ce ne sont pas des captures d'écran de Revit : l'aspect exact des fenêtres peut différer légèrement selon votre écran.", Blue);
         }
 
+        private static readonly string[] Chapters =
+        {
+            "Avant de commencer", "Installation et mise à jour", "La fenêtre Métré & BOQ", "Première analyse, pas à pas", "Le BOQ : lire, vérifier, montrer dans Revit",
+            "Audit, exclus, validation et révisions", "Réglages du métré", "Forfaits : lignes non métrables", "Les prix : bordereau des prix (BPU)",
+            "Sous-détail des prix : déboursé sec", "BOQ descriptif et temps unitaires", "Planning et Gantt", "Studio 4D : simulation de la construction",
+            "Exports : Excel, PDF, MS Project, CSV, nomenclatures", "Hypothèses à valider", "Paramètres du projet", "Fichiers de configuration (utilisateurs avancés)",
+            "Dépannage et questions fréquentes"
+        };
+
         private static void Contents(ColumnDescriptor col)
         {
             col.Item().PageBreak();
             col.Item().Text("Sommaire").FontSize(17).Bold().FontColor(Blue);
-            string[] items =
-            {
-                "1. Installation et mise à jour", "2. Premiers pas : analyser un modèle", "3. Lire le résultat : BOQ, fiabilité, tableau de bord",
-                "4. Réglages du métré : terrain naturel, terrassements, finitions", "5. Saisir les prix : bordereau des prix (BPU)",
-                "6. Sous-détail des prix : déboursé sec", "7. BOQ descriptif et temps unitaires", "8. Planning et Gantt",
-                "9. Studio 4D : simulation de la construction", "10. Exports : Excel, PDF, MS Project, CSV, nomenclatures",
-                "11. Hypothèses à valider", "12. Paramètres du projet", "13. Dépannage et assistance"
-            };
-            foreach (string s in items) col.Item().PaddingLeft(10).PaddingVertical(2).Text(s).FontSize(11);
+            for (int i = 0; i < Chapters.Length; i++) col.Item().PaddingLeft(10).PaddingVertical(2).Text((i + 1) + ". " + Chapters[i]).FontSize(11);
             col.Item().PaddingTop(14);
-            Note(col, "Le principe de l'extension",
-                "DanCI n'invente jamais une quantité ni un prix. Tout ce qui est mesuré sur la maquette est marqué « Mesuré » ; tout ce qui est estimé " +
-                "(ratio, valeur par défaut, finition non modélisée) est marqué « Estimé » avec son hypothèse ; tout ce qui est saisi à la main est marqué « Manuel ». " +
-                "Un prix absent reste « à chiffrer » ou « à renseigner ».", Blue);
-            Figure(col, WorkflowSvg(), "Figure 1 — Le parcours type, du modèle au dossier d'exports (schéma).", 120);
+            Note(col, "Comment lire ce guide",
+                "Chaque chapitre suit le même plan : à quoi sert l'écran, une maquette annotée de l'écran (les pastilles orange numérotées renvoient " +
+                "à la liste d'explications placée dessous), puis les étapes à suivre et les points d'attention. Le bouton « Guide illustré » de la fenêtre " +
+                "Métré & BOQ produit ce même guide avec, en plus, les vraies captures des écrans sur votre projet.", Blue);
         }
 
         private static IEnumerable<Action<ColumnDescriptor>> Sections(string dashboardSvg, IReadOnlyList<string> gantt)
         {
+            int n = 0;
+            string N() => (++n).ToString();
+
+            // 1 ------------------------------------------------------------------------------------------------
             yield return col =>
             {
-                H1(col, "1", "Installation et mise à jour");
-                P(col, "L'extension s'installe pour l'utilisateur courant, sans droits d'administrateur. Revit doit être fermé.");
+                H1(col, N(), Chapters[0]);
+                P(col, "DanCI — Métré & BOQ est une extension de Revit qui transforme une maquette en dossier de prix : bordereau des quantités (BOQ), " +
+                       "bordereau des prix unitaires, sous-détail des prix, planning de chantier, simulation 4D et dossier d'exports Excel / PDF.");
+                Note(col, "Le principe : rien n'est inventé",
+                    "Tout ce qui est mesuré sur la maquette est marqué « Mesuré ». Tout ce qui est estimé (ratio, valeur par défaut, finition non modélisée) " +
+                    "est marqué « Estimé » et son hypothèse est toujours affichée. Tout ce qui est saisi à la main est marqué « Manuel ». Un prix absent reste " +
+                    "« à chiffrer » ou « à renseigner » : l'extension ne fournit aucun prix.", Blue);
+                Figure(col, WorkflowSvg(), "Le parcours type, du modèle au dossier d'exports (schéma).", 110);
+                H2(col, "Ce dont la maquette a besoin");
+                Table(col, new[] { "Élément de la maquette", "Pourquoi" },
+                    new[] { "Niveaux nommés", "Le BOQ, le planning et la simulation sont organisés par niveau, du plus bas au plus haut." },
+                    new[] { "Matériaux renseignés", "La classe du béton (C25/30…) est lue dans le nom du matériau ; un matériau « Par défaut » est signalé." },
+                    new[] { "Pièces placées et fermées", "Carrelage, faïence, plinthes, enduits et peinture estimés se calculent à partir des pièces." },
+                    new[] { "Phases (rénovation)", "Choisir la phase des travaux pour ne pas compter l'existant." },
+                    new[] { "Armatures (facultatif)", "Si elles sont modélisées, elles sont comptées ; sinon un ratio kg/m³ est appliqué et signalé." });
+                H2(col, "Les trois règles d'or");
+                Bullets(col,
+                    "L'analyse ne modifie jamais la maquette. Seuls « Écrire les codes dans le modèle » et « Nomenclatures BOQ » écrivent dans le projet, après confirmation, et s'annulent en un Ctrl+Z.",
+                    "Les réglages propres au projet (prix, sous-détail, planning, réglages du métré) sont enregistrés dans un fichier à côté du fichier Revit : ils vous suivent d'une séance à l'autre.",
+                    "Après un changement dans la maquette, relancez Analyser : l'empreinte du métré change et le devis se met à jour.");
+            };
+            // 2 ------------------------------------------------------------------------------------------------
+            yield return col =>
+            {
+                H1(col, N(), Chapters[1]);
+                P(col, "L'extension s'installe pour l'utilisateur courant, sans droits d'administrateur. Revit doit être fermé pendant l'installation.");
                 H2(col, "Fichiers à télécharger");
                 Table(col, new[] { "Fichier", "Rôle" },
                     new[] { "ETAPE1_…_Revit2026.zip", "L'extension pour votre version de Revit (un fichier par version : 2025, 2026, 2027)." },
                     new[] { "ETAPE2_Composants-PDF_partie1.zip", "Composants de l'export PDF, partie 1 (une seule fois)." },
-                    new[] { "ETAPE3_Composants-PDF_partie2.zip", "Composants de l'export PDF, partie 2 (une seule fois)." });
+                    new[] { "ETAPE3_Composants-PDF_partie2.zip", "Composants de l'export PDF, partie 2 (une seule fois)." },
+                    new[] { "LISEZ-MOI_INSTALLATION.txt", "Le rappel de ces étapes." });
                 H2(col, "Installer en un double-clic");
                 Steps(col,
                     "Téléchargez tous les fichiers dans le même dossier (par exemple Téléchargements), sans les ouvrir.",
-                    "Fermez Revit.",
-                    "Décompressez UN seul fichier ETAPE1 (clic droit > Extraire tout…).",
-                    "Double-cliquez sur Installer.cmd dans le dossier obtenu.",
-                    "Lisez le résumé : « version … en place » et « Composants PDF COMPLETS » en vert.",
-                    "Ouvrez Revit : onglet DanCI, panneau Métré & BOQ. Si Revit le demande, choisissez « Toujours charger ».");
-                P(col, "L'installateur vérifie que la version de Revit du fichier est bien installée, affiche la version déjà en place et la nouvelle, " +
-                       "demande confirmation avant un retour à une version plus ancienne, installe les composants PDF trouvés dans le dossier " +
-                       "et le paquet de l'autre version de Revit s'il a été téléchargé.");
-                Note(col, "Mise à jour", "Seul le nouveau fichier ETAPE1 est nécessaire. Vos prix (config\\prix_unitaires.json), votre logo et les réglages enregistrés dans vos projets sont conservés ; l'ancienne configuration est sauvegardée.");
-                H2(col, "Les boutons du ruban (onglet DanCI)");
-                Table(col, new[] { "Bouton", "Ce qu'il fait" },
-                    new[] { "Métré & BOQ", "Ouvre la fenêtre principale : analyse, BOQ, prix, planning, exports." },
-                    new[] { "Paramètres projet", "Identité du projet, client, entreprise, devis (TVA, devise), page de garde, réglages du métré." },
-                    new[] { "Tableau de bord", "Synthèse visuelle de la dernière analyse." },
-                    new[] { "Diagramme 3D", "Diagramme du métré ancré dans Revit, à côté de la vue 3D." },
-                    new[] { "Diagnostic métré", "Analyse complète et fichiers CSV de contrôle." },
-                    new[] { "Autotest", "Vérifie toute l'installation en une minute et crée un fichier de support." },
-                    new[] { "À propos", "Version installée et emplacement des fichiers." });
+                    "Fermez Revit (toutes les versions).",
+                    "Faites un clic droit sur le fichier ETAPE1 de votre version de Revit > Extraire tout… > Extraire.",
+                    "Dans le dossier obtenu, double-cliquez sur Installer.cmd. Une fenêtre noire s'ouvre.",
+                    "Lisez le résumé (voir la maquette ci-dessous), puis appuyez sur une touche pour fermer la fenêtre.",
+                    "Ouvrez Revit. À la question « Charger l'extension ? », choisissez « Toujours charger ».",
+                    "Vérifiez : un onglet DanCI apparaît dans le ruban.");
+                Screen(col, GuideMockups.Installer(), "Figure — Fenêtre de l'installateur", 170, null);
+                Callouts(col,
+                    "Version déjà installée et nouvelle version. Si la nouvelle est PLUS ANCIENNE, l'installateur demande confirmation (O/N) : répondez N et téléchargez le bon fichier.",
+                    "Contrôle en vert : la version annoncée est bien en place.",
+                    "Composants PDF complets : l'export PDF fonctionnera. Sinon, mettez ETAPE2 et ETAPE3 dans le même dossier et relancez Installer.cmd.");
+                Note(col, "Mise à jour", "Seul le nouveau fichier ETAPE1 est nécessaire. Vos prix (config\\prix_unitaires.json), votre logo et les réglages enregistrés dans vos projets sont conservés ; l'ancienne configuration est sauvegardée dans Documents\\DanCI\\BOQ\\sauvegardes.");
+                Note(col, "Message « Ce paquet est pour Revit 20xx »", "Le fichier téléchargé ne correspond pas à votre Revit : l'installateur affiche le nom du bon fichier. Téléchargez-le et recommencez.", Blue);
+                H2(col, "Le ruban DanCI");
+                Screen(col, GuideMockups.Ribbon(), "Figure — L'onglet DanCI du ruban de Revit", 120, null);
+                Callouts(col,
+                    "L'onglet DanCI, à droite des onglets de Revit.",
+                    "Métré & BOQ : la fenêtre principale (analyse, BOQ, prix, planning, exports). C'est le point de départ.",
+                    "Paramètres projet : identité, client, entreprise, devis, page de garde, réglages du métré.",
+                    "Tableau de bord : synthèse visuelle de la dernière analyse.",
+                    "Diagramme 3D : diagramme du métré dessiné dans la vue 3D de Revit.",
+                    "Diagnostic métré : analyse complète et fichiers CSV de contrôle (pour l'assistance).",
+                    "Autotest : vérifie toute l'installation en une minute et crée un fichier de support à envoyer.",
+                    "À propos : version installée et emplacement des fichiers.");
+                P(col, "Désinstaller : Revit fermé, double-cliquez sur Desinstaller.cmd dans le dossier de l'ETAPE1.");
             };
+            // 3 ------------------------------------------------------------------------------------------------
             yield return col =>
             {
-                H1(col, "2", "Premiers pas : analyser un modèle");
+                H1(col, N(), Chapters[2]);
+                P(col, "La fenêtre Métré & BOQ reste ouverte à côté de Revit : vous pouvez continuer à travailler dans la maquette pendant qu'elle est affichée. " +
+                       "En haut, les commandes générales ; en dessous, les totaux du devis ; puis les onglets.");
+                Screen(col, GuideMockups.MainWindow(), "Figure — La fenêtre Métré & BOQ", 300, "fenetre");
+                Callouts(col,
+                    "Portée : modèle entier, vue active, sélection ou niveaux choisis (liste Niveaux).",
+                    "Analyser : lit la maquette et calcule le métré, le BOQ, le planning. La maquette n'est jamais modifiée.",
+                    "Aperçu… : montre le PDF avant de l'enregistrer.",
+                    "Exporter Excel / PDF : crée tout le dossier (chapitre 14).",
+                    "Écrire les codes dans le modèle : écrit le code d'article et le lot dans chaque élément (paramètres partagés DanCI), après confirmation.",
+                    "Phase métrée : la phase des travaux à chiffrer.",
+                    "Démolitions de la phase : chiffre les démolitions dans un lot séparé.",
+                    "Liens RVT : maquettes liées à métrer (chaque instance de lien compte comme un bâtiment).",
+                    "Prix : Choisir… une autre bibliothèque de prix, ou revenir à celle de l'Installation.",
+                    "Saisir les prix… : ouvre le bordereau des prix (chapitre 9). Modèle Excel des prix… : un classeur à remplir hors de Revit.",
+                    "Vue 3D colorée : colore la maquette Par lot, Par statut (mesuré / estimé / sans prix) ou Par prix.",
+                    "Nomenclatures BOQ : crée le BOQ dans les nomenclatures du projet Revit. Diagramme dans Revit : diagramme en 3D.",
+                    "Totaux du devis : travaux HT, total HT après majorations, TTC.",
+                    "Les onglets : chacun est décrit dans les chapitres suivants.");
+                H2(col, "Le tableau de bord");
+                P(col, "Premier onglet : note de santé du devis, répartition par lot, prix à saisir, voyants (problèmes à corriger), Pareto des articles qui font le devis, quantités clés. " +
+                       "Chaque tuile est cliquable et mène à l'endroit à corriger.");
+                Figure(col, dashboardSvg, "Exemple : tableau de bord exporté par l'extension (projet exemple).", 300);
+            };
+            // 4 ------------------------------------------------------------------------------------------------
+            yield return col =>
+            {
+                H1(col, N(), Chapters[3]);
                 Steps(col,
-                    "Ouvrez le projet Revit, de préférence avec une vue 3D.",
-                    "Cliquez sur Métré & BOQ dans l'onglet DanCI.",
-                    "Choisissez la Portée : modèle entier, vue active, sélection ou niveaux.",
-                    "Choisissez la Phase métrée. Cochez « Démolitions de la phase (lot séparé) » pour chiffrer les démolitions.",
-                    "Cochez les Liens RVT à métrer (chaque instance de lien est un bâtiment).",
-                    "Cliquez sur Analyser. L'analyse lit le modèle sans jamais le modifier.");
-                Note(col, "Phases", "Sans phase choisie, les éléments de toutes les phases sont comptés, existants et démolis compris : un avertissement le rappelle. " +
-                                    "Pour un projet de rénovation, choisissez la phase des travaux neufs. Les pièces d'une autre phase sont écartées, " +
-                                    "de même que les éléments existants, temporaires ou futurs.");
-                Note(col, "Maquettes liées", "Un lien dont la phase n'existe pas sous le même nom est compté toutes phases, avec une erreur dans l'audit. " +
-                                            "Un lien contenu dans un autre lien n'est pas métré (avertissement LIEN_IMBRIQUE) : liez-le directement dans le projet hôte.", Blue);
-                H2(col, "Les onglets de la fenêtre");
-                Table(col, new[] { "Onglet", "Contenu" },
-                    new[] { "Tableau de bord", "Note de santé, répartition par lot, prix à saisir, voyants, Pareto des articles." },
-                    new[] { "BOQ", "Le bordereau des quantités par niveau ou par lot, avec le détail de chaque ligne." },
-                    new[] { "Niveaux / Matériaux", "Quantités et matériaux par niveau." },
-                    new[] { "Planning", "Le Gantt du chantier (voir chapitre 8)." },
-                    new[] { "Bordereau des prix (BPU)", "Les articles présents dans le modèle et leurs prix (chapitre 5)." },
-                    new[] { "BOQ descriptif", "Prescriptions, composition réelle et mode de métré de chaque article." },
-                    new[] { "Temps unitaires", "Heures-homme par unité et par lot." },
-                    new[] { "Sous-détail des prix", "Déboursé sec de chaque article (chapitre 6)." },
-                    new[] { "Audit / Exclus", "Contrôles du modèle et éléments non métrés, avec la raison." });
-            };
-            yield return col =>
-            {
-                H1(col, "3", "Lire le résultat : BOQ, fiabilité, tableau de bord");
-                P(col, "Chaque ligne du BOQ indique sa quantité nette, sa quantité valorisée (nette × coefficients de pertes si le devis est en quantités brutes), son prix unitaire, son montant et son statut.");
-                Table(col, new[] { "Marque", "Signification" },
-                    new[] { "Mesuré (vert)", "Quantité lue sur la géométrie réelle ou sur un paramètre calculé fiable." },
-                    new[] { "Estimé (orange)", "Ratio, valeur par défaut ou finition non modélisée : l'hypothèse est toujours affichée." },
-                    new[] { "Manuel", "Forfait ou ligne saisie à la main." },
-                    new[] { "À chiffrer", "Aucun prix unitaire : la ligne n'entre pas dans le total." });
-                P(col, "Le bouton Voir (⊙ dans la fenêtre) sélectionne dans Revit les éléments d'une ligne. La vue 3D colorée peut montrer les éléments Par lot, Par statut ou Par prix.");
-                Figure(col, dashboardSvg, "Figure 2 — Tableau de bord exporté par l'extension (projet exemple).", 330);
-            };
-            yield return col =>
-            {
-                H1(col, "4", "Réglages du métré : terrain naturel, terrassements, finitions");
-                P(col, "Paramètres projet > Réglages du métré. Ces réglages sont propres au projet et enregistrés avec lui. Après modification, relancez l'analyse.");
-                Table(col, new[] { "Réglage", "Effet" },
-                    new[] { "Niveau du terrain naturel + décalage (m)", "Altitude à partir de laquelle se calculent les fouilles. Sans réglage : niveau le plus bas du modèle." },
-                    new[] { "Coefficient de foisonnement", "Volume de terre à évacuer = volume en place × coefficient." },
-                    new[] { "Décapage de terre végétale, épaisseur (m)", "Décapage sur l'emprise du bâtiment." },
-                    new[] { "Fouille en pleine masse sous les sous-sols", "Volume des sous-sols sous le terrain naturel." },
-                    new[] { "Épaisseur du hérisson (m)", "Hérissonnage sous les dallages sur terre-plein." },
-                    new[] { "Garde-corps, gouttières, faux-plafonds, murs-rideaux, plinthes", "Ouvrages de second œuvre à métrer." },
-                    new[] { "Estimer les finitions que la maquette ne modélise pas", "Carrelage, faïence, enduits, peinture et plafonds estimés à partir des pièces (marqués « Estimé »). Retirés là où la maquette les modélise déjà." },
-                    new[] { "Hauteur de faïence des pièces humides (m)", "Hauteur de faïence comptée dans les pièces humides." });
-                Note(col, "Armatures", "Les armatures modélisées dans Revit (barres, armatures de surface et de chemin, treillis soudés) sont comptées directement : longueur × masse linéique du diamètre. " +
-                                       "Un ratio (kg/m³) n'est appliqué qu'aux éléments en béton sans armature modélisée, et il est marqué « Estimé ».");
-                P(col, "Les règles plus générales (catégories, matériaux reconnus, coefficients de pertes, ratios d'armatures) se trouvent dans le dossier config de l'installation : extraction.json, coefficients.json, regles_mapping.json.");
-            };
-            yield return col =>
-            {
-                H1(col, "5", "Saisir les prix : bordereau des prix (BPU)");
-                P(col, "Le bordereau ne liste que les articles réellement présents dans le modèle, avec leurs variantes (famille, type, matériau). Une variante peut avoir son propre prix.");
-                Steps(col,
-                    "Ouvrez l'onglet Bordereau des prix (BPU).",
-                    "Saisissez le prix unitaire de chaque ligne (la virgule ou le point sont acceptés).",
-                    "Cliquez sur 💾 Enregistrer les prix et recalculer : les prix vont dans la bibliothèque du projet et le BOQ est recalculé.");
+                    "Ouvrez le projet Revit. Une vue 3D ouverte est recommandée (pour la vue colorée et le Studio 4D).",
+                    "Cliquez sur DanCI > Métré & BOQ.",
+                    "Portée : laissez « Modèle entier » pour un devis complet ; choisissez des niveaux pour un devis partiel.",
+                    "Phase métrée : choisissez la phase des travaux (par exemple « Nouvelle construction »).",
+                    "Rénovation : cochez « Démolitions de la phase » si les démolitions doivent être chiffrées.",
+                    "Liens RVT : cochez les maquettes liées à inclure (structure, MEP…).",
+                    "Cliquez sur Analyser. Une barre de progression s'affiche ; l'analyse dure de quelques secondes à quelques minutes selon la taille du projet.",
+                    "Lisez le tableau de bord, puis l'onglet Audit : corrigez la maquette si nécessaire et relancez Analyser.");
+                H2(col, "Ce que fait l'analyse");
                 Bullets(col,
-                    "Prix : Choisir… pour utiliser une autre bibliothèque de prix ; Installation pour revenir à celle de l'installation.",
-                    "Modèle Excel des prix… : un classeur à remplir hors de Revit, puis à recharger.",
-                    "Paramètres projet > Prix unitaires : décomposition matériaux / main-d'œuvre / matériel (leur somme doit égaler le PU).",
-                    "Paramètres projet > Devis : TVA, devise, majorations, taux de change, quantités nettes ou brutes.");
+                    "Béton : volume par matériau après jointures ; coffrage : faces latérales et sous-faces moins les contacts ; armatures modélisées ou ratio.",
+                    "Maçonnerie : surface des murs, ouvertures déduites ; enduits et peintures modélisés ou estimés à partir des pièces.",
+                    "Terrassements : fouilles calculées sous les fondations depuis le terrain naturel, décapage, remblai, évacuation avec foisonnement.",
+                    "Menuiseries, charpente métallique, couverture, étanchéité, réseaux : comptés selon les règles du catalogue.",
+                    "Chaque quantité est rattachée à un article du catalogue (regles_mapping.json) ; ce qui ne correspond à aucun article va dans « Exclus » avec la raison.");
+                Note(col, "Phases et maquettes liées",
+                    "Sans phase choisie, toutes les phases sont comptées (existant et démoli compris) : un avertissement le rappelle. Les pièces d'une autre phase sont écartées. " +
+                    "Un lien sans phase du même nom est compté toutes phases (erreur dans l'audit). Un lien contenu dans un autre lien n'est pas métré : liez-le directement.");
             };
+            // 5 ------------------------------------------------------------------------------------------------
             yield return col =>
             {
-                H1(col, "6", "Sous-détail des prix : déboursé sec");
+                H1(col, N(), Chapters[4]);
+                Screen(col, GuideMockups.BoqTab(), "Figure — L'onglet BOQ", 300, "boq");
+                Callouts(col,
+                    "Présentation : par niveau (chaque niveau puis ses lots) ou par lot. Le PDF et l'Excel suivent le réglage de Paramètres du projet > Devis.",
+                    "Afficher tous les lots : retire le filtre posé depuis le tableau de bord.",
+                    "Fouilles en 3D : dessine les fouilles calculées dans la vue 3D.",
+                    "Qté nette (mesurée) et Quantité valorisée (nette × coefficients de pertes, si le devis est en quantités brutes).",
+                    "Statut : Mesuré (vert), Estimé (orange, hypothèse affichée), Manuel, À chiffrer (pas de prix : la ligne n'entre pas dans le total).",
+                    "Double-clic sur une ligne : Revit sélectionne et cadre ses éléments. Le détail en dessous liste chaque élément, sa méthode de mesure et son hypothèse.");
+                H2(col, "Vérifier une quantité");
+                Steps(col,
+                    "Cliquez sur la ligne : le détail montre les éléments, leurs quantités et la méthode (« volume Revit après jointures », « ratio 100 kg/m³ »…).",
+                    "Double-cliquez : les éléments sont sélectionnés dans Revit ; vérifiez qu'il n'en manque pas et qu'il n'y en a pas en trop.",
+                    "Vue 3D colorée > Par statut : en un coup d'œil, ce qui est mesuré, estimé ou sans prix.",
+                    "En cas d'erreur dans la maquette (matériau, catégorie, niveau), corrigez-la puis relancez Analyser.");
+            };
+            // 6 ------------------------------------------------------------------------------------------------
+            yield return col =>
+            {
+                H1(col, N(), Chapters[5]);
+                Screen(col, GuideMockups.AuditTab(), "Figure — L'onglet Audit", 250, "audit");
+                Callouts(col,
+                    "Gravité : Erreur (à corriger avant de remettre le devis), Avertissement (à vérifier), Info.",
+                    "Constat : explication en clair et ce qu'il faut faire.",
+                    "Sélectionner : sélectionne dans Revit les éléments concernés.");
+                Table(col, new[] { "Code fréquent", "Signification et remède" },
+                    new[] { "PHASE_NON_CHOISIE", "Aucune phase choisie : choisissez la phase métrée." },
+                    new[] { "PIECE_NON_FERMEE / PIECES_ABSENTES", "Pièces non fermées ou absentes : finitions non estimées. Placez des pièces fermées." },
+                    new[] { "MATERIAU_PAR_DEFAUT", "Matériau non renseigné : classe du béton inconnue. Renseignez le matériau." },
+                    new[] { "LIEN_DECHARGE / LIEN_IMBRIQUE", "Lien déchargé ou lien dans un lien : non métré. Rechargez ou liez directement." },
+                    new[] { "PHASE_ABSENTE_DU_LIEN", "Le lien n'a pas la phase choisie : toutes ses phases sont comptées." });
+                H2(col, "Exclus");
+                P(col, "L'onglet Exclus liste les éléments non métrés et la raison (catégorie hors catalogue, option de conception secondaire, autre phase, hors portée…). " +
+                       "Un élément important dans cette liste signale un oubli du catalogue ou une maquette à corriger.");
+                H2(col, "Validation et révisions");
+                Bullets(col,
+                    "Générer le gabarit de métré manuel, puis Comparer au gabarit rempli… : compare le métré de l'extension à un métré fait à la main (objectif : moins de 2 % d'écart sur le béton et l'acier).",
+                    "Comparer deux métrés bruts (CSV)… : vérifie que deux analyses (par exemple Revit 2026 et 2027) donnent le même résultat.",
+                    "Enregistrer une révision maintenant : fige l'indice du devis (A, B, C…). Chaque export en enregistre une. Comparer la dernière analyse à cette révision : montre ce qui a changé.");
+            };
+            // 7 ------------------------------------------------------------------------------------------------
+            yield return col =>
+            {
+                H1(col, N(), Chapters[6]);
+                P(col, "Onglet Paramètres du projet > Réglages du métré (ou bouton Paramètres projet du ruban). Ces réglages sont propres au projet ; relancez Analyser après modification.");
+                Screen(col, GuideMockups.SettingsTab(), "Figure — Paramètres du projet > Réglages du métré", 300, "parametres");
+                Callouts(col,
+                    "Le sous-onglet Réglages du métré, dans la colonne de gauche.",
+                    "Niveau du terrain naturel et décalage (m) : altitude à partir de laquelle les fouilles sont calculées. Exemple : terrain 45 cm sous le RDC = RDC, -0,45.",
+                    "Coefficient de foisonnement : volume de terre à évacuer = volume en place × coefficient (1,20 à 1,30 en général).",
+                    "Décapage de terre végétale : épaisseur décapée sur l'emprise du bâtiment.",
+                    "Épaisseur du hérisson sous les dallages sur terre-plein.",
+                    "Estimer les finitions que la maquette ne modélise pas : carrelage, faïence, enduits, peinture et plafonds calculés à partir des pièces (marqués Estimé), retirés là où la maquette les modélise déjà.",
+                    "Hauteur de faïence des pièces humides.",
+                    "Enregistrer les paramètres du projet : obligatoire pour que les réglages soient pris en compte.");
+                Note(col, "Armatures", "Les armatures modélisées (barres, armatures de surface et de chemin, treillis soudés) sont comptées directement : longueur × masse linéique du diamètre. " +
+                                       "Un ratio (kg/m³, fichier extraction.json) n'est appliqué qu'aux éléments en béton sans armature modélisée, et il est marqué Estimé.");
+            };
+            // 8 ------------------------------------------------------------------------------------------------
+            yield return col =>
+            {
+                H1(col, N(), Chapters[7]);
+                P(col, "Certaines lignes ne se mesurent pas sur la maquette : installation de chantier, études, essais, nettoyage… Elles se saisissent dans l'onglet Forfaits.");
+                Screen(col, GuideMockups.ForfaitsTab(), "Figure — L'onglet Forfaits", 200, "forfaits");
+                Callouts(col,
+                    "Désignation de la ligne, avec son lot, son unité (Ff, U, m²…) et sa quantité.",
+                    "Justification : d'où vient la quantité ou le prix (devis, étude, convention). Elle apparaît dans le devis.",
+                    "Ajouter / Supprimer une ligne.",
+                    "Enregistrer et recalculer : les forfaits sont gardés dans le fichier du projet et le BOQ est recalculé sans réanalyser la maquette.");
+            };
+            // 9 ------------------------------------------------------------------------------------------------
+            yield return col =>
+            {
+                H1(col, N(), Chapters[8]);
+                P(col, "Le bordereau des prix ne liste que les articles réellement présents dans votre maquette. Sous chaque article apparaissent ses variantes " +
+                       "(famille, type, matériau du modèle) : une variante peut avoir son propre prix, sinon elle prend le prix de l'article.");
+                Screen(col, GuideMockups.BpuTab(), "Figure — L'onglet Bordereau des prix (BPU)", 260, "bpu");
+                Callouts(col,
+                    "Seulement les lignes à chiffrer : n'affiche que ce qui n'a pas encore de prix.",
+                    "Article, puis ses variantes (précédées d'un tiret) avec les noms exacts du modèle.",
+                    "PU : tapez le prix unitaire (virgule ou point acceptés). Vide = à chiffrer.",
+                    "Enregistrer les prix et recalculer : les prix vont dans la bibliothèque du projet, le BOQ et les totaux sont recalculés.");
+                H2(col, "Autres façons de saisir les prix");
+                Bullets(col,
+                    "Modèle Excel des prix… : crée un classeur avec les articles du projet ; remplissez-le hors de Revit puis rechargez-le avec Prix : Choisir…",
+                    "Prix : Choisir… : utiliser une bibliothèque de prix existante (par ville, par client). Installation : revenir à celle de l'installation.",
+                    "Paramètres du projet > Prix unitaires : décomposition matériaux / main-d'œuvre / matériel de chaque prix (leur somme doit égaler le PU).",
+                    "Paramètres du projet > Devis : TVA, devise, majorations, taux de change, quantités nettes (pertes dans les prix) ou brutes (pertes dans les quantités).",
+                    "Sous-détail des prix (chapitre 10) : calculer les prix à partir du déboursé sec.");
+            };
+            // 10 -----------------------------------------------------------------------------------------------
+            yield return col =>
+            {
+                H1(col, N(), Chapters[9]);
                 Table(col, new[] { "Poste", "Calcul" },
                     new[] { "Main-d'œuvre / u", "temps unitaire (h.h/u) × taux horaire chargé" },
                     new[] { "Matériaux / u", "quantités par unité (dosages, compositions, pertes comprises) × prix d'achat" },
                     new[] { "Matériel / u", "% de la main-d'œuvre" },
                     new[] { "Déboursé sec / u", "main-d'œuvre + matériaux + matériel" },
                     new[] { "Prix de vente HT / u", "déboursé sec × K ; K = (1 + frais de chantier)(1 + frais généraux)(1 + aléas)(1 + bénéfice)" });
-                Steps(col,
-                    "Ouvrez l'onglet Sous-détail des prix.",
-                    "Saisissez le taux horaire chargé, le % de matériel et les pourcentages de K ; le coefficient K s'affiche aussitôt.",
-                    "Saisissez les prix d'achat rendus chantier. Les matériaux réellement utilisés par le modèle sont en tête (chaque type de porte et chaque carreau a sa propre ligne).",
-                    "Cliquez sur Enregistrer et recalculer : les hypothèses sont gardées dans le projet, le PDF et l'Excel les reprennent.",
-                    "Facultatif : Donner le prix calculé aux articles sans prix. Les prix existants ne sont jamais remplacés.");
-                Note(col, "Aucun prix fourni", "L'extension ne contient ni prix d'achat ni taux horaire. Tant qu'une valeur manque, l'article reste « à renseigner » et la dernière colonne dit quoi compléter. " +
-                                               "Un écart de plus de 15 % entre le PU actuel et le prix calculé est signalé en rouge.");
-                P(col, "Compositions : béton (selon la classe), béton de propreté, acier, maçonnerie, enduits, coffrage, peinture, portes (bloc-porte du type Revit, quincaillerie, scellement), " +
-                       "carrelage, faïence et plinthes (carreau du matériau Revit, mortier-colle, joint). D'autres compositions se déclarent dans config\\sous_detail.json.");
+                Screen(col, GuideMockups.SubDetailTab(), "Figure — L'onglet Sous-détail des prix", 330, "sousdetail");
+                Callouts(col,
+                    "Taux horaire chargé : coût d'une heure d'ouvrier (salaire + charges + primes).",
+                    "Matériel en % de la main-d'œuvre, puis les quatre pourcentages du coefficient K.",
+                    "K se recalcule à chaque saisie.",
+                    "Prix d'achat rendus chantier, HT. Les matériaux utilisés par le modèle sont en tête ; chaque type de porte et chaque carreau du modèle a sa ligne. En orange : prix manquant.",
+                    "Enregistrer et recalculer : les hypothèses sont gardées dans le projet ; le PDF et l'Excel les reprennent.",
+                    "Donner le prix calculé aux articles sans prix : remplit le bordereau, décomposé matériaux / main-d'œuvre / matériel. Les prix existants ne sont jamais remplacés.",
+                    "À renseigner : ce qui manque pour conclure (taux horaire, prix d'achat, composition).",
+                    "Écart : différence entre le PU actuel et le prix calculé ; en rouge au-delà de ±15 %.");
+                Note(col, "Exemple de lecture", "Béton de poteaux 03.01 : 28,00 de main-d'œuvre + 96,40 de matériaux + 2,24 de matériel = 126,64 de déboursé sec ; × K 1,286 = 162,86 HT. " +
+                                               "Le PU actuel de 185,00 est 13,6 % au-dessus : marge supplémentaire ou prix à revoir.", Blue);
+                P(col, "Compositions livrées : béton (selon la classe), béton de propreté, acier HA et ligatures, charpente métallique, maçonnerie (blocs + mortier), enduits, coffrage, peinture, " +
+                       "portes (bloc-porte du type Revit, quincaillerie, scellement), carrelage, faïence et plinthes (carreau du matériau Revit, mortier-colle, joint). D'autres se déclarent dans config\\sous_detail.json.");
             };
+            // 11 -----------------------------------------------------------------------------------------------
             yield return col =>
             {
-                H1(col, "7", "BOQ descriptif et temps unitaires");
-                P(col, "Le BOQ descriptif décrit chaque article : prescription (texte du catalogue, à défaut texte TYPE en italique, à préciser dans le CCTP), composition réelle tirée du modèle " +
-                       "(types et nombres, matériaux, niveaux), mode de métré et fiabilité.");
-                P(col, "Les temps unitaires donnent les heures-homme par unité : heures par jour × effectif de l'équipe ÷ rendement journalier. Ils viennent de config\\planning.json " +
-                       "(« rendements », « effectif », « effectifs », « heuresParJour ») et servent au planning et au sous-détail.");
+                H1(col, N(), Chapters[10]);
+                H2(col, "BOQ descriptif");
+                P(col, "Chaque article y est décrit comme dans un descriptif d'appel d'offres : désignation, prescription (texte du catalogue, à défaut texte TYPE en italique, à préciser dans le CCTP), " +
+                       "composition réelle tirée de la maquette (types et nombres, matériaux, niveaux), mode de métré et fiabilité, quantité, PU et montant.");
+                Shot(col, "descriptif", "Onglet BOQ descriptif");
+                H2(col, "Temps unitaires");
+                P(col, "Heures-homme par unité = heures par jour × effectif de l'équipe ÷ rendement journalier de l'équipe. Exemple : 8 h × 6 ouvriers ÷ 6 m³/jour = 8 h.h/m³ de béton. " +
+                       "L'onglet donne aussi les heures totales, les jours d'équipe par lot et, si les prix sont décomposés, le taux horaire implicite (contrôle de cohérence).");
+                Shot(col, "temps", "Onglet Temps unitaires");
+                Note(col, "Où changer les rendements", "Fichier config\\planning.json : « rendements » (quantité par jour et par équipe, par article), « effectif » ou « effectifs » (ouvriers par équipe), " +
+                                                      "« heuresParJour ». Un article sans rendement prend 10 unités/jour par défaut et il est signalé.", Blue);
             };
+            // 12 -----------------------------------------------------------------------------------------------
             yield return col =>
             {
-                H1(col, "8", "Planning et Gantt");
-                P(col, "Le planning se calcule à partir des quantités du BOQ par niveau : une tâche par lot et par niveau, durée = quantité ÷ rendement de l'équipe, enchaînements de chantier " +
+                H1(col, N(), Chapters[11]);
+                P(col, "Le planning se calcule à partir des quantités du BOQ : une tâche par lot et par niveau, durée = quantité ÷ rendement de l'équipe, enchaînements de chantier " +
                        "(terrassements, fondations, structure niveau par niveau avec délai de séchage, maçonnerie, toiture, menuiseries, finitions), chemin critique et jalons.");
-                Bullets(col,
-                    "Cochez Sous-tâches pour voir les ouvrages de chaque tâche, comme dans un vrai Gantt.",
-                    "Filtrez par niveau, par lot ou par chemin critique.",
-                    "Modifiez une durée, un décalage, le nombre d'équipes, un début ou une fin imposés : le planning se recalcule et s'enregistre dans le projet.",
-                    "📌 Figer la référence : les glissements sont ensuite mesurés par rapport à ce planning de référence.",
-                    "Saisissez l'avancement réel (%) : les retards apparaissent.",
-                    "Proposer un enchaînement, ↺ Réinitialiser le planning : reviennent aux calculs automatiques.");
-                if (gantt != null && gantt.Count > 0) Figure(col, gantt[0], "Figure 3 — Gantt produit par l'extension (projet exemple).", 300);
-                Note(col, "MS Project et Primavera", "Onglet Planning, bouton « Exporter vers MS Project / Primavera… » : choisissez où enregistrer le fichier XML " +
-                                                    "(le bouton Exporter Excel / PDF le crée aussi, sous le nom <projet>_Planning_MSProject.xml). Ouvrez-le dans MS Project (Fichier > Ouvrir, type XML) " +
-                                                    "ou importez-le dans Primavera P6 (Fichier > Importer > Microsoft Project XML). Calendrier, lots, tâches, liens avec délais, débuts imposés, " +
-                                                    "avancement, référence et jalons sont repris ; les ouvrages de chaque tâche sont dans ses notes.", Blue);
+                Screen(col, GuideMockups.PlanningTab(), "Figure — L'onglet Planning", 330, "planning");
+                Callouts(col,
+                    "Date : la date d'état. Faites glisser le trait vert ou tapez une date.",
+                    "Studio 4D : simulation de la construction dans Revit (chapitre 13).",
+                    "Voir dans Revit à cette date : isole dans la vue active ce qui est construit à cette date.",
+                    "Réinitialiser le planning : revient aux durées calculées, sans décalage.",
+                    "Figer la référence : enregistre le planning actuel comme référence ; les barres montrent ensuite leur glissement.",
+                    "Exporter vers MS Project / Primavera… : fichier XML du planning affiché.",
+                    "Filtres : un niveau, un lot, le chemin critique seulement.",
+                    "Sous-tâches : les ouvrages de chaque tâche (coffrage, ferraillage, béton…) dans l'ordre du chantier.",
+                    "Afficher les liens : flèches de précédence, rouges sur le chemin critique.",
+                    "Réel % : avancement réel saisi ; une tâche en retard à la date d'état est signalée.",
+                    "Durée : tapez une durée en jours ouvrés puis Entrée (vide = durée calculée).",
+                    "Début (ou Fin) : tapez une date pour l'imposer (en gras) ; videz la case pour revenir au calcul.",
+                    "Trait vert : la date d'état ; barres rouges = chemin critique, vertes = tâches avec marge, bleues = sous-tâches.");
+                H2(col, "Ajuster le planning à votre chantier");
+                Steps(col,
+                    "Commencez par les rendements et effectifs de planning.json si ceux livrés ne correspondent pas à vos équipes.",
+                    "Dans le Gantt, corrigez les durées et dates qui doivent l'être : tout se recalcule et s'enregistre dans le projet.",
+                    "Quand le planning est validé, Figer la référence.",
+                    "Pendant le chantier, saisissez l'avancement réel (Réel %) à la date d'état : retards et glissements apparaissent.");
+                if (gantt != null && gantt.Count > 0) Figure(col, gantt[0], "Exemple : Gantt du PDF exporté (projet exemple).", 290);
+                Note(col, "MS Project et Primavera", "Bouton « Exporter vers MS Project / Primavera… » (onglet Planning ou Studio 4D) : choisissez où enregistrer le fichier XML " +
+                                                    "(Exporter Excel / PDF le crée aussi : <projet>_Planning_MSProject.xml). MS Project : Fichier > Ouvrir, type XML. Primavera P6 : Fichier > Importer > " +
+                                                    "Microsoft Project XML. Calendrier, lots, tâches, liens avec délais, dates imposées, avancement, référence et jalons sont repris ; les ouvrages sont dans les notes.", Blue);
             };
+            // 13 -----------------------------------------------------------------------------------------------
             yield return col =>
             {
-                H1(col, "9", "Studio 4D : simulation de la construction");
-                P(col, "Bouton 🎬 Studio 4D dans la fenêtre. La vue 3D de Revit montre le bâtiment se construire, jour après jour, au rythme du planning.");
-                Table(col, new[] { "Commande", "Effet" },
-                    new[] { "▶ Lecture / ⏸ Pause", "Lance ou arrête la simulation ; faites glisser la date pour aller à un jour donné." },
-                    new[] { "Pas d'avancement", "Petit pas : construction fluide ; grand pas : chantier parcouru plus vite." },
-                    new[] { "Rotation du bâtiment", "La caméra tourne autour du bâtiment ; vitesse réglable à part." },
-                    new[] { "Lecture rapide (sans arêtes)", "Cochée par défaut : lecture plus fluide. Les arêtes reviennent à l'arrêt." },
-                    new[] { "Environnement de chantier", "Terrain, fouilles réelles sous le bâtiment, grue, échafaudages, engins." },
-                    new[] { "Couleurs", "Matériaux réels, couleurs par état (à faire, en cours, terminé) ou par lot." },
-                    new[] { "Rangs en volumes réels", "Les murs montent rang par rang avec leur vraie forme." },
-                    new[] { "⏺ Enregistrer la vidéo", "Enregistre la simulation complète en MP4 (ou en AVI)." },
-                    new[] { "📄 Rapport", "Rapport PDF de la simulation : captures datées, courbe en S, temps par étape." });
-                Note(col, "Vidéo MP4", "La vidéo est enregistrée puis convertie en MP4 par l'encodeur intégré à Windows, en arrière-plan : Revit n'attend pas. " +
-                                       "Si la conversion échoue, la vidéo reste en AVI (lisible avec VLC) et un message l'indique.", Blue);
-                Note(col, "Si la simulation est lente", "Gardez « Lecture rapide » cochée, réduisez la taille de la fenêtre 3D, et envoyez le rapport de simulation : " +
-                                                       "il indique le temps passé à chaque étape d'une image.");
+                H1(col, N(), Chapters[12]);
+                P(col, "Bouton Studio 4D (onglet Planning). L'extension ouvre dans Revit une vue 3D dédiée, « DanCI — Planning 4D », où le bâtiment se construit jour après jour, " +
+                       "et une fenêtre de pilotage avec le Gantt qui défile.");
+                Screen(col, GuideMockups.Studio(), "Figure — La fenêtre Studio 4D", 300, "studio");
+                Callouts(col,
+                    "Aller au démarrage du chantier, reculer d'un pas, avancer d'un pas, aller à la réception.",
+                    "Lecture / Pause.",
+                    "Vitesse : de 1 image par seconde à « au rythme de Revit ».",
+                    "Pas : nombre de jours de chantier par image (petit pas = construction fluide).",
+                    "Rotation du bâtiment, avec sa vitesse ; -30° / +30° pour tourner à la main.",
+                    "Lecture rapide (sans arêtes) : cochée par défaut ; les arêtes reviennent à l'arrêt.",
+                    "Environnement de chantier : terrain, fouilles réelles sous le bâtiment, grue, échafaudages, pelle et camion pendant les terrassements.",
+                    "Couleurs : matériaux réels, couleurs par état (à faire / en cours / terminé) ou par lot.",
+                    "Rangs en volumes réels : les murs montent rang par rang avec leur vraie forme.",
+                    "Enregistrer la vidéo : la simulation complète, du démarrage à la vue de face finale, en MP4 (ou AVI).",
+                    "Rapport : PDF de la simulation (captures datées, courbe en S, temps par étape). Créé aussi automatiquement à la fin.",
+                    "MS Project / Primavera… : export du planning.",
+                    "Curseur de date : faites-le glisser, la vue 3D suit.",
+                    "Indicateurs : tâches terminées, en cours, avancement en montant.",
+                    "Courbe en S (montant cumulé) et montant par semaine.");
+                H2(col, "Faire une belle vidéo pour le client");
+                Steps(col,
+                    "Réglez la couleur (Matériaux réels), cochez Environnement de chantier et Rotation du bâtiment.",
+                    "Agrandissez la vue 3D de Revit ; masquez le Gantt pour gagner de la place.",
+                    "Cliquez sur Enregistrer la vidéo, choisissez MP4 et l'emplacement : la simulation repart du début et s'arrête seule à la fin.",
+                    "Attendez le message « Vidéo MP4 prête » : la conversion se fait en arrière-plan, Revit reste utilisable.");
+                Note(col, "Si la simulation est lente ou si l'environnement n'apparaît pas",
+                    "Gardez « Lecture rapide » cochée et réduisez la taille de la vue 3D. La ligne d'état en bas du Studio indique le temps par image et l'état de l'environnement de chantier " +
+                    "(« N faces », « NON dessiné : raison » ou « Dessin 3D en échec ») : envoyez-en une capture à l'assistance.");
             };
+            // 14 -----------------------------------------------------------------------------------------------
             yield return col =>
             {
-                H1(col, "10", "Exports : Excel, PDF, MS Project, CSV, nomenclatures");
-                P(col, "Bouton Exporter Excel / PDF (Aperçu… pour voir le PDF avant). Les fichiers sont créés dans le dossier du projet.");
+                H1(col, N(), Chapters[13]);
+                P(col, "Bouton Exporter Excel / PDF (Aperçu… pour voir le PDF avant). Les fichiers sont créés dans le dossier du projet, puis le dossier s'ouvre.");
                 Table(col, new[] { "Fichier", "Contenu" },
-                    new[] { "<projet>_BOQ.xlsx", "Page de garde, synthèse visuelle, tableau de bord, conception (images), BOQ, récapitulatif, hypothèses à valider, BPU, BOQ descriptif, " +
-                                                 "temps unitaires, sous-détail des prix, matériaux, BOQ par niveau, planning, détail du métré, audit, hypothèses, exclus." },
-                    new[] { "<projet>_BOQ.pdf", "Devis complet signé : page de garde, BOQ, BPU, descriptif, temps unitaires, sous-détail, hypothèses à valider, récapitulatifs, signatures, code de vérification, Gantt." },
+                    new[] { "<projet>_BOQ.xlsx", "Classeur complet, formules actives (voir la liste des feuilles ci-dessous)." },
+                    new[] { "<projet>_BOQ.pdf", "Devis signé : page de garde, BOQ, BPU, descriptif, temps unitaires, sous-détail, hypothèses à valider, récapitulatifs, signatures, code de vérification, Gantt." },
                     new[] { "<projet>_Planning_MSProject.xml", "Planning pour MS Project et Primavera P6." },
                     new[] { "CSV bruts", "Lignes du BOQ et métré élément par élément, pour d'autres outils." });
+                H2(col, "Les feuilles du classeur Excel");
+                Table(col, new[] { "Feuille", "Contenu" },
+                    new[] { "Page de garde, Synthèse visuelle, Tableau de bord", "Présentation du devis et indicateurs." },
+                    new[] { "BOQ, Récapitulatif", "Le bordereau et les totaux par lot (formules)." },
+                    new[] { "Hypothèses à valider", "Tout ce qui est estimé, avec colonnes de visa (chapitre 15)." },
+                    new[] { "Bordereau des prix (BPU), BOQ descriptif", "Prix unitaires et descriptions." },
+                    new[] { "Temps unitaires, Sous-détail des prix", "Heures-homme et déboursé sec ; les cellules d'hypothèses sont modifiables, les formules se recalculent." },
+                    new[] { "Matériaux, BOQ par niveau, Planning", "Approvisionnements, quantités par niveau, Gantt." },
+                    new[] { "Détail du métré, Audit, Hypothèses, Exclus", "La traçabilité complète : chaque élément, chaque contrôle, chaque convention." });
                 Bullets(col,
-                    "▤ Nomenclatures BOQ : le BOQ dans les nomenclatures du projet Revit.",
-                    "Écrire les codes dans le modèle : le code d'article de chaque élément dans un paramètre Revit.",
-                    "Révisions : Enregistrer une révision maintenant, puis Comparer la dernière analyse à cette révision.");
-                Note(col, "Code de vérification", "Le PDF porte un code QR avec l'empreinte du métré. Une nouvelle analyse du même modèle doit donner la même empreinte : tout écart signale un devis modifié ou un modèle changé.", Blue);
+                    "Nomenclatures BOQ : le BOQ dans les nomenclatures du projet Revit (pour vos feuilles de plan).",
+                    "Écrire les codes dans le modèle : code d'article et lot dans chaque élément, utile pour filtrer ou coloriser dans Revit.");
+                Note(col, "Code de vérification", "Le PDF porte un code QR contenant l'émetteur, le projet, l'indice, la date, le montant TTC et l'empreinte du métré. Une nouvelle analyse du même modèle " +
+                                                 "doit donner la même empreinte : tout écart signale un devis modifié ou une maquette changée.", Blue);
             };
+            // 15 -----------------------------------------------------------------------------------------------
             yield return col =>
             {
-                H1(col, "11", "Hypothèses à valider");
-                P(col, "Feuille « Hypothèses à valider » de l'Excel et page du PDF : tout ce que le devis estime, en un seul endroit, pour le maître d'ouvrage ou le contrôleur.");
-                Bullets(col,
-                    "Quantités estimées, avec le montant exposé ; ratios d'armatures ; coefficients de pertes.",
-                    "Rendements et effectifs, calendrier, durées et délais forfaitaires.",
-                    "Dosages des bétons et mortiers, taux horaire, coefficient K, prix d'achat manquants, compositions.",
-                    "Prix unitaires manquants et textes types du BOQ descriptif.");
-                P(col, "Chaque ligne donne la valeur retenue, où elle intervient, où la modifier et son statut : À VALIDER, À RENSEIGNER ou Validé. Les colonnes Visa et Commentaire de l'Excel, " +
-                       "et les cases de signature du PDF, sont à remplir par les personnes qui valident.");
-            };
-            yield return col =>
-            {
-                H1(col, "12", "Paramètres du projet");
-                Table(col, new[] { "Onglet", "Contenu" },
-                    new[] { "Identité du projet", "Nom, numéro, lieu, indice, auteur, vérificateur." },
-                    new[] { "Client / Notre entreprise", "Coordonnées, logo, RCCM, Id. Nat., NIF, banque." },
-                    new[] { "Devis : TVA, devise", "Devise, TVA, majorations, taux de change, présentation du BOQ (par niveau ou par lot)." },
-                    new[] { "Prix unitaires", "Bibliothèque du projet et décomposition des prix." },
-                    new[] { "Page de garde", "Image, titre, mentions." },
-                    new[] { "Échéancier", "Planning financier des paiements." },
-                    new[] { "Réglages du métré", "Voir le chapitre 4." },
-                    new[] { "Modèles de devis", "Enregistrer et réutiliser un jeu de paramètres." });
-                P(col, "Cliquez sur Enregistrer les paramètres du projet : ils sont gardés dans un fichier à côté du projet Revit et repris à chaque ouverture.");
-            };
-            yield return col =>
-            {
-                H1(col, "13", "Dépannage et assistance");
+                H1(col, N(), Chapters[14]);
+                P(col, "Feuille « Hypothèses à valider » de l'Excel et page du PDF : tout ce que le devis estime, en un seul endroit, pour le maître d'ouvrage, le contrôleur ou votre direction.");
+                Table(col, new[] { "Colonne", "Contenu" },
+                    new[] { "Domaine", "Métré, Planning, Matériaux, Prix, Descriptif." },
+                    new[] { "Hypothèse / Valeur retenue", "Par exemple : ratio d'armatures 100 kg/m³ ; rendement maçonnerie 10 m²/jour, équipe de 3." },
+                    new[] { "Où elle intervient", "Les articles, éléments ou heures concernés." },
+                    new[] { "Montant exposé", "Montant HT des articles qui dépendent de cette hypothèse." },
+                    new[] { "Où la modifier", "Le fichier ou l'onglet à utiliser." },
+                    new[] { "Statut", "À VALIDER, À RENSEIGNER (valeur manquante) ou Validé." },
+                    new[] { "Visa / Commentaire (Excel)", "À remplir par la personne qui valide." });
                 Steps(col,
-                    "Cliquez sur Autotest (onglet DanCI). En une minute, l'extension vérifie l'installation.",
+                    "Exportez le dossier, ouvrez la feuille Hypothèses à valider.",
+                    "Traitez d'abord les lignes À RENSEIGNER (prix manquants, taux horaire), puis celles au montant exposé le plus élevé.",
+                    "Faites viser les hypothèses ; corrigez celles qui sont refusées (fichier indiqué), relancez l'analyse et exportez de nouveau.");
+            };
+            // 16 -----------------------------------------------------------------------------------------------
+            yield return col =>
+            {
+                H1(col, N(), Chapters[15]);
+                Table(col, new[] { "Sous-onglet", "Contenu" },
+                    new[] { "Identité du projet", "Nom, numéro, lieu, indice, maître d'ouvrage, auteur, vérificateur, validité de l'offre, délais, conditions de paiement." },
+                    new[] { "Modèles de devis", "Enregistrer un jeu de paramètres et l'appliquer à un autre projet." },
+                    new[] { "Client / Notre entreprise", "Coordonnées, logo, RCCM, Id. Nat., NIF, banque : repris sur la page de garde et les signatures." },
+                    new[] { "Devis : TVA, devise", "Devise, TVA, majorations, taux de change, quantités nettes ou brutes, présentation du BOQ, arrondis." },
+                    new[] { "Prix unitaires", "Bibliothèque du projet et décomposition des prix." },
+                    new[] { "Réglages du métré", "Chapitre 7." },
+                    new[] { "Échéancier", "Planning financier des situations de travaux." },
+                    new[] { "Page de garde", "Image, titre, mentions." },
+                    new[] { "Interface", "Thème et affichage de la fenêtre." });
+                P(col, "Cliquez sur Enregistrer les paramètres du projet : ils sont gardés dans le fichier du projet (à côté du fichier Revit) et repris à chaque ouverture. " +
+                       "Revenir aux réglages de l'installation annule les réglages propres au projet.");
+            };
+            // 17 -----------------------------------------------------------------------------------------------
+            yield return col =>
+            {
+                H1(col, N(), Chapters[16]);
+                P(col, "Le dossier config de l'installation (À propos indique son emplacement) contient les règles communes à tous les projets. Fichiers texte (JSON), commentés en français. " +
+                       "Revit fermé, ouvrez-les avec le Bloc-notes ; en cas d'erreur de saisie, l'extension le signale à l'ouverture et l'installateur garde une sauvegarde.");
+                Table(col, new[] { "Fichier", "Contenu" },
+                    new[] { "regles_mapping.json", "Le catalogue : lots, articles, descriptions, et les règles qui rattachent chaque élément à un article." },
+                    new[] { "extraction.json", "Conventions de mesure : matériaux béton, déduction des ouvertures, coffrage, ratios d'armatures." },
+                    new[] { "coefficients.json", "Coefficients de pertes et de foisonnement, avec leur statut « à valider »." },
+                    new[] { "prix_unitaires.json", "Votre bibliothèque de prix (vide à la livraison)." },
+                    new[] { "parametres_devis.json", "Devise, TVA, majorations et arrondis par défaut." },
+                    new[] { "planning.json", "Rendements, effectifs, heures par jour, délais, jours fériés." },
+                    new[] { "materiaux.json", "Dosages des bétons et mortiers, blocs au m², peinture : approvisionnements et sous-détail." },
+                    new[] { "sous_detail.json", "Taux horaire, K, prix d'achat et compositions par défaut (vides à la livraison)." },
+                    new[] { "profils_acier.json", "Poids des profilés métalliques." });
+            };
+            // 18 -----------------------------------------------------------------------------------------------
+            yield return col =>
+            {
+                H1(col, N(), Chapters[17]);
+                H2(col, "Assistance");
+                Steps(col,
+                    "Cliquez sur Autotest (onglet DanCI). En une minute, l'extension vérifie l'installation et votre projet.",
                     "Elle crée Documents\\DanCI\\BOQ\\DanCI-BOQ-support_<date>.zip. Envoyez ce fichier tel quel : il ne modifie pas votre projet.",
-                    "En cas de message d'erreur, faites une capture de la fenêtre et joignez-la.");
-                Table(col, new[] { "Symptôme", "Que faire" },
-                    new[] { "Le PDF ne se crée pas", "Composants PDF absents : téléchargez ETAPE2 et ETAPE3 dans le même dossier que ETAPE1 et relancez Installer.cmd." },
-                    new[] { "Revit ne charge pas l'extension", "Relancez Installer.cmd Revit fermé ; choisissez « Toujours charger » au démarrage." },
+                    "Joignez une capture de la fenêtre ou du message d'erreur.");
+                Table(col, new[] { "Problème", "Que faire" },
+                    new[] { "L'onglet DanCI n'apparaît pas", "Relancez Installer.cmd Revit fermé ; au démarrage de Revit, choisissez « Toujours charger »." },
                     new[] { "« Ce paquet est pour Revit 20xx »", "Téléchargez le fichier ETAPE1 de votre version de Revit." },
-                    new[] { "Quantités doublées", "Vérifiez la phase métrée et les liens cochés (un lien coché deux fois = deux bâtiments)." },
-                    new[] { "Pièces sans finitions", "Placez des pièces fermées (Architecture > Pièce) puis relancez l'analyse." },
-                    new[] { "Vidéo restée en AVI", "La conversion MP4 a échoué : la vidéo AVI est lisible avec VLC ; envoyez le journal via Autotest." });
-                P(col, "Désinstaller : Desinstaller.cmd dans le dossier de l'ETAPE1.");
+                    new[] { "Le PDF ne se crée pas", "Composants PDF absents : ETAPE2 et ETAPE3 dans le même dossier que ETAPE1, puis Installer.cmd." },
+                    new[] { "Quantités doublées", "Vérifiez la phase métrée et les liens cochés (deux instances d'un lien = deux bâtiments)." },
+                    new[] { "Pièces sans finitions", "Placez des pièces fermées (Architecture > Pièce), puis relancez Analyser." },
+                    new[] { "Béton « classe non reconnue »", "Mettez la classe dans le nom du matériau (par exemple « Béton C25/30 »)." },
+                    new[] { "Beaucoup de lignes À chiffrer", "Onglet BPU, « Seulement les lignes à chiffrer », ou Modèle Excel des prix." },
+                    new[] { "Simulation 4D lente", "Lecture rapide cochée, vue 3D plus petite, vitesse « Normale » ; envoyez le rapport de simulation." },
+                    new[] { "Environnement de chantier absent", "Case Environnement de chantier cochée ; lisez la ligne d'état du Studio et envoyez-en une capture." },
+                    new[] { "Vidéo restée en AVI", "La conversion MP4 a échoué : la vidéo AVI se lit avec VLC ; envoyez le fichier d'Autotest." });
+                H2(col, "Questions fréquentes");
+                Bullets(col,
+                    "L'extension modifie-t-elle ma maquette ? Non, sauf « Écrire les codes dans le modèle » et « Nomenclatures BOQ », après confirmation, annulables par Ctrl+Z.",
+                    "Les prix sont-ils fournis ? Non : l'extension n'invente aucun prix. Saisissez-les, importez une bibliothèque ou calculez-les par le sous-détail.",
+                    "Puis-je travailler à plusieurs ? Oui : les réglages du projet sont dans un fichier à côté du fichier Revit ; partagez-le avec le projet.",
+                    "Les résultats sont-ils identiques entre Revit 2026 et 2027 ? Ils doivent l'être : l'empreinte du métré et la comparaison des CSV (onglet Validation) le vérifient.");
             };
         }
 

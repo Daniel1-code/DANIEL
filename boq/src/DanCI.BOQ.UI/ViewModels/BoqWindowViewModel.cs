@@ -1237,6 +1237,13 @@ namespace DanCI.BOQ.UI.ViewModels
             (!ganttCriticalOnly || t.IsCritical);
         public ObservableCollection<GanttMilestoneView> GanttMilestones { get; } = new ObservableCollection<GanttMilestoneView>();
         public string LateSummary { get; private set; } = string.Empty;
+        /// <summary>Guide illustre : captures prises par la fenetre, guide genere par l'extension.</summary>
+        public void RequestUserGuide(IReadOnlyDictionary<string, byte[]> captures)
+        {
+            Status = "Guide illustré : " + (captures?.Count ?? 0) + " capture(s) prise(s), création du PDF…";
+            host.RequestUserGuide(captures);
+        }
+
         private ICommand freezeBaselineCommand, clearBaselineCommand, exportMsProjectCommand;
 
         /// <summary>Planning affiche (avec vos durees, decalages, reference, avancement) au format XML de MS Project / Primavera P6.</summary>

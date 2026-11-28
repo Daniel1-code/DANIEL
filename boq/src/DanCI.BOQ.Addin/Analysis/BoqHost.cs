@@ -1682,6 +1682,42 @@ namespace DanCI.BOQ.Addin.Analysis
 
         public void RequestPreview() => Enqueue(Preview);
 
+        /// <summary>Guide utilisateur PDF : maquettes annotees + vraies captures des onglets + tableau de bord et Gantt du projet analyse.</summary>
+        public void RequestUserGuide(IReadOnlyDictionary<string, byte[]> captures) => Enqueue(app =>
+        {
+            string missing = DanCI.BOQ.Export.BoqExporter.MissingPdfComponents();
+            if (missing != null)
+            {
+                SetStatus("Guide non créé : " + missing);
+                return;
+            }
+            try
+            {
+                string board = null;
+                List<string> gantt = null;
+                if (last?.Boq != null && lastDocument != null && lastDocument.IsValidObject)
+                {
+                    DanCI.BOQ.Export.ExportContext ctx = AnalysisService.BuildExportContext(lastDocument, last, window?.ViewModel.ProjectIdentity,
+                        window?.ViewModel.ProjectCover, window?.ViewModel.ProjectSchedule);
+                    try { board = DanCI.BOQ.Export.Pdf.DashboardBoard.Svg(ctx); } catch (Exception ex) { BoqLog.Warn("Guide, tableau de bord : " + ex.Message); }
+                    try { if (ctx.WorkPlan != null && ctx.WorkPlan.Tasks.Count > 0) gantt = DanCI.BOQ.Export.Pdf.GanttChart.Pages(ctx.WorkPlan, ctx.ProjectTitle); }
+                    catch (Exception ex) { BoqLog.Warn("Guide, Gantt : " + ex.Message); }
+                }
+                byte[] pdf = DanCI.BOQ.Export.Pdf.UserGuidePdf.Generate(board, gantt, captures);
+                string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "DanCI", "BOQ");
+                Directory.CreateDirectory(folder);
+                string path = Path.Combine(folder, "Guide_utilisateur_DanCI-BOQ_" + DanCI.BOQ.Core.ProductInfo.ApplicationVersion + ".pdf");
+                File.WriteAllBytes(path, pdf);
+                SetStatus("📘 Guide illustré créé (" + (captures?.Count ?? 0) + " capture(s) de vos écrans) : " + path);
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Guide utilisateur.", ex);
+                SetStatus("Guide non créé : " + ex.Message);
+            }
+        });
+
         public void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode) => Enqueue(app =>
         {
             UIDocument uidoc = app.ActiveUIDocument;

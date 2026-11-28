@@ -35,6 +35,70 @@ namespace DanCI.BOQ.UI.Views
 
         public BoqWindowViewModel ViewModel => (BoqWindowViewModel)DataContext;
 
+        // ---- Guide illustre : vraies captures des onglets, puis guide PDF genere par l'extension.
+        private static readonly (int Tab, string Key)[] GuideScreens =
+        {
+            (0, "fenetre"), (1, "boq"), (2, "audit"), (3, "forfaits"), (10, "bpu"), (11, "descriptif"), (12, "temps"), (13, "sousdetail"), (8, "planning"), (9, "parametres")
+        };
+
+        private async void UserGuide_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = ViewModel;
+            int tab = vm.SelectedTab, sub = vm.SettingsSubTab;
+            var shots = new System.Collections.Generic.Dictionary<string, byte[]>();
+            try
+            {
+                vm.Status = "Guide illustré : capture des onglets en cours…";
+                foreach (var (index, key) in GuideScreens)
+                {
+                    if (index == 9) vm.SettingsSubTab = 6; // Parametres du projet > Reglages du metre
+                    vm.SelectedTab = index;
+                    // Laisser WPF afficher l'onglet (mise en page et rendu) avant la capture.
+                    await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                    await System.Threading.Tasks.Task.Delay(350);
+                    await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                    byte[] png = Capture();
+                    if (png != null) shots[key] = png;
+                }
+            }
+            catch (System.Exception ex)
+            {
+                vm.Status = "Guide illustré : captures incomplètes (" + ex.Message + "), le guide est créé avec les maquettes.";
+            }
+            finally
+            {
+                vm.SettingsSubTab = sub;
+                vm.SelectedTab = tab;
+            }
+            vm.RequestUserGuide(shots);
+        }
+
+        /// <summary>Image PNG du contenu de la fenetre (resolution de l'ecran, limitee a 1600 px de large).</summary>
+        private byte[] Capture()
+        {
+            var root = Content as FrameworkElement;
+            if (root == null || root.ActualWidth < 10 || root.ActualHeight < 10) return null;
+            var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
+            double scale = System.Math.Min(dpi.DpiScaleX, 1600 / root.ActualWidth);
+            int w = (int)(root.ActualWidth * scale), h = (int)(root.ActualHeight * scale);
+            var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(w, h, 96 * scale, 96 * scale, System.Windows.Media.PixelFormats.Pbgra32);
+            // Fond plein (sinon les zones transparentes sortent noires).
+            var visual = new System.Windows.Media.DrawingVisual();
+            using (var dc = visual.RenderOpen())
+            {
+                dc.DrawRectangle(Background ?? System.Windows.Media.Brushes.White, null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
+                dc.DrawRectangle(new System.Windows.Media.VisualBrush(root), null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
+            }
+            bmp.Render(visual);
+            var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+            using (var ms = new System.IO.MemoryStream())
+            {
+                enc.Save(ms);
+                return ms.ToArray();
+            }
+        }
+
         // ---- Gantt interactif : glisser une barre decale la tache ; un simple clic montre ses elements.
         private void GanttBar_DragDelta(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
         {

@@ -2847,6 +2847,24 @@ fichier. Le message de « Exporter Excel / PDF » cite aussi le fichier `_Planni
      **« Environnement de chantier NON dessiné : raison »**, ou **« Dessin 3D en échec (…) »**. Si
      l'environnement reste invisible, ce message donne la cause.
 
+## 4 quinque et septuagies. Guide utilisateur détaillé et « Guide illustré » (0.62.0)
+
+1. **Guide utilisateur refondu** : 25 pages, 18 chapitres.
+   - Chaque écran a sa **maquette annotée**, dessinée d'après les vrais libellés de l'extension, avec
+     des pastilles numérotées expliquées une à une juste dessous.
+   - Écrans couverts : fenêtre de l'installateur, ruban DanCI, fenêtre Métré & BOQ, BOQ, Audit,
+     Forfaits, Réglages du métré, BPU, Sous-détail, Planning, Studio 4D.
+   - Avec des étapes pas à pas, des exemples chiffrés, les codes d'audit fréquents, la liste des
+     feuilles Excel, les fichiers de configuration, une FAQ et un tableau de dépannage.
+2. **Bouton « 📘 Guide illustré »** dans la barre de la fenêtre Métré & BOQ.
+   - La fenêtre fait défiler ses onglets pendant quelques secondes et en prend de **vraies captures**
+     (Tableau de bord, BOQ, Audit, Forfaits, BPU, BOQ descriptif, Temps unitaires, Sous-détail,
+     Planning, Réglages du métré).
+   - L'extension produit ensuite le guide avec ces captures sous chaque maquette, plus le tableau de
+     bord et le Gantt du projet analysé.
+   - Le guide est enregistré dans `Documents\DanCI\BOQ\` et s'ouvre aussitôt. Les composants PDF
+     sont nécessaires.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
