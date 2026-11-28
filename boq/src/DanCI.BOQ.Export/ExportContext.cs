@@ -79,6 +79,11 @@ namespace DanCI.BOQ.Export
         /// <summary>Modifications du Gantt enregistrees dans le projet (durees, decalages, equipes).</summary>
         public DanCI.BOQ.Core.Planning.PlanOverrides PlanOverrides { get; set; }
 
+        /// <summary>Hypotheses du sous-detail de prix (projet, a defaut installation).</summary>
+        public DanCI.BOQ.Core.Pricing.SubDetailSettings SubDetail { get; set; }
+
+        public DanCI.BOQ.Core.Pricing.SubDetailSettings EffectiveSubDetail => SubDetail ?? Configuration?.SubDetail ?? new DanCI.BOQ.Core.Pricing.SubDetailSettings();
+
         public DateTime PlanningStart
         {
             get

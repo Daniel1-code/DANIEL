@@ -237,12 +237,17 @@ namespace DanCI.BOQ.Addin.Analysis
         /// </summary>
         /// <summary>Contexte d'export (identique pour l'apercu et pour les fichiers).</summary>
         /// <summary>Modifications du Gantt lues dans le fichier du projet (null si aucune).</summary>
-        private static DanCI.BOQ.Core.Planning.PlanOverrides LoadPlanOverrides(Document doc)
+        private static DanCI.BOQ.Core.Planning.PlanOverrides LoadPlanOverrides(Document doc) => LoadProjectFile(doc)?.Planning;
+
+        /// <summary>Sous-detail de prix enregistre dans le projet ; null = celui de l'installation.</summary>
+        private static DanCI.BOQ.Core.Pricing.SubDetailSettings LoadSubDetail(Document doc) => LoadProjectFile(doc)?.SubDetail;
+
+        private static ProjectFile LoadProjectFile(Document doc)
         {
             try
             {
                 string path = ProjectFilePath(doc);
-                return string.IsNullOrEmpty(path) || !File.Exists(path) ? null : ProjectFileStore.Load(path, new List<DanCI.BOQ.Core.Model.BoqIssue>())?.Planning;
+                return string.IsNullOrEmpty(path) || !File.Exists(path) ? null : ProjectFileStore.Load(path, new List<DanCI.BOQ.Core.Model.BoqIssue>());
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
@@ -256,6 +261,7 @@ namespace DanCI.BOQ.Addin.Analysis
             {
                 Schedule = schedule,
                 PlanOverrides = LoadPlanOverrides(doc),
+                SubDetail = LoadSubDetail(doc) ?? outcome.Configuration?.SubDetail,
                 Project = identity ?? ReadProjectInfo(doc),
                 Cover = cover ?? new CoverSettings(),
                 Boq = outcome.Boq,

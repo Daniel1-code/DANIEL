@@ -2697,6 +2697,46 @@ Chaque article du devis est accompagné de (`DescriptiveBoq.Build`) :
 Le BOQ descriptif et les temps unitaires (0.57.0) se calculent une seule fois, à l'analyse. Ils ne
 participent pas à la simulation.
 
+## 4 undevicies et quinquagies. Sous-détail des prix : le déboursé sec de chaque article (0.58.0)
+
+Nouvel onglet **Sous-détail des prix** dans la fenêtre BOQ, nouvelle feuille Excel du même nom et
+nouvelle section du PDF, après les temps unitaires. Pour chaque article réellement présent dans le
+modèle :
+
+| Poste | Calcul |
+|---|---|
+| Main-d'œuvre / u | temps unitaire (h.h/u, onglet Temps unitaires) × taux horaire chargé |
+| Matériaux / u | quantités par unité (dosages de `materiaux.json`, pertes comprises) × prix d'achat |
+| Matériel / u | % de la main-d'œuvre |
+| **Déboursé sec / u** | main-d'œuvre + matériaux + matériel |
+| **Prix de vente HT / u** | déboursé sec × K, avec K = (1 + frais de chantier)(1 + frais généraux)(1 + aléas)(1 + bénéfice) |
+
+Compositions types par nature d'ouvrage :
+
+- béton (ciment, sable, gravier, eau selon la classe) et béton de propreté ;
+- acier HA (+ ligatures) et charpente métallique ;
+- maçonnerie (blocs + mortier de pose) et enduits (mortier selon l'épaisseur) ;
+- coffrage (panneau ÷ réemplois, huile) et peinture (couches ÷ rendement).
+
+Pour les autres articles (portes, carrelage…), une composition propre se déclare dans
+`config/sous_detail.json`, clé « compositions ».
+
+Le sous-détail est **comparé au PU actuel** : un écart de plus de 15 % est signalé en rouge.
+
+**Aucun prix n'est inventé.** Le fichier livré `config/sous_detail.json` ne contient ni taux horaire
+ni prix d'achat, et les pourcentages valent 0. Tant qu'une valeur manque, l'article reste « à
+renseigner » et la dernière colonne dit quoi compléter.
+
+Le taux horaire, les pourcentages et les prix d'achat se saisissent dans l'onglet. Le bouton
+**Enregistrer et recalculer** les garde dans le projet, et le PDF et l'Excel les reprennent. Les
+matériaux réellement utilisés par le modèle sont listés en premier.
+
+Le bouton **Donner le prix calculé aux articles sans prix** remplit la bibliothèque du projet,
+décomposée matériaux / main-d'œuvre / matériel. Les prix existants ne sont jamais remplacés.
+
+Dans Excel, les hypothèses et les prix d'achat sont des cellules modifiables : K, matériaux, déboursé
+sec et prix de vente se recalculent par formules.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

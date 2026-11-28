@@ -1,0 +1,50 @@
+// DanCI — Métré & BOQ : SOUS-DÉTAIL DE PRIX (déboursé sec) — schéma 1.
+//
+// Pour chaque article du BOQ :
+//   main-d'œuvre / u = temps unitaire (rendements et effectifs de planning.json) × taux horaire chargé
+//   matériaux / u    = composition par unité (dosages de materiaux.json, pertes comprises) × prix d'achat
+//   matériel / u     = % de la main-d'œuvre (« materielPctMO », par lot ; « * » = autres lots)
+//   DÉBOURSÉ SEC     = main-d'œuvre + matériaux + matériel
+//   PRIX DE VENTE HT = déboursé sec × K,  K = (1 + frais de chantier)(1 + frais généraux)(1 + aléas)(1 + bénéfice)
+//
+// AUCUN PRIX N'EST FOURNI : l'extension n'invente ni prix d'achat ni taux horaire. Tant qu'une valeur
+// est vide (null), le sous-détail de l'article reste « à renseigner ». Les valeurs saisies dans
+// l'onglet « Sous-détail des prix » de la fenêtre sont enregistrées dans le PROJET et remplacent celles-ci.
+// Prix d'achat rendus chantier, hors taxes, dans la devise du devis.
+{
+  "schemaVersion": 1,
+
+  // Coût horaire CHARGÉ d'un ouvrier (salaire + charges sociales + primes), par heure.
+  "tauxHoraireMO": null,
+  // Taux propres à certains lots, ex. { "05": 3.5 } pour une équipe d'électriciens.
+  "tauxHoraireParLot": {},
+
+  // Petit matériel et engins en % de la main-d'œuvre (bétonnière, vibreur, échafaudage...). 0 = non compté.
+  "materielPctMO": { "*": 0 },
+
+  // Coefficient de vente K (en %). 0 = non compté.
+  "fraisChantierPct": 0,
+  "fraisGenerauxPct": 0,
+  "aleasPct": 0,
+  "beneficePct": 0,
+
+  // Prix d'achat des matériaux des compositions types. Les noms doivent rester identiques.
+  "prixMateriaux": [
+    { "materiau": "Ciment", "unite": "kg", "prix": null },
+    { "materiau": "Sable", "unite": "m³", "prix": null },
+    { "materiau": "Gravier", "unite": "m³", "prix": null },
+    { "materiau": "Eau", "unite": "l", "prix": null },
+    { "materiau": "Acier HA", "unite": "kg", "prix": null },
+    { "materiau": "Fil à ligaturer", "unite": "kg", "prix": null },
+    { "materiau": "Bloc de ciment", "unite": "U", "prix": null },
+    { "materiau": "Panneau de coffrage", "unite": "m²", "prix": null },
+    { "materiau": "Huile de décoffrage", "unite": "l", "prix": null },
+    { "materiau": "Peinture", "unite": "l", "prix": null },
+    { "materiau": "Acier de charpente", "unite": "kg", "prix": null }
+  ],
+
+  // Compositions propres à des articles (remplacent la composition type), quantités PAR UNITÉ d'ouvrage.
+  // Les matériaux cités doivent figurer dans « prixMateriaux ». Exemple :
+  //   { "articles": ["08.1*"], "composants": [ { "materiau": "Bloc-porte 90", "parUnite": 1 } ] }
+  "compositions": []
+}

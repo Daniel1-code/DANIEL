@@ -73,6 +73,7 @@ namespace DanCI.BOQ.Export.Excel
             BpuSheet(wb.AddWorksheet(BpuSheetName), ctx);
             DescriptiveSheet(wb.AddWorksheet(DescriptiveSheetName), ctx);
             UnitTimesSheet(wb.AddWorksheet(UnitTimesSheetName), ctx);
+            SubDetailSheet(wb.AddWorksheet(SubDetailSheetName), ctx);
             MaterialsSheet(wb.AddWorksheet(MaterialsSheetName), ctx);
             LevelsSheet(wb.AddWorksheet(LevelsSheetName), ctx);
             if (ctx.WorkPlan != null && ctx.WorkPlan.Tasks.Count > 0)

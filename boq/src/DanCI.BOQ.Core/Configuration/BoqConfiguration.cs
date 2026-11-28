@@ -20,6 +20,7 @@ namespace DanCI.BOQ.Core.Configuration
         public const string SteelProfilesFileName = "profils_acier.json";
         public const string MaterialsFileName = "materiaux.json";
         public const string PlanningFileName = "planning.json";
+        public const string SubDetailFileName = "sous_detail.json";
 
         public MappingCatalog Mapping { get; set; }
         public CoefficientSet Coefficients { get; set; } = new CoefficientSet { SchemaVersion = SupportedSchemaVersion };
@@ -40,6 +41,9 @@ namespace DanCI.BOQ.Core.Configuration
 
         /// <summary>Hypotheses de la planification des travaux (rendements, equipes, calendrier).</summary>
         public DanCI.BOQ.Core.Planning.PlanningSettings Planning { get; set; } = new DanCI.BOQ.Core.Planning.PlanningSettings();
+
+        /// <summary>Hypotheses du sous-detail de prix (taux horaire, prix d'achat, K) : installation, remplacees par celles du projet.</summary>
+        public DanCI.BOQ.Core.Pricing.SubDetailSettings SubDetail { get; set; } = new DanCI.BOQ.Core.Pricing.SubDetailSettings();
     }
 
     /// <summary>Configuration invalide : le moteur refuse de produire un BOQ.</summary>

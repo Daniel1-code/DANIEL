@@ -16,7 +16,7 @@ namespace DanCI.BOQ.UI.ViewModels
     /// Fenetre de revue du BOQ : portee, analyse, arborescence Lot &gt; Article, detail du metre,
     /// audit, exclus, pied de devis. Toute action sur le modele passe par IBoqHost.
     /// </summary>
-    public sealed class BoqWindowViewModel : ObservableObject
+    public sealed partial class BoqWindowViewModel : ObservableObject
     {
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
         private readonly IBoqHost host;
@@ -399,6 +399,7 @@ namespace DanCI.BOQ.UI.ViewModels
             savedSchedule = project?.Schedule;
             savedExtraction = project?.Extraction;
             savedPlanning = project?.Planning ?? new DanCI.BOQ.Core.Planning.PlanOverrides();
+            savedSubDetail = project?.SubDetail;
             savedCompany = company ?? CompanyProfileStore.Default();
             Settings.ClientParty.Load(project?.ClientParty?.Resolve(ProjectFilePath));
             Settings.Company.Load(savedCompany);
@@ -565,7 +566,8 @@ namespace DanCI.BOQ.UI.ViewModels
             ClientParty = savedClient,
             Schedule = savedSchedule,
             Extraction = savedExtraction,
-            Planning = savedPlanning == null || savedPlanning.IsEmpty ? null : savedPlanning
+            Planning = savedPlanning == null || savedPlanning.IsEmpty ? null : savedPlanning,
+            SubDetail = savedSubDetail
         };
 
         /// <summary>Chemin relatif au dossier du fichier projet si la bibliotheque y est (le projet reste deplacable).</summary>
@@ -1798,6 +1800,7 @@ namespace DanCI.BOQ.UI.ViewModels
             LoadLevelBoq(result);
             LoadBpu(result);
             LoadDescriptiveAndTimes(result);
+            LoadSubDetail(result, fillInputs: true);
             LoadPlanning(result);
             Dashboard = result.Boq == null ? DashboardViewModel.Empty : DashboardViewModel.From(
                 DanCI.BOQ.Core.Dashboard.BoqDashboard.Build(result.Boq, result.Audit, result.Quantities, ProjectIdentity,

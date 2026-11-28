@@ -367,6 +367,67 @@ namespace DanCI.BOQ.Export.Pdf
                             col.Item().PaddingTop(3).Text("* Rendement par défaut (aucun rendement dans config\\planning.json pour cet article et cette unité).").FontSize(6.5f).FontColor("#C05600");
                     }
 
+                    // Sous-detail des prix : deboursé sec par unite, coefficient K, prix de vente, ecart avec le PU.
+                    var sd = ctx.EffectiveSubDetail;
+                    var subRows = DanCI.BOQ.Core.Pricing.PriceSubDetail.Build(boq, ctx.Configuration?.Materials, planning, sd, ctx.Configuration?.Prices);
+                    if (subRows.Count > 0)
+                    {
+                        var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+                        int complete = subRows.Count(x => x.IsComplete);
+                        col.Item().PageBreak();
+                        col.Item().Text("SOUS-DÉTAIL DES PRIX — DÉBOURSÉ SEC").Bold().FontSize(11).FontColor(Blue);
+                        col.Item().PaddingBottom(4).Text(Clean("Déboursé sec / u = main-d'œuvre (temps unitaire × taux horaire " +
+                            (sd.HourlyRate.HasValue ? Number(sd.HourlyRate.Value, 2) + " " + cur + "/h" : "à renseigner") + ") + matériaux (composition × prix d'achat, pertes comprises) + matériel (% MO). " +
+                            "Prix de vente HT = déboursé sec × K = " + sd.SaleCoefficient.ToString("0.000", fr) + " (frais de chantier " + sd.SiteCostsPct.ToString("0.#", fr) + " %, frais généraux " +
+                            sd.OverheadPct.ToString("0.#", fr) + " %, aléas " + sd.RiskPct.ToString("0.#", fr) + " %, bénéfice " + sd.ProfitPct.ToString("0.#", fr) + " %). " +
+                            complete + " article(s) sur " + subRows.Count + " complets ; aucun prix n'est inventé : les autres restent à renseigner."))
+                            .FontSize(7).Italic().FontColor(Colors.Grey.Darken2);
+                        col.Item().Table(table =>
+                        {
+                            table.ColumnsDefinition(c =>
+                            {
+                                c.ConstantColumn(40); c.RelativeColumn(); c.ConstantColumn(24); c.ConstantColumn(36); c.ConstantColumn(44);
+                                c.ConstantColumn(46); c.ConstantColumn(40); c.ConstantColumn(50); c.ConstantColumn(50); c.ConstantColumn(46); c.ConstantColumn(38);
+                            });
+                            table.Header(h =>
+                            {
+                                foreach (string t in new[] { "N°", "Désignation", "Unité", "T.U. h.h/u", "M.O. " + cur + "/u", "Matériaux " + cur + "/u", "Matériel " + cur + "/u",
+                                                              "Déb. sec " + cur + "/u", "P.V. HT " + cur + "/u", "PU actuel", "Écart" })
+                                    h.Cell().Background(Blue).Padding(3).Text(t).FontColor(Colors.White).Bold().FontSize(7);
+                            });
+                            foreach (var g in subRows.GroupBy(x => (x.LotCode, x.LotDesignation)))
+                            {
+                                LotBand(table, 11, g.Key.LotCode, "LOT " + g.Key.LotCode + " — " + g.Key.LotDesignation);
+                                int k = 0;
+                                foreach (var x in g)
+                                {
+                                    bool z = k++ % 2 == 1;
+                                    string Money(decimal? v) => v.HasValue ? Number(v.Value, 2) : "à renseigner";
+                                    Cell(table, z).Text(Clean(x.Code)).FontSize(7);
+                                    Cell(table, z).Text(Clean(x.Designation)).FontSize(7);
+                                    Cell(table, z).AlignCenter().Text(x.Unit.Symbol()).FontSize(7);
+                                    Cell(table, z).AlignRight().Text(x.UnitHours.ToString("#,##0.00", fr)).FontSize(7);
+                                    Cell(table, z).AlignRight().Text(Money(x.Labour)).FontSize(7).FontColor(x.Labour.HasValue ? Colors.Black : "#C05600");
+                                    Cell(table, z).AlignRight().Text(x.HasComposition ? Money(x.Materials) : "sans compo.").FontSize(7).FontColor(x.Materials.HasValue ? Colors.Black : "#C05600");
+                                    Cell(table, z).AlignRight().Text(Money(x.Equipment)).FontSize(7).FontColor(x.Equipment.HasValue ? Colors.Black : "#C05600");
+                                    Cell(table, z).AlignRight().Text(x.DryCost.HasValue ? Number(x.DryCost.Value, 2) : "—").FontSize(7).SemiBold();
+                                    Cell(table, z).AlignRight().Text(x.SalePrice.HasValue ? Number(x.SalePrice.Value, 2) : "—").FontSize(7).Bold().FontColor(Blue);
+                                    Cell(table, z).AlignRight().Text(x.CurrentPrice.HasValue ? Number(x.CurrentPrice.Value, 2) : "—").FontSize(7);
+                                    Cell(table, z).AlignRight().Text(x.GapPct.HasValue ? (x.GapPct.Value > 0 ? "+" : string.Empty) + x.GapPct.Value.ToString("0.0", fr) + " %" : "—").FontSize(7)
+                                        .FontColor(x.GapPct.HasValue && System.Math.Abs(x.GapPct.Value) > 15m ? "#B3261E" : Colors.Black);
+                                }
+                                var done = g.Where(x => x.IsComplete).ToList();
+                                Subtotal(table, 11, "Total lot " + g.Key.LotCode + " au prix calculé (" + done.Count + "/" + g.Count() + " articles complets) : " +
+                                    Number(done.Sum(x => x.SalePrice.Value * x.Quantity), settings.AmountDecimals) + " " + cur, string.Empty, false);
+                            }
+                            var all = subRows.Where(x => x.IsComplete).ToList();
+                            Subtotal(table, 11, "TOTAL AU PRIX CALCULÉ (HT, articles complets) : " + Number(all.Sum(x => x.SalePrice.Value * x.Quantity), settings.AmountDecimals) + " " + cur,
+                                string.Empty, true);
+                        });
+                        col.Item().PaddingTop(3).Text("Écart = (PU actuel − prix calculé) ÷ prix calculé ; en rouge au-delà de ±15 %. Détail des matériaux par article : classeur Excel, feuille « Sous-détail des prix ».")
+                            .FontSize(6.5f).FontColor(Colors.Grey.Darken2);
+                    }
+
                     col.Item().PageBreak();
                     if (settings.IsByLevel)
                     {

@@ -66,6 +66,8 @@ namespace DanCI.BOQ.Core.Configuration
                 Path.Combine(directory, BoqConfiguration.MaterialsFileName), false, result.Issues) ?? new DanCI.BOQ.Core.Materials.MaterialSettings();
             config.Planning = Read<DanCI.BOQ.Core.Planning.PlanningSettings>(
                 Path.Combine(directory, BoqConfiguration.PlanningFileName), false, result.Issues) ?? new DanCI.BOQ.Core.Planning.PlanningSettings();
+            config.SubDetail = Read<DanCI.BOQ.Core.Pricing.SubDetailSettings>(
+                Path.Combine(directory, BoqConfiguration.SubDetailFileName), false, result.Issues) ?? new DanCI.BOQ.Core.Pricing.SubDetailSettings();
 
             result.Configuration = config;
             if (config.Mapping != null)

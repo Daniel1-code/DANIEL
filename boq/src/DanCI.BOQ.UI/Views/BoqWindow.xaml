@@ -2184,6 +2184,90 @@
                 </DockPanel>
             </TabItem>
 
+            <TabItem Header="Sous-détail des prix" Tag="#FF8BE28B">
+                <DockPanel Margin="8">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <TextBlock Text="SOUS-DÉTAIL DES PRIX — déboursé sec = main-d'œuvre + matériaux + matériel ; prix de vente HT = déboursé sec × K" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Orange}"/>
+                        <TextBlock Text="{Binding SubDetailSummary}" Margin="0,3,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Text="Main-d'œuvre = temps unitaire (onglet Temps unitaires) × taux horaire chargé. Matériaux = quantités par unité (dosages de config\materiaux.json, pertes comprises) × prix d'achat rendu chantier. Aucun prix n'est inventé : tant qu'une valeur manque, l'article reste « à renseigner ». Compositions propres à certains articles (portes, carrelage…) : config\sous_detail.json, « compositions »."/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="330"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <DockPanel Grid.Column="0" Margin="0,0,10,0">
+                            <StackPanel DockPanel.Dock="Top">
+                                <TextBlock Text="Hypothèses du projet" FontWeight="Bold" Margin="0,0,0,4"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="90"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Text="Taux horaire chargé (par heure)" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="0" Grid.Column="1" Margin="0,2" Text="{Binding HourlyRateInput, UpdateSourceTrigger=PropertyChanged}" ToolTip="Salaire + charges sociales + primes, par heure d'ouvrier. Vide = à renseigner."/>
+                                    <TextBlock Grid.Row="1" Text="Matériel (% de la main-d'œuvre)" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="1" Grid.Column="1" Margin="0,2" Text="{Binding EquipmentInput, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Grid.Row="2" Text="Frais de chantier (%)" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="2" Grid.Column="1" Margin="0,2" Text="{Binding SiteCostsInput, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Grid.Row="3" Text="Frais généraux (%)" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="3" Grid.Column="1" Margin="0,2" Text="{Binding OverheadInput, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Grid.Row="4" Text="Aléas (%)" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="4" Grid.Column="1" Margin="0,2" Text="{Binding RiskInput, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Grid.Row="5" Text="Bénéfice (%)" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="5" Grid.Column="1" Margin="0,2" Text="{Binding ProfitInput, UpdateSourceTrigger=PropertyChanged}"/>
+                                </Grid>
+                                <TextBlock Text="{Binding SaleCoefficientText}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}" Margin="0,4,0,8"/>
+                                <TextBlock Text="Prix d'achat des matériaux (rendus chantier, HT)" FontWeight="Bold" Margin="0,0,0,4"/>
+                            </StackPanel>
+                            <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                                <Button Content="Enregistrer et recalculer" Command="{Binding SaveSubDetailCommand}" Padding="10,4" Margin="0,0,0,4"
+                                        ToolTip="Enregistre ces hypothèses dans le projet ; le PDF et l'Excel les reprennent."/>
+                                <Button Content="Donner le prix calculé aux articles sans prix" Command="{Binding AdoptSubDetailCommand}" Padding="10,4"
+                                        ToolTip="Les articles sans prix reçoivent le prix de vente calculé, décomposé matériaux / main-d'œuvre / matériel. Les prix existants ne sont jamais remplacés."/>
+                            </StackPanel>
+                            <DataGrid ItemsSource="{Binding SubDetailMaterials}" AutoGenerateColumns="False" CanUserAddRows="False" HeadersVisibility="Column">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Matériau" Binding="{Binding Material}" IsReadOnly="True" Width="*"/>
+                                    <DataGridTextColumn Header="Unité" Binding="{Binding Unit}" IsReadOnly="True" Width="40"/>
+                                    <DataGridTextColumn Header="Prix" Binding="{Binding PriceInput, UpdateSourceTrigger=PropertyChanged}" Width="65"/>
+                                    <DataGridTextColumn Header="Utilisé" Binding="{Binding UsedText}" IsReadOnly="True" Width="75"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                        <DataGrid Grid.Column="1" ItemsSource="{Binding SubDetailView}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" EnableRowVirtualization="True">
+                            <DataGrid.GroupStyle>
+                                <GroupStyle>
+                                    <GroupStyle.HeaderTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}" Margin="0,8,0,2"/>
+                                        </DataTemplate>
+                                    </GroupStyle.HeaderTemplate>
+                                </GroupStyle>
+                            </DataGrid.GroupStyle>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="N°" Binding="{Binding Code}" Width="65"/>
+                                <DataGridTextColumn Header="Désignation" Binding="{Binding Designation}" Width="2*"/>
+                                <DataGridTextColumn Header="Unité" Binding="{Binding UnitSymbol}" Width="45"/>
+                                <DataGridTextColumn Header="T.U. (h.h/u)" Binding="{Binding UnitHours, StringFormat=N2}" Width="70"/>
+                                <DataGridTextColumn Header="Main-d'œuvre /u" Binding="{Binding Labour, StringFormat=N2}" Width="85"/>
+                                <DataGridTextColumn Header="Matériaux /u" Binding="{Binding Materials, StringFormat=N2}" Width="80"/>
+                                <DataGridTextColumn Header="Matériel /u" Binding="{Binding Equipment, StringFormat=N2}" Width="75"/>
+                                <DataGridTextColumn Header="DÉBOURSÉ SEC /u" Binding="{Binding DryCost, StringFormat=N2}" Width="95" FontWeight="Bold"/>
+                                <DataGridTextColumn Header="Prix de vente /u" Binding="{Binding SalePrice, StringFormat=N2}" Width="90" FontWeight="Bold"/>
+                                <DataGridTextColumn Header="PU actuel" Binding="{Binding CurrentPrice, StringFormat=N2}" Width="75"/>
+                                <DataGridTextColumn Header="Écart %" Binding="{Binding GapPct, StringFormat=+0.0;-0.0;0.0}" Width="60"/>
+                                <DataGridTextColumn Header="À renseigner" Binding="{Binding MissingText}" Width="2*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+
         </TabControl>
     </DockPanel>
 </Window>

@@ -53,6 +53,9 @@ namespace DanCI.BOQ.Core.Model
         /// <summary>Modifications du planning faites dans le Gantt (durees, decalages, equipes).</summary>
         [JsonPropertyName("planning")] public DanCI.BOQ.Core.Planning.PlanOverrides Planning { get; set; }
 
+        /// <summary>Sous-detail de prix du projet (taux horaire, prix d'achat, K) ; null = celui de l'installation.</summary>
+        [JsonPropertyName("sousDetail")] public DanCI.BOQ.Core.Pricing.SubDetailSettings SubDetail { get; set; }
+
         [JsonPropertyName("modifieLe")] public DateTime? SavedAt { get; set; }
 
         /// <summary>Chemin absolu de la bibliotheque de prix, ou null.</summary>
