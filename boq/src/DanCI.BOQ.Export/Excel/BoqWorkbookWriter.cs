@@ -70,6 +70,7 @@ namespace DanCI.BOQ.Export.Excel
             BoqSheetMap map = Boq(wb.AddWorksheet("BOQ"), ctx);
             DashboardSheet(dashboardSheet, ctx, map);
             Recap(wb.AddWorksheet("Récapitulatif"), ctx, map);
+            AssumptionsSheet(wb.AddWorksheet(AssumptionsSheetName), ctx);
             BpuSheet(wb.AddWorksheet(BpuSheetName), ctx);
             DescriptiveSheet(wb.AddWorksheet(DescriptiveSheetName), ctx);
             UnitTimesSheet(wb.AddWorksheet(UnitTimesSheetName), ctx);

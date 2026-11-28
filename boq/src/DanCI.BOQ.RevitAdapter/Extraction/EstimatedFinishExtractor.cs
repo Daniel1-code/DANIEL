@@ -246,7 +246,7 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                 {
                     double width = SecondWorkExtractor.DoorWidth(door);
                     if (width <= 0) continue;
-                    foreach (Room room in new[] { door.FromRoom, door.ToRoom }.Where(r => r != null).Distinct())
+                    foreach (Room room in new[] { describer.FromRoom(door), describer.ToRoom(door) }.Where(r => r != null).Distinct())
                     {
                         if (!doorWidths.TryGetValue(room.Id.Value, out List<double> list)) doorWidths[room.Id.Value] = list = new List<double>();
                         list.Add(width);

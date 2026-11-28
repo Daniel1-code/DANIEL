@@ -134,7 +134,7 @@ namespace DanCI.BOQ.Tests
             using (var wb = new XLWorkbook())
             {
                 BoqWorkbookWriter.Build(wb, ctx);
-                Assert.Equal(new[] { "Page de garde", "Synthèse visuelle", "Tableau de bord", "BOQ", "Récapitulatif", "Bordereau des prix (BPU)", "BOQ descriptif", "Temps unitaires", "Sous-détail des prix", "Matériaux", "BOQ par niveau", "Planning", "Détail du métré", "Audit", "Hypothèses", "Exclus" },
+                Assert.Equal(new[] { "Page de garde", "Synthèse visuelle", "Tableau de bord", "BOQ", "Récapitulatif", "Hypothèses à valider", "Bordereau des prix (BPU)", "BOQ descriptif", "Temps unitaires", "Sous-détail des prix", "Matériaux", "BOQ par niveau", "Planning", "Détail du métré", "Audit", "Hypothèses", "Exclus" },
                     wb.Worksheets.Select(w => w.Name).ToArray());
                 IXLWorksheet boq = wb.Worksheet("BOQ");
                 Assert.Equal(XLPaperSize.A4Paper, boq.PageSetup.PaperSize);
@@ -179,18 +179,19 @@ namespace DanCI.BOQ.Tests
         }
 
         [Fact]
-        public void Export_complet_quatre_fichiers()
+        public void Export_complet_cinq_fichiers()
         {
             string dir = Path.Combine(Path.GetTempPath(), "danci-boq-export-" + Guid.NewGuid().ToString("N"));
             try
             {
                 ExportResult r = BoqExporter.ExportAll(Context(), dir, "test");
                 Assert.Empty(r.Errors);
-                Assert.Equal(4, r.Files.Count);
+                Assert.Equal(5, r.Files.Count); // Excel, PDF, planning MS Project, 2 CSV
+                Assert.Single(r.Files, f => f.EndsWith("_Planning_MSProject.xml"));
                 Assert.All(r.Files, f => Assert.True(new FileInfo(f).Length > 0, f));
                 using (var wb = new XLWorkbook(r.Files.Single(f => f.EndsWith(".xlsx"))))
                 {
-                    Assert.Equal(16, wb.Worksheets.Count); // le fichier ecrit se relit (dont BOQ descriptif, temps unitaires, sous-detail)
+                    Assert.Equal(17, wb.Worksheets.Count); // le fichier ecrit se relit (dont BOQ descriptif, temps unitaires, sous-detail)
                 }
                 Assert.Contains(",", File.ReadAllLines(r.Files.Single(f => f.EndsWith("_BOQ_lignes_brut.csv")))[0]);
             }

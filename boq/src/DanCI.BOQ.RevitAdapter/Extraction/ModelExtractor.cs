@@ -76,6 +76,16 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                     report.Count(report.Skipped, "Lien hors de la portée choisie");
                     continue;
                 }
+                // Liens imbriques (un lien dans le lien) : non metres ; Revit ne les rend visibles dans
+                // l'hote que s'ils sont « en attachement ». Signale, jamais compte en silence ni ignore en silence.
+                List<string> nested = new FilteredElementCollector(linkDoc).OfClass(typeof(RevitLinkInstance)).Cast<RevitLinkInstance>()
+                    .Where(n => n.GetLinkDocument() != null).Select(n => n.Name).Distinct().Take(5).ToList();
+                if (nested.Count > 0)
+                {
+                    report.Notes.Add(new BoqIssue(IssueSeverity.Warning, "LIEN_IMBRIQUE",
+                        "Le lien « " + name + " » contient lui-même des liens (" + string.Join(", ", nested) + ") : ils ne sont PAS métrés. " +
+                        "Liez ces maquettes directement dans le projet hôte pour les compter."));
+                }
                 Phase linkPhase = FindPhase(linkDoc, scope.Phase);
                 string source = name + " [" + link.Id.Value + "]";
                 report.CurrentSource = source;

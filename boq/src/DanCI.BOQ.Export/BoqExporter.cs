@@ -41,6 +41,10 @@ namespace DanCI.BOQ.Export
             {
                 Try(result, basePath + "_BOQ.pdf", p => BoqPdfWriter.Write(ctx, p), "PDF");
             }
+            // Planning pour MS Project / Primavera P6 (XML MSPDI).
+            if (ctx.WorkPlan != null && ctx.WorkPlan.Tasks.Count > 0)
+                Try(result, basePath + "_Planning_MSProject.xml", p => DanCI.BOQ.Export.Planning.MsProjectXmlWriter.WriteFile(p, ctx.WorkPlan,
+                    ctx.Configuration?.Planning, ctx.ProjectTitle, ctx.Boq.Currency.ToString()), "Planning MS Project");
             // CSV bruts pour d'autres outils : virgule, point decimal.
             Try(result, basePath + "_BOQ_lignes_brut.csv", p => BoqLinesCsvWriter.WriteFile(p, ctx.Boq, CsvFormat.Invariant), "CSV lignes");
             Try(result, basePath + "_metre_brut.csv", p => QuantityCsvWriter.WriteFile(p, ctx.Quantities, CsvFormat.Invariant), "CSV métré");

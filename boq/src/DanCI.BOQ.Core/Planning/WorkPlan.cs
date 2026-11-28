@@ -674,15 +674,19 @@ namespace DanCI.BOQ.Core.Planning
             M("Réception des travaux", plan.TotalDays);
         }
 
+        /// <summary>Decalage (jours ouvres) du lien p -> t : sechage entre niveaux de structure, maconnerie apres structure.</summary>
+        public static int LinkLagDays(PlanningSettings s, PlanTask t, PlanTask p)
+        {
+            s = s ?? new PlanningSettings();
+            if (t.Lot == "03" && p.Lot == "03") return Math.Max(0, s.LevelLagDays);
+            if (t.Lot == "05" && (p.Lot == "03" || p.Lot == "04") && t.Level == p.Level) return Math.Max(0, s.MasonryLagDays);
+            return 0;
+        }
+
         /// <summary>Dates au plus tot (avec delais), au plus tard, marges et calendrier.</summary>
         private static void Schedule(WorkPlan plan, Dictionary<string, PlanTask> tasks, PlanningSettings s)
         {
-            int Lag(PlanTask t, PlanTask p)
-            {
-                if (t.Lot == "03" && p.Lot == "03") return Math.Max(0, s.LevelLagDays);
-                if (t.Lot == "05" && (p.Lot == "03" || p.Lot == "04") && t.Level == p.Level) return Math.Max(0, s.MasonryLagDays);
-                return 0;
-            }
+            int Lag(PlanTask t, PlanTask p) => LinkLagDays(s, t, p);
             // Ordre topologique (les predecesseurs sont toujours crees avant : ordre de creation suffit, verifie).
             List<PlanTask> order = plan.Tasks.ToList();
             var calendar = new WorkCalendar(plan.StartDate, plan.WorkingDaysPerWeek, s.Holidays);

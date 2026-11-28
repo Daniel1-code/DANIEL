@@ -120,7 +120,44 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                 reason = "Phase : " + phaseReason;
                 return true;
             }
+            if (!SpatialPhaseAllows(e, out string spatialReason))
+            {
+                reason = "Phase : " + spatialReason;
+                return true;
+            }
             return false;
+        }
+
+        /// <summary>Phase metree (null = toutes).</summary>
+        public Phase Phase => phaseId == null ? null : doc.GetElement(phaseId) as Phase;
+
+        /// <summary>
+        /// Pieces et espaces : ils n'ont pas de phase de creation/demolition (HasPhases faux) mais
+        /// appartiennent a UNE phase (parametre « Phase »). En renovation, la meme piece existe en
+        /// phase Existant et en phase Nouvelle construction : seule celle de la phase metree compte.
+        /// </summary>
+        public bool SpatialPhaseAllows(Element e, out string reason)
+        {
+            reason = null;
+            if (phaseId == null || !(e is SpatialElement)) return true;
+            Parameter p = e.get_Parameter(BuiltInParameter.ROOM_PHASE);
+            ElementId own = p?.AsElementId();
+            if (own == null || own == ElementId.InvalidElementId || own == phaseId) return true;
+            reason = "Pièce d'une autre phase (" + ((doc.GetElement(own) as Phase)?.Name ?? "?") + ")";
+            return false;
+        }
+
+        /// <summary>Piece d'une porte dans la phase metree (sinon : derniere phase de la porte).</summary>
+        public Autodesk.Revit.DB.Architecture.Room FromRoom(FamilyInstance door)
+        {
+            Phase ph = Phase;
+            return ph != null ? door.get_FromRoom(ph) : door.FromRoom;
+        }
+
+        public Autodesk.Revit.DB.Architecture.Room ToRoom(FamilyInstance door)
+        {
+            Phase ph = Phase;
+            return ph != null ? door.get_ToRoom(ph) : door.ToRoom;
         }
 
         /// <summary>Point du document courant dans les coordonnees du modele HOTE (liens : transformation appliquee).</summary>

@@ -1,29 +1,34 @@
-﻿DanCI — MÉTRÉ & BOQ — INSTALLATION (version 0.59.0)
+﻿DanCI — MÉTRÉ & BOQ — INSTALLATION (version 0.60.0)
 ==================================================
 
-Fichiers à télécharger (chacun fait moins de 4 Mo) :
+1. Télécharger dans le MÊME dossier (par exemple Téléchargements), sans les ouvrir :
 
-  ETAPE1_Extension_DanCI-BOQ_0.59.0_Revit2026.zip   <- votre version de Revit
-  ETAPE1_Extension_DanCI-BOQ_0.59.0_Revit2027.zip   <- seulement si vous avez Revit 2027
-  ETAPE2_Composants-PDF_partie1.zip
-  ETAPE3_Composants-PDF_partie2.zip
+  ETAPE1_Extension_DanCI-BOQ_0.60.0_Revit2026.zip   <- votre version de Revit
+  ETAPE1_Extension_DanCI-BOQ_0.60.0_Revit2027.zip   <- seulement si vous avez aussi Revit 2027
+  ETAPE2_Composants-PDF_partie1.zip                  <- une seule fois (déjà installés : inutile)
+  ETAPE3_Composants-PDF_partie2.zip                  <- une seule fois
 
-Installation, Revit FERMÉ, dans cet ordre :
+2. Revit FERMÉ : décompresser UN seul fichier ETAPE1 (clic droit > Extraire tout…),
+   puis double-cliquer sur Installer.cmd. C'est tout. L'installateur :
+     - vérifie que cette version de Revit est bien installée sur le poste
+       (sinon il s'arrête et indique le bon fichier à télécharger) ;
+     - affiche la version déjà installée et la nouvelle, et demande confirmation
+       avant de revenir à une version plus ancienne ;
+     - installe les composants PDF (ETAPE2 et ETAPE3) trouvés dans le dossier,
+       et le paquet de l'autre version de Revit s'il est téléchargé ;
+     - contrôle le résultat : message vert « version 0.60.0 en place » et
+       « Composants PDF COMPLETS ».
 
-  1. ETAPE1 : décompresser (clic droit > Extraire tout…), puis double-cliquer
-     sur Installer.cmd. (Faire de même pour Revit 2027 si besoin.)
-  2. ETAPE2 : décompresser, double-cliquer sur Installer.cmd.
-  3. ETAPE3 : décompresser, double-cliquer sur Installer.cmd.
-     Le message vert « composants PDF COMPLETS » confirme que tout est en place.
-  4. Ouvrir Revit (si possible avec un projet ouvert) : onglet DanCI > panneau Métré & BOQ.
-     Si Revit demande s'il faut charger l'extension : « Toujours charger ».
-  5. Cliquer sur « Autotest ». En une minute, l'extension vérifie toute l'installation
-     et crée UN fichier : Documents\DanCI\BOQ\DanCI-BOQ-support_<date>.zip
-     -> envoyer ce fichier tel quel (il ne modifie pas votre projet).
+3. Ouvrir Revit (si possible avec un projet ouvert) : onglet DanCI > panneau Métré & BOQ.
+   Si Revit demande s'il faut charger l'extension : « Toujours charger ».
 
-Les étapes 2 et 3 sont à faire une seule fois : une mise à jour de l'extension
-(nouvelle ETAPE1) conserve les composants PDF déjà installés.
-Sans les étapes 2 et 3, tout fonctionne sauf l'export PDF (l'extension le signale).
+4. Cliquer sur « Autotest ». En une minute, l'extension vérifie toute l'installation
+   et crée UN fichier : Documents\DanCI\BOQ\DanCI-BOQ-support_<date>.zip
+   -> envoyer ce fichier tel quel (il ne modifie pas votre projet).
 
+Mise à jour : seul le nouveau ETAPE1 est nécessaire, les composants PDF déjà installés
+sont conservés. Vos prix, votre logo et les réglages enregistrés dans vos projets sont conservés.
+
+Les fichiers ETAPE2 et ETAPE3 peuvent aussi s'installer seuls (décompresser, Installer.cmd).
 En cas de message d'erreur : faire une capture de la fenêtre et l'envoyer.
 Désinstaller : Desinstaller.cmd (dans le dossier de l'ETAPE1).

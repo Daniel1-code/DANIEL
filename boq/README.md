@@ -2758,6 +2758,51 @@ Les ratios de colle et de joint sont des hypothèses courantes, à valider avec 
 produit. Les compositions de l'installation s'appliquent aussi aux projets déjà enregistrés en 0.58.0.
 Les prix d'achat saisis dans le projet sont conservés.
 
+## 4 unus et septuagies. Installateur unique, export MS Project / Primavera, hypothèses à valider, phases (0.60.0)
+
+1. **Installateur unique.** Téléchargez tous les fichiers dans le même dossier. Décompressez **un**
+   ETAPE1, puis double-cliquez sur `Installer.cmd`. L'installateur :
+   - vérifie que la version de Revit du paquet est installée sur le poste, et sinon indique le bon
+     fichier ;
+   - affiche la version installée et la nouvelle, et demande confirmation avant un retour en arrière ;
+   - installe les composants PDF (ETAPE2 et ETAPE3) directement depuis leurs zips, sans les
+     décompresser ;
+   - installe l'autre version de Revit si son paquet est téléchargé ;
+   - contrôle la version réellement en place.
+
+   Les fichiers restent sous 4 Mo chacun. Scénario vérifié en simulation (PowerShell 7) : Revit 2026
+   et 2027, mauvaise année refusée.
+2. **Planning pour MS Project et Primavera P6.** L'export ajoute `<projet>_Planning_MSProject.xml`
+   (format XML de MS Project, que Primavera P6 importe aussi). Il contient :
+   - le calendrier (jours ouvrés, fériés) ;
+   - un récapitulatif par lot et les tâches lot × niveau ;
+   - les liens fin-début avec leurs délais (séchage entre niveaux, maçonnerie après structure) ;
+   - les débuts imposés, l'avancement réel, le planning de référence et les jalons ;
+   - pour chaque tâche, le montant et les ouvrages (sous-tâches) en notes.
+
+   Les sous-tâches ne sont pas des activités séparées, car P6 perd les liens entre tâches
+   récapitulatives. Le fichier a été relu avec la bibliothèque MPXJ : 35 tâches, 31 liens, calendrier
+   6 j/semaine avec dimanche et ferié chômés.
+3. **Hypothèses à valider.** Nouvelle feuille Excel (juste après le récapitulatif) et nouvelle page
+   PDF avec cases de visa. Elles rassemblent, pour le projet analysé uniquement :
+   - les quantités estimées (avec le montant exposé) ;
+   - les ratios d'armatures et les coefficients de pertes ;
+   - les rendements et effectifs, le calendrier, les durées et délais forfaitaires ;
+   - les dosages, le taux horaire et le coefficient K ;
+   - les prix d'achat manquants, les compositions, les prix unitaires manquants et les textes types.
+
+   Chaque ligne donne la valeur retenue, où elle intervient, où la modifier et son statut (À VALIDER,
+   À RENSEIGNER, Validé).
+4. **Phases.** Les pièces et espaces appartiennent à **une** phase. En rénovation, la même pièce
+   existe en « Existant » et en « Nouvelle construction ». Seule celle de la phase métrée compte
+   désormais (finitions estimées, plinthes, contrôles), sinon ses finitions étaient comptées deux fois.
+   Les portes sont rattachées aux pièces de la phase métrée.
+5. **Maquettes liées.** Un lien qui contient lui-même des liens est signalé (LIEN_IMBRIQUE) : ces
+   liens imbriqués ne sont pas métrés. Liez-les directement dans le projet hôte.
+6. **Armatures** : rien à changer. Les armatures modélisées (barres, armatures de surface et de
+   chemin, treillis soudés) sont déjà comptées directement ; le ratio ne s'applique qu'aux éléments
+   en béton sans armature modélisée.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

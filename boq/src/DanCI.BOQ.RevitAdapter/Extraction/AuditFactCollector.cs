@@ -89,7 +89,7 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
         {
             foreach (Room room in new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Rooms).WhereElementIsNotElementType().OfType<Room>())
             {
-                if (ElementDescriber.IsSecondaryOption(room))
+                if (ElementDescriber.IsSecondaryOption(room) || !describer.SpatialPhaseAllows(room, out _))
                 {
                     continue;
                 }

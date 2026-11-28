@@ -428,6 +428,54 @@ namespace DanCI.BOQ.Export.Pdf
                             .FontSize(6.5f).FontColor(Colors.Grey.Darken2);
                     }
 
+                    // Registre des hypotheses a valider : tout ce qui est ESTIME, en un seul endroit.
+                    var register = DanCI.BOQ.Core.Validation.AssumptionRegister.Build(boq, ctx.Configuration, ctx.WorkPlan, sd);
+                    if (register.Count > 0)
+                    {
+                        col.Item().PageBreak();
+                        col.Item().Text("HYPOTHÈSES À VALIDER").Bold().FontSize(11).FontColor(Blue);
+                        int open = register.Count(x => x.IsOpen);
+                        col.Item().PaddingBottom(4).Text(Clean("Tout ce que ce devis ESTIME, en un seul endroit : valeur retenue, où elle intervient, montant HT des articles concernés et " +
+                            "fichier où la modifier. " + open + " point(s) sur " + register.Count + " restent à valider ou à renseigner. À faire viser par le maître d'ouvrage ou le contrôleur."))
+                            .FontSize(7).Italic().FontColor(Colors.Grey.Darken2);
+                        col.Item().Table(table =>
+                        {
+                            table.ColumnsDefinition(c =>
+                            {
+                                c.ConstantColumn(18); c.ConstantColumn(46); c.RelativeColumn(2.2f); c.RelativeColumn(2.6f); c.RelativeColumn(2f); c.ConstantColumn(52); c.RelativeColumn(1.6f); c.ConstantColumn(50);
+                            });
+                            table.Header(h =>
+                            {
+                                foreach (string t in new[] { "N°", "Domaine", "Hypothèse", "Valeur retenue", "Où elle intervient", "Montant exposé", "Où la modifier", "Statut" })
+                                    h.Cell().Background(Blue).Padding(3).Text(t).FontColor(Colors.White).Bold().FontSize(6.5f);
+                            });
+                            int k = 0;
+                            foreach (var x in register)
+                            {
+                                bool z = k++ % 2 == 1;
+                                string color = x.Status == DanCI.BOQ.Core.Validation.AssumptionRegister.ToFill ? "#B3261E" : x.IsOpen ? "#C05600" : "#1E7A3C";
+                                Cell(table, z).Text(x.Number.ToString(Fr)).FontSize(6.5f);
+                                Cell(table, z).Text(Clean(x.Domain)).FontSize(6.5f).SemiBold();
+                                Cell(table, z).Text(Clean(x.Subject)).FontSize(6.5f);
+                                Cell(table, z).Text(Clean(x.Value)).FontSize(6.5f);
+                                Cell(table, z).Text(Clean(x.UsedIn)).FontSize(6.5f).FontColor(Colors.Grey.Darken2);
+                                Cell(table, z).AlignRight().Text(x.Exposure.HasValue ? Number(x.Exposure.Value, settings.AmountDecimals) : "—").FontSize(6.5f);
+                                Cell(table, z).Text(Clean(x.Source)).FontSize(6).FontColor(Colors.Grey.Darken1);
+                                Cell(table, z).Text(x.Status).FontSize(6.5f).Bold().FontColor(color);
+                            }
+                        });
+                        col.Item().PaddingTop(6).Row(row =>
+                        {
+                            row.Spacing(10);
+                            foreach (string who in new[] { "Hypothèses vérifiées par", "Validées par le maître d'ouvrage / contrôleur" })
+                                row.RelativeItem().Border(0.5f).Height(50).Padding(4).Column(c =>
+                                {
+                                    c.Item().Text(who).Bold().FontSize(8);
+                                    c.Item().Text("Nom, date et signature :").FontSize(7).FontColor(Colors.Grey.Darken1);
+                                });
+                        });
+                    }
+
                     col.Item().PageBreak();
                     if (settings.IsByLevel)
                     {
