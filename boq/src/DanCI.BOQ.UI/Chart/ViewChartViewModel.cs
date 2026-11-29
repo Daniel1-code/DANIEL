@@ -146,6 +146,7 @@ namespace DanCI.BOQ.UI.Chart
         public bool IsLevelMode => group == ChartGroup.Niveau;
         public bool IsMaterialMode => group == ChartGroup.Materiau;
         public bool IsPlanningMode => group == ChartGroup.Planning;
+        public bool IsTrackingMode => group == ChartGroup.Suivi;
         public bool IsNotPlanningMode => !IsPlanningMode;
 
         // ------------------------------------------------------------ simulation 4D
@@ -182,6 +183,98 @@ namespace DanCI.BOQ.UI.Chart
             d >= plan.TotalDays ? plan.FinishDate : new DanCI.BOQ.Core.Planning.WorkCalendar(plan.StartDate, plan.WorkingDaysPerWeek, plan.Holidays).DateOf(d);
 
         /// <summary>Planning a simuler (calcule par la fenetre ou l'Addin).</summary>
+        private DanCI.BOQ.Core.Planning.TrackingReport tracking;
+
+        /// <summary>Suivi de chantier a la date d'etat (onglet Suivi de la fenetre) ; null = pas de planning.</summary>
+        public void SetTracking(DanCI.BOQ.Core.Planning.TrackingReport report)
+        {
+            tracking = report;
+            if (group == ChartGroup.Suivi) Rebuild();
+        }
+
+        /// <summary>
+        /// Mode Suivi : 1) une barre par etat compare (realise, en avance, en cours, en retard, a venir) — clic = isoler ces
+        /// elements dans la vue ; 2) une barre par niveau puis par lot : longueur = avancement REEL, le prevu est ecrit a cote.
+        /// </summary>
+        private void BuildTrackingRows()
+        {
+            if (tracking == null || tracking.States.Count == 0)
+            {
+                TotalText = LegendText = string.Empty;
+                Status = "Suivi de chantier : ouvrez « Métré & BOQ », onglet « Suivi de chantier », choisissez la date d'état et relevez les éléments réalisés " +
+                         "(sélection dans Revit puis « Réalisé »). Le diagramme se remplit ici.";
+                return;
+            }
+            int i = 1;
+            var byState = tracking.States.GroupBy(kv => kv.Value).ToDictionary(g => g.Key, g => g.Select(kv => kv.Key).ToList());
+            int maxCount = Math.Max(1, byState.Values.Max(l => l.Count));
+            string[] explain =
+            {
+                "relevé réalisé sur le chantier, comme prévu (ou en retard rattrapé)",
+                "relevé réalisé alors que le planning ne le prévoyait pas encore",
+                "relevé commencé sur le chantier, pas terminé",
+                "prévu commencé à la date d'état, mais pas encore relevé sur le chantier",
+                "ni prévu ni commencé à la date d'état"
+            };
+            var states = new[] { DanCI.BOQ.Core.Planning.TrackingState.Done, DanCI.BOQ.Core.Planning.TrackingState.DoneAhead, DanCI.BOQ.Core.Planning.TrackingState.InProgress,
+                                 DanCI.BOQ.Core.Planning.TrackingState.Late, DanCI.BOQ.Core.Planning.TrackingState.Upcoming };
+            for (int k = 0; k < states.Length; k++)
+            {
+                var st = states[k];
+                var els = byState.TryGetValue(st, out var l) ? l : new List<ElementRef>();
+                string color = DanCI.BOQ.Core.Planning.TrackingReport.Color(st);
+                var bar = new ChartBar { Key = "etat:" + st, Label = DanCI.BOQ.Core.Planning.TrackingReport.Label(st), Color = color };
+                foreach (var r in els) { if (r.IsLinked) bar.LinkedElements.Add(r); else bar.HostElementIds.Add(r.ElementId); }
+                Rows.Add(new ChartBarRow
+                {
+                    Bar = bar, Position = i++, Label = bar.Label, Designation = explain[k],
+                    Color = "#FF" + color.TrimStart('#'),
+                    ValueText = els.Count.ToString("N0", Fr) + " élém.",
+                    ShareText = (els.Count * 100.0 / Math.Max(1, tracking.States.Count)).ToString("0", Fr) + " %",
+                    BarWidth = els.Count * ChartBarRow.BarMax / maxCount,
+                    QuantitiesText = "ÉTAT DES ÉLÉMENTS AU " + tracking.StatusDate.ToString("dd/MM/yyyy", Fr),
+                    ElementsText = els.Count + " élément(s)" + (bar.LinkedElements.Count > 0 ? " dont " + bar.LinkedElements.Count + " de liens" : string.Empty),
+                    Tooltip = "Clic : isoler ces éléments dans la vue active (temporaire) ; ⊙ : les sélectionner dans Revit."
+                });
+            }
+            void Progress(string section, IEnumerable<DanCI.BOQ.Core.Planning.TrackingRow> rows, Func<DanCI.BOQ.Core.Planning.TrackingRow, IEnumerable<ElementRef>> elementsOf)
+            {
+                foreach (var t in rows)
+                {
+                    var bar = new ChartBar { Key = section + t.Key, Label = t.Label, Color = t.ScheduleVariance < -0.5m ? "#F0306E" : "#2EBD6B" };
+                    foreach (var r in elementsOf(t).Distinct()) { if (r.IsLinked) bar.LinkedElements.Add(r); else bar.HostElementIds.Add(r.ElementId); }
+                    Rows.Add(new ChartBarRow
+                    {
+                        Bar = bar, Position = i++, Label = t.Label,
+                        Designation = "réel " + t.ActualPercent.ToString("0", Fr) + " %  ·  prévu " + t.PlannedPercent.ToString("0", Fr) + " %",
+                        Color = "#FF" + bar.Color.TrimStart('#'),
+                        ValueText = (t.ScheduleVariance >= 0 ? "+" : string.Empty) + t.ScheduleVariance.ToString("N0", Fr) + (currency.Length > 0 ? " " + currency : string.Empty),
+                        ShareText = t.Spi.HasValue ? "SPI " + t.Spi.Value.ToString("0.00", Fr) : "—",
+                        BarWidth = Math.Max(0, Math.Min(100, t.ActualPercent)) * ChartBarRow.BarMax / 100,
+                        QuantitiesText = section + " · acquis " + t.Earned.ToString("N0", Fr) + " / planifié " + t.Planned.ToString("N0", Fr) + " / budget " + t.Budget.ToString("N0", Fr),
+                        ElementsText = t.ElementsDone + " réalisé(s) · " + t.ElementsInProgress + " en cours · " + t.ElementsLate + " en retard / " + t.Elements,
+                        Tooltip = "Longueur de la barre = avancement réel (valeur acquise / budget). Rouge = en retard sur le planning, vert = dans les temps ou en avance.\nClic : isoler les éléments."
+                    });
+                }
+            }
+            if (plan != null)
+            {
+                Progress("PAR NIVEAU", tracking.Levels, t =>
+                {
+                    string lv = t.Key.StartsWith("niv:", StringComparison.Ordinal) ? t.Key.Substring(4) : null;
+                    return plan.Tasks.Where(x => lv == "-" ? DanCI.BOQ.Core.Planning.PlanLevels.LevelOf(plan, x) == null : DanCI.BOQ.Core.Planning.PlanLevels.LevelOf(plan, x) == lv).SelectMany(x => x.Elements);
+                });
+                Progress("PAR LOT", tracking.Lots, t => plan.Tasks.Where(x => x.Lot == t.Lot).SelectMany(x => x.Elements));
+            }
+            var p = tracking.Project;
+            TotalText = "Au " + tracking.StatusDate.ToString("dd/MM/yyyy", Fr) + " · réel " + p.ActualPercent.ToString("0", Fr) + " % / prévu " + p.PlannedPercent.ToString("0", Fr) +
+                        " % · écart " + (p.ScheduleVariance >= 0 ? "+" : string.Empty) + p.ScheduleVariance.ToString("N0", Fr) + (p.Spi.HasValue ? " · SPI " + p.Spi.Value.ToString("0.00", Fr) : string.Empty);
+            LegendText = "Comment lire : en haut, l'état de chaque élément de la maquette à la date d'état (cliquez pour le voir dans la vue). Dessous, " +
+                         "chaque niveau puis chaque lot : la barre montre l'avancement RÉEL, le texte le compare au PRÉVU ; rouge = en retard. " +
+                         "Pour relever : sélectionnez les éléments dans Revit, puis onglet « Suivi de chantier » > « Réalisé » ; le diagramme se met à jour.";
+            Status = "Cliquez une barre pour isoler ses éléments dans la vue active ; ⊙ pour les sélectionner. Vue colorée complète : onglet Suivi > « Vue 3D du suivi ».";
+        }
+
         public void SetPlan(DanCI.BOQ.Core.Planning.WorkPlan workPlan)
         {
             plan = workPlan;
@@ -284,9 +377,9 @@ namespace DanCI.BOQ.UI.Chart
         }
         public ChartGroup Group => group;
         public bool CanColorize => group == ChartGroup.Lot || group == ChartGroup.Statut || group == ChartGroup.Prix;
-        public bool HasAmountMetric => group != ChartGroup.Materiau && group != ChartGroup.Planning;
+        public bool HasAmountMetric => group != ChartGroup.Materiau && group != ChartGroup.Planning && group != ChartGroup.Suivi;
         public bool HasInventoryMetrics => group == ChartGroup.Materiau || group == ChartGroup.Niveau;
-        public bool HasMetrics => group != ChartGroup.Planning;
+        public bool HasMetrics => group != ChartGroup.Planning && group != ChartGroup.Suivi;
 
         /// <summary>Niveaux proposes en mode Materiaux (le premier = tous).</summary>
         public ObservableCollection<string> LevelChoices { get; } = new ObservableCollection<string>();
@@ -320,6 +413,7 @@ namespace DanCI.BOQ.UI.Chart
                 case "niveau": g = ChartGroup.Niveau; break;
                 case "materiaux": g = ChartGroup.Materiau; break;
                 case "planning": g = ChartGroup.Planning; break;
+                case "suivi": g = ChartGroup.Suivi; break;
                 default: g = ChartGroup.Lot; break;
             }
             if (g == group) return;
@@ -335,7 +429,7 @@ namespace DanCI.BOQ.UI.Chart
             {
                 metric = ChartMetric.Volume;
             }
-            foreach (string n in new[] { nameof(IsLotMode), nameof(IsStatusMode), nameof(IsPriceMode), nameof(IsLevelMode), nameof(IsMaterialMode), nameof(IsPlanningMode), nameof(IsNotPlanningMode),
+            foreach (string n in new[] { nameof(IsLotMode), nameof(IsStatusMode), nameof(IsPriceMode), nameof(IsLevelMode), nameof(IsMaterialMode), nameof(IsPlanningMode), nameof(IsNotPlanningMode), nameof(IsTrackingMode),
                                          nameof(CanColorize), nameof(HasAmountMetric), nameof(HasInventoryMetrics), nameof(HasMetrics), nameof(Metric),
                                          nameof(IsAmountMetric), nameof(IsElementsMetric), nameof(IsVolumeMetric), nameof(IsAreaMetric) })
             {
@@ -429,9 +523,14 @@ namespace DanCI.BOQ.UI.Chart
                 case ChartGroup.Niveau: Chart = boq == null ? null : ViewChart.ByLevel(boq, levelOrder, inventory, groundLevel); break;
                 case ChartGroup.Materiau: Chart = inventory.Count == 0 ? null : ViewChart.ByMaterial(inventory, levelFilter); break;
                 case ChartGroup.Planning: Chart = null; break;
+                case ChartGroup.Suivi: Chart = null; break;
                 default: Chart = boq == null ? null : ViewChart.Build(boq, mode); break;
             }
-            if (group == ChartGroup.Planning && plan != null && plan.Tasks.Count > 0)
+            if (group == ChartGroup.Suivi)
+            {
+                BuildTrackingRows();
+            }
+            else if (group == ChartGroup.Planning && plan != null && plan.Tasks.Count > 0)
             {
                 BuildPlanningRows();
                 ShowBuilt();
@@ -486,6 +585,7 @@ namespace DanCI.BOQ.UI.Chart
                 case ChartGroup.Niveau: Title = "DIAGRAMME DU MÉTRÉ — PAR NIVEAU"; break;
                 case ChartGroup.Materiau: Title = "MATÉRIAUX MODÉLISÉS" + (levelFilter == null ? " — TOUS NIVEAUX" : " — " + levelFilter.ToUpperInvariant()); break;
                 case ChartGroup.Planning: Title = "SIMULATION 4D — PLANNING DES TRAVAUX"; break;
+                case ChartGroup.Suivi: Title = "SUIVI DE CHANTIER — RÉALISÉ FACE AU PLANIFIÉ"; break;
                 default: Title = "DIAGRAMME DU MÉTRÉ — PAR LOT"; break;
             }
             Raise(nameof(Title));

@@ -29,7 +29,9 @@ namespace DanCI.BOQ.Core.Dashboard
         /// <summary>Une barre par materiau (inventaire), tous niveaux ou un niveau.</summary>
         Materiau,
         /// <summary>Simulation 4D : taches du planning et avancement a une date.</summary>
-        Planning
+        Planning,
+        /// <summary>Suivi de chantier : etats compares des elements et avancement prevu / reel par niveau et par lot.</summary>
+        Suivi
     }
 
     /// <summary>Une barre du diagramme : un lot, un statut ou un etat de prix.</summary>

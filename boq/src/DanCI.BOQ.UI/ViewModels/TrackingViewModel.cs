@@ -222,10 +222,12 @@ namespace DanCI.BOQ.UI.ViewModels
             Tracking = null;
             if (WorkPlan == null || WorkPlan.Tasks.Count == 0 || outcome?.Boq == null)
             {
+                DanCI.BOQ.UI.Chart.ViewChartViewModel.Current.SetTracking(null);
                 Raise(nameof(Tracking));
                 return;
             }
             Tracking = SiteTracking.Build(WorkPlan, outcome.Boq, savedProgress, trackingDate);
+            DanCI.BOQ.UI.Chart.ViewChartViewModel.Current.SetTracking(Tracking); // panneau « Diagramme » de Revit, mode Suivi
             string cur = outcome.Boq.Currency.ToString();
             TrackingRow p = Tracking.Project;
             TrackingBudgetText = p.Budget.ToString("N0", fr) + " " + cur;

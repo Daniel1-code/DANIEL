@@ -89,6 +89,8 @@
                         ToolTip="Simulation 4D : faites avancer la date, la vue 3D montre le bâtiment qui monte niveau par niveau (tâches terminées et en cours)."/>
                 <Button Style="{StaticResource Seg}" Content="Matériaux" Tag="{Binding IsMaterialMode}" Command="{Binding SetModeCommand}" CommandParameter="materiaux"
                         ToolTip="Tous les matériaux modélisés (couches comprises), tous niveaux ou un niveau. En 3D : une rangée de matériaux par niveau, à son altitude."/>
+                <Button Style="{StaticResource Seg}" Content="Suivi" Tag="{Binding IsTrackingMode}" Command="{Binding SetModeCommand}" CommandParameter="suivi"
+                        ToolTip="Suivi de chantier : état de chaque élément à la date d'état (réalisé, en cours, en retard, à venir) et avancement réel face au prévu, par niveau et par lot."/>
             </WrapPanel>
             <ComboBox Margin="0,0,0,8" ItemsSource="{Binding LevelChoices}" SelectedItem="{Binding LevelChoice}"
                       Visibility="{Binding IsMaterialMode, Converter={StaticResource BoolToVis}}"

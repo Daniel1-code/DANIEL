@@ -1187,6 +1187,13 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                     new[] { "Écart de délai (EV − PV)", "Négatif : retard, en valeur. Positif : avance." },
                     new[] { "SPI (EV / PV)", "1 = dans les temps ; 0,80 = 20 % de travaux en moins que prévu. Sert à estimer la fin prévisionnelle." },
                     new[] { "Dépenses réelles, CPI, EAC", "Saisissez la dépense réelle de chaque lot : CPI = EV / dépenses (sous 1 = dépassement), estimation à l'achèvement = budget / CPI." });
+                H2(col, "Le diagramme du suivi dans Revit");
+                P(col, "Le panneau « Diagramme » de Revit (à côté de la vue 3D, comme pour le métré) a un mode « Suivi ». Il se met à jour à chaque relevé et montre, d'un coup d'œil, comment fonctionne le suivi :");
+                Steps(col,
+                    "En haut, cinq barres : l'état de chaque élément de la maquette à la date d'état — réalisé (vert), réalisé en avance (bleu), en cours (jaune), en retard (rose : prévu mais pas relevé), à venir (gris). Le nombre d'éléments est écrit à droite.",
+                    "Cliquez une barre : ses éléments sont isolés dans la vue active (« Afficher tout » pour revenir) ; ⊙ les sélectionne dans Revit. Exemple : cliquez « En retard » pour voir sur la maquette ce qui aurait dû être commencé.",
+                    "Dessous, une barre par niveau puis par lot : sa longueur est l'avancement RÉEL ; le texte le compare au PRÉVU et donne l'écart en valeur et le SPI. Rouge = en retard, vert = dans les temps ou en avance.",
+                    "La ligne du haut résume le projet : réel / prévu, écart, SPI à la date d'état.");
                 H2(col, "Voir le chantier en 3D");
                 Bullets(col,
                     "« Vue 3D du suivi » crée la vue « DanCI — Suivi de chantier » (après confirmation, annulable par Ctrl+Z) : réalisé en vert, réalisé en avance en bleu, en cours en jaune, en retard en rose, à venir en gris.",

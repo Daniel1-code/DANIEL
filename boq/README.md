@@ -3400,6 +3400,23 @@ Le nombre de vues est limité par famille pour que le dossier reste lisible. Rie
 - **DanCI :** plans d'exécution, plans des réseaux et CSTD (depuis le BOQ descriptif), en plus du métré, du BPU, du DQE et du calendrier.
 - **À joindre :** le PGES et les clauses environnementales et sociales, propres au site et au CGES du projet.
 
+## 4 duodenonagies-sexvicies. Diagramme du suivi dans Revit (0.93.0)
+
+Le panneau « Diagramme » de Revit a un nouveau mode « Suivi », qui se met à jour à chaque relevé.
+
+**État des éléments.** Cinq barres donnent l'état des éléments à la date d'état : réalisé, réalisé en avance, en cours, en retard, à venir.
+- Chaque barre affiche le nombre d'éléments et une explication.
+- Un clic isole ces éléments dans la vue active ; ⊙ les sélectionne.
+
+**Avancement.** Une barre par niveau, puis une par lot, montre l'avancement réel.
+- La longueur de la barre est l'avancement réel.
+- Le texte compare au prévu et donne l'écart en valeur et le SPI.
+- Rouge : en retard ; vert : dans les temps.
+
+**Résumé et légende.** Le projet est résumé en tête (réel / prévu, écart, SPI). Une légende « Comment lire » explique le fonctionnement.
+
+Le guide (chapitre 14) décrit ce mode.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
