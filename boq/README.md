@@ -3052,6 +3052,25 @@ modèle.
 4. **Planning.** Les tâches portent le niveau, le lot de métier et les catégories Revit. Exemple :
    « RDC · Gros œuvre / Superstructure béton armé (Poteaux porteurs, Ossature) ». Les jalons suivent.
 
+## 4 quinque et octogies. Finitions, plinthes et dallage de nouveau estimés (0.66.1)
+
+**Réactivés comme avant**, avec leurs règles de paramétrage (Réglages du métré, `extraction.json`)
+et marqués « Estimé » :
+- les finitions : enduits intérieurs et extérieurs, peinture, carrelage et revêtements de sol,
+  faïence des pièces humides, enduits et peinture sous plafond ;
+- les **plinthes** ;
+- le **dallage sur terre-plein** : hérisson et polyane sous dallage.
+
+Présentation :
+- Les quantités tirées des **pièces** (sols, plafonds, faïence, plinthes) restent sur **une ligne par
+  article**, comme avant, et non une ligne par pièce.
+- Les finitions des murs et de l'ossature indiquent leur nature puis le type Revit. Exemple :
+  « Enduit intérieur (estimé) — Mur de base : Mur 20 ».
+- Le dallage est nommé « Hérisson sous dallage — … » et « Polyane sous dallage — … ».
+
+Restent désactivés : décapage, remblai, évacuation des terres, béton de propreté et assemblages
+métalliques en %.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

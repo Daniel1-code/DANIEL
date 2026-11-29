@@ -138,7 +138,10 @@ namespace DanCI.BOQ.Core.Engine
                     }
                     continue;
                 }
-                if (article.SplitBy != ArticleSplit.Type && !settings.ModelDesignations)
+                // Quantites estimees a partir des PIECES (revetements de sol, plafonds, faience, plinthes) : une ligne
+                // par article comme avant (pas une ligne par piece), meme avec les noms du modele.
+                bool fromRooms = contributions.All(c => c.Element.Category == "OST_Rooms");
+                if (article.SplitBy != ArticleSplit.Type && (!settings.ModelDesignations || fromRooms))
                 {
                     Add(lotLines, article.Lot, BuildMeasuredLine(article, contributions, null, configuration, settings, result, coefficientUse));
                     continue;
@@ -306,6 +309,15 @@ namespace DanCI.BOQ.Core.Engine
                 case QuantityKinds.Formwork: prefix = "Coffrage — "; material = string.Empty; break;
                 case QuantityKinds.Reinforcement: prefix = "Armatures — "; material = string.Empty; break;
                 case QuantityKinds.BlindingConcrete: prefix = "Béton de propreté — "; material = string.Empty; break;
+                case QuantityKinds.Hardcore: prefix = "Hérisson sous dallage — "; material = string.Empty; break;
+                case QuantityKinds.Polythene: prefix = "Polyane sous dallage — "; material = string.Empty; break;
+                case QuantityKinds.Plaster:
+                case QuantityKinds.Paint:
+                case QuantityKinds.FloorFinish:
+                    // Finitions (souvent estimees) : la nature d'abord (« Enduit intérieur (estimé) — Mur de base : Mur 20 »).
+                    if (materials.Count == 1) { prefix = materials[0] + " — "; material = string.Empty; }
+                    else prefix = kind == QuantityKinds.Plaster ? "Enduit — " : kind == QuantityKinds.Paint ? "Peinture — " : "Revêtement — ";
+                    break;
                 case QuantityKinds.Excavation:
                 {
                     // Terrassement precise : fouille sous mur, sous poteau, ou volume enterre d'un element.

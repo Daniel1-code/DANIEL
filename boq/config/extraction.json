@@ -1,10 +1,10 @@
 // DanCI — Métré & BOQ : conventions d'extraction depuis la maquette (schéma 1).
 // Ce sont des CONVENTIONS DE MÉTRÉ : à fixer avec le maître d'ouvrage ou le CCTP du marché.
 {
-  // PRINCIPE (0.65) : seul ce qui est DANS LE MODÈLE est métré. Les ouvrages non modélisés (finitions estimées,
-  // plinthes, polyane, hérisson, décapage, remblai, évacuation, béton de propreté, assemblages en %) sont
-  // désactivés ci-dessous ; mettez-les à true pour les estimer. Exceptions demandées : coffrage et armatures
-  // des éléments structurels en béton, fouilles sous les murs du premier niveau (profondeur réglable).
+  // PRINCIPE : ce qui est DANS LE MODÈLE est métré. Sont aussi ESTIMÉS (marqués « Estimé ») : finitions
+  // (enduits, peinture, carrelage / revêtements de sol, faïence, plafonds), plinthes, dallage sur terre-plein
+  // (hérisson + polyane sous dallage), coffrage et armatures des éléments structurels, fouilles.
+  // Restent désactivés : décapage, remblai, évacuation, béton de propreté, assemblages en % (mettre à true pour les estimer).
   "schemaVersion": 1,
 
   // Matériaux reconnus comme béton, par ordre de priorité :
@@ -146,8 +146,8 @@
   // et hérissonnage (m³ = surface × épaisseur, ESTIMÉ : épaisseur à valider).
   // niveauLePlusBas : true pour traiter AUSSI les sols du niveau le plus bas (signalé ESTIMÉ).
   "dallages": {
-    "polyane": false,
-    "herissonnage": false,
+    "polyane": true,
+    "herissonnage": true,
     "herissonnageEpaisseurM": 0.20,
     "niveauLePlusBas": false
   },
@@ -160,7 +160,7 @@
     "gouttieresEtBandeaux": true,
     "fauxPlafonds": true,
     "mursRideaux": true,
-    "plinthes": false,
+    "plinthes": true,
     "plinthesExclurePieces": ["*gaine*", "*vide*", "*shaft*", "*terrasse*", "*balcon*", "*toiture*"]
   },
 
@@ -178,7 +178,7 @@
   //  - peinture = mêmes surfaces que l'enduit (intérieur, façades) ;
   //  - faïence des pièces humides = (périmètre − portes) × faienceHauteurM.
   "finitionsEstimees": {
-    "actif": false,
+    "actif": true,
     "carrelageSol": true,
     "enduitsMurs": true,
     "enduitsOssature": true,

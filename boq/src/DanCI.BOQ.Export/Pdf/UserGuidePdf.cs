@@ -343,7 +343,8 @@ namespace DanCI.BOQ.Export.Pdf
                     "Gros œuvre détaillé d'après Revit : poteaux (section, hauteur, nombre), poutres (section, longueur totale, nombre), murs par type " +
                     "(épaisseur, longueur totale, hauteur), dalles (épaisseur, surface), fondations (dimensions, nombre).",
                     "Plomberie : tout ce qui est modélisé — canalisations et tuyaux souples par diamètre, calorifuges, appareils sanitaires, raccords, accessoires.",
-                    "Rien d'autre que le modèle : finitions estimées, plinthes, décapage, remblai, polyane, hérisson et béton de propreté sont désactivés (réactivables dans les réglages).",
+                    "Estimés (marqués Estimé) selon les réglages du métré : enduits, peinture, carrelage et revêtements de sol, faïence, plafonds, plinthes, " +
+                    "hérisson et polyane sous dallage. Restent désactivés : décapage, remblai, évacuation, béton de propreté (réactivables dans extraction.json).",
                     "Terrassements : fouilles calculées sous les fondations depuis le terrain naturel, décapage, remblai, évacuation avec foisonnement.",
                     "Menuiseries, charpente métallique, couverture, étanchéité, réseaux : comptés selon les règles du catalogue.",
                     "Chaque quantité est rattachée à un article du catalogue (regles_mapping.json) ; ce qui ne correspond à aucun article va dans « Exclus » avec la raison.");

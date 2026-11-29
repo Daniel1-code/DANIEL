@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using DanCI.BOQ.Core.Configuration;
 using DanCI.BOQ.Core.Engine;
+using DanCI.BOQ.Core.Extraction;
 using DanCI.BOQ.Core.Model;
 using DanCI.BOQ.Core.Planning;
 using Xunit;
@@ -82,6 +83,32 @@ namespace DanCI.BOQ.Tests
             Assert.Contains(lines, l => l.ArticleCode == "01.07" && l.Designation.StartsWith("Fouille sous poteau — Semelle : S1"));
             Assert.Contains(lines, l => l.ArticleCode == "01.08" && l.Designation.StartsWith("Excavation du volume enterré — Semelle : S1"));
             Assert.Equal("Terrassements", boq.Lots.Single(l => l.Code == "01").Designation.Split(' ')[0].TrimEnd(','));
+        }
+
+        [Fact]
+        public void Finitions_et_dallage_estimes_gardent_leur_nature()
+        {
+            BoqConfiguration c = ConfigurationLoader.LoadDirectory(TestData.ConfigDirectory()).Configuration;
+            Assert.True(c.Extraction.EstimatedFinishes.Enabled);
+            Assert.True(c.Extraction.SecondWork.Skirtings);
+            ElementQuantity Room(long id, string name, double m2) => new ElementQuantity
+            {
+                ElementId = id, Category = "OST_Rooms", CategoryLabel = "Pièces", Kind = QuantityKinds.FloorFinish, Unit = BoqUnit.SquareMeter, Value = m2,
+                Material = "Carrelage de sol (estimé)", TypeName = name, Level = "RDC", MethodCode = "ROOM_AREA", Reliability = Reliability.Estimated, Assumption = "test",
+                Parameters = new System.Collections.Generic.Dictionary<string, string> { [EstimatedFinishes.Parameter] = EstimatedFinishes.Floor, ["FinitionEstimee"] = "Sol" }
+            };
+            var wall = new ElementQuantity
+            {
+                ElementId = 9, Category = "OST_Walls", CategoryLabel = "Murs", Kind = QuantityKinds.Plaster, Unit = BoqUnit.SquareMeter, Value = 30,
+                Material = "Enduit intérieur (estimé)", Family = "Mur de base", TypeName = "Mur 20", Level = "RDC", MethodCode = "T", Reliability = Reliability.Estimated, Assumption = "test",
+                Parameters = new System.Collections.Generic.Dictionary<string, string> { [EstimatedFinishes.Parameter] = EstimatedFinishes.Interior, ["FinitionEstimee"] = "Interieur" }
+            };
+            BoqResult boq = new BoqEngine().Build(new[] { Room(1, "Salon", 20), Room(2, "Chambre", 12), wall }, c);
+            var lines = boq.AllLines.ToList();
+            // Pieces : une seule ligne par article, comme avant (pas une ligne par piece).
+            Assert.Single(lines, l => l.ArticleCode == "08.14");
+            Assert.Equal(32m, lines.Single(l => l.ArticleCode == "08.14").NetQuantity);
+            Assert.Contains(lines, l => l.Designation.StartsWith("Enduit intérieur (estimé) — Mur de base : Mur 20"));
         }
     }
 }
