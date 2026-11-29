@@ -111,7 +111,9 @@ namespace DanCI.BOQ.Core.Extraction
                 // Fouille sous mur : volume enterre estime (mur / soubassement) porte par la quantite.
                 double buried = g.Sum(q => q.Parameters != null && q.Parameters.TryGetValue(WallTrench.BuriedParameter, out string bv) &&
                                            double.TryParse(bv, NumberStyles.Float, CultureInfo.InvariantCulture, out double d) ? d : 0);
-                double backfill = Math.Max(0, cut - concrete - blinding - buried);
+                // Excavation d'un volume enterre : entierement occupee par l'element, donc pas de remblai (les terres restent a evacuer).
+                bool occupied = pit.Parameters != null && pit.Parameters.TryGetValue(ExcavationKinds.Parameter, out string fk) && fk == ExcavationKinds.Buried;
+                double backfill = occupied ? 0 : Math.Max(0, cut - concrete - blinding - buried);
                 if (s.Backfill && backfill > 0)
                 {
                     added.Add(Derived(pit, QuantityKinds.Backfill, backfill, "BACKFILL_PIT_MINUS_BURIED",

@@ -110,5 +110,23 @@ namespace DanCI.BOQ.Tests
             Assert.Equal(32m, lines.Single(l => l.ArticleCode == "08.14").NetQuantity);
             Assert.Contains(lines, l => l.Designation.StartsWith("Enduit intérieur (estimé) — Mur de base : Mur 20"));
         }
+
+        [Fact]
+        public void Remblai_des_fouilles_mais_pas_des_volumes_enterres()
+        {
+            ElementQuantity Exc(long id, string kind) => new ElementQuantity
+            {
+                ElementId = id, Category = "OST_Walls", Kind = QuantityKinds.Excavation, Unit = BoqUnit.CubicMeter, Value = 2, Reliability = Reliability.Estimated, Assumption = "t",
+                Parameters = new System.Collections.Generic.Dictionary<string, string> { [ExcavationKinds.Parameter] = kind }
+            };
+            var list = new System.Collections.Generic.List<ElementQuantity> { Exc(1, ExcavationKinds.UnderColumn), Exc(2, ExcavationKinds.Buried) };
+            EarthworkBalance.Apply(list, new GeneralEarthworkSettings { Backfill = true, SpoilRemoval = true, BulkingFactor = 1.25 }, new System.Collections.Generic.List<BoqIssue>());
+            Assert.Contains(list, q => q.Kind == QuantityKinds.Backfill && q.ElementId == 1);
+            Assert.DoesNotContain(list, q => q.Kind == QuantityKinds.Backfill && q.ElementId == 2);
+            Assert.Contains(list, q => q.Kind == QuantityKinds.SpoilRemoval && q.ElementId == 2 && System.Math.Abs(q.Value - 2.5) < 1e-9);
+            BoqConfiguration c = ConfigurationLoader.LoadDirectory(TestData.ConfigDirectory()).Configuration;
+            Assert.True(c.Extraction.GeneralEarthworks.Backfill);
+            Assert.True(c.Extraction.Excavation.IncludeBlinding);
+        }
     }
 }

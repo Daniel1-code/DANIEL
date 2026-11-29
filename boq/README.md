@@ -3071,6 +3071,16 @@ Présentation :
 Restent désactivés : décapage, remblai, évacuation des terres, béton de propreté et assemblages
 métalliques en %.
 
+## 4 sex et octogies. Béton de propreté et remblai réactivés (0.66.2)
+
+- **Béton de propreté** sous les fondations : estimé comme avant (épaisseur et débord dans
+  `extraction.json`, `betonProprete`). La profondeur des fouilles inclut de nouveau son épaisseur.
+- **Remblai des fouilles** : fouille moins le béton de la fondation moins le béton de propreté,
+  comme avant.
+- **Volumes enterrés** : l'élément occupe tout le volume excavé, donc pas de remblai. Les terres
+  peuvent être évacuées si l'évacuation est activée.
+- **Restent désactivés** : décapage, évacuation des terres et assemblages métalliques en %.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
