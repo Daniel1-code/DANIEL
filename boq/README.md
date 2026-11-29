@@ -3198,6 +3198,16 @@ Les lots sont rangés dans l'ordre des corps d'état, y compris dans le récapit
   - les cases Durée, Début, Fin et Réel % sont soulignées, et ne s'encadrent qu'au survol et à la saisie ;
   - les sous-tâches sont masquées par défaut.
 
+## 4 duodenonagies-nonies. Planning : finition visuelle (0.76.0)
+
+- **Bandeau du haut :** un panneau nuit en dégradé, aux coins arrondis. Le titre « Planning des travaux » est en caractères fins, souligné d'un filet cyan-violet.
+- **Cartes d'indicateurs :** dégradé, ombre douce, chiffres en caractères fins et liseré de couleur propre à chaque carte.
+- **Groupes de commandes :** dégradé discret, légendes en petites capitales, textes clairs fixés pour rester lisibles quel que soit le thème.
+- **Échelle de temps :** dégradé ; colonnes en petites capitales (TÂCHE · LOT · NIVEAU, DURÉE, DÉBUT, FIN, MARGE, RÉEL %).
+- **Lignes du Gantt :** une ligne sur deux légèrement teintée ; en-têtes de niveau en bandeau dégradé avec un filet cyan.
+- **Barres :** barres « pilule » à reflet de verre, avec un liseré rouge fin sur le chemin critique ; sous-tâches en traits fins.
+- **Date d'état :** trait vert avec un halo.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
