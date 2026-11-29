@@ -157,6 +157,8 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             new SecondWorkExtractor(describer, settings.SecondWork, progress, settings.Vrd, ground.ElevatedFloors).Extract(report);
             new EstimatedFinishExtractor(describer, materials, settings.EstimatedFinishes, settings.SecondWork, solids, progress).Extract(report);
             new WallTrenchExtractor(describer, settings, ground, progress).Extract(report);
+            // Terrassement : volume occupe par chaque element sous le terrain naturel (hors fondations).
+            new BuriedVolumeExtractor(describer, settings, ground, progress).Extract(report);
             new GeneralEarthworkExtractor(describer, settings).Extract(report);
             // Pieux : quantites marquees (articles dedies), coffrage, fouille et proprete retires.
             PileRules.Apply(report.Quantities, settings.Piles, report.Notes);

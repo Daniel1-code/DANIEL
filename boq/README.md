@@ -3018,6 +3018,40 @@ Le mot « réception » a été remplacé partout par la fin de la dernière tâ
 
 Le dernier jalon reste mis en évidence dans le Gantt du PDF.
 
+## 4 quattuor et octogies. Terrassement précisé, gros œuvre détaillé, plomberie complète (0.66.0)
+
+Les lots gardent leur nom de métier (Terrassements, Gros œuvre, Plomberie…). Le **détail** vient du
+modèle.
+
+1. **Terrassements**
+   - **Fouille sous mur** : rigole sous les murs du premier niveau (profondeur et surlargeur
+     réglables), et fouille sous les semelles filantes.
+   - **Fouille sous poteau** : semelles isolées, massifs (article 01.07).
+   - **Excavation du volume enterré** (article 01.08) : volume occupé par chaque élément situé sous
+     le terrain naturel (murs, dalles, poteaux, poutres, longrines, escaliers, génériques,
+     canalisations…). Il est calculé sur sa géométrie réelle, coupée au plan du terrain naturel.
+     Les fondations sont exclues, car leurs fouilles sont comptées à part.
+   - Une case dans les Réglages du métré permet de désactiver l'excavation des volumes enterrés.
+     Elle nécessite le niveau du terrain naturel.
+2. **Gros œuvre détaillé** : dimensions lues dans Revit, ajoutées à la désignation de chaque type.
+
+   | Élément | Détail affiché |
+   |---|---|
+   | Poteaux | section (b × h), hauteur, nombre |
+   | Poutres | section, longueur totale (ml), nombre |
+   | Murs | épaisseur, longueur totale (ml), hauteur, pour chaque type |
+   | Dalles | épaisseur, surface |
+   | Fondations | dimensions, nombre |
+
+   Exemple : « Poteau béton : 30x30 — Béton C25/30 — section 30 × 30 cm, hauteur 3,00 m, 12 U ».
+3. **Plomberie**
+   - Tout ce qui est modélisé : canalisations **et tuyaux souples**, par type et par diamètre
+     (« Tuyau : PVC — Ø 110 mm ») ;
+   - **calorifuges** (nouvel article 09.06) ;
+   - appareils sanitaires, raccords, accessoires et sprinklers.
+4. **Planning.** Les tâches portent le niveau, le lot de métier et les catégories Revit. Exemple :
+   « RDC · Gros œuvre / Superstructure béton armé (Poteaux porteurs, Ossature) ». Les jalons suivent.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

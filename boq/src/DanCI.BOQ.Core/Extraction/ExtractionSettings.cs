@@ -133,6 +133,9 @@ namespace DanCI.BOQ.Core.Extraction
 
         /// <summary>La fouille descend aussi sous le beton de proprete.</summary>
         [JsonPropertyName("inclureProprete")] public bool IncludeBlinding { get; set; } = true;
+
+        /// <summary>Excavation des volumes enterres : volume de chaque element situe sous le terrain naturel (hors fondations).</summary>
+        [JsonPropertyName("volumesEnterres")] public bool BuriedVolumes { get; set; } = true;
     }
 
     /// <summary>Beton de proprete sous les fondations : face inferieure x epaisseur, avec debord.</summary>

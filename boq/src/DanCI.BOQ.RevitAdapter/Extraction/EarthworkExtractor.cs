@@ -133,6 +133,8 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             q.Reliability = Reliability.Estimated;
             q.Parameters["EmpriseM"] = lengthM.ToString("0.###", CultureInfo.InvariantCulture) + " x " + widthM.ToString("0.###", CultureInfo.InvariantCulture);
             q.Parameters["ProfondeurM"] = depthM.ToString("0.###", CultureInfo.InvariantCulture);
+            // Fouille sous mur (semelle filante) ou sous poteau (semelle isolee, plot, massif).
+            q.Parameters[ExcavationKinds.Parameter] = f is WallFoundation ? ExcavationKinds.UnderWall : ExcavationKinds.UnderColumn;
             if (depthM <= 0)
             {
                 q.Value = 0;

@@ -29,21 +29,59 @@ namespace DanCI.BOQ.Tests
             }, c);
             Assert.True(boq.ModelDesignations);
             BoqLotResult lot = boq.Lots.Single(l => l.Code == "03");
-            Assert.Equal("Poteaux porteurs, Ossature", lot.Designation);                 // categories Revit, les plus nombreuses d'abord
-            Assert.Contains(lot.Lines, l => l.Designation.StartsWith("Poteau béton : 30x30 — Béton C25/30"));
+            Assert.Equal("Gros œuvre / Superstructure béton armé", lot.Designation);      // terme de metier du catalogue
+            Assert.Contains(lot.Lines, l => l.Designation.StartsWith("Poteau béton : 30x30 — Béton C25/30") && l.Designation.Contains("2 U"));
             Assert.Contains(lot.Lines, l => l.Designation.StartsWith("Coffrage — ") || l.Designation.StartsWith("Poutre béton : 20x40"));
 
             WorkPlan plan = WorkPlanner.Build(boq, new[] { "RDC", "Étage 1" }, "RDC", c.Planning, new DateTime(2027, 1, 4));
             PlanTask rdc = plan.Tasks.Single(t => t.Lot == "03" && t.Level == "RDC");
-            Assert.Equal("RDC · Ossature, Poteaux porteurs", rdc.Name);                     // a egalite : ordre alphabetique
+            Assert.Equal("RDC · Gros œuvre / Superstructure béton armé (Ossature, Poteaux porteurs)", rdc.Name); // a egalite : ordre alphabetique
             PlanTask e1 = plan.Tasks.Single(t => t.Lot == "03" && t.Level == "Étage 1");
-            Assert.Equal("Étage 1 · Poteaux porteurs", e1.Name);
+            Assert.Equal("Étage 1 · Gros œuvre / Superstructure béton armé (Poteaux porteurs)", e1.Name);
             Assert.DoesNotContain(plan.Tasks, t => t.Name.Contains("Installation de chantier"));
             // Jalons nommes d'apres le modele : fin de la tache qui les determine.
-            Assert.Contains(plan.Milestones, m => m.Name == "Fin — RDC · Ossature, Poteaux porteurs" && m.Level == "RDC");
-            Assert.Contains(plan.Milestones, m => m.Name == "Fin — Étage 1 · Poteaux porteurs");
+            Assert.Contains(plan.Milestones, m => m.Name == "Fin — RDC · Gros œuvre / Superstructure béton armé (Ossature, Poteaux porteurs)" && m.Level == "RDC");
+            Assert.Contains(plan.Milestones, m => m.Name == "Fin — Étage 1 · Gros œuvre / Superstructure béton armé (Poteaux porteurs)");
             Assert.Contains(plan.Milestones, m => m.Name.EndsWith("(dernière tâche du modèle)") && m.Date == plan.FinishDate);
             Assert.DoesNotContain(plan.Milestones, m => m.Name.Contains("gros œuvre") || m.Name.Contains("Réception"));
+        }
+
+        private static ElementQuantity D(long id, string cat, string family, string type, double v, string level, params (string, string)[] p)
+        {
+            var q = Q(id, cat, null, family, type, v, level);
+            foreach (var (k, val) in p) q.Parameters[k] = val;
+            return q;
+        }
+
+        [Fact]
+        public void Gros_oeuvre_detaille_et_terrassement_precise()
+        {
+            BoqConfiguration c = ConfigurationLoader.LoadDirectory(TestData.ConfigDirectory()).Configuration;
+            var quantities = new System.Collections.Generic.List<ElementQuantity>
+            {
+                // Poteaux : section et hauteur lues dans Revit, nombre ; un poteau a deux materiaux compte une fois.
+                D(1, "OST_StructuralColumns", "Poteau béton", "30x30", 0.27, "RDC", (StructuralDims.SectionCm, "30 × 30"), (StructuralDims.HeightM, "3")),
+                D(2, "OST_StructuralColumns", "Poteau béton", "30x30", 0.27, "RDC", (StructuralDims.SectionCm, "30 × 30"), (StructuralDims.HeightM, "3")),
+                // Poutres : section et longueur totale.
+                D(3, "OST_StructuralFraming", "Poutre béton", "20x40", 0.4, "RDC", (StructuralDims.SectionCm, "20 × 40"), (StructuralDims.LengthM, "5")),
+                D(4, "OST_StructuralFraming", "Poutre béton", "20x40", 0.32, "RDC", (StructuralDims.SectionCm, "20 × 40"), (StructuralDims.LengthM, "4")),
+            };
+            // Fouilles : sous poteau, sous mur, volume enterre.
+            ElementQuantity Fouille(long id, string kind) => new ElementQuantity
+            {
+                ElementId = id, Category = "OST_StructuralFoundation", Kind = QuantityKinds.Excavation, Unit = BoqUnit.CubicMeter, Value = 1.5,
+                Family = "Semelle", TypeName = "S1", Level = "Fondation", MethodCode = "T", Reliability = Reliability.Estimated, Assumption = "test",
+                Parameters = new System.Collections.Generic.Dictionary<string, string> { [ExcavationKinds.Parameter] = kind }
+            };
+            quantities.Add(Fouille(10, ExcavationKinds.UnderColumn));
+            quantities.Add(Fouille(11, ExcavationKinds.Buried));
+            BoqResult boq = new BoqEngine().Build(quantities, c);
+            var lines = boq.AllLines.ToList();
+            Assert.Contains(lines, l => l.Designation == "Poteau béton : 30x30 — Béton C25/30 — section 30 × 30 cm, hauteur 3,00 m, 2 U");
+            Assert.Contains(lines, l => l.Designation == "Poutre béton : 20x40 — Béton C25/30 — section 20 × 40 cm, longueur totale 9,00 ml, 2 U");
+            Assert.Contains(lines, l => l.ArticleCode == "01.07" && l.Designation.StartsWith("Fouille sous poteau — Semelle : S1"));
+            Assert.Contains(lines, l => l.ArticleCode == "01.08" && l.Designation.StartsWith("Excavation du volume enterré — Semelle : S1"));
+            Assert.Equal("Terrassements", boq.Lots.Single(l => l.Code == "01").Designation.Split(' ')[0].TrimEnd(','));
         }
     }
 }

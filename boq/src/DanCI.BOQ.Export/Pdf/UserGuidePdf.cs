@@ -338,7 +338,11 @@ namespace DanCI.BOQ.Export.Pdf
                     "Béton armé : volume par matériau après jointures, pour les poteaux, poutres, dalles, fondations, escaliers, toitures-terrasses, éléments structurels et murs STRUCTURELS (pieds-droits, voiles porteurs).",
                     "Coffrage et armatures (modélisées, sinon ratio estimé) : pour tous ces éléments de structure en béton ; jamais pour un mur non structurel.",
                     "Murs non structurels (architecturaux) : maçonnerie de blocs de ciment creux de 15 cm (jusqu'à 17,5 cm d'épaisseur) ou de 20 cm, même s'ils sont modélisés en béton ; ouvertures déduites.",
-                    "Fouilles en rigole sous les murs du premier niveau : profondeur et surlargeur réglables (Paramètres du projet > Réglages du métré).",
+                    "Terrassement : fouilles en rigole sous les murs du premier niveau (profondeur et surlargeur réglables), fouilles sous poteaux (semelles isolées), " +
+                    "fouilles sous semelles filantes, et excavation du volume occupé par chaque élément situé sous le terrain naturel.",
+                    "Gros œuvre détaillé d'après Revit : poteaux (section, hauteur, nombre), poutres (section, longueur totale, nombre), murs par type " +
+                    "(épaisseur, longueur totale, hauteur), dalles (épaisseur, surface), fondations (dimensions, nombre).",
+                    "Plomberie : tout ce qui est modélisé — canalisations et tuyaux souples par diamètre, calorifuges, appareils sanitaires, raccords, accessoires.",
                     "Rien d'autre que le modèle : finitions estimées, plinthes, décapage, remblai, polyane, hérisson et béton de propreté sont désactivés (réactivables dans les réglages).",
                     "Terrassements : fouilles calculées sous les fondations depuis le terrain naturel, décapage, remblai, évacuation avec foisonnement.",
                     "Menuiseries, charpente métallique, couverture, étanchéité, réseaux : comptés selon les règles du catalogue.",

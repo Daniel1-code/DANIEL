@@ -109,6 +109,7 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                                s.SideMarginM.ToString("0.00", fr) + " m (min. " + s.MinWidthM.ToString("0.00", fr) + " m), profondeur " +
                                depth.ToString("0.00", fr) + " m " + top + " (extraction.json, « fouillesSousMurs »).";
                 q.Parameters["Ouvrage"] = WallTrench.Work;
+                q.Parameters[ExcavationKinds.Parameter] = ExcavationKinds.UnderWall;
                 q.Parameters["LongueurM"] = usefulM.ToString("0.###", inv);
                 q.Parameters["LargeurM"] = widthM.ToString("0.###", inv);
                 q.Parameters["ProfondeurM"] = depth.ToString("0.###", inv);

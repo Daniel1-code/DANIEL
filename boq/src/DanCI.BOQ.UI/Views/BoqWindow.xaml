@@ -1882,8 +1882,11 @@
                                             <CheckBox Content="Fouille en pleine masse sous les sous-sols (sols sous le terrain naturel)" IsChecked="{Binding ExtBulk}"/>
                                         </StackPanel>
                                     </GroupBox>
-                                    <GroupBox Header="Fouilles sous les murs du premier niveau" Padding="8" Margin="0,0,0,8">
+                                    <GroupBox Header="Terrassement : fouilles sous murs, sous poteaux, volumes enterrés" Padding="8" Margin="0,0,0,8">
                                         <StackPanel>
+                                            <TextBlock TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{DynamicResource Fx.Muted}"
+                                                       Text="Fouilles sous poteaux et sous semelles filantes : calculées sous chaque fondation modélisée (terrain naturel à désigner ci-dessus)."/>
+                                            <CheckBox Content="Excavation des volumes enterrés : volume occupé par chaque élément situé sous le terrain naturel (murs, dalles, poteaux, longrines, réseaux…)" IsChecked="{Binding ExtBuried}" Margin="0,0,0,6"/>
                                             <CheckBox Content="Métrer les fouilles en rigole sous les murs du premier niveau (sur toute leur longueur)" IsChecked="{Binding ExtTrenches}" Margin="0,0,0,6"/>
                                             <WrapPanel Margin="0,0,0,6">
                                                 <TextBlock Text="Profondeur des fouilles (m) :" VerticalAlignment="Center" Width="200"/>

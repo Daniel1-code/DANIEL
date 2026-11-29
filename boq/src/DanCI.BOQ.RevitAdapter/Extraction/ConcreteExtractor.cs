@@ -224,6 +224,8 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             {
                 q.Parameters["HoteCategorie"] = ElementDescriber.CategoryName(fi.Host.Category);
             }
+            // Dimensions du gros oeuvre (section, hauteur, longueur, epaisseur, surface) pour la designation.
+            ElementDimensions.Fill(partSource ?? e, q, volumeM3);
 
             report.Quantities.Add(q);
         }

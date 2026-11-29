@@ -402,10 +402,9 @@ namespace DanCI.BOQ.Core.Planning
                     LotDesignation = designation,
                     Level = level,
                     // Noms du modele : niveau Revit + categories Revit des elements de la tache ; sinon catalogue.
+                    // Noms du modele : niveau Revit + lot de metier (Gros oeuvre, Plomberie...) + categories Revit de la tache.
                     Name = boq.ModelDesignations
-                        ? (level == null ? string.Empty : level + " · ") + (DanCI.BOQ.Core.Engine.BoqEngine.CategoryNames(
-                              list.Where(a => a.Line != null).SelectMany(a => a.Line.Contributions).Select(c => c.Element)
-                                  .Where(e => level == null || e.Level == level)) ?? designation)
+                        ? (level == null ? string.Empty : level + " · ") + designation + ModelDetail(list, level)
                         : (level == null ? "Lot " + lot : "Lot " + lot + " — " + level) + " · " + designation,
                     DurationDays = duration,
                     ComputedDays = computed,
@@ -546,6 +545,14 @@ namespace DanCI.BOQ.Core.Planning
         }
 
         /// <summary>Libelle d'une sous-tache : code + designation de l'ouvrage (celle de la ligne du BOQ a defaut).</summary>
+        /// <summary>« (Poteaux porteurs, Ossature, Murs) » : categories Revit des elements d'une tache.</summary>
+        private static string ModelDetail(IEnumerable<LevelArticle> list, string level)
+        {
+            string cats = DanCI.BOQ.Core.Engine.BoqEngine.CategoryNames(list.Where(a => a.Line != null).SelectMany(a => a.Line.Contributions).Select(c => c.Element)
+                .Where(e => level == null || e.Level == level));
+            return string.IsNullOrEmpty(cats) ? string.Empty : " (" + cats + ")";
+        }
+
         public static string SubTaskName(LevelArticle a)
         {
             string d = string.IsNullOrWhiteSpace(a.Designation) || a.Designation == a.Code ? a.Line?.Designation : a.Designation;

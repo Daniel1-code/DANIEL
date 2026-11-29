@@ -69,4 +69,26 @@ namespace DanCI.BOQ.Core.Model
             (SourceDocument ?? string.Empty) + "\u0001" + ElementId.ToString("D20") + "\u0001" +
             (Kind ?? string.Empty) + "\u0001" + (Material ?? string.Empty);
     }
+
+    /// <summary>Cles des dimensions du gros oeuvre lues dans Revit (parametres d'une quantite).</summary>
+    public static class StructuralDims
+    {
+        public const string SectionCm = "SectionCm";
+        public const string HeightM = "HauteurM";
+        public const string LengthM = "LongueurM";
+        public const string ThicknessCm = "EpaisseurCm";
+        public const string AreaM2 = "SurfaceM2";
+    }
+
+    /// <summary>Nature d'une fouille (parametre TypeFouille d'une quantite de terrassement).</summary>
+    public static class ExcavationKinds
+    {
+        public const string Parameter = "TypeFouille";
+        public const string UnderWall = "SousMur";
+        public const string UnderColumn = "SousPoteau";
+        public const string Buried = "Enterre";
+
+        public static string Label(string kind) =>
+            kind == UnderWall ? "Fouille sous mur" : kind == UnderColumn ? "Fouille sous poteau" : kind == Buried ? "Excavation du volume enterré" : "Fouille";
+    }
 }

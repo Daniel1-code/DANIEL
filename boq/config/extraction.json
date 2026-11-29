@@ -110,7 +110,10 @@
     "decalageM": 0,
     "surlargeurM": 0.30,
     "talusHsurV": 0,
-    "inclureProprete": false
+    "inclureProprete": false,
+    // Excavation des volumes enterrés : volume occupé par chaque élément (murs, dalles, poteaux, longrines,
+    // réseaux…) situé sous le terrain naturel, hors fondations (leurs fouilles sont comptées à part).
+    "volumesEnterres": true
   },
 
   // Fouilles en rigole sous les murs du niveau bas (murs qui partent du sol), sur tout leur tracé :

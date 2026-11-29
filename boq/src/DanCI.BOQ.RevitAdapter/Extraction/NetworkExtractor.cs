@@ -23,7 +23,9 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
 
         private static readonly BuiltInCategory[] Curves =
         {
-            BuiltInCategory.OST_PipeCurves, BuiltInCategory.OST_Conduit, BuiltInCategory.OST_CableTray, BuiltInCategory.OST_DuctCurves
+            BuiltInCategory.OST_PipeCurves, BuiltInCategory.OST_Conduit, BuiltInCategory.OST_CableTray, BuiltInCategory.OST_DuctCurves,
+            // Plomberie : tuyaux souples et calorifuges de tuyauterie (longueur).
+            BuiltInCategory.OST_FlexPipeCurves, BuiltInCategory.OST_PipeInsulations
         };
 
         private static readonly BuiltInCategory[] Devices =

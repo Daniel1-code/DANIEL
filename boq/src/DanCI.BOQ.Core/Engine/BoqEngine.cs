@@ -195,13 +195,8 @@ namespace DanCI.BOQ.Core.Engine
                 {
                     continue;
                 }
+                // Lots : termes de metier du catalogue (Terrassement, Gros oeuvre, Plomberie...) ; le DETAIL vient du modele (lignes).
                 string lotName = lot.Designation;
-                if (settings.ModelDesignations && lot.Code != MappingCatalog.UnclassifiedLotCode)
-                {
-                    // Nom du lot tire du MODELE : les categories Revit de ses elements (les plus representees d'abord).
-                    string fromModel = CategoryNames(lines.SelectMany(l => l.Contributions).Select(c => c.Element));
-                    if (!string.IsNullOrEmpty(fromModel)) lotName = fromModel;
-                }
                 var lotResult = new BoqLotResult { Code = lot.Code, Designation = lotName, Trade = Trades.Of(lot) };
                 lotResult.Lines.AddRange(lines);
                 lotResult.Total = lines.Where(l => l.Amount.HasValue).Sum(l => l.Amount.Value);
@@ -312,15 +307,92 @@ namespace DanCI.BOQ.Core.Engine
                 case QuantityKinds.Reinforcement: prefix = "Armatures — "; material = string.Empty; break;
                 case QuantityKinds.BlindingConcrete: prefix = "Béton de propreté — "; material = string.Empty; break;
                 case QuantityKinds.Excavation:
-                case QuantityKinds.BulkExcavation: prefix = "Fouille — "; material = string.Empty; break;
+                {
+                    // Terrassement precise : fouille sous mur, sous poteau, ou volume enterre d'un element.
+                    string fk = contributions.Select(c => c.Element.Parameters != null && c.Element.Parameters.TryGetValue(ExcavationKinds.Parameter, out string v) ? v : null)
+                        .GroupBy(v => v).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+                    prefix = ExcavationKinds.Label(fk) + " — "; material = string.Empty; break;
+                }
+                case QuantityKinds.BulkExcavation: prefix = "Fouille en pleine masse — "; material = string.Empty; break;
                 case QuantityKinds.Backfill: prefix = "Remblai — "; material = string.Empty; break;
                 case QuantityKinds.SpoilRemoval: prefix = "Évacuation des terres — "; material = string.Empty; break;
                 default: prefix = string.Empty; break;
+            }
+            // Gros oeuvre et maconnerie : detail du modele (nombre, section, hauteur, longueur totale, epaisseur, surface).
+            if (kind == QuantityKinds.ConcreteVolume || kind == QuantityKinds.Masonry)
+            {
+                string detail = StructuralDetail(contributions);
+                if (!string.IsNullOrEmpty(detail)) return prefix + label + material + " — " + detail;
             }
             var dims = contributions.Select(c => Dimension(c.Element, "LargeurMm") + " × " + Dimension(c.Element, "HauteurMm")).Distinct().ToList();
             string suffix = dims.Count == 1 && !dims[0].Contains("?") && label.IndexOf(dims[0].Replace(" × ", "x"), StringComparison.OrdinalIgnoreCase) < 0 ? " (" + dims[0] + " mm)"
                           : dims.Count > 1 && dims.Any(d => !d.Contains("?")) ? " (dimensions variables)" : string.Empty;
             return prefix + label + material + suffix;
+        }
+
+        /// <summary>
+        /// Detail d'une ligne de gros oeuvre d'apres les dimensions lues dans Revit : poteaux (section, hauteur,
+        /// nombre), poutres (section, longueur totale, nombre), murs (epaisseur, longueur totale, hauteur), sols
+        /// (epaisseur, surface), fondations (dimensions, nombre). Un element compte une fois, meme s'il a plusieurs materiaux.
+        /// </summary>
+        public static string StructuralDetail(List<LineContribution> contributions)
+        {
+            var fr = CultureInfo.GetCultureInfo("fr-FR");
+            var elements = contributions.Select(c => c.Element)
+                .GroupBy(e => (e.SourceDocument ?? string.Empty) + "|" + e.ElementId).Select(g => g.First()).ToList();
+            if (elements.Count == 0) return null;
+            string cat = elements.GroupBy(e => e.Category).OrderByDescending(g => g.Count()).First().Key ?? string.Empty;
+            double? Num(ElementQuantity e, string key) =>
+                e.Parameters != null && e.Parameters.TryGetValue(key, out string v) && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out double d) ? d : (double?)null;
+            string Range(string key, string unit, string fmt)
+            {
+                var vals = elements.Select(e => Num(e, key)).Where(v => v.HasValue).Select(v => Math.Round(v.Value, 2)).Distinct().OrderBy(v => v).ToList();
+                if (vals.Count == 0) return null;
+                return vals.Count == 1 ? vals[0].ToString(fmt, fr) + " " + unit : vals.First().ToString(fmt, fr) + " à " + vals.Last().ToString(fmt, fr) + " " + unit;
+            }
+            string Sum(string key, string unit, string fmt)
+            {
+                var vals = elements.Select(e => Num(e, key)).Where(v => v.HasValue).ToList();
+                return vals.Count == 0 ? null : vals.Sum(v => v.Value).ToString(fmt, fr) + " " + unit;
+            }
+            string Sections()
+            {
+                var vals = elements.Select(e => e.Parameters != null && e.Parameters.TryGetValue(StructuralDims.SectionCm, out string v) ? v : null)
+                    .Where(v => !string.IsNullOrWhiteSpace(v)).Distinct().ToList();
+                return vals.Count == 0 ? null : string.Join(" / ", vals.Take(3)) + (vals.Count > 3 ? "…" : string.Empty) + " cm";
+            }
+            var parts = new List<string>();
+            void P(string prefix, string value) { if (value != null) parts.Add(prefix + value); }
+            string count = elements.Count + " U";
+            switch (cat)
+            {
+                case "OST_StructuralColumns":
+                case "OST_Columns":
+                    P("section ", Sections()); P("hauteur ", Range(StructuralDims.HeightM, "m", "0.00")); parts.Add(count); break;
+                case "OST_StructuralFraming":
+                    P("section ", Sections()); P("longueur totale ", Sum(StructuralDims.LengthM, "ml", "N2")); parts.Add(count); break;
+                case "OST_Walls":
+                    P("ép. ", Range(StructuralDims.ThicknessCm, "cm", "0.#")); P("longueur totale ", Sum(StructuralDims.LengthM, "ml", "N2"));
+                    P("hauteur ", Range(StructuralDims.HeightM, "m", "0.00")); break;
+                case "OST_Floors":
+                case "OST_Roofs":
+                    P("ép. ", Range(StructuralDims.ThicknessCm, "cm", "0.#")); P("surface ", Sum(StructuralDims.AreaM2, "m²", "N2")); break;
+                case "OST_StructuralFoundation":
+                    P("dimensions ", Sections()); P("hauteur ", Range(StructuralDims.HeightM, "m", "0.00")); parts.Add(count); break;
+                default:
+                    return null;
+            }
+            return parts.Count == 0 ? null : string.Join(", ", parts);
+        }
+
+        /// <summary>« Tuyau : PVC, Tuyau : Cuivre » : familles et types du modele d'une ligne (3 au plus).</summary>
+        public static string ModelTypes(List<LineContribution> contributions)
+        {
+            var names = contributions.Select(c => c.Element)
+                .Select(e => string.IsNullOrEmpty(e.Family) ? e.TypeName : string.IsNullOrEmpty(e.TypeName) ? e.Family : e.Family + " : " + e.TypeName)
+                .Where(n => !string.IsNullOrWhiteSpace(n)).GroupBy(n => n).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList();
+            if (names.Count == 0) return contributions.Select(c => c.Element.CategoryLabel).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? "élément sans type";
+            return string.Join(", ", names.Take(3)) + (names.Count > 3 ? "…" : string.Empty);
         }
 
         /// <summary>Categories Revit (libelle de la langue de Revit) d'un ensemble d'elements, les plus nombreuses d'abord.</summary>
@@ -355,6 +427,7 @@ namespace DanCI.BOQ.Core.Engine
                 LotCode = article.Lot,
                 Designation = split == null ? article.Designation
                     : settings.ModelDesignations && split.Label == null ? ModelDesignation(split, contributions)
+                    : settings.ModelDesignations ? ModelTypes(contributions) + " — " + split.Label
                     : SplitDesignation(article, split, contributions),
                 Description = article.Description,
                 Unit = article.Unit,

@@ -51,6 +51,8 @@
     { "code": "01.04", "lot": "01", "unite": "m3", "designation": "Remblai compacté des fouilles avec matériaux du site" },
     { "code": "01.05", "lot": "01", "unite": "m3", "designation": "Évacuation des terres excédentaires (volume foisonné)" },
     { "code": "01.06", "lot": "01", "unite": "m3", "designation": "Fouilles en rigole sous murs (tracé des murs du niveau bas, volume en place) — ESTIMÉ" },
+    { "code": "01.07", "lot": "01", "unite": "m3", "designation": "Fouilles en puits sous poteaux (semelles isolées, volume en place)" },
+    { "code": "01.08", "lot": "01", "unite": "m3", "designation": "Excavation des volumes enterrés (éléments sous le terrain naturel, volume occupé)" },
 
     { "code": "02.01", "lot": "02", "unite": "m3", "designation": "Béton de propreté dosé à 150 kg/m³" },
     { "code": "02.02", "lot": "02", "unite": "m3", "designation": "Béton armé pour fondations (ancien article C20/25, non utilisé : tout béton est dosé à 350 kg/m³)" },
@@ -125,6 +127,7 @@
     { "code": "09.03", "lot": "09", "unite": "U", "designation": "Raccord de tuyauterie (coude, té, réduction…)", "ventilerPar": "Type" },
     { "code": "09.04", "lot": "09", "unite": "U", "designation": "Accessoire de tuyauterie (vanne, robinet, clapet…)", "ventilerPar": "Type" },
     { "code": "09.05", "lot": "09", "unite": "U", "designation": "Tête de sprinkler", "ventilerPar": "Type" },
+    { "code": "09.06", "lot": "09", "unite": "ml", "designation": "Calorifuge de tuyauterie", "ventilerPar": "Parametre", "parametreVentilation": "Section", "libelleVentilation": "{0}" },
 
     { "code": "10.01", "lot": "10", "unite": "ml", "designation": "Conduits et chemins de câbles", "ventilerPar": "Parametre",
       "parametreVentilation": "Section", "libelleVentilation": "{0} mm" },
@@ -157,6 +160,9 @@
       "motif": "Quantité sans objet pour un ouvrage démoli (coffrage, armatures, assemblages, autres)." },
 
     { "id": "TER-FOUILLES-MURS", "ordre": 95, "si": { "nature": "Terrassement", "parametres": { "Ouvrage": "FouilleMur" } }, "article": "01.06" },
+    { "id": "TER-FOUILLES-POTEAUX", "ordre": 96, "si": { "nature": "Terrassement", "parametres": { "TypeFouille": "SousPoteau" } }, "article": "01.07" },
+    { "id": "TER-VOLUMES-ENTERRES", "ordre": 97, "si": { "nature": "Terrassement", "parametres": { "TypeFouille": "Enterre" } }, "article": "01.08",
+      "commentaire": "Volume de chaque élément situé sous le terrain naturel (murs, dalles, poteaux, longrines, réseaux…), hors fondations (fouillées en 01.01 / 01.07)." },
     { "id": "TER-FOUILLES", "ordre": 100, "si": { "nature": "Terrassement" }, "article": "01.01" },
     { "id": "TER-DECAPAGE", "ordre": 110, "si": { "nature": "Decapage" }, "article": "01.02" },
     { "id": "TER-PLEINE-MASSE", "ordre": 120, "si": { "nature": "PleineMasse" }, "article": "01.03" },
@@ -239,7 +245,8 @@
     { "id": "FIN-ISOLATION", "ordre": 845, "si": { "nature": "Isolation" }, "article": "08.07" },
     { "id": "FIN-FAUX-PLAFONDS", "ordre": 840, "si": { "nature": "Surface", "categorie": "OST_Ceilings" }, "article": "08.05" },
 
-    { "id": "PLB-CANALISATIONS", "ordre": 900, "si": { "nature": "Longueur", "categorie": "OST_PipeCurves" }, "article": "09.01" },
+    { "id": "PLB-CANALISATIONS", "ordre": 900, "si": { "nature": "Longueur", "categorie": ["OST_PipeCurves", "OST_FlexPipeCurves"] }, "article": "09.01" },
+    { "id": "PLB-CALORIFUGE", "ordre": 905, "si": { "nature": "Longueur", "categorie": "OST_PipeInsulations" }, "article": "09.06" },
     { "id": "PLB-APPAREILS", "ordre": 910, "si": { "nature": "Comptage", "categorie": "OST_PlumbingFixtures" }, "article": "09.02" },
     { "id": "PLB-RACCORDS", "ordre": 920, "si": { "nature": "Comptage", "categorie": "OST_PipeFitting" }, "article": "09.03" },
     { "id": "PLB-ACCESSOIRES", "ordre": 930, "si": { "nature": "Comptage", "categorie": "OST_PipeAccessory" }, "article": "09.04" },
