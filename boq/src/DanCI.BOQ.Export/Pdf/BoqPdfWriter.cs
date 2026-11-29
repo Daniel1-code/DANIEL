@@ -285,11 +285,12 @@ namespace DanCI.BOQ.Export.Pdf
                     }
 
                     // BOQ descriptif : prescriptions, composition reelle du modele, mode de metre.
-                    var descriptive = DanCI.BOQ.Core.Pricing.DescriptiveBoq.Build(boq, ctx.Configuration?.Mapping);
+                    var descriptive = DanCI.BOQ.Core.Pricing.DescriptiveBoq.Build(boq, ctx.Configuration?.Mapping, settings.IsByLevel, ctx.LevelOrder,
+                        DanCI.BOQ.Core.Engine.LevelBreakdown.GroundLevel(ctx.LevelOrder, ctx.Configuration?.Extraction), ctx.LevelElevations);
                     if (descriptive.Count > 0)
                     {
                         col.Item().PageBreak();
-                        col.Item().Text("BORDEREAU DES QUANTITÉS DESCRIPTIF").Bold().FontSize(11).FontColor(Blue);
+                        col.Item().Text("BORDEREAU DES QUANTITÉS DESCRIPTIF" + (settings.IsByLevel ? " NIVEAU PAR NIVEAU" : string.Empty)).Bold().FontSize(11).FontColor(Blue);
                         col.Item().PaddingBottom(4).Text(Clean("Descriptions tirées du modèle Revit (Description et Commentaires du type) ; en italique : ligne sans description dans le modèle. " +
                             "Composition réelle tirée du modèle Revit : types et nombres, matériaux, niveaux ; mode de métré et fiabilité. Montants hors taxes en " + cur + "."))
                             .FontSize(7).Italic().FontColor(Colors.Grey.Darken2);
@@ -309,16 +310,23 @@ namespace DanCI.BOQ.Export.Pdf
                                 foreach (string t in new[] { "N°", "Désignation et description", "Unité", "Quantité", "PU (" + cur + ")", "Montant (" + cur + ")" })
                                     h.Cell().Background(Blue).Padding(3).Text(t).FontColor(Colors.White).Bold();
                             });
-                            string lotCode = null;
+                            string levelHeader = null, tradeHeader = null, lotCode = null, groupHeader = null;
                             int k = 0;
                             foreach (var row in descriptive)
                             {
+                                if (row.LevelHeader != null && row.LevelHeader != levelHeader)
+                                {
+                                    levelHeader = row.LevelHeader; tradeHeader = null; lotCode = null; groupHeader = null;
+                                    LevelBand(table, 6, row.LevelHeader.ToUpperInvariant(), null);
+                                }
+                                if (row.TradeHeader != tradeHeader) { tradeHeader = row.TradeHeader; lotCode = null; TradeBand(table, 6, row.TradeHeader); }
                                 if (row.LotCode != lotCode)
                                 {
-                                    lotCode = row.LotCode;
+                                    lotCode = row.LotCode; groupHeader = null;
                                     LotBand(table, 6, row.LotCode, "LOT " + row.LotCode + " — " + row.LotDesignation);
                                     k = 0;
                                 }
+                                if (row.GroupHeader != groupHeader) { groupHeader = row.GroupHeader; GroupBand(table, 6, groupHeader); k = 0; }
                                 bool z = k++ % 2 == 1;
                                 Cell(table, z).Text(Clean(row.Code)).Bold();
                                 Cell(table, z).Column(c =>

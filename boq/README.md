@@ -3156,6 +3156,15 @@ Les lots sont rangés dans l'ordre des corps d'état, y compris dans le récapit
 - Le chapitre « Le BOQ » a une nouvelle section « Comment le BOQ est organisé » : un schéma des quatre niveaux (corps d'état, lot, catégorie Revit, type Revit), un tableau d'exemples et des explications sur les Lots techniques.
 - Le chapitre 1 est mis à jour : charpente, assemblages, plomberie, électricité et CVC ne sont jamais estimés.
 
+## 4 duodenonagies-quater. BOQ descriptif niveau par niveau et ruban stable (0.71.0)
+
+**BOQ descriptif niveau par niveau.** Chaque niveau est présenté du plus bas au plus haut, puis ses corps d'état, ses lots, ses catégories Revit et ses articles.
+- La composition, la quantité et le montant portent sur les seuls éléments du niveau, et la part de l'article sur le niveau est indiquée.
+- Dans la fenêtre, une case « Niveau par niveau » bascule vers la présentation par lot.
+- L'Excel et le PDF suivent la présentation choisie dans Paramètres du projet > Devis.
+
+**Ruban d'onglets stable.** Les onglets sont maintenant rangés dans un panneau à retour à la ligne. Cliquer sur un onglet ne fait plus échanger les rangées : chaque onglet garde sa place.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

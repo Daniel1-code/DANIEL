@@ -30,6 +30,19 @@ namespace DanCI.BOQ.Core.Pricing
         /// <summary>Quantites derivees (informatives).</summary>
         public string Derived { get; set; }
         public int ElementCount { get; set; }
+        /// <summary>Corps d'etat du lot (Gros œuvre, Second œuvre, Lots techniques…).</summary>
+        public string Trade { get; set; }
+        /// <summary>Categorie Revit ou nature du travail (intertitre sous le lot).</summary>
+        public string Group { get; set; }
+        /// <summary>Niveau (presentation niveau par niveau) ; null dans la presentation par lot.</summary>
+        public string Level { get; set; }
+        /// <summary>En-tete du niveau : « NIVEAU 1 — RDC (± 0,00 m) » ; null par lot.</summary>
+        public string LevelHeader { get; set; }
+        /// <summary>Part de l'article sur ce niveau (1 = tout l'article).</summary>
+        public decimal Share { get; set; } = 1m;
+        public string LotHeader => "LOT " + LotCode + " — " + LotDesignation;
+        public string TradeHeader => (Trade ?? Trades.Of(LotCode)).ToUpperInvariant();
+        public string GroupHeader => string.IsNullOrWhiteSpace(Group) ? "Autres ouvrages" : Group;
     }
 
     /// <summary>
@@ -82,6 +95,7 @@ namespace DanCI.BOQ.Core.Pricing
                     rows.Add(new DescriptiveRow
                     {
                         Code = line.Code, LotCode = lot.Code, LotDesignation = lot.Designation, Designation = line.Designation, Unit = line.Unit,
+                        Trade = lot.Trade ?? Trades.Of(lot.Code), Group = line.Group,
                         Quantity = line.Quantity, UnitPrice = line.UnitPrice, Amount = line.Amount, ElementCount = count,
                         Prescription = modelText ?? (line.IsManual ? "Forfait saisi sans justification."
                             : "Aucune description dans le modèle : renseignez « Description » (ou « Commentaires du type ») dans les propriétés du type Revit."),
@@ -90,6 +104,54 @@ namespace DanCI.BOQ.Core.Pricing
                         Measurement = Measurement(line, boq.PricedQuantity),
                         Derived = line.Derived.Count == 0 ? null : string.Join(" ; ", line.Derived.Select(d => d.Designation + " : " + d.Value.ToString("N2", Fr) + " " + d.Unit.Symbol()))
                     });
+                }
+            }
+            return rows;
+        }
+
+        /// <summary>BOQ descriptif dans la presentation choisie : niveau par niveau ou par lot.</summary>
+        public static List<DescriptiveRow> Build(BoqResult boq, MappingCatalog catalog, bool byLevel, IEnumerable<string> levelOrder,
+            string groundLevel, IReadOnlyDictionary<string, double> elevationsM) =>
+            byLevel ? BuildByLevel(boq, catalog, levelOrder, groundLevel, elevationsM) : Build(boq, catalog);
+
+        /// <summary>
+        /// BOQ descriptif NIVEAU PAR NIVEAU : pour chaque niveau (du plus bas au plus haut), ses lots par corps
+        /// d'etat, puis ses articles avec la description du modele, la composition des seuls elements du niveau,
+        /// la quantite et le montant de ce niveau.
+        /// </summary>
+        public static List<DescriptiveRow> BuildByLevel(BoqResult boq, MappingCatalog catalog = null, IEnumerable<string> levelOrder = null,
+            string groundLevel = null, IReadOnlyDictionary<string, double> elevationsM = null, int maxTypes = 8)
+        {
+            var rows = new List<DescriptiveRow>();
+            if (boq == null) return rows;
+            int chapter = 0;
+            foreach (var b in Engine.LevelBreakdown.Build(boq, levelOrder, null, null, null, groundLevel))
+            {
+                chapter++;
+                string label = Engine.LevelBreakdown.Label(b.IsWithoutLevel ? null : b.Level, elevationsM);
+                string header = "NIVEAU " + chapter + " — " + label;
+                foreach (var lot in b.Lots)
+                {
+                    foreach (var a in lot.Articles.Where(x => x.Quantity != 0m))
+                    {
+                        BoqLine line = a.Line;
+                        var elements = a.Elements.ToList();
+                        string modelText = line.IsManual ? (string.IsNullOrWhiteSpace(line.Description) ? null : line.Description.Trim()) : ModelText.Describe(elements);
+                        rows.Add(new DescriptiveRow
+                        {
+                            Code = a.Code, LotCode = lot.Code, LotDesignation = lot.Designation, Designation = line.Designation, Unit = a.Unit,
+                            Trade = lot.Trade ?? Trades.Of(lot.Code), Group = line.Group, Level = b.IsWithoutLevel ? null : b.Level, LevelHeader = header, Share = a.Share,
+                            Quantity = a.Quantity, UnitPrice = a.UnitPrice, Amount = a.Amount, ElementCount = elements.Select(ElementRef.Of).Distinct().Count(),
+                            Prescription = modelText ?? (line.IsManual ? "Forfait saisi sans justification."
+                                : "Aucune description dans le modèle : renseignez « Description » (ou « Commentaires du type ») dans les propriétés du type Revit."),
+                            PrescriptionFromCatalog = modelText != null,
+                            Composition = line.IsManual ? "Forfait saisi (pas d'éléments Revit)." : Composition(elements, maxTypes),
+                            Measurement = Measurement(line, boq.PricedQuantity) +
+                                          (a.Share < 1m ? " Part de l'article sur ce niveau : " + (a.Share * 100m).ToString("0.#", Fr) + " %." : string.Empty),
+                            Derived = a.Share < 1m || line.Derived.Count == 0 ? null
+                                : string.Join(" ; ", line.Derived.Select(d => d.Designation + " : " + d.Value.ToString("N2", Fr) + " " + d.Unit.Symbol()))
+                        });
+                    }
                 }
             }
             return rows;

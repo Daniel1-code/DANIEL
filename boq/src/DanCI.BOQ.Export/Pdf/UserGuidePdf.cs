@@ -523,8 +523,13 @@ namespace DanCI.BOQ.Export.Pdf
             {
                 H1(col, N(), Chapters[10]);
                 H2(col, "BOQ descriptif");
-                P(col, "Chaque article y est décrit comme dans un descriptif d'appel d'offres : désignation, prescription (texte du catalogue, à défaut texte TYPE en italique, à préciser dans le CCTP), " +
-                       "composition réelle tirée de la maquette (types et nombres, matériaux, niveaux), mode de métré et fiabilité, quantité, PU et montant.");
+                P(col, "Chaque article y est décrit comme dans un descriptif d'appel d'offres : désignation, description tirée du modèle (Description et Commentaires du type Revit ; " +
+                       "en italique si le modèle n'en donne pas), composition réelle tirée de la maquette (types et nombres, matériaux, niveaux), mode de métré et fiabilité, quantité, PU et montant.");
+                Bullets(col,
+                    "Niveau par niveau (case cochée, présentation par défaut) : chaque niveau, du plus bas au plus haut, puis ses corps d'état, ses lots, ses catégories Revit et ses articles. " +
+                        "La composition, la quantité et le montant sont ceux des seuls éléments du niveau ; la part de l'article sur le niveau est indiquée.",
+                    "Par lot (case décochée) : corps d'état, lot, catégorie Revit, puis les articles pour tout le bâtiment.",
+                    "L'Excel (feuille « BOQ descriptif ») et le PDF suivent la présentation choisie dans Paramètres du projet > Devis (par niveau ou par lot).");
                 Shot(col, "descriptif", "Onglet BOQ descriptif");
                 H2(col, "Temps unitaires");
                 P(col, "Heures-homme par unité = heures par jour × effectif de l'équipe ÷ rendement journalier de l'équipe. Exemple : 8 h × 6 ouvriers ÷ 6 m³/jour = 8 h.h/m³ de béton. " +

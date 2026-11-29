@@ -779,11 +779,49 @@ namespace DanCI.BOQ.UI.ViewModels
         public System.ComponentModel.ICollectionView UnitTimesView { get; private set; }
         public string UnitTimesSummary { get; private set; } = "Lancez l'analyse : les temps unitaires se calculent à partir des quantités et des rendements du planning.";
 
+        private AnalysisOutcome descriptiveOutcome;
+        private bool descriptiveByLevel = true;
+
+        /// <summary>BOQ descriptif niveau par niveau (niveau > corps d'etat > lot > categorie Revit).</summary>
+        public ICollectionView DescriptiveLevelView { get; private set; }
+        /// <summary>BOQ descriptif par lot (corps d'etat > lot > categorie Revit).</summary>
+        public ICollectionView DescriptiveLotView { get; private set; }
+        public bool DescriptiveByLot => !descriptiveByLevel;
+        public bool DescriptiveByLevel
+        {
+            get => descriptiveByLevel;
+            set
+            {
+                if (descriptiveByLevel == value) return;
+                descriptiveByLevel = value;
+                Raise(nameof(DescriptiveByLevel));
+                Raise(nameof(DescriptiveByLot));
+            }
+        }
+
+        private void RebuildDescriptiveViews()
+        {
+            var r = descriptiveOutcome;
+            if (r?.Boq == null) return;
+            var byLevel = DanCI.BOQ.Core.Pricing.DescriptiveBoq.BuildByLevel(r.Boq, r.Configuration?.Mapping, levelOrder,
+                DanCI.BOQ.Core.Engine.LevelBreakdown.GroundLevel(levelOrder, r.Configuration?.Extraction), r.LevelElevations);
+            DescriptiveLevelView = new ListCollectionView(byLevel);
+            foreach (string g in new[] { "LevelHeader", "TradeHeader", "LotHeader", "GroupHeader" })
+                DescriptiveLevelView.GroupDescriptions.Add(new PropertyGroupDescription(g));
+            DescriptiveLotView = new ListCollectionView(DescriptiveRows);
+            foreach (string g in new[] { "TradeHeader", "LotHeader", "GroupHeader" })
+                DescriptiveLotView.GroupDescriptions.Add(new PropertyGroupDescription(g));
+            foreach (string n in new[] { nameof(DescriptiveLevelView), nameof(DescriptiveLotView), nameof(DescriptiveByLevel), nameof(DescriptiveByLot) }) Raise(n);
+        }
+
         private void LoadDescriptiveAndTimes(AnalysisOutcome result)
         {
             var fr = CultureInfo.GetCultureInfo("fr-FR");
             if (result?.Boq == null) return;
             DescriptiveRows = DanCI.BOQ.Core.Pricing.DescriptiveBoq.Build(result.Boq, result.Configuration?.Mapping);
+            descriptiveOutcome = result;
+            descriptiveByLevel = result.Configuration?.Settings?.IsByLevel ?? true;
+            RebuildDescriptiveViews();
             int typed = DescriptiveRows.Count(r => !r.PrescriptionFromCatalog);
             DescriptiveSummary = DescriptiveRows.Count + " article(s) décrit(s) : prescription, composition réelle du modèle (types, matériaux, niveaux), mode de métré" +
                                  (typed > 0 ? " — " + typed + " ligne(s) SANS description dans le modèle (en italique) : renseignez « Description » du type dans Revit" : string.Empty) + ".";

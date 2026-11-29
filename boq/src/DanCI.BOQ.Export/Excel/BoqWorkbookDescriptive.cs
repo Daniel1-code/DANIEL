@@ -19,7 +19,9 @@ namespace DanCI.BOQ.Export.Excel
         /// </summary>
         private static void DescriptiveSheet(IXLWorksheet ws, ExportContext ctx)
         {
-            var rows = DescriptiveBoq.Build(ctx.Boq, ctx.Configuration?.Mapping);
+            bool byLevel = (ctx.Configuration?.Settings ?? new DanCI.BOQ.Core.Pricing.EstimateSettings()).IsByLevel;
+            var rows = DescriptiveBoq.Build(ctx.Boq, ctx.Configuration?.Mapping, byLevel, ctx.LevelOrder,
+                DanCI.BOQ.Core.Engine.LevelBreakdown.GroundLevel(ctx.LevelOrder, ctx.Configuration?.Extraction), ctx.LevelElevations);
             string cur = ctx.Boq.Currency.ToString();
             ws.Column(1).Width = 11;
             ws.Column(2).Width = 95;
@@ -27,7 +29,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.Column(4).Width = 13;
             ws.Column(5).Width = 14;
             ws.Column(6).Width = 16;
-            ws.Range(1, 1, 1, 6).Merge().Value = "BORDEREAU DES QUANTITÉS DESCRIPTIF — " + ctx.ProjectTitle;
+            ws.Range(1, 1, 1, 6).Merge().Value = "BORDEREAU DES QUANTITÉS DESCRIPTIF" + (byLevel ? " NIVEAU PAR NIVEAU" : string.Empty) + " — " + ctx.ProjectTitle;
             ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
             ws.Range(2, 1, 2, 6).Merge().Value =
                 "Pour chaque ligne : description tirée du MODÈLE Revit (Description et Commentaires du type, note d'identification, commentaires ; en italique si le modèle n'en donne pas), composition réelle tirée du modèle Revit " +
@@ -38,16 +40,36 @@ namespace DanCI.BOQ.Export.Excel
             for (int c = 0; c < head.Length; c++) ws.Cell(4, c + 1).Value = head[c];
             ws.Range(4, 1, 4, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A"));
             int r = 5;
-            string lot = null;
+            // Niveau (si presentation par niveau) > corps d'etat > lot > categorie Revit > articles.
+            string level = null, trade = null, lot = null, group = null;
             foreach (DescriptiveRow row in rows)
             {
+                if (row.LevelHeader != null && row.LevelHeader != level)
+                {
+                    level = row.LevelHeader; trade = null; lot = null; group = null;
+                    ws.Range(r, 1, r, 6).Merge().Value = row.LevelHeader.ToUpperInvariant();
+                    ws.Range(r, 1, r, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A"));
+                    r++;
+                }
+                if (row.TradeHeader != trade)
+                {
+                    trade = row.TradeHeader; lot = null;
+                    ws.Cell(r, 2).Value = row.TradeHeader;
+                    ws.Range(r, 1, r, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.FromHtml("#0B1F3A")).Fill.SetBackgroundColor(XLColor.FromHtml("#C9D6EA"));
+                    r++;
+                }
                 if (row.LotCode != lot)
                 {
-                    lot = row.LotCode;
+                    lot = row.LotCode; group = null;
                     ws.Cell(r, 1).Value = "LOT " + row.LotCode;
                     ws.Cell(r, 2).Value = row.LotDesignation;
                     ws.Range(r, 1, r, 6).Style.Font.SetBold().Fill.SetBackgroundColor(LightBlue);
                     r++;
+                }
+                if (row.GroupHeader != group)
+                {
+                    group = row.GroupHeader;
+                    GroupRow(ws, ref r, group);
                 }
                 ws.Cell(r, 1).Value = row.Code;
                 ws.Cell(r, 1).Style.Font.SetBold().Alignment.SetVertical(XLAlignmentVerticalValues.Top);

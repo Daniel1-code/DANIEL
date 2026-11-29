@@ -85,7 +85,8 @@
                                 </Border.Effect>
                                 <DockPanel>
                                     <Border DockPanel.Dock="Bottom" Height="2.5" Background="{StaticResource Fx.RibbonGlow}" Margin="-6,0,-6,0"/>
-                                    <TabPanel IsItemsHost="True" Background="Transparent"/>
+                                    <!-- WrapPanel (et non TabPanel) : les rangées d'onglets restent fixes, la rangée de l'onglet choisi ne saute plus en bas. -->
+                                    <WrapPanel IsItemsHost="True" Background="Transparent"/>
                                 </DockPanel>
                             </Border>
                             <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,4,4">
@@ -252,6 +253,43 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- Article du BOQ descriptif (partagé par les présentations par niveau et par lot). -->
+                <DataTemplate x:Key="DescriptiveItem">
+                    <Border BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,0,0,1" Padding="4,6">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="80"/><ColumnDefinition Width="*"/><ColumnDefinition Width="140"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Code}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
+                            <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                <TextBlock Text="{Binding Designation}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Prescription}" TextWrapping="Wrap" Margin="0,2,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PrescriptionFromCatalog}" Value="False">
+                                                    <Setter Property="FontStyle" Value="Italic"/>
+                                                    <Setter Property="Opacity" Value="0.85"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="{Binding Composition}" TextWrapping="Wrap" Margin="0,3,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}" FontSize="11"/>
+                                <TextBlock Text="{Binding Measurement}" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{DynamicResource Fx.Muted}" FontSize="11"/>
+                                <TextBlock Text="{Binding Derived, StringFormat=Quantités dérivées : {0}}" TextWrapping="Wrap" Foreground="{DynamicResource Fx.Muted}" FontSize="11"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                <TextBlock HorizontalAlignment="Right">
+                                    <Run Text="{Binding Quantity, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
+                                    <Run Text="{Binding Unit, Mode=OneWay}"/>
+                                </TextBlock>
+                                <TextBlock Text="{Binding UnitPrice, StringFormat=PU {0:N2}}" HorizontalAlignment="Right" Foreground="{DynamicResource Fx.Muted}"/>
+                                <TextBlock Text="{Binding Amount, StringFormat={}{0:N2}}" HorizontalAlignment="Right" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Green}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
         <!-- Zone cliquable du tableau de bord interactif : transparente, halo cyan au survol. -->
         <Style x:Key="Hit" TargetType="Button">
             <Setter Property="Cursor" Value="Hand"/>
@@ -2230,48 +2268,34 @@
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                         <TextBlock Text="BORDEREAU DES QUANTITÉS DESCRIPTIF — prescriptions et composition réelle du modèle Revit" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
                         <TextBlock Text="{Binding DescriptiveSummary}" Margin="0,3,0,0" Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap"/>
+                        <CheckBox Content="Niveau par niveau (sinon : par lot)" IsChecked="{Binding DescriptiveByLevel}" Margin="0,5,0,0" Foreground="{DynamicResource Fx.Text}"
+                                  ToolTip="Niveau par niveau : chaque niveau (du plus bas au plus haut) avec ses lots, ses catégories Revit et ses articles ; quantités et montants du niveau."/>
                     </StackPanel>
-                    <ListBox ItemsSource="{Binding DescriptiveRows}" VirtualizingPanel.IsVirtualizing="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                             Background="Transparent" BorderThickness="0">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <Border BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,0,0,1" Padding="4,6">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="80"/><ColumnDefinition Width="*"/><ColumnDefinition Width="140"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Code}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
-                                        <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                                            <TextBlock Text="{Binding Designation}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                            <TextBlock Text="{Binding Prescription}" TextWrapping="Wrap" Margin="0,2,0,0">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding PrescriptionFromCatalog}" Value="False">
-                                                                <Setter Property="FontStyle" Value="Italic"/>
-                                                                <Setter Property="Opacity" Value="0.85"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding Composition}" TextWrapping="Wrap" Margin="0,3,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}" FontSize="11"/>
-                                            <TextBlock Text="{Binding Measurement}" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{DynamicResource Fx.Muted}" FontSize="11"/>
-                                            <TextBlock Text="{Binding Derived, StringFormat=Quantités dérivées : {0}}" TextWrapping="Wrap" Foreground="{DynamicResource Fx.Muted}" FontSize="11"/>
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="2" HorizontalAlignment="Right">
-                                            <TextBlock HorizontalAlignment="Right">
-                                                <Run Text="{Binding Quantity, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
-                                                <Run Text="{Binding Unit, Mode=OneWay}"/>
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding UnitPrice, StringFormat=PU {0:N2}}" HorizontalAlignment="Right" Foreground="{DynamicResource Fx.Muted}"/>
-                                            <TextBlock Text="{Binding Amount, StringFormat={}{0:N2}}" HorizontalAlignment="Right" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Green}"/>
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                    <Grid>
+                        <!-- Niveau par niveau : niveau > corps d'état > lot > catégorie Revit > articles du niveau. -->
+                        <ListBox ItemsSource="{Binding DescriptiveLevelView}" ItemTemplate="{StaticResource DescriptiveItem}"
+                                 Visibility="{Binding DescriptiveByLevel, Converter={StaticResource BoolToVis}}"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.IsVirtualizingWhenGrouping="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 Background="Transparent" BorderThickness="0">
+                            <ListBox.GroupStyle>
+                                <GroupStyle ContainerStyle="{StaticResource LevelGroupHeader}"/>
+                                <GroupStyle ContainerStyle="{StaticResource GroupHeader}"/>
+                                <GroupStyle ContainerStyle="{StaticResource GroupHeader}"/>
+                                <GroupStyle ContainerStyle="{StaticResource SubGroupHeader}"/>
+                            </ListBox.GroupStyle>
+                        </ListBox>
+                        <!-- Par lot : corps d'état > lot > catégorie Revit > articles. -->
+                        <ListBox ItemsSource="{Binding DescriptiveLotView}" ItemTemplate="{StaticResource DescriptiveItem}"
+                                 Visibility="{Binding DescriptiveByLot, Converter={StaticResource BoolToVis}}"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.IsVirtualizingWhenGrouping="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 Background="Transparent" BorderThickness="0">
+                            <ListBox.GroupStyle>
+                                <GroupStyle ContainerStyle="{StaticResource LevelGroupHeader}"/>
+                                <GroupStyle ContainerStyle="{StaticResource GroupHeader}"/>
+                                <GroupStyle ContainerStyle="{StaticResource SubGroupHeader}"/>
+                            </ListBox.GroupStyle>
+                        </ListBox>
+                    </Grid>
                 </DockPanel>
             </TabItem>
 
