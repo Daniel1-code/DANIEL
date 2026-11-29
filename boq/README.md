@@ -3312,6 +3312,16 @@ La couverture et la quatrième de couverture reprennent son titre. Les coordonn�
   - le parcours Conception › Quantités › Planification › Budget › Suivi des coûts ;
   - les bénéfices, et la phrase de conclusion dans un bandeau nuit.
 
+## 4 duodenonagies-duodevicies. Guide : présentation complète de l'auteur (0.85.0)
+
+Le mot de l'auteur reprend désormais tous les éléments importants du CV :
+- **Mastère en cours :** Mastère Spécialisé Avancé en énergies renouvelables et durabilité dans le bâtiment (Tech Global University, 2026-2028), sur la carte d'identité et dans les formations.
+- **Expériences et références de projets :** frise chronologique de CPA, SCAN AFRICA, ELK'S CONSTRUCT, BLACKTHARI / PDLT, HIGH TEC, TRAMINCO (Banque mondiale / UNOPS) et de l'agence Selmani Stanis.
+- **Domaines d'expertise :** six cartes, de la coordination multidisciplinaire à la conception et aux calculs.
+- **Formation et certifications :** INBTP, IBTP, Autodesk Certified Instructor, PMBOK, modélisation financière, IA appliquée.
+- **La famille d'outils DanCI :** DanCI — Métré & BOQ, DanCI Hangar BIM (structures métalliques simples et complexes), CivilPlan (gestion des projets), DanCI Structural Studio (plans de ferraillage automatiques dans Revit).
+- **Langues.**
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

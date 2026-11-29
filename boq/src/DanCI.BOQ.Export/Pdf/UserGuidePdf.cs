@@ -379,6 +379,8 @@ namespace DanCI.BOQ.Export.Pdf
                     .FontSize(10).FontColor("#BFEFFF");
                 c.Item().PaddingTop(6).Text("Autodesk Certified Instructor · Partenaire Autodesk pour l'Afrique centrale · Kinshasa, République démocratique du Congo")
                     .FontSize(8.5f).Italic().FontColor("#8FA6C8");
+                c.Item().PaddingTop(3).Text("Mastère Spécialisé Avancé en cours — Énergies renouvelables et durabilité dans le bâtiment (2026-2028)")
+                    .FontSize(8.5f).FontColor("#6FD3E6");
                 c.Item().PaddingTop(10).Row(r =>
                 {
                     r.ConstantItem(22).Height(22).Background("#0A66C2").CornerRadius(4).AlignCenter().AlignMiddle().Text("in").FontSize(11).Bold().FontColor(Colors.White);
@@ -497,6 +499,145 @@ namespace DanCI.BOQ.Export.Pdf
                 "Une chaîne continue : du modèle au BOQ, au bordereau des prix, au sous-détail, au planning, à la simulation 4D et à MS Project / Primavera, sans ressaisie.",
                 "Un évaluateur rassuré : note de méthode, hypothèses à valider, contrôles de vraisemblance et recoupement avec les valeurs de Revit accompagnent chaque devis.");
             P(col, "DanCI est l'outil que j'aurais voulu avoir pour l'audit FECOFA et pour chaque étude de prix : un métré juste, lisible et vérifiable, qui reste attaché à la maquette.");
+
+            // ---- Elements importants du CV
+            H2(col, "Expériences et références de projets");
+            foreach (var (when, role, org, what) in new[]
+            {
+                ("2024 – aujourd'hui", "Ingénieur BIM et consultant structure — formateur Autodesk certifié", "Consultations et Projets d'Afrique (CPA) · missions internationales",
+                 "Coordination BIM architecture / structure / MEP ; formation de plus de 40 ingénieurs et architectes dans six pays ; hangars métalliques et usine sucrière (SARIS Congo) ; " +
+                 "collecteur en béton armé de 60 m en Guinée (TECHNELEM & TotalEnergies) ; réservoirs métalliques de 30 m et pylônes (programme GIZ / INROS LACKNER)."),
+                ("Octobre 2025", "Ingénieur structure — hangar industriel mixte acier-béton", "SCAN AFRICA · Libreville, Gabon",
+                 "Conception et dimensionnement (EC2 / EC3), modélisation Revit, plans d'exécution et de détails."),
+                ("Mai – juillet 2025", "Ingénieur conception architecturale et structure — études de prix", "ELK'S CONSTRUCT SARL · Kinshasa",
+                 "Immeuble R+7-1 à usage multiple : conception, coordination architecture / structure, calculs EC2 sous Robot, métrés et études de prix."),
+                ("2023 – 2025", "Ingénieur suivi, contrôle technique et supervision des travaux — projet PDLT", "BLACKTHARI · Province de l'Équateur, RDC",
+                 "Quatre chantiers simultanés (deux écoles, deux centres de santé) ; contrôle qualité, réception, rapports ; livraison 60 jours avant l'échéance."),
+                ("Novembre 2022", "Ingénieur d'études hydrauliques et infrastructures", "HIGH TEC CORPORATION · Kinshasa",
+                 "Réseau d'adduction d'eau potable et dimensionnement de trois réservoirs de 17 m."),
+                ("2020", "Ingénieur de chantier — infrastructures Banque mondiale / UNOPS", "TRAMINCO SARL · RDC",
+                 "Supervision, contrôle qualité, suivi des délais contractuels et reporting auprès des partenaires."),
+                ("2019 – 2022", "Ingénieur assistant technique en agence d'architecture", "Architecte Selmani Stanis · Kinshasa",
+                 "Études, métrés, études de prix, contrôle de conformité, expertises ; audit du site FECOFA ; neuf projets menés.")
+            })
+            {
+                col.Item().ShowEntire().PaddingTop(3).Row(r =>
+                {
+                    r.ConstantItem(86).PaddingTop(1).Text(when).FontSize(8.5f).SemiBold().FontColor(Cyan);
+                    r.ConstantItem(12).PaddingTop(4).AlignCenter().Height(7).Width(7).Background(Cyan).CornerRadius(3.5f);
+                    r.RelativeItem().PaddingLeft(4).BorderLeft(0.8f).BorderColor("#DCE6F2").PaddingLeft(8).PaddingBottom(4).Column(c =>
+                    {
+                        c.Item().Text(role).FontSize(9.8f).SemiBold().FontColor(Blue);
+                        c.Item().Text(org).FontSize(8.5f).Italic().FontColor(Muted);
+                        c.Item().PaddingTop(1).Text(what).FontSize(9f);
+                    });
+                });
+            }
+
+            col.Item().ShowEntire().Column(ex =>
+            {
+                H2(ex, "Domaines d'expertise");
+                var areas = new[]
+                {
+                    ("Coordination multidisciplinaire", "Interface architecture / structure / MEP, synthèse technique, détection des clashs sous Navisworks, gestion documentaire sous Autodesk Docs / Build."),
+                    ("Revue et validation de livrables", "Contrôle des plans architecturaux et techniques, cohérence inter-lots, recommandations écrites et vérification de leur intégration."),
+                    ("Conformité réglementaire", "Vérification au regard des normes, des réglementations et des exigences contractuelles ; dossiers d'autorisation."),
+                    ("Supervision de chantier", "Plusieurs chantiers en parallèle, contrôle qualité, non-conformités, réception des ouvrages et levée des réserves."),
+                    ("Reporting et pilotage", "Rapports d'avancement, comptes rendus, registres et attachements, communication avec les maîtres d'ouvrage."),
+                    ("Conception et calculs", "Béton armé, acier, mixte et bois aux Eurocodes ; métrés, études de prix et optimisation technico-économique.")
+                };
+                for (int i = 0; i < areas.Length; i += 2)
+                {
+                    int k = i;
+                    ex.Item().PaddingTop(4).Row(r =>
+                    {
+                        for (int j = k; j < Math.Min(k + 2, areas.Length); j++)
+                        {
+                            var (t, d) = areas[j];
+                            if (j > k) r.ConstantItem(8);
+                            r.RelativeItem().Background(Soft).CornerRadius(8).Border(0.6f).BorderColor("#DCE6F2").Padding(9).Column(c =>
+                            {
+                                c.Item().Text(t).FontSize(9.5f).SemiBold().FontColor(Blue);
+                                c.Item().PaddingTop(2).Text(d).FontSize(8.5f).FontColor(Ink);
+                            });
+                        }
+                    });
+                }
+            });
+
+            col.Item().ShowEntire().Column(fo =>
+            {
+                H2(fo, "Formation et certifications");
+                foreach (var (title, detail, current) in new[]
+                {
+                    ("Mastère Spécialisé Avancé — Énergies renouvelables et durabilité dans le bâtiment", "Tech Global University · 2026-2028 · en cours", true),
+                    ("Ingénieur civil BTP — BAC+5", "INBTP Kinshasa · constructions industrielles, bâtiments et infrastructures · cycle achevé en 2021 (diplôme en cours de signature ministérielle)", false),
+                    ("Ingénieur technicien en bâtiment et travaux publics — BAC+3", "IBTP Kisangani · 2015-2019 · 74,2 %, avec distinction", false),
+                    ("Autodesk Certified Instructor · Partenaire Autodesk pour l'Afrique centrale", "Autodesk Inc. · 2024", false),
+                    ("Référentiel PMBOK — 36 heures", "ProjectUP (Maroc) · novembre 2022", false),
+                    ("Expert analyste en modélisation financière", "Institut de Finance des Entreprises de Bordeaux · 2024", false),
+                    ("IA appliquée — six modules courts", "Coursiv · 2026 · automatisation des flux de travail, gestion de projet assistée par IA, analyse de données, visualisation architecturale", false)
+                })
+                {
+                    fo.Item().PaddingTop(3).Row(r =>
+                    {
+                        r.ConstantItem(4).Background(current ? "#3DDC84" : Cyan).CornerRadius(2);
+                        r.ConstantItem(8);
+                        r.RelativeItem().Column(c =>
+                        {
+                            c.Item().Text(t =>
+                            {
+                                t.Span(title).FontSize(9.5f).SemiBold().FontColor(Blue);
+                                if (current) t.Span("   EN COURS").FontSize(7).SemiBold().LetterSpacing(0.12f).FontColor("#1E9E5A");
+                            });
+                            c.Item().Text(detail).FontSize(8.5f).Italic().FontColor(Muted);
+                        });
+                    });
+                }
+            });
+
+            // ---- La famille d'outils DanCI
+            col.Item().ShowEntire().Column(tools =>
+            {
+                H2(tools, "La famille d'outils DanCI");
+                tools.Item().PaddingTop(2).Text("En parallèle de mon activité et de ma formation, j'ai développé plusieurs outils pour automatiser les tâches répétitives de l'ingénieur :")
+                    .FontSize(9.8f);
+                var family = new[]
+                {
+                    ("DanCI — Métré & BOQ", "Ce logiciel : du modèle Revit au devis, au bordereau des prix, au planning, à la simulation 4D et au dossier d'exports.", "#00B8D4"),
+                    ("DanCI Hangar BIM", "Modélisation BIM des structures métalliques, simples et complexes.", "#6E56CF"),
+                    ("CivilPlan", "La gestion des projets.", "#FF7A59"),
+                    ("DanCI Structural Studio", "Les plans de ferraillage automatiques dans Revit.", "#3DDC84")
+                };
+                for (int i = 0; i < family.Length; i += 2)
+                {
+                    int k = i;
+                    tools.Item().PaddingTop(5).Row(r =>
+                    {
+                        for (int j = k; j < Math.Min(k + 2, family.Length); j++)
+                        {
+                            var (name, desc, color) = family[j];
+                            if (j > k) r.ConstantItem(8);
+                            r.RelativeItem().Background(Night).CornerRadius(10).Padding(11).Row(card =>
+                            {
+                                card.ConstantItem(4).Background(color).CornerRadius(2);
+                                card.ConstantItem(10);
+                                card.RelativeItem().Column(c =>
+                                {
+                                    c.Item().Text(name).FontSize(11).Light().FontColor("#F2F6FF");
+                                    c.Item().PaddingTop(2).Text(desc).FontSize(8.5f).FontColor("#C9D6EA");
+                                });
+                            });
+                        }
+                    });
+                }
+            });
+
+            col.Item().PaddingTop(8).Text(t =>
+            {
+                t.Span("LANGUES   ").FontSize(7.5f).SemiBold().LetterSpacing(0.15f).FontColor(Muted);
+                t.Span("Français (langue de travail) · Lingala et swahili (courant) · Anglais (notions professionnelles)").FontSize(9).FontColor(Ink);
+            });
 
             // Signature
             col.Item().PaddingTop(10).AlignRight().Column(c =>
