@@ -11,6 +11,92 @@
         <vm:LotColorConverter x:Key="LotColor"/>
         <vm:PathGeometryConverter x:Key="PathGeo"/>
         <th:InkConverter x:Key="Ink"/>
+        <!--
+          BANDE D'ONGLETS PRINCIPALE, facon RUBAN : fond degrade bleu nuit / indigo bien distinct du reste,
+          filet lumineux en bas, chaque onglet marque par SA couleur (Tag) ; l'onglet actif est un « bouton »
+          eclaire, relie au contenu. Utilisee par la fenetre Metre & BOQ (onglets de premier niveau).
+        -->
+        <LinearGradientBrush x:Key="Fx.RibbonBand" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#FF1B3A6B" Offset="0"/>
+            <GradientStop Color="#FF142B55" Offset="0.55"/>
+            <GradientStop Color="#FF0E1F42" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="Fx.RibbonGlow" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#FF00E5FF" Offset="0"/>
+            <GradientStop Color="#FF7C5CFF" Offset="0.5"/>
+            <GradientStop Color="#FFFF8A00" Offset="1"/>
+        </LinearGradientBrush>
+
+        <Style x:Key="Fx.RibbonTabItem" TargetType="TabItem">
+            <Setter Property="Foreground" Value="#FFD6E4F7"/>
+            <Setter Property="Padding" Value="14,7,14,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Grid Margin="0,0,3,0">
+                            <Border x:Name="b" Background="#14FFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1,1,1,0" CornerRadius="7,7,0,0" Padding="{TemplateBinding Padding}">
+                                <StackPanel Orientation="Horizontal">
+                                    <!-- Pastille de la couleur propre a l'onglet -->
+                                    <Ellipse x:Name="dot" Width="7" Height="7" Margin="0,0,7,0" VerticalAlignment="Center" Opacity="0.85"
+                                             Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
+                                    <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="bar" VerticalAlignment="Top" Height="3" CornerRadius="7,7,0,0" Opacity="0"
+                                    Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="#2AFFFFFF"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <!-- Onglet actif : plaque eclairee de la couleur du fond, liseré de couleur en haut. -->
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource Fx.Night}"/>
+                                <Setter TargetName="b" Property="BorderBrush"
+                                        Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
+                                <Setter TargetName="bar" Property="Opacity" Value="1"/>
+                                <Setter TargetName="dot" Property="Opacity" Value="1"/>
+                                <Setter Property="Foreground"
+                                        Value="{Binding Tag, RelativeSource={RelativeSource Self}, TargetNullValue=#FF00E5FF}"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
+                                <Setter Property="Panel.ZIndex" Value="1"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Fx.RibbonTabControl" TargetType="TabControl">
+            <!-- Seulement les onglets de premier niveau (les sous-onglets gardent leur style). -->
+            <Setter Property="ItemContainerStyle" Value="{StaticResource Fx.RibbonTabItem}"/>
+            <Setter Property="Background" Value="{DynamicResource Fx.Night}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Line}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Top" Background="{StaticResource Fx.RibbonBand}" CornerRadius="6,6,0,0" Padding="6,6,6,0">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#FF000814" BlurRadius="10" ShadowDepth="2" Opacity="0.55"/>
+                                </Border.Effect>
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Bottom" Height="2.5" Background="{StaticResource Fx.RibbonGlow}" Margin="-6,0,-6,0"/>
+                                    <TabPanel IsItemsHost="True" Background="Transparent"/>
+                                </DockPanel>
+                            </Border>
+                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1,0,1,1" CornerRadius="0,0,4,4">
+                                <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="2"/>
+                            </Border>
+                        </DockPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- Colonnes chiffrees en couleur : PU ambre, montant vert, quantite claire. -->
         <Style x:Key="Price" TargetType="TextBlock">
             <Setter Property="HorizontalAlignment" Value="Right"/>
@@ -344,7 +430,7 @@
             </StackPanel>
         </Border>
 
-        <TabControl SelectedIndex="{Binding SelectedTab}">
+        <TabControl SelectedIndex="{Binding SelectedTab}" Style="{StaticResource Fx.RibbonTabControl}">
             <TabItem Header="Tableau de bord" Tag="#FF00E5FF">
                 <DockPanel x:Name="DashboardRoot" Background="{DynamicResource Fx.Night}" TextElement.Foreground="{DynamicResource Fx.Text}">
                 <!-- Barre de commande : bascule tableau interactif / planche du PDF -->

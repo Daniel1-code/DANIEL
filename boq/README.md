@@ -2932,6 +2932,18 @@ aucune classe).
 - **Inchangé.** Le béton de propreté reste dosé à 150 kg/m³ (article 02.01) ; les mortiers de pose et
   d'enduit sont inchangés.
 
+## 4 undeoctogies. Bande d'onglets façon ruban (0.64.1)
+
+La bande des onglets principaux de la fenêtre Métré & BOQ ressemble maintenant à un ruban, bien
+distinct du reste de la fenêtre :
+- fond en dégradé bleu nuit et indigo, avec une légère ombre ;
+- filet lumineux en bas (cyan, violet, orange) ;
+- chaque onglet porte une **pastille de sa couleur** ;
+- l'onglet actif est une plaque reliée au contenu, avec un liseré et un texte de sa couleur.
+
+Les sous-onglets (Paramètres du projet, Matériaux) gardent leur style. Le ruban s'affiche dans les
+deux apparences (futuriste et classique).
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
