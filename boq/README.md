@@ -3356,6 +3356,36 @@ Un tableau en deux colonnes reprend chaque livrable, avec une étiquette :
   - Titres en capitales fines espacées, soulignés d'un filet dégradé centré.
   - « Dynamique du devis » en grands caractères fins, avec son filet ; le nom du projet en cyan clair.
 
+## 4 duodenonagies-quattuorvicies. Suivi de chantier : le réalisé face au planifié (0.91.0)
+
+**Relevé sur la maquette.** Le nouvel onglet « Suivi de chantier » relève l'état du terrain élément par élément :
+- **Saisie depuis Revit :** sélection dans Revit (éléments des liens compris, avec Tab), puis « Réalisé », « En cours » (avec un %, 50 % par défaut) ou « Non commencé ».
+- **Saisie depuis le tableau :** une ligne (tâche, lot ou niveau) relève tous ses éléments d'un coup.
+- **Enregistrement :** les relevés sont datés et enregistrés dans le fichier projet (« suivi »).
+
+**Valeur acquise à la date d'état :**
+- **Délais :** budget, valeur planifiée, valeur acquise, écart de délai, SPI et fin prévisionnelle.
+- **Coûts :** les dépenses réelles se saisissent par lot ; elles donnent l'écart de coût, le CPI et l'estimation à l'achèvement. Le CPI du projet ne porte que sur les lots dont la dépense est saisie.
+- **Détail :** par niveau, par lot et par tâche.
+- **Gantt :** l'avancement réel relevé alimente le Gantt (Réel %, retards), sauf saisie manuelle.
+
+**Vue 3D.** La vue « DanCI — Suivi de chantier » colore chaque élément (après confirmation, annulable par Ctrl+Z) :
+
+| État | Couleur |
+|---|---|
+| Réalisé | vert |
+| Réalisé en avance | bleu |
+| En cours | jaune |
+| En retard (prévu, non commencé) | rose |
+| À venir | gris |
+
+« Sélectionner les retards » sélectionne dans Revit les éléments en retard.
+
+**Exports :**
+- **PDF :** une page « Suivi de chantier » (indicateurs, avancement par niveau et par lot, tâches en retard).
+- **Excel :** une feuille « Suivi de chantier », avec ses formules.
+- **Guide :** un nouveau chapitre 14.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

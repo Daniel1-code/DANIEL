@@ -53,6 +53,9 @@ namespace DanCI.BOQ.Core.Model
         /// <summary>Modifications du planning faites dans le Gantt (durees, decalages, equipes).</summary>
         [JsonPropertyName("planning")] public DanCI.BOQ.Core.Planning.PlanOverrides Planning { get; set; }
 
+        /// <summary>Suivi d'execution : releve du chantier par element, date d'etat, depenses reelles par lot.</summary>
+        [JsonPropertyName("suivi")] public DanCI.BOQ.Core.Planning.SiteProgressData Progress { get; set; }
+
         /// <summary>Sous-detail de prix du projet (taux horaire, prix d'achat, K) ; null = celui de l'installation.</summary>
         [JsonPropertyName("sousDetail")] public DanCI.BOQ.Core.Pricing.SubDetailSettings SubDetail { get; set; }
 

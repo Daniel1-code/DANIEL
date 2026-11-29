@@ -69,6 +69,7 @@ namespace DanCI.BOQ.Export.Excel
                 if (name == "BOQ" || name == "Récapitulatif" || name == LevelsSheetName || name == DescriptiveSheetName) return "#00B8D4";
                 if (name == BpuSheetName || name == SubDetailSheetName || name == UnitTimesSheetName || name == MaterialsSheetName) return "#6E56CF";
                 if (name == PlanningSheetName) return "#FF7A59";
+                if (name == TrackingSheetName) return "#3DDC84";
                 if (name == AssumptionsSheetName || name == ChecksSheetName || name == CrossCheckSheetName || name == MethodSheetName) return "#FFC24D";
                 return "#8FA6C8";
             }
@@ -107,6 +108,10 @@ namespace DanCI.BOQ.Export.Excel
             if (ctx.WorkPlan != null && ctx.WorkPlan.Tasks.Count > 0)
             {
                 PlanningSheet(wb.AddWorksheet(PlanningSheetName), ctx);
+            }
+            if (ctx.HasTracking)
+            {
+                TrackingSheet(wb.AddWorksheet(TrackingSheetName), ctx);
             }
             if (ctx.Inventory != null && ctx.Inventory.Count > 0)
             {

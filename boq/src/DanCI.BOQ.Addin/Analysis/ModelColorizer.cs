@@ -16,6 +16,8 @@ namespace DanCI.BOQ.Addin.Analysis
     /// </summary>
     internal static class ModelColorizer
     {
+        public const string TrackingViewName = "DanCI — Suivi de chantier";
+
         public static string ViewName(ColoringMode mode)
         {
             switch (mode)
@@ -28,8 +30,15 @@ namespace DanCI.BOQ.Addin.Analysis
 
         public static string Apply(UIDocument uidoc, BoqResult boq, ColoringMode mode)
         {
-            Document doc = uidoc.Document;
             ColoringResult coloring = ModelColoring.Build(boq, mode);
+            string legend = string.Join(" · ", coloring.Legend.Select(l => l.Label + " (" + l.Count + ")"));
+            return ApplyColors(uidoc, ViewName(mode), coloring.Colors, legend, coloring.LinkedElements);
+        }
+
+        /// <summary>Vue 3D nommee : elements colores (id hote → couleur), reste du modele estompe.</summary>
+        public static string ApplyColors(UIDocument uidoc, string name, IReadOnlyDictionary<long, string> colors, string legend, int linkedElements)
+        {
+            Document doc = uidoc.Document;
             FillPatternElement solid = new FilteredElementCollector(doc).OfClass(typeof(FillPatternElement)).Cast<FillPatternElement>()
                 .FirstOrDefault(f => f.GetFillPattern().IsSolidFill);
             if (solid == null)
@@ -43,7 +52,6 @@ namespace DanCI.BOQ.Addin.Analysis
                 return "Aucun type de vue 3D dans le projet : vue colorée impossible.";
             }
 
-            string name = ViewName(mode);
             View3D view;
             int colored = 0, ghosted = 0, missing = 0;
             using (var t = new Transaction(doc, "DanCI BOQ — " + name))
@@ -68,14 +76,14 @@ namespace DanCI.BOQ.Addin.Analysis
                 foreach (Element e in new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType())
                 {
                     if (e.Category == null || e.Category.CategoryType != CategoryType.Model) continue;
-                    if (coloring.Colors.ContainsKey(e.Id.Value)) continue;
+                    if (colors.ContainsKey(e.Id.Value)) continue;
                     var ghost = new OverrideGraphicSettings();
                     ghost.SetHalftone(true);
                     ghost.SetSurfaceTransparency(70);
                     view.SetElementOverrides(e.Id, ghost);
                     ghosted++;
                 }
-                foreach (var kv in coloring.Colors)
+                foreach (var kv in colors)
                 {
                     var id = new ElementId(kv.Key);
                     if (doc.GetElement(id) == null)
@@ -102,10 +110,9 @@ namespace DanCI.BOQ.Addin.Analysis
             {
                 BoqLog.Warn("Activation de la vue colorée impossible : " + ex.Message);
             }
-            string legend = string.Join(" · ", coloring.Legend.Select(l => l.Label + " (" + l.Count + ")"));
             BoqLog.Info("Vue colorée « " + name + " » : " + colored + " élément(s) coloré(s), " + ghosted + " estompé(s).");
             return "Vue 3D « " + name + " » : " + colored + " élément(s) coloré(s) — " + legend +
-                   (coloring.LinkedElements > 0 ? " ; " + coloring.LinkedElements + " élément(s) de liens non colorés" : string.Empty) +
+                   (linkedElements > 0 ? " ; " + linkedElements + " élément(s) de liens non colorés" : string.Empty) +
                    (missing > 0 ? " ; " + missing + " supprimé(s) depuis l'analyse" : string.Empty) + ". Annulable (Ctrl+Z).";
         }
 

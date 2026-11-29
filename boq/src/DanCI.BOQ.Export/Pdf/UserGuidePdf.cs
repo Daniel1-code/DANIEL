@@ -178,7 +178,7 @@ namespace DanCI.BOQ.Export.Pdf
         private static string T(string s)
         {
             if (string.IsNullOrEmpty(s)) return s;
-            foreach (string sym in new[] { "✅", "⚠️", "⚠", "✍", "💾", "🎬", "📌", "📄", "⏺", "⏸", "▶", "▤", "⊙", "↺", "▮▮", "✕" })
+            foreach (string sym in new[] { "✅", "⚠️", "⚠", "✍", "💾", "🎬", "📌", "📄", "⏺", "⏸", "▶", "▤", "⊙", "↺", "▮▮", "✕", "✓", "◐", "○" })
                 s = s.Replace(sym + " ", string.Empty).Replace(sym, string.Empty);
             return s.Replace("Voir (dans la fenêtre)", "Voir");
         }
@@ -729,7 +729,7 @@ namespace DanCI.BOQ.Export.Pdf
         {
             "Avant de commencer", "Installation et mise à jour", "La fenêtre Métré & BOQ", "Première analyse, pas à pas", "Le BOQ : lire, vérifier, montrer dans Revit",
             "Audit, exclus, validation et révisions", "Réglages du métré", "Forfaits : lignes non métrables", "Les prix : bordereau des prix (BPU)",
-            "Sous-détail des prix : déboursé sec", "BOQ descriptif et temps unitaires", "Planning et Gantt", "Studio 4D : simulation de la construction",
+            "Sous-détail des prix : déboursé sec", "BOQ descriptif et temps unitaires", "Planning et Gantt", "Studio 4D : simulation de la construction", "Suivi de chantier : le réalisé face au planifié",
             "Exports : Excel, PDF, MS Project, CSV, nomenclatures", "Hypothèses à valider", "Paramètres du projet", "Fichiers de configuration (utilisateurs avancés)",
             "Dépannage et questions fréquentes"
         };
@@ -750,6 +750,7 @@ namespace DanCI.BOQ.Export.Pdf
             "Le devis décrit comme un CCTP et les heures de main-d'œuvre par unité.",
             "Le planning calculé à partir des quantités, niveau par niveau, et le Gantt interactif.",
             "Voir le bâtiment se construire dans Revit, niveau par niveau, et en faire une vidéo.",
+            "Relever sur la maquette ce qui est réalisé sur le terrain, le comparer au planning et au budget, et le voir en couleur en 3D.",
             "Le dossier complet : Excel, PDF, MS Project / Primavera, CSV et nomenclatures Revit.",
             "Les hypothèses à faire valider avant de remettre le devis.",
             "L'identité du projet, la présentation du devis et les réglages enregistrés avec le fichier Revit.",
@@ -1164,10 +1165,40 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                     "Gardez « Lecture rapide » cochée et réduisez la taille de la vue 3D. La ligne d'état en bas du Studio indique le temps par image et l'état de l'environnement de chantier " +
                     "(« N faces », « NON dessiné : raison » ou « Dessin 3D en échec ») : envoyez-en une capture à l'assistance.");
             };
-            // 14 -----------------------------------------------------------------------------------------------
+            // 14 bis : suivi de chantier ------------------------------------------------------------------------
             yield return col =>
             {
                 H1(col, N(), Chapters[13]);
+                P(col, "Le planning et le devis disent ce qui doit être fait et combien cela coûte. Le suivi de chantier dit ce qui est réellement fait : " +
+                       "vous relevez l'état du terrain directement sur les éléments de la maquette, et DanCI le compare au planifié et au budgétisé à la date d'état.");
+                H2(col, "Relever l'avancement sur la maquette");
+                Steps(col,
+                    "Onglet « Suivi de chantier » : choisissez la date d'état (la date de votre visite de chantier).",
+                    "Dans Revit, sélectionnez les éléments réalisés (poteaux coulés, murs montés, portes posées…). Les éléments d'un lien se sélectionnent avec Tab.",
+                    "Cliquez « ✓ Réalisé » (ou « ◐ En cours » avec un pourcentage, 50 % par défaut). « ○ Non commencé » efface un relevé.",
+                    "Sans passer par Revit : choisissez une ligne du tableau (tâche, lot ou niveau) et utilisez les boutons « Ligne choisie » : tous ses éléments sont relevés d'un coup.",
+                    "Le relevé est enregistré dans le fichier du projet, avec la date de chaque constat ; le Gantt reprend l'avancement réel et signale les retards.");
+                H2(col, "Lire la valeur acquise");
+                Table(col, new[] { "Indicateur", "Ce qu'il dit" },
+                    new[] { "Budget (BAC)", "Montant HT du devis, réparti sur les tâches du planning." },
+                    new[] { "Valeur planifiée (PV)", "Ce qui devait être réalisé à la date d'état : montant de chaque tâche × avancement prévu." },
+                    new[] { "Valeur acquise (EV)", "Ce qui est réellement réalisé, valorisé au prix du devis : budget de chaque élément relevé (sa part des lignes du BOQ)." },
+                    new[] { "Écart de délai (EV − PV)", "Négatif : retard, en valeur. Positif : avance." },
+                    new[] { "SPI (EV / PV)", "1 = dans les temps ; 0,80 = 20 % de travaux en moins que prévu. Sert à estimer la fin prévisionnelle." },
+                    new[] { "Dépenses réelles, CPI, EAC", "Saisissez la dépense réelle de chaque lot : CPI = EV / dépenses (sous 1 = dépassement), estimation à l'achèvement = budget / CPI." });
+                H2(col, "Voir le chantier en 3D");
+                Bullets(col,
+                    "« Vue 3D du suivi » crée la vue « DanCI — Suivi de chantier » (après confirmation, annulable par Ctrl+Z) : réalisé en vert, réalisé en avance en bleu, en cours en jaune, en retard en rose, à venir en gris.",
+                    "« Sélectionner les retards » sélectionne dans Revit les éléments prévus à la date d'état mais pas commencés : on les voit, on les montre en réunion de chantier.",
+                    "Le PDF et l'Excel du devis ajoutent une page et une feuille « Suivi de chantier » dès qu'un relevé existe : indicateurs, avancement par niveau et par lot, tâches en retard.");
+                Note(col, "Un suivi honnête",
+                    "Un élément relevé après la date d'état n'est pas compté. Un élément « en cours » compte pour son pourcentage (50 % par défaut). " +
+                    "Sans prix dans le devis, la valeur acquise est pondérée par le nombre d'éléments, et c'est écrit dans la note du suivi.", Blue);
+            };
+            // 14 -----------------------------------------------------------------------------------------------
+            yield return col =>
+            {
+                H1(col, N(), Chapters[14]);
                 P(col, "Bouton Exporter Excel / PDF (Aperçu… pour voir le PDF avant). Les fichiers sont créés dans le dossier du projet, puis le dossier s'ouvre.");
                 Table(col, new[] { "Fichier", "Contenu" },
                     new[] { "<projet>_BOQ.xlsx", "Classeur complet, formules actives (voir la liste des feuilles ci-dessous)." },
@@ -1192,7 +1223,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
             // 15 -----------------------------------------------------------------------------------------------
             yield return col =>
             {
-                H1(col, N(), Chapters[14]);
+                H1(col, N(), Chapters[15]);
                 P(col, "Feuille « Hypothèses à valider » de l'Excel et page du PDF : tout ce que le devis estime, en un seul endroit, pour le maître d'ouvrage, le contrôleur ou votre direction.");
                 Table(col, new[] { "Colonne", "Contenu" },
                     new[] { "Domaine", "Métré, Planning, Matériaux, Prix, Descriptif." },
@@ -1221,7 +1252,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
             // 16 -----------------------------------------------------------------------------------------------
             yield return col =>
             {
-                H1(col, N(), Chapters[15]);
+                H1(col, N(), Chapters[16]);
                 Table(col, new[] { "Sous-onglet", "Contenu" },
                     new[] { "Identité du projet", "Nom, numéro, lieu, indice, maître d'ouvrage, auteur, vérificateur, validité de l'offre, délais, conditions de paiement." },
                     new[] { "Modèles de devis", "Enregistrer un jeu de paramètres et l'appliquer à un autre projet." },
@@ -1238,7 +1269,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
             // 17 -----------------------------------------------------------------------------------------------
             yield return col =>
             {
-                H1(col, N(), Chapters[16]);
+                H1(col, N(), Chapters[17]);
                 P(col, "Le dossier config de l'installation (À propos indique son emplacement) contient les règles communes à tous les projets. Fichiers texte (JSON), commentés en français. " +
                        "Revit fermé, ouvrez-les avec le Bloc-notes ; en cas d'erreur de saisie, l'extension le signale à l'ouverture et l'installateur garde une sauvegarde.");
                 Table(col, new[] { "Fichier", "Contenu" },
@@ -1255,7 +1286,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
             // 18 -----------------------------------------------------------------------------------------------
             yield return col =>
             {
-                H1(col, N(), Chapters[17]);
+                H1(col, N(), Chapters[18]);
                 H2(col, "Assistance");
                 Steps(col,
                     "Cliquez sur Autotest (onglet DanCI). En une minute, l'extension vérifie l'installation et votre projet.",

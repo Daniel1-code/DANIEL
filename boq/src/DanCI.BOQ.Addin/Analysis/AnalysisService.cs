@@ -263,6 +263,7 @@ namespace DanCI.BOQ.Addin.Analysis
             {
                 Schedule = schedule,
                 PlanOverrides = LoadPlanOverrides(doc),
+                SiteProgress = LoadProjectFile(doc)?.Progress,
                 SubDetail = DanCI.BOQ.Core.Pricing.SubDetailSettings.Merge(LoadSubDetail(doc), outcome.Configuration?.SubDetail),
                 Project = identity ?? ReadProjectInfo(doc),
                 Cover = cover ?? new CoverSettings(),

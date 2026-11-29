@@ -94,6 +94,15 @@ namespace DanCI.BOQ.UI.ViewModels
 
         /// <summary>Etape 8 : compare deux metres bruts CSV du meme modele (ex. Revit 2026 / 2027).</summary>
         void RequestRunComparison(string rawCsvA, string rawCsvB);
+
+        /// <summary>
+        /// Suivi de chantier : lit la selection courante de Revit (elements du modele et des liens) et la passe
+        /// a <paramref name="onSelection"/> (aucune modification du modele).
+        /// </summary>
+        void RequestSelectionForTracking(Action<IReadOnlyCollection<ElementRef>, string> onSelection);
+
+        /// <summary>Vue 3D « DanCI — Suivi de chantier » coloree par etat compare (MODIFIE le modele : une vue), apres confirmation.</summary>
+        void RequestTrackingView(IReadOnlyDictionary<ElementRef, string> colors, string legend);
     }
 
     /// <summary>Resultat d'une analyse, transmis a la fenetre.</summary>

@@ -402,6 +402,9 @@ namespace DanCI.BOQ.UI.ViewModels
             savedSchedule = project?.Schedule;
             savedExtraction = project?.Extraction;
             savedPlanning = project?.Planning ?? new DanCI.BOQ.Core.Planning.PlanOverrides();
+            savedProgress = project?.Progress ?? new DanCI.BOQ.Core.Planning.SiteProgressData();
+            trackingDate = savedProgress.StatusDate ?? DateTime.Today;
+            Raise(nameof(TrackingDate));
             savedSubDetail = project?.SubDetail;
             savedCompany = company ?? CompanyProfileStore.Default();
             Settings.ClientParty.Load(project?.ClientParty?.Resolve(ProjectFilePath));
@@ -570,7 +573,8 @@ namespace DanCI.BOQ.UI.ViewModels
             Schedule = savedSchedule,
             Extraction = savedExtraction,
             Planning = savedPlanning == null || savedPlanning.IsEmpty ? null : savedPlanning,
-            SubDetail = savedSubDetail
+            SubDetail = savedSubDetail,
+            Progress = savedProgress == null || (savedProgress.Elements.Count == 0 && savedProgress.ActualCosts.Count == 0 && savedProgress.StatusDate == null) ? null : savedProgress
         };
 
         /// <summary>Chemin relatif au dossier du fichier projet si la bibliotheque y est (le projet reste deplacable).</summary>
@@ -1629,6 +1633,10 @@ namespace DanCI.BOQ.UI.ViewModels
                 WorkPlan = DanCI.BOQ.Core.Planning.WorkPlanner.Build(result.Boq, levelOrder,
                     DanCI.BOQ.Core.Engine.LevelBreakdown.GroundLevel(levelOrder, result.Configuration?.Extraction),
                     result.Configuration?.Planning, start, savedPlanning, result.Inventory);
+                // Suivi de chantier : l'avancement releve sur les elements alimente le Gantt (reel %, retards).
+                if (WorkPlan != null && savedProgress != null && savedProgress.Elements.Count > 0)
+                    DanCI.BOQ.Core.Planning.SiteTracking.ApplyToPlan(WorkPlan,
+                        DanCI.BOQ.Core.Planning.SiteTracking.Build(WorkPlan, result.Boq, savedProgress, trackingDate), savedPlanning);
             }
             if (WorkPlan != null && WorkPlan.Tasks.Count > 0)
             {
@@ -1844,6 +1852,7 @@ namespace DanCI.BOQ.UI.ViewModels
             {
                 Raise(p);
             }
+            RefreshTracking();
         }
 
         private static DateTime NextMonday()

@@ -1743,6 +1743,65 @@ namespace DanCI.BOQ.Addin.Analysis
             SetStatus(ModelColorizer.Apply(uidoc, last.Boq, mode));
         });
 
+        public void RequestSelectionForTracking(Action<IReadOnlyCollection<ElementRef>, string> onSelection) => Enqueue(app =>
+        {
+            UIDocument uidoc = app.ActiveUIDocument;
+            if (uidoc == null)
+            {
+                onSelection?.Invoke(new ElementRef[0], "Aucun projet Revit actif.");
+                return;
+            }
+            var refs = new List<ElementRef>();
+            int linksAsWhole = 0;
+            try
+            {
+                foreach (Reference r in uidoc.Selection.GetReferences())
+                {
+                    if (r.LinkedElementId != ElementId.InvalidElementId)
+                    {
+                        refs.Add(new ElementRef(r.LinkedElementId.Value, r.ElementId.Value)); // element d'un lien (selection par Tab)
+                        continue;
+                    }
+                    Element e = uidoc.Document.GetElement(r.ElementId);
+                    if (e is RevitLinkInstance) { linksAsWhole++; continue; }
+                    if (e != null) refs.Add(new ElementRef(e.Id.Value));
+                }
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Warn("Lecture de la sélection pour le suivi : " + ex.Message);
+                foreach (ElementId id in uidoc.Selection.GetElementIds()) refs.Add(new ElementRef(id.Value));
+            }
+            string note = linksAsWhole > 0 ? linksAsWhole + " lien(s) sélectionné(s) en entier ignoré(s) : sélectionnez leurs éléments avec Tab." : null;
+            onSelection?.Invoke(refs.Distinct().ToList(), note);
+        });
+
+        public void RequestTrackingView(IReadOnlyDictionary<ElementRef, string> colors, string legend) => Enqueue(app =>
+        {
+            UIDocument uidoc = app.ActiveUIDocument;
+            if (uidoc == null || lastDocument == null || !lastDocument.IsValidObject || !uidoc.Document.Equals(lastDocument))
+            {
+                SetStatus("Vue du suivi impossible : le projet actif n'est pas celui de la dernière analyse. Relancez l'analyse.");
+                return;
+            }
+            var confirm = new TaskDialog("DanCI — suivi de chantier")
+            {
+                MainInstruction = "Créer ou mettre à jour la vue « " + ModelColorizer.TrackingViewName + " » ?",
+                MainContent = "Cette action MODIFIE le modèle : elle crée (ou réutilise) une vue 3D et y colore chaque élément selon son état sur le chantier " +
+                              "(réalisé, en cours, en retard, à venir). Les éléments eux-mêmes ne sont pas modifiés. Annulable par Ctrl+Z.",
+                CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
+                DefaultButton = TaskDialogResult.Yes
+            };
+            if (confirm.Show() != TaskDialogResult.Yes)
+            {
+                SetStatus("Vue du suivi annulée : modèle non modifié.");
+                return;
+            }
+            var hostColors = colors.Where(kv => !kv.Key.IsLinked).ToDictionary(kv => kv.Key.ElementId, kv => kv.Value);
+            int linked = colors.Count(kv => kv.Key.IsLinked);
+            SetStatus(ModelColorizer.ApplyColors(uidoc, ModelColorizer.TrackingViewName, hostColors, legend, linked));
+        });
+
         public void RequestFreezeRevision() => Enqueue(app =>
         {
             if (!HasAnalysis(app)) return;

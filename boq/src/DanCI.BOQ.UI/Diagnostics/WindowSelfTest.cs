@@ -312,6 +312,8 @@ namespace DanCI.BOQ.UI.Diagnostics
             public void RequestValidationTemplate() { }
             public void RequestManualComparison(string filledTemplatePath) { }
             public void RequestRunComparison(string rawCsvA, string rawCsvB) { }
+            public void RequestSelectionForTracking(Action<IReadOnlyCollection<ElementRef>, string> onSelection) { }
+            public void RequestTrackingView(IReadOnlyDictionary<ElementRef, string> colors, string legend) { }
         }
     }
 }
