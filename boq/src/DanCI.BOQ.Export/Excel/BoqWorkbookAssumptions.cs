@@ -16,7 +16,7 @@ namespace DanCI.BOQ.Export.Excel
             int[] widths = { 5, 12, 44, 54, 44, 15, 46, 14, 26, 30 };
             for (int c = 0; c < widths.Length; c++) ws.Column(c + 1).Width = widths[c];
             ws.Range(1, 1, 1, 10).Merge().Value = "HYPOTHÈSES À VALIDER — " + ctx.ProjectTitle;
-            ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
+            ws.Cell(1, 1).Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
             int open = items.Count(i => i.IsOpen);
             ws.Range(2, 1, 2, 10).Merge().Value =
                 "Tout ce que ce devis ESTIME, en un seul endroit : valeur retenue, où elle intervient, montant HT des articles concernés (" + cur + ") et fichier où la modifier. " +
@@ -25,7 +25,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.Row(2).Height = 32;
             string[] head = { "N°", "Domaine", "Hypothèse", "Valeur retenue", "Où elle intervient", "Montant exposé (" + cur + ")", "Où la modifier", "Statut", "Visa (nom, date)", "Commentaire" };
             for (int c = 0; c < head.Length; c++) ws.Cell(4, c + 1).Value = head[c];
-            ws.Range(4, 1, 4, 10).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A")).Alignment.SetWrapText();
+            ws.Range(4, 1, 4, 10).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#13294B")).Alignment.SetWrapText();
             int r = 5;
             foreach (AssumptionItem x in items)
             {
@@ -57,7 +57,7 @@ namespace DanCI.BOQ.Export.Excel
             int[] widths = { 46, 52, 22, 16, 70 };
             for (int c = 0; c < widths.Length; c++) ws.Column(c + 1).Width = widths[c];
             ws.Range(1, 1, 1, 5).Merge().Value = "CONTRÔLES DE VRAISEMBLANCE DU MÉTRÉ — " + ctx.ProjectTitle;
-            ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
+            ws.Cell(1, 1).Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
             int warn = items.Count(i => i.IsWarning);
             ws.Range(2, 1, 2, 5).Merge().Value = "Ratios du projet comparés aux fourchettes usuelles du bâtiment courant. Un ratio hors fourchette n'est pas une erreur : " +
                                                  "c'est un point à regarder. " + (warn == 0 ? "Tous les contrôles sont conformes." : warn + " point(s) à vérifier.");
@@ -65,7 +65,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.Row(2).Height = 30;
             string[] head = { "Contrôle", "Valeur du projet", "Fourchette usuelle", "Statut", "Que faire" };
             for (int c = 0; c < head.Length; c++) ws.Cell(4, c + 1).Value = head[c];
-            ws.Range(4, 1, 4, 5).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A"));
+            ws.Range(4, 1, 4, 5).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#13294B"));
             int r = 5;
             foreach (PlausibilityCheck x in items)
             {
@@ -89,7 +89,7 @@ namespace DanCI.BOQ.Export.Excel
         {
             ws.Column(1).Width = 150;
             ws.Cell(1, 1).Value = "NOTE DE MÉTHODE — " + ctx.ProjectTitle;
-            ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(14).Font.SetFontColor(Blue);
+            ws.Cell(1, 1).Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
             int r = 3;
             foreach (var (title, lines) in MethodNote.Build(ctx))
             {
@@ -113,14 +113,14 @@ namespace DanCI.BOQ.Export.Excel
             int[] widths = { 40, 16, 16, 8, 12, 16, 80 };
             for (int c = 0; c < widths.Length; c++) ws.Column(c + 1).Width = widths[c];
             ws.Range(1, 1, 1, 7).Merge().Value = "RECOUPEMENT AVEC REVIT — " + ctx.ProjectTitle;
-            ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
+            ws.Cell(1, 1).Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
             ws.Range(2, 1, 2, 7).Merge().Value = "Totaux du BOQ comparés aux valeurs calculées par Revit lui-même (paramètres Volume et Surface des éléments, nombres d'éléments, " +
                                                  "longueurs), maquette hôte. Un écart n'est pas forcément une erreur : il est expliqué.";
             ws.Range(2, 1, 2, 7).Style.Font.SetItalic().Font.SetFontColor(XLColor.Gray).Alignment.SetWrapText();
             ws.Row(2).Height = 30;
             string[] head = { "Contrôle", "BOQ", "Revit", "Unité", "Écart", "Statut", "Explication" };
             for (int c = 0; c < head.Length; c++) ws.Cell(4, c + 1).Value = head[c];
-            ws.Range(4, 1, 4, 7).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A"));
+            ws.Range(4, 1, 4, 7).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#13294B"));
             int r = 5;
             if (items.Count == 0)
             {

@@ -24,8 +24,8 @@ namespace DanCI.BOQ.Export.Excel
     public static partial class BoqWorkbookWriter
     {
         public const string MoneyFormat = "#,##0.00";
-        private static readonly XLColor Blue = XLColor.FromHtml("#1F4E79");
-        private static readonly XLColor LightBlue = XLColor.FromHtml("#DDEBF7");
+        private static readonly XLColor Blue = XLColor.FromHtml("#13294B");
+        private static readonly XLColor LightBlue = XLColor.FromHtml("#E8EFF8");
         private static readonly XLColor Orange = XLColor.FromHtml("#FCE4D6");
         private static readonly XLColor Red = XLColor.FromHtml("#C00000");
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
@@ -57,10 +57,34 @@ namespace DanCI.BOQ.Export.Excel
             }
         }
 
+        /// <summary>
+        /// Finition « chic » commune : onglets colores par famille de feuilles (pilotage, devis, prix, planning,
+        /// controle), lignes de titre aerees.
+        /// </summary>
+        private static void Polish(XLWorkbook wb)
+        {
+            string Tab(string name)
+            {
+                if (name == "Page de garde" || name == DashboardSheetName || name.StartsWith("Synth", StringComparison.Ordinal)) return "#0B1730";
+                if (name == "BOQ" || name == "Récapitulatif" || name == LevelsSheetName || name == DescriptiveSheetName) return "#00B8D4";
+                if (name == BpuSheetName || name == SubDetailSheetName || name == UnitTimesSheetName || name == MaterialsSheetName) return "#6E56CF";
+                if (name == PlanningSheetName) return "#FF7A59";
+                if (name == AssumptionsSheetName || name == ChecksSheetName || name == CrossCheckSheetName || name == MethodSheetName) return "#FFC24D";
+                return "#8FA6C8";
+            }
+            foreach (IXLWorksheet ws in wb.Worksheets)
+            {
+                try { ws.SetTabColor(XLColor.FromHtml(Tab(ws.Name))); } catch (Exception) { }
+            }
+        }
+
         public static BoqSheetMap Build(XLWorkbook wb, ExportContext ctx)
         {
             if (ctx?.Boq == null) throw new ArgumentException("Aucun BOQ à exporter.", nameof(ctx));
             wb.Author = ctx.Project?.Author ?? ctx.Company.DisplayShort;
+            // Police du classeur : Segoe UI, plus fine et plus elegante que Calibri.
+            wb.Style.Font.FontName = "Segoe UI";
+            wb.Style.Font.FontSize = 10;
             IXLWorksheet cover = wb.AddWorksheet("Page de garde");
             VisualBoard(wb, ctx);
             // Tableau de bord juste apres la page de garde ; rempli apres le BOQ pour en reprendre les cellules.
@@ -104,6 +128,7 @@ namespace DanCI.BOQ.Export.Excel
             Audit(wb.AddWorksheet("Audit"), ctx);
             Hypotheses(wb.AddWorksheet("Hypothèses"), ctx);
             Excluded(wb.AddWorksheet("Exclus"), ctx);
+            Polish(wb);
             wb.Worksheet("BOQ").SetTabActive();
             return map;
         }
@@ -125,7 +150,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.Column(7).Width = 16;
 
             ws.Range("A1:F1").Merge().Value = "BORDEREAU DES QUANTITÉS ET DEVIS ESTIMATIF";
-            ws.Cell("A1").Style.Font.SetBold().Font.SetFontSize(14).Font.SetFontColor(Blue);
+            ws.Cell("A1").Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
             ws.Range("A2:F2").Merge().Value = ctx.ProjectTitle + (string.IsNullOrWhiteSpace(ctx.Project?.Number) ? string.Empty : " — n° " + ctx.Project.Number);
             ws.Range("A3:F3").Merge().Value = "Maître d'ouvrage : " + (ctx.Project?.Client ?? "—") + "   |   Montants en " + cur +
                                               "   |   Indice : " + (string.IsNullOrWhiteSpace(ctx.Project?.Revision) ? "—" : ctx.Project.Revision);
@@ -165,7 +190,7 @@ namespace DanCI.BOQ.Export.Excel
                 {
                     byLotTrade = lotTrade;
                     ws.Cell(r, 2).Value = lotTrade.ToUpperInvariant();
-                    ws.Range(r, 1, r, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.FromHtml("#0B1F3A")).Fill.SetBackgroundColor(XLColor.FromHtml("#C9D6EA"));
+                    ws.Range(r, 1, r, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.FromHtml("#13294B")).Fill.SetBackgroundColor(XLColor.FromHtml("#DCE5F2"));
                     r++;
                 }
                 ws.Cell(r, 1).Value = "LOT " + lot.Code;
@@ -374,7 +399,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.Column(5).Width = 7;
             for (int m = 0; m < months; m++) ws.Column(6 + m).Width = 12;
             ws.Range(1, 1, 1, 8).Merge().Value = "ÉCHÉANCIER FINANCIER — " + ctx.ProjectTitle;
-            ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
+            ws.Cell(1, 1).Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
             int r = 2;
             foreach (string note in s.Notes)
             {
@@ -472,7 +497,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.Column(4).Width = 9;
             ws.Column(5).Width = 80;
             ws.Range("A1:E1").Merge().Value = "LISTE DES MATÉRIAUX À APPROVISIONNER — " + ctx.ProjectTitle;
-            ws.Cell("A1").Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
+            ws.Cell("A1").Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
             int r = 2;
             foreach (string note in m.Notes)
             {
@@ -531,7 +556,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.Column(6).Width = 58;
             ws.Column(7).Width = 40;
             ws.Range(1, 1, 1, 7).Merge().Value = "BORDEREAU DES PRIX UNITAIRES" + (byLevel ? " NIVEAU PAR NIVEAU" : string.Empty) + " — " + ctx.ProjectTitle;
-            ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
+            ws.Cell(1, 1).Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
             ws.Range(2, 1, 2, 7).Merge().Value =
                 "Bordereau construit à partir du modèle Revit : chaque article présent, puis ses variantes (famille, type, matériau) avec le prix qui s'y applique. " +
                 "Un nouveau type ou matériau modélisé apparaît à l'analyse suivante ; sans prix, il est « À CHIFFRER » (aucun prix n'est inventé). Prix hors taxes, en " + cur + ".";
@@ -539,7 +564,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.Row(2).Height = 30;
             string[] head = { "N°", "Désignation des ouvrages", "Unité", "Quantité", "PU (" + cur + ")", "Prix unitaire en toutes lettres", "Origine du prix" };
             for (int c = 0; c < head.Length; c++) ws.Cell(4, c + 1).Value = head[c];
-            ws.Range(4, 1, 4, 7).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A"));
+            ws.Range(4, 1, 4, 7).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#13294B"));
             int r = 5;
             // Niveau (si presentation par niveau) > corps d'etat > lot > articles et variantes.
             string level = null, trade = null, lot = null;
@@ -549,7 +574,7 @@ namespace DanCI.BOQ.Export.Excel
                 {
                     level = row.LevelHeader; trade = null; lot = null;
                     ws.Range(r, 1, r, 7).Merge().Value = row.LevelHeader.ToUpperInvariant();
-                    ws.Range(r, 1, r, 7).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A"));
+                    ws.Range(r, 1, r, 7).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#13294B"));
                     r++;
                 }
                 string rowTrade = row.Trade ?? Trades.Of(row.LotCode);
@@ -557,7 +582,7 @@ namespace DanCI.BOQ.Export.Excel
                 {
                     trade = rowTrade; lot = null;
                     ws.Cell(r, 2).Value = rowTrade.ToUpperInvariant();
-                    ws.Range(r, 1, r, 7).Style.Font.SetBold().Font.SetFontColor(XLColor.FromHtml("#0B1F3A")).Fill.SetBackgroundColor(XLColor.FromHtml("#C9D6EA"));
+                    ws.Range(r, 1, r, 7).Style.Font.SetBold().Font.SetFontColor(XLColor.FromHtml("#13294B")).Fill.SetBackgroundColor(XLColor.FromHtml("#DCE5F2"));
                     r++;
                 }
                 if (row.LotCode != lot)
@@ -622,7 +647,7 @@ namespace DanCI.BOQ.Export.Excel
                 string label = DanCI.BOQ.Core.Engine.LevelBreakdown.Label(b.IsWithoutLevel ? null : b.Level, ctx.LevelElevations);
                 ws.Cell(r, 1).Value = "NIVEAU " + chapter;
                 ws.Cell(r, 2).Value = label.ToUpperInvariant();
-                ws.Range(r, 1, r, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A"));
+                ws.Range(r, 1, r, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#13294B"));
                 r++;
                 var lotTotals = new List<int>();
                 var tradeTotals = new List<int>();
@@ -648,14 +673,14 @@ namespace DanCI.BOQ.Export.Excel
                         CloseTrade();
                         trade = lotTrade;
                         ws.Cell(r, 2).Value = trade.ToUpperInvariant();
-                        ws.Range(r, 1, r, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.FromHtml("#0B1F3A")).Fill.SetBackgroundColor(XLColor.FromHtml("#C9D6EA"));
+                        ws.Range(r, 1, r, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.FromHtml("#13294B")).Fill.SetBackgroundColor(XLColor.FromHtml("#DCE5F2"));
                         r++;
                     }
                     ws.Cell(r, 1).Value = chapter + "." + lot.Code;
                     ws.Cell(r, 2).Value = "Lot " + lot.Code + " — " + lot.Designation;
                     ws.Range(r, 1, r, 6).Style.Font.SetBold().Font.SetFontColor(Blue).Fill.SetBackgroundColor(LightBlue);
                     // Pastille de la couleur du lot (meme couleur que la fenetre, le Gantt et le PDF).
-                    ws.Cell(r, 1).Style.Fill.SetBackgroundColor(XLColor.FromHtml(DanCI.BOQ.Core.Dashboard.Palette.ForLot(lot.Code))).Font.SetFontColor(XLColor.FromHtml("#0B1F3A"));
+                    ws.Cell(r, 1).Style.Fill.SetBackgroundColor(XLColor.FromHtml(DanCI.BOQ.Core.Dashboard.Palette.ForLot(lot.Code))).Font.SetFontColor(XLColor.FromHtml("#13294B"));
                     r++;
                     int first = r;
                     int zebra = 0;
@@ -696,7 +721,7 @@ namespace DanCI.BOQ.Export.Excel
                 ws.Cell(r, 2).Value = "TOTAL NIVEAU " + chapter + " — " + label;
                 ws.Cell(r, 6).FormulaA1 = tradeTotals.Count == 0 ? "0" : string.Join("+", tradeTotals.Select(x => "F" + x));
                 ws.Cell(r, 6).Style.NumberFormat.Format = MoneyFormat;
-                ws.Range(r, 2, r, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A"));
+                ws.Range(r, 2, r, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#13294B"));
                 ws.Cell(r, 6).Style.Font.SetFontColor(XLColor.FromHtml("#7CF2FF"));
                 ws.Cell(r, 2).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
                 levelTotals.Add((label, r));
@@ -793,7 +818,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.Column(2).Width = 52;
             for (int c = 3; c <= lastCol; c++) ws.Column(c).Width = 15;
             ws.Range(1, 1, 1, lastCol).Merge().Value = "BOQ PAR NIVEAU — " + ctx.ProjectTitle;
-            ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
+            ws.Cell(1, 1).Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
             ws.Range(2, 1, 2, lastCol).Merge().Value =
                 "Chaque ligne du BOQ est répartie entre les niveaux de ses éléments au prorata des quantités nettes mesurées ; la somme des niveaux redonne exactement le BOQ. " +
                 "Forfaits et éléments sans niveau : colonne « " + DanCI.BOQ.Core.Engine.LevelBreakdown.NoLevel + " ».";
@@ -838,7 +863,7 @@ namespace DanCI.BOQ.Export.Excel
             {
                 ws.Range(r, 1, r, 9).Merge().Value = "NIVEAU : " + b.Level + "   —   " + b.ElementCount + " élément(s), " + b.ArticleCount + " article(s)" +
                                                     (b.IsComplete ? string.Empty : "   —   montant incomplet (lignes sans prix)");
-                ws.Range(r, 1, r, 9).Style.Font.SetBold().Font.SetFontSize(12).Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A"));
+                ws.Range(r, 1, r, 9).Style.Font.SetBold().Font.SetFontSize(12).Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#13294B"));
                 r++;
                 RowHeader(ws, r, "N°", "Désignation", "Unité", "Qté nette", "Quantité", "PU", "Montant", "Éléments", "Statut");
                 r++;
@@ -958,7 +983,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.Column(11).Width = 2;
             for (int w = 0; w < weeks; w++) ws.Column(firstWeekCol + w).Width = 3.2;
             ws.Range(1, 1, 1, 10).Merge().Value = "PLANNING DES TRAVAUX — " + ctx.ProjectTitle;
-            ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
+            ws.Cell(1, 1).Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
             ws.Range(2, 1, 2, 10).Merge().Value = "Du " + plan.StartDate.ToString("dd/MM/yyyy", Fr) + " au " + plan.FinishDate.ToString("dd/MM/yyyy", Fr) + " — " +
                 plan.TotalDays + " jours ouvrés (" + plan.WorkingDaysPerWeek + " j/semaine). Durées ESTIMÉES : quantités du BOQ par niveau ÷ rendements (config\\planning.json). " +
                 "Rouge : chemin critique (marge nulle).";
@@ -982,7 +1007,7 @@ namespace DanCI.BOQ.Export.Excel
             {
                 if (row.IsHeader)
                 {
-                    ws.Range(r, 1, r, firstWeekCol + weeks - 1).Style.Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A"));
+                    ws.Range(r, 1, r, firstWeekCol + weeks - 1).Style.Fill.SetBackgroundColor(XLColor.FromHtml("#13294B"));
                     ws.Cell(r, 1).Value = row.Title;
                     ws.Cell(r, 1).Style.Font.SetBold().Font.SetFontColor(XLColor.White);
                     r++;
@@ -1116,7 +1141,7 @@ namespace DanCI.BOQ.Export.Excel
             int[] widths = { 14, 36, 30, 26, 18, 13, 13, 11, 30 };
             for (int c = 0; c < widths.Length; c++) ws.Column(c + 1).Width = widths[c];
             ws.Range("A1:I1").Merge().Value = "INVENTAIRE DE TOUS LES MATÉRIAUX MODÉLISÉS — " + ctx.ProjectTitle;
-            ws.Cell("A1").Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
+            ws.Cell("A1").Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
             ws.Range("A2:I2").Merge().Value =
                 "Tous les éléments du modèle dont la catégorie porte des matériaux (murs, sols, toits, poteaux, poutres, fondations, menuiseries, familles, modèles génériques…), " +
                 "couches des éléments multicouches comprises. Surface et volume calculés par Revit. Informatif : rien n'est ajouté au BOQ.";
@@ -1174,7 +1199,7 @@ namespace DanCI.BOQ.Export.Excel
             int[] widths = { 26, 11, 18, 26, 30, 26, 14, 70 };
             for (int c = 0; c < widths.Length; c++) ws.Column(c + 1).Width = widths[c];
             ws.Range("A1:H1").Merge().Value = "ÉLÉMENTS GÉNÉRIQUES À VÉRIFIER — " + ctx.ProjectTitle;
-            ws.Cell("A1").Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Red);
+            ws.Cell("A1").Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Red); ws.Row(1).Height = 30;
             int elements = findings.Select(f => DanCI.BOQ.Core.Model.ElementRef.Of(f.Element)).Distinct().Count();
             ws.Range("A2:H2").Merge().Value = elements == 0
                 ? "Aucun élément générique : tous les éléments analysés ont un type, une famille et des matériaux propres au projet."
@@ -1213,7 +1238,7 @@ namespace DanCI.BOQ.Export.Excel
             int[] widths = { 14, 34, 18, 16, 14, 14, 15, 14, 40, 26 };
             for (int c = 0; c < widths.Length; c++) ws.Column(c + 1).Width = widths[c];
             ws.Range("A1:J1").Merge().Value = "MATÉRIAUX PAR COUCHE — murs, sols, toitures et plafonds composites — " + ctx.ProjectTitle;
-            ws.Cell("A1").Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
+            ws.Cell("A1").Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
             ws.Range("A2:J2").Merge().Value =
                 "Surface et volume de chaque matériau de chaque couche, calculés par Revit sur la géométrie (ouvertures et jointures appliquées). " +
                 "Quantités informatives : le béton, la maçonnerie et les finitions sont déjà au BOQ par leurs propres méthodes ; seules les couches isolantes y sont ajoutées (isolation).";
@@ -1313,7 +1338,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.Column(3).Width = 18;
             ws.Column(4).Width = 12;
             ws.Range("A1:D1").Merge().Value = "RÉCAPITULATIF PAR LOT — " + ctx.ProjectTitle;
-            ws.Cell("A1").Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
+            ws.Cell("A1").Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
             string[] h = { "Lot", "Désignation", "Montant HT (" + ctx.Boq.Currency + ")", "Part" };
             for (int c = 0; c < h.Length; c++) ws.Cell(3, c + 1).Value = h[c];
             ws.Range(3, 1, 3, 4).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(Blue);

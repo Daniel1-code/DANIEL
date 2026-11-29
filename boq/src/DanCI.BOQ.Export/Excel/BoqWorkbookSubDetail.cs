@@ -22,7 +22,7 @@ namespace DanCI.BOQ.Export.Excel
             int[] widths = { 11, 50, 7, 12, 11, 11, 12, 12, 9, 12, 13, 8, 13, 13, 10, 15, 44 };
             for (int c = 0; c < widths.Length; c++) ws.Column(c + 1).Width = widths[c];
             ws.Range(1, 1, 1, 17).Merge().Value = "SOUS-DÉTAIL DES PRIX — DÉBOURSÉ SEC — " + ctx.ProjectTitle;
-            ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
+            ws.Cell(1, 1).Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
             ws.Range(2, 1, 2, 17).Merge().Value =
                 "Déboursé sec par unité = main-d'œuvre (temps unitaire × taux horaire chargé) + matériaux (composition par unité × prix d'achat, pertes comprises) + matériel (% de la main-d'œuvre). " +
                 "Prix de vente HT = déboursé sec × K. Hypothèses du projet (onglet « Sous-détail des prix » de la fenêtre), à défaut config\\sous_detail.json. " +
@@ -54,7 +54,7 @@ namespace DanCI.BOQ.Export.Excel
                                 "Matériaux (" + cur + "/u)", "Matériel (% MO)", "Matériel (" + cur + "/u)", "DÉBOURSÉ SEC (" + cur + "/u)", "K",
                                 "Prix de vente HT (" + cur + "/u)", "PU actuel (" + cur + "/u)", "Écart PU / calcul", "Montant au prix calculé (" + cur + ")", "À renseigner" };
             for (int c = 0; c < titles.Length; c++) ws.Cell(head, c + 1).Value = titles[c];
-            ws.Range(head, 1, head, 17).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A")).Alignment.SetWrapText();
+            ws.Range(head, 1, head, 17).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#13294B")).Alignment.SetWrapText();
             ws.Row(head).Height = 32;
             int r = head + 1;
             var materialCells = new List<(int Row, string Code)>();
@@ -123,7 +123,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.Cell(c0, 1).Style.Font.SetBold().Font.SetFontSize(12).Font.SetFontColor(Blue);
             string[] ct = { "N°", "Matériau", "Unité", "Quantité / u", "Prix d'achat (" + cur + ")", "Montant (" + cur + "/u)", "Origine", "Clé (lot|n°)" };
             for (int c = 0; c < ct.Length; c++) ws.Cell(c0 + 1, c + 1).Value = ct[c];
-            ws.Range(c0 + 1, 1, c0 + 1, 8).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A"));
+            ws.Range(c0 + 1, 1, c0 + 1, 8).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#13294B"));
             int cr = c0 + 2, cFirst = cr;
             foreach (SubDetailRow x in rows.Where(x => x.Components.Count > 0))
             {

@@ -24,7 +24,7 @@ namespace DanCI.BOQ.Export.Excel
             "Code article", "Désignation", "Unité", "Type (motif, facultatif)", "Famille (motif, facultatif)",
             "PU", "Devise", "Date du prix", "Source", "Matériaux", "Main-d'œuvre", "Matériel"
         };
-        private static readonly XLColor Blue = XLColor.FromHtml("#1F4E79");
+        private static readonly XLColor Blue = XLColor.FromHtml("#13294B");
         private static readonly XLColor Input = XLColor.FromHtml("#FFF2CC");
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
 
@@ -34,7 +34,7 @@ namespace DanCI.BOQ.Export.Excel
             {
                 IXLWorksheet ws = wb.AddWorksheet(Sheet);
                 ws.Cell(1, 1).Value = "BIBLIOTHÈQUE DE PRIX UNITAIRES — DanCI Métré & BOQ";
-                ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
+                ws.Cell(1, 1).Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
                 Meta(ws, 2, "Nom", existing?.Name);
                 Meta(ws, 3, "Ville", existing?.City ?? "Kinshasa");
                 Meta(ws, 4, "Client", existing?.Client);

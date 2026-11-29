@@ -30,7 +30,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.Column(5).Width = 14;
             ws.Column(6).Width = 16;
             ws.Range(1, 1, 1, 6).Merge().Value = "BORDEREAU DES QUANTITÉS DESCRIPTIF" + (byLevel ? " NIVEAU PAR NIVEAU" : string.Empty) + " — " + ctx.ProjectTitle;
-            ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
+            ws.Cell(1, 1).Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
             ws.Range(2, 1, 2, 6).Merge().Value =
                 "Pour chaque ligne : description tirée du MODÈLE Revit (Description et Commentaires du type, note d'identification, commentaires ; en italique si le modèle n'en donne pas), composition réelle tirée du modèle Revit " +
                 "(types et nombres, matériaux, niveaux), mode de métré et fiabilité. Montants hors taxes en " + cur + ".";
@@ -38,7 +38,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.Row(2).Height = 30;
             string[] head = { "N°", "Désignation et description des ouvrages", "Unité", "Quantité", "PU (" + cur + ")", "Montant (" + cur + ")" };
             for (int c = 0; c < head.Length; c++) ws.Cell(4, c + 1).Value = head[c];
-            ws.Range(4, 1, 4, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A"));
+            ws.Range(4, 1, 4, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#13294B"));
             int r = 5;
             // Niveau (si presentation par niveau) > corps d'etat > lot > categorie Revit > articles.
             string level = null, trade = null, lot = null, group = null;
@@ -48,14 +48,14 @@ namespace DanCI.BOQ.Export.Excel
                 {
                     level = row.LevelHeader; trade = null; lot = null; group = null;
                     ws.Range(r, 1, r, 6).Merge().Value = row.LevelHeader.ToUpperInvariant();
-                    ws.Range(r, 1, r, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A"));
+                    ws.Range(r, 1, r, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#13294B"));
                     r++;
                 }
                 if (row.TradeHeader != trade)
                 {
                     trade = row.TradeHeader; lot = null;
                     ws.Cell(r, 2).Value = row.TradeHeader;
-                    ws.Range(r, 1, r, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.FromHtml("#0B1F3A")).Fill.SetBackgroundColor(XLColor.FromHtml("#C9D6EA"));
+                    ws.Range(r, 1, r, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.FromHtml("#13294B")).Fill.SetBackgroundColor(XLColor.FromHtml("#DCE5F2"));
                     r++;
                 }
                 if (row.LotCode != lot)
@@ -111,7 +111,7 @@ namespace DanCI.BOQ.Export.Excel
             int[] widths = { 11, 52, 7, 12, 12, 9, 12, 13, 11, 13, 13, 44 };
             for (int c = 0; c < widths.Length; c++) ws.Column(c + 1).Width = widths[c];
             ws.Range(1, 1, 1, 12).Merge().Value = "TEMPS UNITAIRES DE MAIN-D'ŒUVRE — " + ctx.ProjectTitle;
-            ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
+            ws.Cell(1, 1).Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
             ws.Range(2, 1, 2, 12).Merge().Value =
                 "Temps unitaire (heures-homme par unité) = heures par jour (" + settings.HoursPerDay.ToString("0.#") + " h) × effectif de l'équipe ÷ rendement journalier de l'équipe. " +
                 "Rendements et effectifs : config\\planning.json (« rendements », « effectif », « effectifs », « heuresParJour »). ESTIMATION à valider par l'entreprise. " +
@@ -121,7 +121,7 @@ namespace DanCI.BOQ.Export.Excel
             string[] head = { "N°", "Désignation", "Unité", "Quantité", "Rendement (u/j/équipe)", "Effectif", "Temps unitaire (h.h/u)", "Heures-homme", "Jours d'équipe",
                               "Main-d'œuvre du PU (" + cur + "/u)", "Taux horaire implicite (" + cur + "/h)", "Origine du rendement" };
             for (int c = 0; c < head.Length; c++) ws.Cell(4, c + 1).Value = head[c];
-            ws.Range(4, 1, 4, 12).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A")).Alignment.SetWrapText();
+            ws.Range(4, 1, 4, 12).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#13294B")).Alignment.SetWrapText();
             ws.Row(4).Height = 32;
             int r = 5;
             foreach (var g in rows.GroupBy(x => (x.LotCode, x.LotDesignation)))

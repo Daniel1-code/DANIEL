@@ -3256,6 +3256,32 @@ Les lots sont rangés dans l'ordre des corps d'état, y compris dans le récapit
   - tableaux aux en-têtes bleu nuit en capitales et aux lignes alternées ;
   - figures dans des cadres arrondis.
 
+## 4 duodenonagies-quaterdecies. PDF du devis et Excel au style « chic » (0.81.0)
+
+**PDF du devis :**
+- **Palette :** bleu nuit, cyan et violet, comme dans la fenêtre.
+- **En-tête :** titre en caractères fins, souligné d'un filet dégradé.
+- **Titres de section :** caractères fins, avec un filet dégradé (Note de méthode, BPU, Récapitulatifs…).
+- **Bandeaux :**
+  - niveaux : bandeau nuit arrondi, avec la cote dans une pastille cyan ;
+  - corps d'état : bandeau arrondi en petites capitales ;
+  - lots : pastille ronde de la couleur du lot ;
+  - catégories Revit : point cyan.
+- **Tableaux :** en-têtes bleu nuit plus fins, lignes alternées douces, sous-totaux soulignés en cyan.
+- **Pied de page :** numéro de page dans une pastille.
+
+**Classeur Excel :**
+- **Police :** Segoe UI.
+- **Titres de feuilles :** Segoe UI Light 18.
+- **Palette :** bleu nuit à la place du bleu standard.
+- **Onglets colorés par famille :**
+  - pilotage : nuit ;
+  - devis : cyan ;
+  - prix : violet ;
+  - planning : corail ;
+  - contrôles : ambre ;
+  - détail : gris-bleu.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

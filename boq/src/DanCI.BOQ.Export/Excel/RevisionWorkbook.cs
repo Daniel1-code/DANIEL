@@ -14,7 +14,7 @@ namespace DanCI.BOQ.Export.Excel
     public static class RevisionWorkbook
     {
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
-        private static readonly XLColor Blue = XLColor.FromHtml("#1F4E79");
+        private static readonly XLColor Blue = XLColor.FromHtml("#13294B");
         private static readonly XLColor Up = XLColor.FromHtml("#C00000");
         private static readonly XLColor Down = XLColor.FromHtml("#2E7D32");
 
@@ -39,7 +39,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.Column(4).Width = 18;
             ws.Column(5).Width = 12;
             ws.Cell(1, 1).Value = "COMPARAISON DES RÉVISIONS DU DEVIS";
-            ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(14).Font.SetFontColor(Blue);
+            ws.Cell(1, 1).Style.Font.SetFontName("Segoe UI Light").Font.SetFontSize(18).Font.SetFontColor(Blue); ws.Row(1).Height = 30;
             ws.Cell(2, 1).Value = c.B.Project ?? c.A.Project;
             ws.Range(4, 1, 4, 5).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(Blue);
             string[] h = { "", "Révision A (référence)", "Révision B (nouvelle)", "Écart B − A", "Écart %" };

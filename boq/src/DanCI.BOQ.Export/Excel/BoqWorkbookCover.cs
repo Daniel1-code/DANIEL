@@ -26,7 +26,7 @@ namespace DanCI.BOQ.Export.Excel
             ? new SheetTheme
             {
                 Page = XLColor.White, Panel = XLColor.FromHtml("#F3F7FB"), Text = XLColor.FromHtml("#1B2633"), Muted = XLColor.FromHtml("#5B6B7D"),
-                Accent = XLColor.FromHtml("#1F4E79"), Accent2 = XLColor.FromHtml("#E07B00"), Ok = XLColor.FromHtml("#2E7D32"),
+                Accent = XLColor.FromHtml("#13294B"), Accent2 = XLColor.FromHtml("#E07B00"), Ok = XLColor.FromHtml("#2E7D32"),
                 Warn = XLColor.FromHtml("#B7791F"), Critical = XLColor.FromHtml("#C00000"), Dark = false
             }
             : new SheetTheme

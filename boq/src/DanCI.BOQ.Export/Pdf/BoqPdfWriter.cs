@@ -18,8 +18,24 @@ namespace DanCI.BOQ.Export.Pdf
     /// </summary>
     public static class BoqPdfWriter
     {
-        private const string Blue = "#1F4E79";
-        private const string LightBlue = "#DDEBF7";
+        // Palette « chic » commune a l'extension : bleu nuit, cyan, violet.
+        private const string Blue = "#13294B";
+        private const string LightBlue = "#E8EFF8";
+        private const string Cyan = "#0097B2";
+        private const string MutedInk = "#6B7A90";
+
+        /// <summary>Filet en degrade cyan → violet qui s'efface (SVG).</summary>
+        internal static string Rule(int width = 600) =>
+            "<svg xmlns='http://www.w3.org/2000/svg' width='" + width + "' height='4' viewBox='0 0 " + width + " 4'><defs><linearGradient id='g' x1='0' x2='1'>" +
+            "<stop offset='0' stop-color='#00B8D4'/><stop offset='0.55' stop-color='#6E56CF'/><stop offset='1' stop-color='#6E56CF' stop-opacity='0'/></linearGradient></defs>" +
+            "<rect width='" + width + "' height='2.4' rx='1.2' fill='url(#g)'/></svg>";
+
+        /// <summary>Titre de section : texte fin bleu nuit, filet degrade dessous.</summary>
+        private static void SectionTitle(ColumnDescriptor col, string title, float topPadding = 0)
+        {
+            col.Item().PaddingTop(topPadding).Text(Clean(title)).FontSize(14).Light().FontColor(Blue).LetterSpacing(0.02f);
+            col.Item().PaddingBottom(3).Height(3).Svg(Rule(420)).FitArea();
+        }
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
 
         static BoqPdfWriter()
@@ -88,7 +104,7 @@ namespace DanCI.BOQ.Export.Pdf
                         }
                         row.RelativeItem().Column(c =>
                         {
-                            c.Item().Text("BORDEREAU DES QUANTITÉS ET DEVIS ESTIMATIF").Bold().FontSize(12).FontColor(Blue);
+                            c.Item().Text("Bordereau des quantités et devis estimatif").Light().FontSize(15).FontColor(Blue);
                             c.Item().Text(Clean(ctx.ProjectTitle + (string.IsNullOrWhiteSpace(ctx.Project?.Number) ? string.Empty : " — n° " + ctx.Project.Number))).FontSize(10);
                         });
                         row.ConstantItem(150).AlignRight().Column(c =>
@@ -98,7 +114,7 @@ namespace DanCI.BOQ.Export.Pdf
                             c.Item().AlignRight().Text(Clean(Or(ctx.Project?.IssueDate, ctx.GeneratedAt.ToString("dd/MM/yyyy", Fr))));
                         });
                     });
-                    h.Item().PaddingTop(4).LineHorizontal(0.75f).LineColor(Blue);
+                    h.Item().PaddingTop(5).Height(3).Svg(Rule(560)).FitArea();
                 });
 
                 page.Content().PaddingTop(6).Column(col =>
@@ -118,7 +134,7 @@ namespace DanCI.BOQ.Export.Pdf
                     var method = MethodNote.Build(ctx);
                     if (method.Count > 0)
                     {
-                        col.Item().Text("NOTE DE MÉTHODE").Bold().FontSize(11).FontColor(Blue);
+                        SectionTitle(col, "NOTE DE MÉTHODE");
                         foreach (var (title, lines) in method)
                         {
                             col.Item().PaddingTop(2).Text(Clean(title)).Bold().FontSize(8.5f).FontColor(Blue);
@@ -233,7 +249,7 @@ namespace DanCI.BOQ.Export.Pdf
                     if (bpu.Count > 0)
                     {
                         col.Item().PageBreak();
-                        col.Item().Text("BORDEREAU DES PRIX UNITAIRES" + (settings.IsByLevel ? " NIVEAU PAR NIVEAU" : string.Empty)).Bold().FontSize(11).FontColor(Blue);
+                        SectionTitle(col, "BORDEREAU DES PRIX UNITAIRES" + (settings.IsByLevel ? " NIVEAU PAR NIVEAU" : string.Empty));
                         col.Item().PaddingBottom(4).Text(Clean("Prix hors taxes en " + cur + ", établis pour les ouvrages présents dans le modèle ; sous chaque article, ses variantes " +
                             "(famille, type, matériau) et le prix qui s'y applique. « À CHIFFRER » : aucun prix (rien n'est inventé).")).FontSize(7).Italic().FontColor(Colors.Grey.Darken2);
                         col.Item().Table(table =>
@@ -250,7 +266,7 @@ namespace DanCI.BOQ.Export.Pdf
                             {
                                 foreach (string t in new[] { "N°", "Désignation", "Unité", "PU (" + cur + ")", "Prix unitaire en toutes lettres" })
                                 {
-                                    h.Cell().Background(Blue).Padding(3).Text(t).FontColor(Colors.White).Bold();
+                                    h.Cell().Background(Blue).PaddingVertical(4).PaddingHorizontal(4).Text(t).FontColor(Colors.White).SemiBold().LetterSpacing(0.03f);
                                 }
                             });
                             string levelHeader = null, tradeHeader = null, lotCode = null;
@@ -298,7 +314,7 @@ namespace DanCI.BOQ.Export.Pdf
                     if (descriptive.Count > 0)
                     {
                         col.Item().PageBreak();
-                        col.Item().Text("BORDEREAU DES QUANTITÉS DESCRIPTIF" + (settings.IsByLevel ? " NIVEAU PAR NIVEAU" : string.Empty)).Bold().FontSize(11).FontColor(Blue);
+                        SectionTitle(col, "BORDEREAU DES QUANTITÉS DESCRIPTIF" + (settings.IsByLevel ? " NIVEAU PAR NIVEAU" : string.Empty));
                         col.Item().PaddingBottom(4).Text(Clean("Descriptions tirées du modèle Revit (Description et Commentaires du type) ; en italique : ligne sans description dans le modèle. " +
                             "Composition réelle tirée du modèle Revit : types et nombres, matériaux, niveaux ; mode de métré et fiabilité. Montants hors taxes en " + cur + "."))
                             .FontSize(7).Italic().FontColor(Colors.Grey.Darken2);
@@ -316,7 +332,7 @@ namespace DanCI.BOQ.Export.Pdf
                             table.Header(h =>
                             {
                                 foreach (string t in new[] { "N°", "Désignation et description", "Unité", "Quantité", "PU (" + cur + ")", "Montant (" + cur + ")" })
-                                    h.Cell().Background(Blue).Padding(3).Text(t).FontColor(Colors.White).Bold();
+                                    h.Cell().Background(Blue).PaddingVertical(4).PaddingHorizontal(4).Text(t).FontColor(Colors.White).SemiBold().LetterSpacing(0.03f);
                             });
                             string levelHeader = null, tradeHeader = null, lotCode = null, groupHeader = null;
                             int k = 0;
@@ -361,7 +377,7 @@ namespace DanCI.BOQ.Export.Pdf
                     {
                         var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
                         col.Item().PageBreak();
-                        col.Item().Text("TEMPS UNITAIRES DE MAIN-D'ŒUVRE").Bold().FontSize(11).FontColor(Blue);
+                        SectionTitle(col, "TEMPS UNITAIRES DE MAIN-D'ŒUVRE");
                         col.Item().PaddingBottom(4).Text(Clean("Temps unitaire (h.h/u) = " + planning.HoursPerDay.ToString("0.#", fr) + " h/jour × effectif de l'équipe ÷ rendement journalier " +
                             "(config\\planning.json). ESTIMATION à valider par l'entreprise. Taux horaire implicite = main-d'œuvre du PU ÷ temps unitaire."))
                             .FontSize(7).Italic().FontColor(Colors.Grey.Darken2);
@@ -375,7 +391,7 @@ namespace DanCI.BOQ.Export.Pdf
                             table.Header(h =>
                             {
                                 foreach (string t in new[] { "N°", "Désignation", "Unité", "Quantité", "Rendement u/j", "Eff.", "T.U. h.h/u", "Heures-homme", "Jours éq.", "Taux " + cur + "/h" })
-                                    h.Cell().Background(Blue).Padding(3).Text(t).FontColor(Colors.White).Bold().FontSize(7);
+                                    h.Cell().Background(Blue).PaddingVertical(4).PaddingHorizontal(4).Text(t).FontColor(Colors.White).SemiBold().LetterSpacing(0.03f).FontSize(7);
                             });
                             foreach (var g in times.GroupBy(x => (x.LotCode, x.LotDesignation)))
                             {
@@ -415,7 +431,7 @@ namespace DanCI.BOQ.Export.Pdf
                         var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
                         int complete = subRows.Count(x => x.IsComplete);
                         col.Item().PageBreak();
-                        col.Item().Text("SOUS-DÉTAIL DES PRIX — DÉBOURSÉ SEC").Bold().FontSize(11).FontColor(Blue);
+                        SectionTitle(col, "SOUS-DÉTAIL DES PRIX — DÉBOURSÉ SEC");
                         col.Item().PaddingBottom(4).Text(Clean("Déboursé sec / u = main-d'œuvre (temps unitaire × taux horaire " +
                             (sd.HourlyRate.HasValue ? Number(sd.HourlyRate.Value, 2) + " " + cur + "/h" : "à renseigner") + ") + matériaux (composition × prix d'achat, pertes comprises) + matériel (% MO). " +
                             "Prix de vente HT = déboursé sec × K = " + sd.SaleCoefficient.ToString("0.000", fr) + " (frais de chantier " + sd.SiteCostsPct.ToString("0.#", fr) + " %, frais généraux " +
@@ -433,7 +449,7 @@ namespace DanCI.BOQ.Export.Pdf
                             {
                                 foreach (string t in new[] { "N°", "Désignation", "Unité", "T.U. h.h/u", "M.O. " + cur + "/u", "Matériaux " + cur + "/u", "Matériel " + cur + "/u",
                                                               "Déb. sec " + cur + "/u", "P.V. HT " + cur + "/u", "PU actuel", "Écart" })
-                                    h.Cell().Background(Blue).Padding(3).Text(t).FontColor(Colors.White).Bold().FontSize(7);
+                                    h.Cell().Background(Blue).PaddingVertical(4).PaddingHorizontal(4).Text(t).FontColor(Colors.White).SemiBold().LetterSpacing(0.03f).FontSize(7);
                             });
                             foreach (var g in subRows.GroupBy(x => (x.LotCode, x.LotDesignation)))
                             {
@@ -473,7 +489,7 @@ namespace DanCI.BOQ.Export.Pdf
                     if (register.Count > 0)
                     {
                         col.Item().PageBreak();
-                        col.Item().Text("HYPOTHÈSES À VALIDER").Bold().FontSize(11).FontColor(Blue);
+                        SectionTitle(col, "HYPOTHÈSES À VALIDER");
                         int open = register.Count(x => x.IsOpen);
                         col.Item().PaddingBottom(4).Text(Clean("Tout ce que ce devis ESTIME, en un seul endroit : valeur retenue, où elle intervient, montant HT des articles concernés et " +
                             "fichier où la modifier. " + open + " point(s) sur " + register.Count + " restent à valider ou à renseigner. À faire viser par le maître d'ouvrage ou le contrôleur."))
@@ -487,7 +503,7 @@ namespace DanCI.BOQ.Export.Pdf
                             table.Header(h =>
                             {
                                 foreach (string t in new[] { "N°", "Domaine", "Hypothèse", "Valeur retenue", "Où elle intervient", "Montant exposé", "Où la modifier", "Statut" })
-                                    h.Cell().Background(Blue).Padding(3).Text(t).FontColor(Colors.White).Bold().FontSize(6.5f);
+                                    h.Cell().Background(Blue).PaddingVertical(4).PaddingHorizontal(4).Text(t).FontColor(Colors.White).SemiBold().LetterSpacing(0.03f).FontSize(6.5f);
                             });
                             int k = 0;
                             foreach (var x in register)
@@ -521,7 +537,7 @@ namespace DanCI.BOQ.Export.Pdf
                     if (checks.Count > 0)
                     {
                         col.Item().PageBreak();
-                        col.Item().Text("CONTRÔLES DE VRAISEMBLANCE DU MÉTRÉ").Bold().FontSize(11).FontColor(Blue);
+                        SectionTitle(col, "CONTRÔLES DE VRAISEMBLANCE DU MÉTRÉ");
                         int warn = checks.Count(x => x.IsWarning);
                         col.Item().PaddingBottom(4).Text(Clean("Ratios du projet comparés aux fourchettes usuelles du bâtiment courant. Un ratio hors fourchette n'est pas une erreur : " +
                             "c'est un point à regarder. " + (warn == 0 ? "Tous les contrôles sont conformes." : warn + " point(s) à vérifier.")))
@@ -532,7 +548,7 @@ namespace DanCI.BOQ.Export.Pdf
                             table.Header(h =>
                             {
                                 foreach (string t in new[] { "Contrôle", "Valeur du projet", "Fourchette usuelle", "Statut", "Que faire" })
-                                    h.Cell().Background(Blue).Padding(3).Text(t).FontColor(Colors.White).Bold().FontSize(7);
+                                    h.Cell().Background(Blue).PaddingVertical(4).PaddingHorizontal(4).Text(t).FontColor(Colors.White).SemiBold().LetterSpacing(0.03f).FontSize(7);
                             });
                             int k = 0;
                             foreach (var x in checks)
@@ -552,7 +568,7 @@ namespace DanCI.BOQ.Export.Pdf
                     var cross = DanCI.BOQ.Core.Validation.CrossCheck.Build(boq, ctx.RevitTotals);
                     if (cross.Count > 0)
                     {
-                        col.Item().PaddingTop(10).Text("RECOUPEMENT AVEC REVIT").Bold().FontSize(11).FontColor(Blue);
+                        SectionTitle(col, "RECOUPEMENT AVEC REVIT", 10);
                         col.Item().PaddingBottom(4).Text(Clean("Totaux du BOQ comparés aux valeurs calculées par Revit lui-même (Volume et Surface des éléments, nombres, longueurs), maquette hôte. " +
                             "Un écart n'est pas forcément une erreur : il est expliqué.")).FontSize(7).Italic().FontColor(Colors.Grey.Darken2);
                         col.Item().Table(table =>
@@ -561,7 +577,7 @@ namespace DanCI.BOQ.Export.Pdf
                             table.Header(h =>
                             {
                                 foreach (string t in new[] { "Contrôle", "BOQ", "Revit", "Unité", "Écart", "Statut", "Explication" })
-                                    h.Cell().Background(Blue).Padding(3).Text(t).FontColor(Colors.White).Bold().FontSize(7);
+                                    h.Cell().Background(Blue).PaddingVertical(4).PaddingHorizontal(4).Text(t).FontColor(Colors.White).SemiBold().LetterSpacing(0.03f).FontSize(7);
                             });
                             int k = 0;
                             foreach (var x in cross)
@@ -586,7 +602,7 @@ namespace DanCI.BOQ.Export.Pdf
                         // Recapitulatif par niveau, avant celui par lot.
                         var blocks = DanCI.BOQ.Core.Engine.LevelBreakdown.Build(boq, ctx.LevelOrder, null, null, null,
                             DanCI.BOQ.Core.Engine.LevelBreakdown.GroundLevel(ctx.LevelOrder, ctx.Configuration?.Extraction));
-                        col.Item().Text("RÉCAPITULATIF PAR NIVEAU").Bold().FontSize(11).FontColor(Blue);
+                        SectionTitle(col, "RÉCAPITULATIF PAR NIVEAU");
                         col.Item().Table(table =>
                         {
                             table.ColumnsDefinition(c =>
@@ -616,7 +632,7 @@ namespace DanCI.BOQ.Export.Pdf
                         });
                         col.Item().PaddingTop(8);
                     }
-                    col.Item().Text("RÉCAPITULATIF PAR LOT").Bold().FontSize(11).FontColor(Blue);
+                    SectionTitle(col, "RÉCAPITULATIF PAR LOT");
                     decimal works = boq.WorksTotal;
                     col.Item().Table(table =>
                     {
@@ -735,11 +751,10 @@ namespace DanCI.BOQ.Export.Pdf
                 {
                     row.RelativeItem().Text(Clean(ProductInfo.Name + " " + ProductInfo.ApplicationVersion + " — généré le " +
                                                   ctx.GeneratedAt.ToString("dd/MM/yyyy HH:mm", Fr) + " — empreinte du métré " +
-                                                  DanCI.BOQ.Core.Validation.QuantityFingerprint.Short(ctx.Fingerprint))).FontSize(7).FontColor(Colors.Grey.Darken1);
-                    row.ConstantItem(80).AlignRight().Text(t =>
+                                                  DanCI.BOQ.Core.Validation.QuantityFingerprint.Short(ctx.Fingerprint))).FontSize(7).FontColor(MutedInk);
+                    row.AutoItem().Background(Blue).CornerRadius(7).PaddingVertical(1.5f).PaddingHorizontal(8).Text(t =>
                     {
-                        t.DefaultTextStyle(s => s.FontSize(7));
-                        t.Span("Page ");
+                        t.DefaultTextStyle(x => x.FontSize(7).FontColor(Colors.White).SemiBold());
                         t.CurrentPageNumber();
                         t.Span(" / ");
                         t.TotalPages();
@@ -775,19 +790,19 @@ namespace DanCI.BOQ.Export.Pdf
 
         /// <summary>Cellule d'une ligne d'article : une ligne sur deux legerement teintee (lecture facile).</summary>
         private static IContainer Cell(TableDescriptor table, bool zebra) =>
-            (zebra ? table.Cell().Background("#F3F6FB") : table.Cell()).BorderBottom(0.25f).BorderColor("#DCE3EE").PaddingVertical(2.5f).PaddingHorizontal(3);
+            (zebra ? table.Cell().Background("#F6F9FD") : table.Cell()).BorderBottom(0.25f).BorderColor("#E3EAF3").PaddingVertical(2.5f).PaddingHorizontal(3);
 
         /// <summary>Bandeau de niveau : fond nuit, filet cyan a gauche, cote dans une etiquette.</summary>
         private static void LevelBand(TableDescriptor table, int columns, string title, string elevation)
         {
-            table.Cell().ColumnSpan((uint)columns).PaddingTop(6).Background("#0B1F3A").Row(row =>
+            table.Cell().ColumnSpan((uint)columns).PaddingTop(8).Background("#0B1730").CornerRadius(5).Row(row =>
             {
-                row.ConstantItem(4).Background("#00B8D4");
-                row.RelativeItem().PaddingVertical(5).PaddingHorizontal(7).Text(Clean(title)).Bold().FontSize(9.5f).FontColor(Colors.White).LetterSpacing(0.03f);
+                row.ConstantItem(4).Background("#00B8D4").CornerRadius(2);
+                row.RelativeItem().PaddingVertical(5.5f).PaddingHorizontal(8).Text(Clean(title)).SemiBold().FontSize(9.5f).FontColor("#EAF6FF").LetterSpacing(0.05f);
                 if (!string.IsNullOrEmpty(elevation))
                 {
-                    row.AutoItem().AlignMiddle().PaddingRight(7).Background("#00B8D4").PaddingVertical(1.5f).PaddingHorizontal(6)
-                        .Text(Clean(elevation)).Bold().FontSize(8).FontColor("#0B1F3A");
+                    row.AutoItem().AlignMiddle().PaddingRight(8).Background("#00B8D4").CornerRadius(7).PaddingVertical(1.5f).PaddingHorizontal(7)
+                        .Text(Clean(elevation)).SemiBold().FontSize(8).FontColor("#0B1730");
                 }
             });
         }
@@ -795,10 +810,10 @@ namespace DanCI.BOQ.Export.Pdf
         /// <summary>Bandeau de corps d'etat (GROS ŒUVRE / SECOND ŒUVRE) : filet bleu a gauche.</summary>
         private static void TradeBand(TableDescriptor table, int columns, string trade)
         {
-            table.Cell().ColumnSpan((uint)columns).Background("#E3EAF5").Row(row =>
+            table.Cell().ColumnSpan((uint)columns).PaddingTop(3).Background("#EAF0F9").CornerRadius(4).Row(row =>
             {
-                row.ConstantItem(3).Background(Blue);
-                row.RelativeItem().PaddingVertical(3).PaddingHorizontal(6).Text(Clean(trade.ToUpperInvariant())).Bold().FontSize(8.5f).FontColor(Blue).LetterSpacing(0.06f);
+                row.ConstantItem(3).Background(Cyan).CornerRadius(1.5f);
+                row.RelativeItem().PaddingVertical(3.5f).PaddingHorizontal(7).Text(Clean(trade.ToUpperInvariant())).SemiBold().FontSize(8.5f).FontColor(Blue).LetterSpacing(0.1f);
             });
         }
 
@@ -806,8 +821,11 @@ namespace DanCI.BOQ.Export.Pdf
         private static void GroupBand(TableDescriptor table, int columns, string group)
         {
             if (string.IsNullOrWhiteSpace(group)) return;
-            table.Cell().ColumnSpan((uint)columns).PaddingLeft(10).PaddingTop(2).BorderBottom(0.3f).BorderColor(Colors.Grey.Lighten1)
-                .Text(Clean("> " + group)).SemiBold().Italic().FontSize(7.5f).FontColor("#33415C");
+            table.Cell().ColumnSpan((uint)columns).PaddingLeft(10).PaddingTop(3).BorderBottom(0.3f).BorderColor("#D5DFEC").Row(r =>
+            {
+                r.ConstantItem(9).AlignMiddle().Height(4).Width(4).Background(Cyan).CornerRadius(2);
+                r.RelativeItem().Text(Clean(group)).SemiBold().Italic().FontSize(7.5f).FontColor("#33415C");
+            });
         }
 
         /// <summary>En-tete de lot : pastille de la couleur du lot (la meme que dans la fenetre et le Gantt).</summary>
@@ -815,8 +833,8 @@ namespace DanCI.BOQ.Export.Pdf
         {
             table.Cell().ColumnSpan((uint)columns).BorderBottom(0.5f).BorderColor(DanCI.BOQ.Core.Dashboard.Palette.ForLot(lotCode)).PaddingTop(3).Row(row =>
             {
-                row.ConstantItem(9).AlignMiddle().Height(9).Background(DanCI.BOQ.Core.Dashboard.Palette.ForLot(lotCode));
-                row.RelativeItem().PaddingVertical(2.5f).PaddingHorizontal(5).Text(Clean(text)).Bold().FontColor(Blue);
+                row.ConstantItem(9).AlignMiddle().Height(9).Background(DanCI.BOQ.Core.Dashboard.Palette.ForLot(lotCode)).CornerRadius(4.5f);
+                row.RelativeItem().PaddingVertical(2.5f).PaddingHorizontal(6).Text(Clean(text)).SemiBold().FontColor(Blue);
             });
         }
 
@@ -824,7 +842,7 @@ namespace DanCI.BOQ.Export.Pdf
         private static void Subtotal(TableDescriptor table, int columns, string label, string amount, bool strong)
         {
             var l = table.Cell().ColumnSpan((uint)(columns - 1)).PaddingVertical(2.5f).PaddingRight(6).AlignRight().Text(Clean(label));
-            var a = table.Cell().Background(strong ? "#DDEBF7" : "#F0F4FA").BorderTop(strong ? 0.75f : 0.4f).BorderColor(Blue)
+            var a = table.Cell().Background(strong ? "#E3ECF8" : "#F3F7FC").BorderTop(strong ? 0.75f : 0.4f).BorderColor(strong ? Cyan : "#C9D6EA")
                 .PaddingVertical(2.5f).PaddingHorizontal(3).AlignRight().Text(amount);
             if (strong) { l.Bold(); a.Bold(); } else { l.Italic().FontColor(Colors.Grey.Darken2); a.SemiBold(); }
         }
