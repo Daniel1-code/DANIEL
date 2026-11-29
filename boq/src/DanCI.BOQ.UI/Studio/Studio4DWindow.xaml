@@ -149,6 +149,31 @@
                     </ItemsControl>
                     <Line X1="{Binding ChartCursorX}" X2="{Binding ChartCursorX}" Y1="0" Y2="56" Stroke="#FFFF4D6D" StrokeThickness="1.2"/>
                 </Canvas>
+                <!-- Simulation niveau par niveau -->
+                <TextBlock Text="NIVEAU PAR NIVEAU" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}" Margin="0,10,0,3"/>
+                <ComboBox ItemsSource="{Binding LevelChoices}" SelectedItem="{Binding LevelChoice}"
+                          ToolTip="Lire tout le bâtiment, ou un seul niveau : la lecture part du début du niveau et s'arrête à sa fin (les niveaux inférieurs sont déjà construits)."/>
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <Button Content="◀ Niveau" Command="{Binding LevelJumpCommand}" CommandParameter="-" ToolTip="Début du niveau précédent"/>
+                    <Button Content="Niveau ▶" Command="{Binding LevelJumpCommand}" CommandParameter="+" Margin="6,0,0,0" ToolTip="Début du niveau suivant"/>
+                </StackPanel>
+                <TextBlock Text="{Binding CurrentLevelText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Ink.Amber}" TextWrapping="Wrap" Margin="0,4,0,2"/>
+                <ItemsControl ItemsSource="{Binding LevelRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,1" ToolTip="{Binding Dates}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="124"/><ColumnDefinition Width="40"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Title}" FontSize="10.5" FontWeight="{Binding Weight}" Foreground="{DynamicResource Fx.Text}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                <Border Grid.Column="1" Width="120" Height="7" Background="#FF1E2B45" CornerRadius="3" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                    <Border Width="{Binding BarWidth}" Background="{Binding Fill}" CornerRadius="3" HorizontalAlignment="Left"/>
+                                </Border>
+                                <TextBlock Grid.Column="2" Text="{Binding Percent}" FontSize="10.5" HorizontalAlignment="Right" Foreground="{DynamicResource Fx.Muted}" VerticalAlignment="Center"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
         </Border>
         <ScrollViewer x:Name="GanttScroll" Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">

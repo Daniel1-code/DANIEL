@@ -928,8 +928,7 @@ namespace DanCI.BOQ.Core.Planning
             List<PlanTask> Take(Func<PlanTask, bool> f) { var l = plan.Tasks.Where(t => !used.Contains(t) && f(t)).ToList(); foreach (var t in l) used.Add(t); return l; }
 
             Section("INSTALLATION DE CHANTIER", Take(t => t.Lot == "00"), false);
-            // Terrassements, fondations, demolitions sans niveau : ranges sur le niveau du sol, comme dans le BOQ par niveau.
-            string LevelOf(PlanTask t) => t.Level ?? (plan.GroundLevel != null && (t.Lot == "01" || t.Lot == "02" || t.Lot == "DEM" || t.Lot == "11") ? plan.GroundLevel : null);
+            string LevelOf(PlanTask t) => PlanLevels.LevelOf(plan, t);
             var order = plan.Levels.Count > 0 ? new List<string>(plan.Levels)
                 : plan.Tasks.Where(t => t.Level != null).OrderBy(t => t.StartDay).Select(t => t.Level).Distinct().ToList();
             foreach (string extra in plan.Tasks.Select(LevelOf).Where(l => l != null && !order.Contains(l)).Distinct().ToList()) order.Add(extra);
@@ -943,6 +942,61 @@ namespace DanCI.BOQ.Core.Planning
             }
             Section("LOTS GÉNÉRAUX (sans niveau)", Take(t => true), true);
             return rows;
+        }
+    }
+
+    /// <summary>Un niveau du planning : ses taches, ses dates, son montant et son avancement a une date.</summary>
+    public sealed class PlanLevel
+    {
+        public int Number { get; set; }
+        public string Name { get; set; }
+        /// <summary>« RDC (± 0,00 m) ».</summary>
+        public string Label { get; set; }
+        public List<PlanTask> Tasks { get; } = new List<PlanTask>();
+        public int StartDay => Tasks.Min(t => t.StartDay);
+        public int EndDay => Tasks.Max(t => t.EndDay);
+        public DateTime Start => Tasks.Min(t => t.Start);
+        public DateTime Finish => Tasks.Max(t => t.Finish);
+        public decimal Amount => Tasks.Sum(t => t.Amount);
+
+        /// <summary>Avancement du niveau au jour « day » (0 a 1), pondere par les montants (a defaut par les durees).</summary>
+        public double ProgressAt(int day)
+        {
+            decimal total = Amount;
+            if (total > 0m) return (double)(Tasks.Sum(t => t.Amount * (decimal)WorkPlan.ProgressAt(t, day)) / total);
+            double d = Tasks.Sum(t => (double)Math.Max(1, t.DurationDays));
+            return d <= 0 ? 0 : Tasks.Sum(t => Math.Max(1, t.DurationDays) * WorkPlan.ProgressAt(t, day)) / d;
+        }
+    }
+
+    /// <summary>Niveaux du planning, du plus bas au plus haut (Gantt et simulation 4D niveau par niveau).</summary>
+    public static class PlanLevels
+    {
+        /// <summary>
+        /// Niveau d'une tache ; terrassements, fondations, demolitions et VRD sans niveau sont ranges sur le niveau
+        /// du sol, comme dans le BOQ par niveau. L'installation de chantier n'appartient a aucun niveau.
+        /// </summary>
+        public static string LevelOf(WorkPlan plan, PlanTask t)
+        {
+            if (t == null || t.Lot == "00") return null;
+            return t.Level ?? (plan?.GroundLevel != null && (t.Lot == "01" || t.Lot == "02" || t.Lot == "DEM" || t.Lot == "11") ? plan.GroundLevel : null);
+        }
+
+        public static List<PlanLevel> Build(WorkPlan plan, IReadOnlyDictionary<string, double> elevationsM = null)
+        {
+            var result = new List<PlanLevel>();
+            if (plan == null || plan.Tasks.Count == 0) return result;
+            var order = new List<string>(plan.Levels);
+            foreach (string extra in plan.Tasks.Select(t => LevelOf(plan, t)).Where(l => l != null && !order.Contains(l)).Distinct().ToList()) order.Add(extra);
+            foreach (string name in order)
+            {
+                var tasks = plan.Tasks.Where(t => LevelOf(plan, t) == name).ToList();
+                if (tasks.Count == 0) continue;
+                var lv = new PlanLevel { Number = result.Count + 1, Name = name, Label = LevelBreakdown.Label(name, elevationsM) };
+                lv.Tasks.AddRange(tasks);
+                result.Add(lv);
+            }
+            return result;
         }
     }
 }

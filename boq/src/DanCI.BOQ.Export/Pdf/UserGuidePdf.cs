@@ -604,6 +604,12 @@ namespace DanCI.BOQ.Export.Pdf
                     "Curseur de date : faites-le glisser, la vue 3D suit.",
                     "Indicateurs : tâches terminées, en cours, avancement en montant.",
                     "Courbe en S (montant cumulé) et montant par semaine.");
+                H2(col, "La simulation niveau par niveau");
+                Bullets(col,
+                    "Panneau « NIVEAU PAR NIVEAU » (à droite, sous les graphiques) : chaque niveau, du plus bas au plus haut, avec sa barre d'avancement (vert = terminé, jaune = en cours) et son pourcentage à la date affichée.",
+                    "Liste « Tout le bâtiment » / « Niveau 2 — RDC… » : choisissez un niveau puis Lecture. La simulation part du début de ce niveau (les niveaux inférieurs sont déjà construits) et s'arrête à sa fin, avec une capture pour le rapport.",
+                    "Boutons « ◀ Niveau » et « Niveau ▶ » : sautent au début du niveau précédent ou suivant ; en lecture d'un niveau, ils changent le niveau lu.",
+                    "Le Gantt du Studio suit la case « Niveau par niveau » de l'onglet Planning ; le rapport de simulation contient un tableau des niveaux (dates, durée, tâches, montant).");
                 H2(col, "Faire une belle vidéo pour le client");
                 Steps(col,
                     "Réglez la couleur (Matériaux réels), cochez Environnement de chantier et Rotation du bâtiment.",

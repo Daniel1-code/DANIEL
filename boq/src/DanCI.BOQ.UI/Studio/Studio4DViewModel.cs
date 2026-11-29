@@ -40,6 +40,109 @@ namespace DanCI.BOQ.UI.Studio
             StartCommand = new RelayCommand(_ => { Boq.PlanCursorDay = 0; }, _ => Plan != null);
             EndCommand = new RelayCommand(_ => { Boq.PlanCursorDay = Plan.TotalDays; StartLanding(); }, _ => Plan != null);
             TurnCommand = new RelayCommand(p => { angle += p as string == "-" ? -30 : 30; SendFrame(true); }, _ => Plan != null);
+            LevelJumpCommand = new RelayCommand(p => JumpLevel(p as string == "-" ? -1 : 1), _ => Plan != null && levels.Count > 0);
+        }
+
+        // ---- SIMULATION NIVEAU PAR NIVEAU : avancement de chaque niveau, lecture d'un seul niveau, saut de niveau en niveau
+        private List<PlanLevel> levels = new List<PlanLevel>();
+        private WorkPlan levelsPlan;
+        public const string WholeBuilding = "Tout le bâtiment";
+
+        public sealed class LevelRow
+        {
+            public string Title { get; set; }
+            public string Dates { get; set; }
+            public string Percent { get; set; }
+            public double BarWidth { get; set; }
+            public string Fill { get; set; }
+            public bool IsCurrent { get; set; }
+            public string Weight => IsCurrent ? "Bold" : "Normal";
+        }
+
+        public System.Collections.ObjectModel.ObservableCollection<LevelRow> LevelRows { get; } = new System.Collections.ObjectModel.ObservableCollection<LevelRow>();
+        public System.Collections.ObjectModel.ObservableCollection<string> LevelChoices { get; } = new System.Collections.ObjectModel.ObservableCollection<string> { WholeBuilding };
+        private string levelChoice = WholeBuilding;
+
+        /// <summary>
+        /// Niveau lu : « Tout le bâtiment », ou un niveau — la lecture part alors du debut de ce niveau et
+        /// s'arrete a sa fin (les niveaux inferieurs sont deja construits, les superieurs pas encore).
+        /// </summary>
+        public string LevelChoice
+        {
+            get => levelChoice;
+            set
+            {
+                if (!Set(ref levelChoice, value ?? WholeBuilding)) return;
+                PlanLevel lv = SelectedLevel;
+                if (lv != null)
+                {
+                    if (timer.IsEnabled) TogglePlay();
+                    Boq.PlanCursorDay = lv.StartDay;
+                    Status = "Niveau " + lv.Number + " — " + lv.Label + " : du " + lv.Start.ToString("dd/MM/yyyy", Fr) + " au " + lv.Finish.ToString("dd/MM/yyyy", Fr) +
+                             ". ▶ Lecture : ce niveau se construit, la lecture s'arrête à sa fin.";
+                    Raise(nameof(Status));
+                }
+            }
+        }
+
+        public ICommand LevelJumpCommand { get; }
+        public string CurrentLevelText { get; private set; } = string.Empty;
+
+        private PlanLevel SelectedLevel => levelChoice == WholeBuilding ? null : levels.FirstOrDefault(l => Title(l) == levelChoice);
+
+        private static string Title(PlanLevel l) => "Niveau " + l.Number + " — " + l.Label;
+
+        private void EnsureLevels()
+        {
+            if (ReferenceEquals(levelsPlan, Plan)) return;
+            levelsPlan = Plan;
+            levels = PlanLevels.Build(Plan, Boq.LevelElevations);
+            string keep = levelChoice;
+            LevelChoices.Clear();
+            LevelChoices.Add(WholeBuilding);
+            foreach (var l in levels) LevelChoices.Add(Title(l));
+            levelChoice = LevelChoices.Contains(keep) ? keep : WholeBuilding;
+            Raise(nameof(LevelChoice));
+        }
+
+        /// <summary>Saute au debut du niveau suivant (ou precedent) ; en lecture d'un niveau, change de niveau lu.</summary>
+        private void JumpLevel(int direction)
+        {
+            EnsureLevels();
+            if (levels.Count == 0) return;
+            int day = Boq.PlanCursorDay;
+            PlanLevel target = direction > 0
+                ? levels.Where(l => l.StartDay > day).OrderBy(l => l.StartDay).FirstOrDefault()
+                : levels.Where(l => l.StartDay < day).OrderByDescending(l => l.StartDay).FirstOrDefault();
+            if (target == null) return;
+            if (SelectedLevel != null) { LevelChoice = Title(target); return; }
+            Boq.PlanCursorDay = target.StartDay;
+        }
+
+        private void RefreshLevels(int day)
+        {
+            EnsureLevels();
+            LevelRows.Clear();
+            PlanLevel current = null;
+            foreach (var l in levels)
+            {
+                double p = l.ProgressAt(day);
+                bool running = day >= l.StartDay && day < l.EndDay;
+                if (running && current == null) current = l;
+                LevelRows.Add(new LevelRow
+                {
+                    Title = l.Number + ". " + l.Label,
+                    Dates = l.Start.ToString("dd/MM", Fr) + " → " + l.Finish.ToString("dd/MM/yy", Fr),
+                    Percent = (p * 100).ToString("0", Fr) + " %",
+                    BarWidth = Math.Max(0, Math.Min(1, p)) * 120,
+                    Fill = p >= 1 - 1e-9 ? "#FF3DDC84" : p > 0 ? "#FFFFC24D" : "#FF2E3F63",
+                    IsCurrent = running
+                });
+            }
+            CurrentLevelText = current == null
+                ? (levels.Count > 0 && day >= levels.Max(l => l.EndDay) ? "Tous les niveaux sont terminés." : string.Empty)
+                : "NIVEAU EN COURS : " + current.Label + " — " + (current.ProgressAt(day) * 100).ToString("0", Fr) + " %";
+            Raise(nameof(CurrentLevelText));
         }
 
         public BoqWindowViewModel Boq { get; }
@@ -475,6 +578,9 @@ namespace DanCI.BOQ.UI.Studio
             }
             else
             {
+                PlanLevel only = SelectedLevel;
+                if (only != null && (Boq.PlanCursorDay >= only.EndDay || Boq.PlanCursorDay < only.StartDay)) Boq.PlanCursorDay = only.StartDay; // relecture du niveau
+                else
                 if (Boq.PlanCursorDay >= MaxDay) { Boq.PlanCursorDay = 0; hostLagging = 0; } // relecture du debut
                 if (Boq.PlanCursorDay == 0) NewRun();
                 playStarted = DateTime.Now;
@@ -546,6 +652,18 @@ namespace DanCI.BOQ.UI.Studio
                              " — vue de face (ViewCube : Avant).";
                     Raise(nameof(Status));
                 }
+                return;
+            }
+            // Lecture d'un seul niveau : arret a la fin du niveau, une fois la 3D a jour (capture pour le rapport).
+            PlanLevel only = SelectedLevel;
+            if (only != null && Plan != null && Boq.PlanCursorDay >= only.EndDay && !Catching && !HostCatching)
+            {
+                finalShot = "Fin du niveau " + only.Number + " — " + only.Label + " (" + only.Finish.ToString("dd/MM/yyyy", Fr) + ")";
+                SendFrame(true);
+                if (timer.IsEnabled) TogglePlay();
+                Status = "Niveau " + only.Number + " — " + only.Label + " terminé le " + only.Finish.ToString("dddd dd MMMM yyyy", Fr) +
+                         ". Choisissez le niveau suivant (bouton « Niveau ▶ ») ou « " + WholeBuilding + " ».";
+                Raise(nameof(Status));
                 return;
             }
             if (Plan == null || (Boq.PlanCursorDay >= MaxDay && !Catching && !HostCatching))
@@ -829,6 +947,7 @@ namespace DanCI.BOQ.UI.Studio
                                                                                     " (" + (WorkPlan.ProgressAt(t, day) * 100).ToString("0", Fr) + " %)")) +
                   (running.Count > 6 ? "   … +" + (running.Count - 6) : string.Empty);
             RefreshCharts(day);
+            RefreshLevels(day);
             FocusRow = -1;
             for (int i = 0; i < Boq.GanttRows.Count; i++)
             {

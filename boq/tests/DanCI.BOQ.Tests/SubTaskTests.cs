@@ -83,6 +83,22 @@ namespace DanCI.BOQ.Tests
         }
 
         [Fact]
+        public void Niveaux_de_la_simulation_4D_et_leur_avancement()
+        {
+            WorkPlan plan = Plan();
+            var levels = PlanLevels.Build(plan);
+            Assert.NotEmpty(levels);
+            Assert.DoesNotContain(levels, l => l.Tasks.Any(t => t.Lot == "00"));
+            foreach (var l in levels)
+            {
+                if (l.StartDay > 0) Assert.Equal(0.0, l.ProgressAt(l.StartDay - 1), 6);
+                Assert.Equal(1.0, l.ProgressAt(l.EndDay), 6);
+                Assert.True(l.Start <= l.Finish);
+            }
+            Assert.Equal(Enumerable.Range(1, levels.Count), levels.Select(l => l.Number));
+        }
+
+        [Fact]
         public void PDF_et_Excel_montrent_les_sous_taches()
         {
             WorkPlan plan = Plan();

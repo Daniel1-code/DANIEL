@@ -320,6 +320,31 @@ namespace DanCI.BOQ.Export.Pdf
                         }));
                         col.Item().Height(8);
                     }
+                    // Deroulement NIVEAU PAR NIVEAU : dates, duree et montant de chaque niveau.
+                    var levels = PlanLevels.Build(plan, ctx.LevelElevations);
+                    if (levels.Count > 0)
+                    {
+                        col.Item().Element(e => Panel(e, t).Column(c =>
+                        {
+                            Title(c, t, "NIVEAU PAR NIVEAU", levels.Count + " niveau(x), du plus bas au plus haut");
+                            c.Item().PaddingTop(3).Table(lt =>
+                            {
+                                lt.ColumnsDefinition(cd => { cd.RelativeColumn(2.4f); cd.ConstantColumn(58); cd.ConstantColumn(58); cd.ConstantColumn(46); cd.ConstantColumn(36); cd.ConstantColumn(70); });
+                                foreach (string h in new[] { "Niveau", "Début", "Fin", "Durée", "Tâches", "Montant (" + cur + ")" })
+                                    lt.Cell().PaddingVertical(2).Text(h).Bold().FontSize(7).FontColor(t.Muted);
+                                foreach (var l in levels)
+                                {
+                                    lt.Cell().PaddingVertical(1.5f).Text(Clean(l.Number + ". " + l.Label)).FontSize(7.5f).SemiBold().FontColor(t.Text);
+                                    lt.Cell().PaddingVertical(1.5f).Text(l.Start.ToString("dd/MM/yyyy", Fr)).FontSize(7.5f).FontColor(t.Text);
+                                    lt.Cell().PaddingVertical(1.5f).Text(l.Finish.ToString("dd/MM/yyyy", Fr)).FontSize(7.5f).FontColor(t.Text);
+                                    lt.Cell().PaddingVertical(1.5f).Text((l.EndDay - l.StartDay) + " j").FontSize(7.5f).FontColor(t.Text);
+                                    lt.Cell().PaddingVertical(1.5f).Text(l.Tasks.Count.ToString(Fr)).FontSize(7.5f).FontColor(t.Text);
+                                    lt.Cell().PaddingVertical(1.5f).AlignRight().Text(l.Amount.ToString("N0", Fr)).FontSize(7.5f).FontColor(t.Text);
+                                }
+                            });
+                        }));
+                        col.Item().Height(8);
+                    }
                     col.Item().Table(table =>
                     {
                         table.ColumnsDefinition(c =>

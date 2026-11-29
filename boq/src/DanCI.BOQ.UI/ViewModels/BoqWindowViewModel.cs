@@ -1305,6 +1305,9 @@ namespace DanCI.BOQ.UI.ViewModels
         }
 
         private bool showSubTasks = true;
+
+        /// <summary>Cotes des niveaux (m) de la derniere analyse (en-tetes « RDC (± 0,00 m) »).</summary>
+        public IReadOnlyDictionary<string, double> LevelElevations => outcome?.LevelElevations;
         private bool? planningByLevel;
 
         /// <summary>Gantt niveau par niveau (chaque niveau avec ses dates, sa duree, son montant) ; sinon par phase de chantier.</summary>

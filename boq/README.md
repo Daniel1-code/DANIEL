@@ -3179,6 +3179,13 @@ Les lots sont rangés dans l'ordre des corps d'état, y compris dans le récapit
 - **Fenêtre :** la case « Niveau par niveau » de l'onglet Planning bascule vers la présentation par phase de chantier.
 - **Excel, PDF et rapport de simulation :** ils suivent la présentation choisie dans Paramètres du projet > Devis.
 
+## 4 duodenonagies-septies. Simulation 4D niveau par niveau (0.74.0)
+
+- **Panneau « NIVEAU PAR NIVEAU » du Studio 4D :** chaque niveau a sa barre d'avancement (vert = terminé, jaune = en cours) et son pourcentage à la date affichée. Le niveau en cours est rappelé au-dessus.
+- **Lecture d'un seul niveau :** choisissez un niveau dans la liste, puis lancez la lecture. Elle part du début du niveau, alors que les niveaux inférieurs sont déjà construits, et s'arrête à sa fin, avec une capture pour le rapport.
+- **Boutons « ◀ Niveau » et « Niveau ▶ » :** ils sautent d'un niveau à l'autre.
+- **Gantt et rapport :** le Gantt du Studio suit la case « Niveau par niveau » du planning. Le rapport de simulation ajoute un tableau des niveaux (début, fin, durée, tâches, montant).
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
