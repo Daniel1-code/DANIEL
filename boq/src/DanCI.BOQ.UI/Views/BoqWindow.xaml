@@ -235,6 +235,23 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- Intertitre de 3e niveau : catégorie Revit (Poteaux, Murs, Appareils sanitaires…) ou nature (Coffrages, Armatures). -->
+        <Style x:Key="SubGroupHeader" TargetType="{x:Type GroupItem}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type GroupItem}">
+                        <StackPanel Margin="14,0,0,0">
+                            <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Fx.Border}" Padding="4,3,4,2">
+                                <TextBlock FontStyle="Italic" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Text}">
+                                    <Run Text="▸ "/><Run Text="{Binding Name, Mode=OneWay}"/><Run Text="   ("/><Run Text="{Binding ItemCount, Mode=OneWay}"/><Run Text=" ligne(s))"/>
+                                </TextBlock>
+                            </Border>
+                            <ItemsPresenter/>
+                        </StackPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <!-- Zone cliquable du tableau de bord interactif : transparente, halo cyan au survol. -->
         <Style x:Key="Hit" TargetType="Button">
             <Setter Property="Cursor" Value="Hand"/>
@@ -830,6 +847,7 @@
                         <DataGrid.GroupStyle>
                             <GroupStyle ContainerStyle="{StaticResource LevelGroupHeader}"/>
                             <GroupStyle ContainerStyle="{StaticResource GroupHeader}"/>
+                            <GroupStyle ContainerStyle="{StaticResource SubGroupHeader}"/>
                         </DataGrid.GroupStyle>
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="N°" Binding="{Binding Code}" Width="80"/>
@@ -852,7 +870,9 @@
                             <MouseBinding Gesture="LeftDoubleClick" Command="{Binding SelectLineCommand}" CommandParameter="{Binding SelectedItem, ElementName=LinesGrid}"/>
                         </DataGrid.InputBindings>
                         <DataGrid.GroupStyle>
+                            <GroupStyle ContainerStyle="{StaticResource LevelGroupHeader}"/>
                             <GroupStyle ContainerStyle="{StaticResource GroupHeader}"/>
+                            <GroupStyle ContainerStyle="{StaticResource SubGroupHeader}"/>
                         </DataGrid.GroupStyle>
                         <DataGrid.RowStyle>
                             <Style TargetType="DataGridRow">

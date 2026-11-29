@@ -5,7 +5,8 @@
   // (enduits, peinture, carrelage / revêtements de sol, faïence, plafonds), plinthes, dallage sur terre-plein
   // (hérisson + polyane sous dallage), coffrage et armatures des éléments structurels, fouilles.
   // Sont aussi estimés : béton de propreté sous fondations, remblai des fouilles, évacuation des terres (foisonnées).
-  // Restent désactivés : décapage, assemblages en % (mettre à true pour les estimer).
+  // Reste désactivé : décapage. Charpente, assemblages, plomberie et électricité ne sont JAMAIS estimés :
+  // seuls les éléments présents dans le modèle entrent au BOQ.
   "schemaVersion": 1,
 
   // Matériaux reconnus comme béton, par ordre de priorité :
@@ -77,6 +78,7 @@
   // Assemblages et boulonnerie : part de la masse des profilés, ⚠️ estimée (0 = pas de ligne).
   "acier": {
     "masseVolumiqueKgM3": 7850,
+    // Ignoré : les assemblages ne sont plus estimés en pourcentage (seuls les assemblages modélisés comptent).
     "assemblagesPart": 0,
     "assemblagesSource": "Ordre de grandeur (5 à 15 % selon le type d'assemblage) : à valider",
     // Assemblages MODÉLISÉS reconnus : assemblages acier Revit (onglet Acier), platines, profilés

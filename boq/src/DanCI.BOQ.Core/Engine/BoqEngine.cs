@@ -201,11 +201,16 @@ namespace DanCI.BOQ.Core.Engine
                 // Lots : termes de metier du catalogue (Terrassement, Gros oeuvre, Plomberie...) ; le DETAIL vient du modele (lignes).
                 string lotName = lot.Designation;
                 var lotResult = new BoqLotResult { Code = lot.Code, Designation = lotName, Trade = Trades.Of(lot) };
-                lotResult.Lines.AddRange(lines);
+                lotResult.Lines.AddRange(GroupLines(lines));
                 lotResult.Total = lines.Where(l => l.Amount.HasValue).Sum(l => l.Amount.Value);
                 lotResult.IsComplete = lines.All(l => l.Amount.HasValue);
                 result.Lots.Add(lotResult);
             }
+
+            // Lots ranges par corps d'etat (Demolitions, Gros oeuvre, Second oeuvre, Lots techniques, VRD), ordre du catalogue ensuite.
+            var orderedLots = result.Lots.Select((l, i) => (l, i)).OrderBy(x => Trades.Order(x.l.Trade)).ThenBy(x => x.i).Select(x => x.l).ToList();
+            result.Lots.Clear();
+            result.Lots.AddRange(orderedLots);
 
             foreach (KeyValuePair<string, List<string>> use in coefficientUse)
             {
@@ -405,6 +410,53 @@ namespace DanCI.BOQ.Core.Engine
                 .Where(n => !string.IsNullOrWhiteSpace(n)).GroupBy(n => n).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList();
             if (names.Count == 0) return contributions.Select(c => c.Element.CategoryLabel).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? "élément sans type";
             return string.Join(", ", names.Take(3)) + (names.Count > 3 ? "…" : string.Empty);
+        }
+
+        /// <summary>
+        /// Range les lignes d'un lot par groupe (categorie Revit ou nature du travail) : les groupes gardent l'ordre
+        /// de leur premiere ligne (ordre du catalogue), les lignes gardent leur ordre dans le groupe.
+        /// </summary>
+        public static List<BoqLine> GroupLines(List<BoqLine> lines)
+        {
+            foreach (BoqLine l in lines)
+            {
+                if (string.IsNullOrWhiteSpace(l.Group)) l.Group = LineGroup(l);
+            }
+            var order = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (BoqLine l in lines)
+            {
+                if (!order.ContainsKey(l.Group)) order[l.Group] = order.Count;
+            }
+            return lines.Select((l, i) => (l, i)).OrderBy(x => order[x.l.Group]).ThenBy(x => x.i).Select(x => x.l).ToList();
+        }
+
+        /// <summary>Intertitre d'une ligne : nature pour les travaux derives, sinon categorie Revit des elements.</summary>
+        public static string LineGroup(BoqLine line)
+        {
+            if (line.IsManual) return "Forfaits saisis";
+            var elements = line.Contributions.Select(c => c.Element).ToList();
+            if (elements.Count == 0) return "Autres ouvrages";
+            string kind = elements.GroupBy(e => e.Kind).OrderByDescending(g => g.Count()).First().Key;
+            switch (kind)
+            {
+                case QuantityKinds.Formwork: return "Coffrages";
+                case QuantityKinds.Reinforcement: return "Armatures";
+                case QuantityKinds.BlindingConcrete: return "Béton de propreté";
+                case QuantityKinds.Hardcore:
+                case QuantityKinds.Polythene: return "Préparation sous dallage";
+                case QuantityKinds.Excavation:
+                case QuantityKinds.BulkExcavation:
+                case QuantityKinds.Stripping: return "Fouilles";
+                case QuantityKinds.Backfill:
+                case QuantityKinds.SpoilRemoval: return "Remblais et évacuation des terres";
+                case QuantityKinds.Plaster: return "Enduits";
+                case QuantityKinds.Paint: return "Peintures";
+                case QuantityKinds.FloorFinish: return "Revêtements de sol";
+                case QuantityKinds.SteelConnections: return "Assemblages";
+            }
+            if (elements.All(e => e.Category == "OST_Rooms"))
+                return line.Designation != null && line.Designation.IndexOf("plinthe", StringComparison.OrdinalIgnoreCase) >= 0 ? "Plinthes" : "Finitions des pièces";
+            return CategoryNames(elements, 1)?.TrimEnd('…') ?? "Autres ouvrages";
         }
 
         /// <summary>Categories Revit (libelle de la langue de Revit) d'un ensemble d'elements, les plus nombreuses d'abord.</summary>

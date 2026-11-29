@@ -155,15 +155,32 @@ namespace DanCI.BOQ.Export.Excel
                 r = BoqByLevel(ws, ctx, map, settings, r);
             }
             else
+            {
+            // Corps d'etat (GROS ŒUVRE, SECOND ŒUVRE, LOTS TECHNIQUES…) > lot > categorie Revit > lignes par type.
+            string byLotTrade = null;
             foreach (BoqLotResult lot in boq.Lots)
             {
+                string lotTrade = lot.Trade ?? Trades.Of(lot.Code);
+                if (lotTrade != byLotTrade)
+                {
+                    byLotTrade = lotTrade;
+                    ws.Cell(r, 2).Value = lotTrade.ToUpperInvariant();
+                    ws.Range(r, 1, r, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.FromHtml("#0B1F3A")).Fill.SetBackgroundColor(XLColor.FromHtml("#C9D6EA"));
+                    r++;
+                }
                 ws.Cell(r, 1).Value = "LOT " + lot.Code;
                 ws.Cell(r, 2).Value = lot.Designation;
                 ws.Range(r, 1, r, 6).Style.Font.SetBold().Fill.SetBackgroundColor(LightBlue);
                 r++;
                 int first = r;
+                string group = null;
                 foreach (BoqLine line in lot.Lines)
                 {
+                    if (line.Group != group)
+                    {
+                        group = line.Group;
+                        GroupRow(ws, ref r, group);
+                    }
                     ws.Cell(r, 1).Value = line.Code;
                     ws.Cell(r, 2).Value = line.DesignationWithDerived + (line.Reliability == Reliability.Estimated ? " (E)" : string.Empty);
                     ws.Cell(r, 2).Style.Alignment.SetWrapText();
@@ -196,6 +213,7 @@ namespace DanCI.BOQ.Export.Excel
                 ws.Cell(r, 2).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
                 map.LotSubtotals[lot.Code] = "F" + r;
                 r += 2;
+            }
             }
 
             // Recapitulatif et pied de devis.
@@ -292,6 +310,16 @@ namespace DanCI.BOQ.Export.Excel
         {
             ws.Range(r, 2, r, 6).Style.Font.SetBold().Border.SetTopBorder(XLBorderStyleValues.Thin);
             ws.Cell(r, 6).Style.NumberFormat.Format = MoneyFormat;
+        }
+
+        /// <summary>Intertitre de categorie Revit (Poteaux, Murs, Appareils sanitaires…) ou de nature (Coffrages, Armatures).</summary>
+        private static void GroupRow(IXLWorksheet ws, ref int r, string group)
+        {
+            if (string.IsNullOrWhiteSpace(group)) return;
+            ws.Cell(r, 2).Value = "▸ " + group;
+            ws.Range(r, 2, r, 6).Style.Font.SetBold().Font.SetItalic().Font.SetFontColor(XLColor.FromHtml("#33415C"))
+                .Border.SetBottomBorder(XLBorderStyleValues.Hair);
+            r++;
         }
 
         private static string QuantityFormat(int decimals) => decimals <= 0 ? "#,##0" : "#,##0." + new string('0', decimals);
@@ -613,8 +641,14 @@ namespace DanCI.BOQ.Export.Excel
                     r++;
                     int first = r;
                     int zebra = 0;
+                    string group = null;
                     foreach (var a in lot.Articles)
                     {
+                        if (a.Line.Group != group)
+                        {
+                            group = a.Line.Group;
+                            GroupRow(ws, ref r, group);
+                        }
                         if (zebra++ % 2 == 1) ws.Range(r, 1, r, 6).Style.Fill.SetBackgroundColor(XLColor.FromHtml("#F3F6FB"));
                         ws.Cell(r, 1).Value = a.Code;
                         ws.Cell(r, 2).Value = a.Line.DesignationWithDerived + (a.Reliability == Reliability.Estimated ? " (E)" : string.Empty);
@@ -1434,8 +1468,7 @@ namespace DanCI.BOQ.Export.Excel
                                         " ; terre-plein : " + x.Formwork.SlabOnGradeTypes + ".");
             Pair(ws, ref r, "Armatures", "Modélisées : longueur totale × masse HA (HA6 à HA40) ; sinon ratio par catégorie (estimé).");
             Pair(ws, ref r, "Charpente", "Longueur de coupe × poids nominal du type, sinon table des profilés, sinon volume × " +
-                                         x.Steel.DensityKgPerM3.ToString("0", Fr) + " kg/m³ (estimé). Assemblages : " +
-                                         (x.Steel.ConnectionsShare * 100m).ToString("0.#", Fr) + " % de la masse (estimé).");
+                                         x.Steel.DensityKgPerM3.ToString("0", Fr) + " kg/m³ (géométrie du modèle). Assemblages : uniquement ceux modélisés dans Revit (aucune estimation).");
             r++;
 
             Section(ws, ref r, "Règles de mapping (évaluées par ordre croissant, la première qui correspond gagne)");

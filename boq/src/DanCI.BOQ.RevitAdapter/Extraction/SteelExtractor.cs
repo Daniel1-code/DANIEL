@@ -96,22 +96,8 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             q.Parameters["Profil"] = SteelProfileName.Normalize(type?.Name) ?? string.Empty;
             report.Quantities.Add(q);
 
-            bool demolished = q.Parameters.TryGetValue(PhaseStatus.Parameter, out string st) && st == PhaseStatus.Demolished;
-            if (settings.ConnectionsShare > 0 && mass.Kg > 0 && !demolished)
-            {
-                ElementQuantity c = describer.Describe(fi);
-                c.Kind = QuantityKinds.SteelConnections;
-                c.Unit = BoqUnit.Kilogram;
-                c.Value = mass.Kg * (double)settings.ConnectionsShare;
-                c.Material = q.Material;
-                c.MethodCode = SteelConnectionRules.ShareMethod;
-                c.MethodDescription = "Part de la masse du profilé.";
-                c.Reliability = Reliability.Estimated;
-                var fr = CultureInfo.GetCultureInfo("fr-FR");
-                c.Assumption = "ESTIMÉ : assemblages et boulonnerie = " + (settings.ConnectionsShare * 100m).ToString("0.#", fr) +
-                               " % de la masse du profilé" + (string.IsNullOrWhiteSpace(settings.ConnectionsSource) ? "." : " (" + settings.ConnectionsSource + ").");
-                report.Quantities.Add(c);
-            }
+            // Les assemblages ne sont jamais estimés en pourcentage : seuls les assemblages
+            // modélisés dans Revit (assemblages acier, platines, boulons) entrent au BOQ.
         }
 
         private static double? CutLength(FamilyInstance fi)

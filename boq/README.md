@@ -3134,6 +3134,22 @@ métalliques en %.
    couches non béton, règle des ouvertures, éléments exclus ou non classés. Une formule d'écart est
    présente dans l'Excel.
 
+## 4 duodenonagies-bis. BOQ organisé par corps d'état, lot, catégorie Revit et type (0.69.0)
+
+**Rien n'est estimé pour la charpente, les assemblages, la plomberie et l'électricité.**
+Ces ouvrages entrent au BOQ seulement s'ils sont présents dans la maquette :
+- **Assemblages :** le pourcentage forfaitaire de la masse des profilés est supprimé. Seuls les assemblages modélisés comptent (assemblages acier, platines, boulons, tiges d'ancrage).
+- **Profilés sans poids nominal :** la masse vient du volume Revit × masse volumique de l'acier. Elle est marquée « mesurée » puisqu'elle provient de la géométrie du modèle.
+- **Plomberie, électricité, CVC :** seuls les éléments du modèle (appareils, canalisations, raccords, calorifuges, luminaires, appareillages, chemins de câbles) sont comptés.
+
+**Le BOQ est organisé sur quatre niveaux, dans la fenêtre, l'Excel et le PDF :**
+1. **Corps d'état :** Gros œuvre, Second œuvre, puis le nouveau groupe Lots techniques (plomberie, électricité, CVC), puis VRD.
+2. **Lot :** les noms de métier sont conservés (Terrassements, Fondations, Maçonnerie, Menuiseries – Huisserie, Revêtements, Plomberie…).
+3. **Catégorie Revit :** Poteaux, Ossature, Murs, Sols, Portes, Fenêtres, Appareils sanitaires, Canalisations… Pour les travaux dérivés, c'est la nature du travail : Coffrages, Armatures, Fouilles, Remblais et évacuation des terres, Béton de propreté, Enduits, Peintures, Revêtements de sol.
+4. **Types Revit :** une ligne par famille et type, avec ses dimensions.
+
+Les lots sont rangés dans l'ordre des corps d'état, y compris dans le récapitulatif. La note de méthode décrit cette organisation et rappelle ce qui n'est jamais estimé.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

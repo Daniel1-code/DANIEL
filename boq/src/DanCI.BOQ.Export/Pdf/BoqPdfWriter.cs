@@ -176,8 +176,10 @@ namespace DanCI.BOQ.Export.Pdf
                                 {
                                     LotBand(table, 6, lot.Code, chapter + "." + lot.Code + "   Lot " + lot.Code + " — " + lot.Designation);
                                     int k = 0;
+                                    string group = null;
                                     foreach (var a in lot.Articles)
                                     {
+                                        if (a.Line.Group != group) { group = a.Line.Group; GroupBand(table, 6, group); k = 0; }
                                         int decimals = settings.DecimalsFor(a.Unit);
                                         bool z = k++ % 2 == 1;
                                         Cell(table, z).Text(Clean(a.Code)).FontColor(Colors.Grey.Darken2);
@@ -198,12 +200,19 @@ namespace DanCI.BOQ.Export.Pdf
                             }
                         }
                         else
+                        {
+                        // Corps d'etat > lot > categorie Revit (ou nature du travail) > lignes par type.
+                        string byLotTrade = null;
                         foreach (BoqLotResult lot in boq.Lots)
                         {
+                            string lotTrade = lot.Trade ?? Trades.Of(lot.Code);
+                            if (lotTrade != byLotTrade) { byLotTrade = lotTrade; TradeBand(table, 6, lotTrade); }
                             LotBand(table, 6, lot.Code, "LOT " + lot.Code + " — " + lot.Designation);
                             int k = 0;
+                            string group = null;
                             foreach (BoqLine line in lot.Lines)
                             {
+                                if (line.Group != group) { group = line.Group; GroupBand(table, 6, group); k = 0; }
                                 int decimals = settings.DecimalsFor(line.Unit);
                                 bool z = k++ % 2 == 1;
                                 Cell(table, z).Text(Clean(line.Code)).FontColor(Colors.Grey.Darken2);
@@ -214,6 +223,7 @@ namespace DanCI.BOQ.Export.Pdf
                                 Cell(table, z).AlignRight().Text(line.Amount.HasValue ? Number(line.Amount.Value, settings.AmountDecimals) : "—").SemiBold();
                             }
                             Subtotal(table, 6, "Sous-total LOT " + lot.Code + (lot.IsComplete ? string.Empty : " (incomplet)"), Number(lot.Total, settings.AmountDecimals), true);
+                        }
                         }
                     });
 
@@ -774,6 +784,14 @@ namespace DanCI.BOQ.Export.Pdf
                 row.ConstantItem(3).Background(Blue);
                 row.RelativeItem().PaddingVertical(3).PaddingHorizontal(6).Text(Clean(trade.ToUpperInvariant())).Bold().FontSize(8.5f).FontColor(Blue).LetterSpacing(0.06f);
             });
+        }
+
+        /// <summary>Intertitre sous le lot : categorie Revit (Poteaux, Murs…) ou nature du travail (Coffrages, Armatures).</summary>
+        private static void GroupBand(TableDescriptor table, int columns, string group)
+        {
+            if (string.IsNullOrWhiteSpace(group)) return;
+            table.Cell().ColumnSpan((uint)columns).PaddingLeft(10).PaddingTop(2).BorderBottom(0.3f).BorderColor(Colors.Grey.Lighten1)
+                .Text(Clean("> " + group)).SemiBold().Italic().FontSize(7.5f).FontColor("#33415C");
         }
 
         /// <summary>En-tete de lot : pastille de la couleur du lot (la meme que dans la fenetre et le Gantt).</summary>

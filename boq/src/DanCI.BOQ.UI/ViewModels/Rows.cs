@@ -16,10 +16,16 @@ namespace DanCI.BOQ.UI.ViewModels
             var fr = CultureInfo.GetCultureInfo("fr-FR");
             LotHeader = "LOT " + lot.Code + " – " + lot.Designation + "   |   " + lot.Total.ToString("N2", fr) + " " + currency +
                         (lot.IsComplete ? string.Empty : "   (incomplet : lignes sans prix)");
+            TradeHeader = (lot.Trade ?? Trades.Of(lot.Code)).ToUpperInvariant();
+            GroupHeader = string.IsNullOrWhiteSpace(line.Group) ? "Autres ouvrages" : line.Group;
             Contributions = line.Contributions.Select(c => new ContributionRow(c)).ToList();
         }
 
         public BoqLine Line { get; }
+        /// <summary>Corps d'etat (GROS ŒUVRE, SECOND ŒUVRE…) : 1er niveau de regroupement.</summary>
+        public string TradeHeader { get; }
+        /// <summary>Categorie Revit ou nature du travail : 3e niveau de regroupement, sous le lot.</summary>
+        public string GroupHeader { get; }
         public string LotHeader { get; }
         public string Code => Line.Code;
         public string Designation => Line.DesignationWithDerived;
@@ -51,6 +57,7 @@ namespace DanCI.BOQ.UI.ViewModels
             LevelHeader = levelHeader;
             LotHeader = (lot.Trade ?? Trades.Of(lot.Code)).ToUpperInvariant() + "  ›  Lot " + lot.Code + " – " + lot.Designation + "   |   " +
                         lot.Total.ToString("N2", fr) + " " + currency + (lot.IsComplete ? string.Empty : "   (incomplet)");
+            GroupHeader = string.IsNullOrWhiteSpace(a.Line.Group) ? "Autres ouvrages" : a.Line.Group;
             var mine = new HashSet<ElementQuantity>(a.Elements);
             Contributions = a.Line.Contributions.Where(c => mine.Contains(c.Element)).Select(c => new ContributionRow(c)).ToList();
         }
@@ -58,6 +65,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public DanCI.BOQ.Core.Engine.LevelArticle A { get; }
         public string LevelHeader { get; }
         public string LotHeader { get; }
+        public string GroupHeader { get; }
         public string Code => A.Code;
         public string Designation => A.Line.DesignationWithDerived + (A.Share < 1m ? "  [" + (A.Share * 100m).ToString("0.#", CultureInfo.GetCultureInfo("fr-FR")) + " % de l'article]" : string.Empty);
         public string Unit => A.Unit.Symbol();

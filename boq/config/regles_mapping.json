@@ -30,12 +30,12 @@
     { "code": "04", "designation": "Charpente métallique", "corpsEtat": "Gros œuvre" },
     { "code": "05", "designation": "Maçonnerie", "corpsEtat": "Gros œuvre" },
     { "code": "06", "designation": "Toiture – Couverture – Étanchéité", "corpsEtat": "Second œuvre" },
-    { "code": "07", "designation": "Menuiseries (bois, métal, alu)", "corpsEtat": "Second œuvre" },
+    { "code": "07", "designation": "Menuiseries – Huisserie (bois, métal, alu)", "corpsEtat": "Second œuvre" },
     { "code": "08", "designation": "Revêtements – Enduits – Peinture", "corpsEtat": "Second œuvre" },
-    { "code": "09", "designation": "Plomberie – Sanitaire", "corpsEtat": "Second œuvre" },
-    { "code": "10", "designation": "Électricité", "corpsEtat": "Second œuvre" },
+    { "code": "09", "designation": "Plomberie – Sanitaire", "corpsEtat": "Lots techniques" },
+    { "code": "10", "designation": "Électricité", "corpsEtat": "Lots techniques" },
     { "code": "11", "designation": "VRD", "corpsEtat": "VRD et aménagements extérieurs" },
-    { "code": "12", "designation": "Climatisation – Ventilation (CVC)", "corpsEtat": "Second œuvre" }
+    { "code": "12", "designation": "Climatisation – Ventilation (CVC)", "corpsEtat": "Lots techniques" }
   ],
   "articles": [
     { "code": "DEM.01", "lot": "DEM", "unite": "m3", "designation": "Démolition d'ouvrages en béton (armé ou non)" },

@@ -42,6 +42,12 @@ namespace DanCI.BOQ.Core.Model
 
         public string LotCode { get; set; }
         public string Designation { get; set; }
+
+        /// <summary>
+        /// Groupe de la ligne dans son lot : catégorie Revit des éléments (Poteaux, Murs, Appareils sanitaires…)
+        /// ou nature du travail dérivé (Coffrages, Armatures, Fouilles…). Sert d'intertitre dans le BOQ.
+        /// </summary>
+        public string Group { get; set; }
         public string Description { get; set; }
         public BoqUnit Unit { get; set; }
 

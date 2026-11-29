@@ -6,14 +6,16 @@ namespace DanCI.BOQ.Core.Model
     /// <summary>
     /// Corps d'etat d'un lot, pour ranger le BOQ de chaque niveau comme un devis de projet :
     /// GROS ŒUVRE (installation, terrassements, fondations, beton arme, charpente, maconnerie),
-    /// puis SECOND ŒUVRE (toiture, menuiseries, revetements-enduits-peinture, plomberie,
-    /// electricite, CVC), puis VRD. Un lot peut imposer le sien (« corpsEtat » dans les regles).
+    /// puis SECOND ŒUVRE (toiture, menuiseries, revetements-enduits-peinture),
+    /// puis LOTS TECHNIQUES (plomberie, electricite, CVC), puis VRD. Un lot peut imposer le sien (« corpsEtat » dans les regles).
     /// </summary>
     public static class Trades
     {
         public const string Demolition = "Démolitions";
         public const string Structure = "Gros œuvre";
         public const string Finishing = "Second œuvre";
+        /// <summary>Plomberie, electricite, CVC : uniquement ce qui est modelise dans Revit.</summary>
+        public const string Technical = "Lots techniques";
         public const string External = "VRD et aménagements extérieurs";
         public const string Unclassified = "Non classés";
 
@@ -21,7 +23,8 @@ namespace DanCI.BOQ.Core.Model
         {
             { "DEM", Demolition },
             { "00", Structure }, { "01", Structure }, { "02", Structure }, { "03", Structure }, { "04", Structure }, { "05", Structure },
-            { "06", Finishing }, { "07", Finishing }, { "08", Finishing }, { "09", Finishing }, { "10", Finishing }, { "12", Finishing },
+            { "06", Finishing }, { "07", Finishing }, { "08", Finishing },
+            { "09", Technical }, { "10", Technical }, { "12", Technical },
             { "11", External }
         };
 
@@ -39,9 +42,10 @@ namespace DanCI.BOQ.Core.Model
             if (trade == Demolition) return 0;
             if (trade == Structure) return 1;
             if (trade == Finishing) return 2;
-            if (trade == External) return 3;
-            if (trade == Unclassified) return 5;
-            return 4;
+            if (trade == Technical) return 3;
+            if (trade == External) return 4;
+            if (trade == Unclassified) return 6;
+            return 5;
         }
     }
 }

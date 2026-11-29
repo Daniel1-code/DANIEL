@@ -106,10 +106,11 @@ namespace DanCI.BOQ.Core.Extraction
                     Kg = volumeM3.Value * (double)density,
                     MethodCode = "SOLID_VOLUME_X_DENSITY",
                     MethodDescription = "Volume géométrique × " + density.ToString("0", fr) + " kg/m³.",
-                    Reliability = Reliability.Estimated,
-                    Assumption = "Masse linéique inconnue (ni poids nominal du type, ni profil reconnu dans la table) : " +
-                                 "volume de la géométrie × " + density.ToString("0", fr) + " kg/m³. " +
-                                 "Sous-estimation possible si la famille omet les congés."
+                    // Masse tirée de la géométrie modélisée (volume Revit × masse volumique de l'acier) :
+                    // c'est une mesure sur le modèle, pas une estimation.
+                    Reliability = Reliability.Measured,
+                    Assumption = "Masse calculée sur la géométrie du modèle : volume Revit × " + density.ToString("0", fr) +
+                                 " kg/m³ (le type ne porte pas de poids nominal)."
                 };
             }
             return new SteelMass

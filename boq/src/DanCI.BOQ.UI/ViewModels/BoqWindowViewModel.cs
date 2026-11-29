@@ -39,7 +39,10 @@ namespace DanCI.BOQ.UI.ViewModels
             selectedScope = ScopeOptions[0];
 
             LinesView = CollectionViewSource.GetDefaultView(Lines);
+            // Corps d'etat > lot > categorie Revit (ou nature du travail) > lignes par type.
+            LinesView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(LineRow.TradeHeader)));
             LinesView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(LineRow.LotHeader)));
+            LinesView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(LineRow.GroupHeader)));
             LinesView.Filter = o => string.IsNullOrEmpty(lotFilter) || (o as LineRow)?.Line.LotCode == lotFilter;
             FindingsView = CollectionViewSource.GetDefaultView(Findings);
             FindingsView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(FindingRow.SectionTitle)));
@@ -823,6 +826,7 @@ namespace DanCI.BOQ.UI.ViewModels
                 LevelBoqView = CollectionViewSource.GetDefaultView(LevelBoqRows);
                 LevelBoqView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(LevelBoqRow.LevelHeader)));
                 LevelBoqView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(LevelBoqRow.LotHeader)));
+                LevelBoqView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(LevelBoqRow.GroupHeader)));
                 Raise(nameof(LevelBoqView));
             }
             LevelBoqRows.Clear();
@@ -1812,7 +1816,9 @@ namespace DanCI.BOQ.UI.ViewModels
             string currency = result.Boq?.Currency.ToString() ?? "USD";
             if (result.Boq != null)
             {
-                foreach (BoqLotResult lot in result.Boq.Lots)
+                // Lots ranges par corps d'etat (Gros oeuvre, puis Second oeuvre...), ordre du catalogue ensuite.
+                foreach (BoqLotResult lot in result.Boq.Lots.Select((l, i) => (l, i))
+                             .OrderBy(x => Trades.Order(x.l.Trade ?? Trades.Of(x.l.Code))).ThenBy(x => x.i).Select(x => x.l))
                 {
                     foreach (BoqLine line in lot.Lines)
                     {

@@ -157,11 +157,12 @@ namespace DanCI.BOQ.Tests
         }
 
         [Fact]
-        public void A_defaut_le_volume_et_c_est_une_estimation()
+        public void A_defaut_le_volume_du_modele_donne_une_masse_mesuree()
         {
+            // Volume Revit × masse volumique : géométrie du modèle, jamais une estimation.
             SteelMass m = SteelMassRule.Resolve("Tube 100x100x5", null, 6.0, 0.0111, Table(), new SteelSettings());
             Assert.Equal(0.0111 * 7850, m.Kg, 9);
-            Assert.Equal(Reliability.Estimated, m.Reliability);
+            Assert.Equal(Reliability.Measured, m.Reliability);
             Assert.NotNull(m.Assumption);
         }
 

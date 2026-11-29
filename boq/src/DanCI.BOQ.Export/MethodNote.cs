@@ -69,11 +69,14 @@ namespace DanCI.BOQ.Export
             if (elements.Any(e => e.Kind == QuantityKinds.Masonry && e.Reliability == Reliability.Estimated))
                 est.Add("Murs non structurels modélisés en béton : métrés en maçonnerie de blocs de ciment creux de 15 ou 20 cm selon l'épaisseur.");
             if (est.Count == 0) est.Add("Aucune quantité estimée.");
+            est.Add("Jamais estimés : charpente métallique, assemblages, plomberie, électricité et CVC — seuls les éléments présents dans la maquette entrent au BOQ.");
             sections.Add(("Ce qui est estimé, et comment", est));
 
             var materials = ctx.Configuration?.Materials;
             sections.Add(("Conventions du devis", new List<string>
             {
+                "Organisation du BOQ : corps d'état (Gros œuvre, Second œuvre, Lots techniques, VRD) > lot (Terrassements, Maçonnerie, Menuiseries – Huisserie, Plomberie…) > " +
+                    "catégorie Revit (Poteaux, Murs, Portes, Appareils sanitaires…) ou nature du travail (Coffrages, Armatures, Fouilles) > une ligne par type Revit.",
                 "Béton armé dosé à " + (materials?.Concretes?.FirstOrDefault()?.CementKg.ToString("0", Fr) ?? "350") + " kg/m³ de ciment ; coffrage et armatures pour les seuls éléments structurels ; " +
                     "murs non structurels en blocs de ciment creux.",
                 (s.PricedQuantity == PricedQuantity.Brute ? "Quantités valorisées BRUTES (nettes × coefficients de pertes) : prix unitaires hors pertes. "
