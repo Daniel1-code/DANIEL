@@ -22,4 +22,8 @@
     <!-- QRCoder : code QR de verification sur le PDF (MIT, 100 % gere, sans System.Drawing via PngByteQRCode). -->
     <PackageReference Include="QRCoder" Version="1.6.0" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Photo de l'auteur (guide utilisateur), recadree en cercle. -->
+    <EmbeddedResource Include="Assets\author.png" LogicalName="DanCI.BOQ.Export.author.png" />
+  </ItemGroup>
 </Project>

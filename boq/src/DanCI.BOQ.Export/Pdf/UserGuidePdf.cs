@@ -329,6 +329,20 @@ namespace DanCI.BOQ.Export.Pdf
         }
 
         /// <summary>Le mot de l'auteur : qui a concu l'extension, pourquoi, et pourquoi dans Revit.</summary>
+        /// <summary>Photo de l'auteur (ressource incorporee) ; null si absente.</summary>
+        private static byte[] AuthorPhoto()
+        {
+            try
+            {
+                using (var st = typeof(UserGuidePdf).Assembly.GetManifestResourceStream("DanCI.BOQ.Export.author.png"))
+                {
+                    if (st == null) return null;
+                    using (var ms = new System.IO.MemoryStream()) { st.CopyTo(ms); return ms.ToArray(); }
+                }
+            }
+            catch (Exception) { return null; }
+        }
+
         /// <summary>Chiffre cle de l'auteur : grand nombre fin, legende courte.</summary>
         private static void KeyFigure(RowDescriptor r, string value, string label)
         {
@@ -350,7 +364,15 @@ namespace DanCI.BOQ.Export.Pdf
             col.Item().PaddingBottom(6).Height(3).Svg(Rule(300)).FitArea();
 
             // Carte d'identite
-            col.Item().Background(Night).CornerRadius(10).Padding(16).Column(c =>
+            byte[] photo = AuthorPhoto();
+            col.Item().Background(Night).CornerRadius(10).Padding(16).Row(card =>
+            {
+                if (photo != null)
+                {
+                    card.ConstantItem(92).AlignMiddle().Height(92).Width(92).Image(photo).FitArea();
+                    card.ConstantItem(16);
+                }
+                card.RelativeItem().AlignMiddle().Column(c =>
             {
                 c.Item().Text("DANIEL AMISI RIDVAN").FontSize(17).Light().LetterSpacing(0.06f).FontColor("#F2F6FF");
                 c.Item().PaddingTop(2).Text("Ingénieur civil BTP — Coordination Architecture · Structure · MEP, BIM et supervision de projets")
@@ -363,6 +385,7 @@ namespace DanCI.BOQ.Export.Pdf
                     r.ConstantItem(8);
                     r.RelativeItem().AlignMiddle().Hyperlink(LinkedInUrl).Text(LinkedInLabel).FontSize(9).Underline().FontColor("#6FD3E6");
                 });
+            });
             });
 
             // Chiffres cles (tires du CV)
@@ -378,6 +401,61 @@ namespace DanCI.BOQ.Export.Pdf
                 r.ConstantItem(6);
                 KeyFigure(r, "60 j", "d'avance sur l'échéance\ncontractuelle");
             });
+
+            // Les questions a l'origine du logiciel (texte de l'auteur).
+            col.Item().PaddingTop(6).ShowEntire().Column(q =>
+            {
+                H2(q, "Les questions qui ont fait naître DanCI");
+                q.Item().PaddingTop(2).Text("Ce que je me suis demandé en concevant ce logiciel :").Italic().FontColor(Muted);
+                foreach (string question in new[]
+                {
+                    "Comment maîtriser réellement la planification d'un projet de construction sans disposer d'outils visuels adaptés ?",
+                    "Comment présenter un rapport de planification digne d'un véritable planificateur de projet, avec des arguments techniques et financiers convaincants ?",
+                    "Comment documenter efficacement son planning, maîtriser les coûts par rapport à l'avancement des travaux, vérifier la fiabilité des quantités de matériaux et anticiper les éventuels déficits budgétaires ?",
+                    "Quelle méthode adopter ? Quels outils utiliser ? Et surtout, comment automatiser les tâches répétitives de planification et de suivi ?"
+                })
+                {
+                    q.Item().PaddingTop(4).Background(Soft).CornerRadius(8).Row(r =>
+                    {
+                        r.ConstantItem(4).Background(Cyan).CornerRadius(2);
+                        r.ConstantItem(26).AlignMiddle().AlignCenter().Text("?").FontSize(16).Light().FontColor(Cyan);
+                        r.RelativeItem().PaddingVertical(7).PaddingRight(10).Text(question).FontSize(10).Light().Italic().FontColor(Blue);
+                    });
+                }
+            });
+            P(col, "Chaque fois que je travaille sur un projet, je me retrouve confronté à ces réalités : passer des heures à refaire les mêmes métrés, comparer plusieurs " +
+                   "quantifications, reprendre les plannings, vérifier les budgets et recommencer certaines opérations plusieurs fois, pour finalement constater des écarts " +
+                   "ou des erreurs qui auraient pu être anticipés.");
+            // Citation mise en avant
+            col.Item().PaddingVertical(6).BorderLeft(3).BorderColor(Cyan).PaddingLeft(14).PaddingVertical(4)
+                .Text("L'ingénieur ne recherche pas simplement des raccourcis. Il recherche l'automatisation, la fiabilité et surtout la maîtrise de ses projets.")
+                .FontSize(14).Light().Italic().FontColor(Blue).LineHeight(1.35f);
+            P(col, "Je travaille quotidiennement sur cette problématique. Je ne prétends pas avoir trouvé une solution miracle à 100 %, mais j'ai déjà réussi à résoudre " +
+                   "une grande partie de ces difficultés.");
+            P(col, "Imaginez pouvoir passer de la conception à la quantification des matériaux, puis à la planification des tâches, à la budgétisation et au suivi " +
+                   "automatisé des coûts, sans quitter votre environnement de travail. C'est précisément ce que j'ai développé : une extension qui centralise ces " +
+                   "fonctionnalités directement dans Revit, dans un seul environnement, avec un poids d'environ 4 Mo seulement.");
+            // Parcours de la valeur : conception -> quantites -> planning -> budget -> suivi
+            col.Item().PaddingVertical(4).Row(r =>
+            {
+                string[] steps = { "Conception", "Quantités", "Planification", "Budget", "Suivi des coûts" };
+                for (int i = 0; i < steps.Length; i++)
+                {
+                    string st = steps[i];
+                    bool last = i == steps.Length - 1;
+                    r.RelativeItem().Background(i == 0 ? Night : Blue).CornerRadius(12).PaddingVertical(6).AlignCenter()
+                        .Text(st).FontSize(8.5f).SemiBold().FontColor(i == 0 ? "#6FD3E6" : Colors.White);
+                    if (!last) r.ConstantItem(14).AlignMiddle().AlignCenter().Text("›").FontSize(14).FontColor(Cyan);
+                }
+            });
+            Bullets(col,
+                "Moins de manipulations inutiles.",
+                "Moins de fichiers dispersés.",
+                "Moins de tâches répétitives.",
+                "Davantage de temps consacré à l'analyse et à la prise de décision.");
+            col.Item().PaddingTop(4).Background(Night).CornerRadius(10).PaddingVertical(12).PaddingHorizontal(16)
+                .Text("La technologie doit nous permettre de mieux concevoir, mais aussi de mieux planifier, mieux gérer et mieux contrôler nos projets.")
+                .FontSize(12).Light().Italic().FontColor("#F2F6FF").LineHeight(1.35f);
 
             H2(col, "Parcours");
             P(col, "Ingénieur civil BTP (INBTP Kinshasa, constructions industrielles, bâtiments et infrastructures), je travaille dans la construction depuis 2019. " +

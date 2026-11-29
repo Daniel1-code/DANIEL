@@ -3302,6 +3302,16 @@ Les lots sont rangés dans l'ordre des corps d'état, y compris dans le récapit
 
 La couverture et la quatrième de couverture reprennent son titre. Les coordonnées personnelles (téléphone, e-mails) ne figurent pas dans le guide.
 
+## 4 duodenonagies-septendecies. Guide : photo et démarche de l'auteur (0.84.0)
+
+- **Photo :** la photo de l'auteur, reprise de son CV et recadrée en cercle, figure dans la carte d'identité. Elle est incorporée dans l'extension (ressource de DanCI.BOQ.Export).
+- **Nouvelle section « Les questions qui ont fait naître DanCI » :**
+  - les quatre questions de l'auteur, présentées en cartes ;
+  - le constat du travail répété ;
+  - une citation mise en avant : « L'ingénieur ne recherche pas simplement des raccourcis… » ;
+  - le parcours Conception › Quantités › Planification › Budget › Suivi des coûts ;
+  - les bénéfices, et la phrase de conclusion dans un bandeau nuit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
