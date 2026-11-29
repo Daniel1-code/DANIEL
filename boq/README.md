@@ -3208,6 +3208,17 @@ Les lots sont rangés dans l'ordre des corps d'état, y compris dans le récapit
 - **Barres :** barres « pilule » à reflet de verre, avec un liseré rouge fin sur le chemin critique ; sous-tâches en traits fins.
 - **Date d'état :** trait vert avec un halo.
 
+## 4 duodenonagies-decies. Style « chic » sur tous les onglets (0.77.0)
+
+- **Bannière d'onglet :** chaque onglet (BOQ, Audit, Forfaits, Validation, Exclus, Matériaux, Par niveau, Paramètres, BPU, BOQ descriptif, Temps unitaires, Sous-détail) ouvre sur une bannière nuit en dégradé avec une ombre douce. Elle porte un titre en caractères fins, un filet dans la couleur de l'onglet qui s'efface vers la droite et une phrase d'explication en italique. Les anciens titres en majuscules sont remplacés.
+- **Intertitres des tableaux :** les niveaux sont des bandeaux en dégradé à filet cyan, avec un titre fin. Les lots sont des bandeaux en dégradé à filet de la couleur du lot.
+- **Thème :**
+  - boutons arrondis avec un reflet de verre, bouton principal en dégradé cyan ;
+  - en-têtes de colonnes en dégradé, soulignés d'un filet cyan-violet ;
+  - lignes de tableau plus aérées ;
+  - cadres en dégradé avec une ombre douce.
+- **Studio 4D :** bandeau supérieur en dégradé ; titre et date en caractères fins.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

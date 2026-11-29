@@ -208,10 +208,17 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type GroupItem}">
-                        <Border Margin="0,6,0,0" BorderThickness="0,0,0,2" BorderBrush="{DynamicResource Fx.Ink.Cyan}">
-                            <Expander IsExpanded="True" BorderThickness="0" Background="#FF0B1F3A">
+                        <Border Margin="0,8,0,0" BorderThickness="3,0,0,0" BorderBrush="#FF00E5FF" CornerRadius="0,6,6,0">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#FF1B3560" Offset="0"/>
+                                    <GradientStop Color="#FF0E1D38" Offset="0.6"/>
+                                    <GradientStop Color="#FF0B1730" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Expander IsExpanded="True" BorderThickness="0" Background="Transparent">
                                 <Expander.Header>
-                                    <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="13" Foreground="#FF00E5FF" Margin="2,3"/>
+                                    <TextBlock Text="{Binding Name}" FontFamily="Segoe UI Semilight" FontSize="14" Foreground="#FFEAF6FF" Margin="2,5"/>
                                 </Expander.Header>
                                 <ItemsPresenter/>
                             </Expander>
@@ -224,10 +231,16 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type GroupItem}">
-                        <Border BorderThickness="4,0,0,0" BorderBrush="{Binding Name, Converter={StaticResource LotColor}}" Margin="0,2,0,0">
-                            <Expander IsExpanded="True" BorderThickness="0" Background="{DynamicResource Fx.Panel2}">
+                        <Border BorderThickness="3,0,0,0" BorderBrush="{Binding Name, Converter={StaticResource LotColor}}" Margin="0,3,0,0" CornerRadius="0,5,5,0">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#FF162B4C" Offset="0"/>
+                                    <GradientStop Color="#FF0F1E38" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Expander IsExpanded="True" BorderThickness="0" Background="Transparent">
                                 <Expander.Header>
-                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{Binding Name, Converter={StaticResource LotColor}}" Margin="2"/>
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{Binding Name, Converter={StaticResource LotColor}}" Margin="2,3"/>
                                 </Expander.Header>
                                 <ItemsPresenter/>
                             </Expander>
@@ -250,6 +263,57 @@
                             <ItemsPresenter/>
                         </StackPanel>
                     </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- ===== STYLE « CHIC » COMMUN A TOUS LES ONGLETS : bandeau nuit en degrade, titre fin, filet a la couleur de l'onglet ===== -->
+        <Style x:Key="Chic.Hero" TargetType="Border">
+            <Setter Property="DockPanel.Dock" Value="Top"/>
+            <Setter Property="Margin" Value="4,4,4,8"/>
+            <Setter Property="Padding" Value="16,10,16,10"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="BorderBrush" Value="#2A00E5FF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="TextElement.Foreground" Value="#FFE6EDF8"/>
+            <Setter Property="Background">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#FF0B1730" Offset="0"/>
+                        <GradientStop Color="#FF102446" Offset="0.55"/>
+                        <GradientStop Color="#FF0B1730" Offset="1"/>
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Effect">
+                <Setter.Value><DropShadowEffect Color="#FF000814" BlurRadius="14" ShadowDepth="2" Opacity="0.4"/></Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Chic.Title" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe UI Light"/>
+            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="Foreground" Value="#FFF2F6FF"/>
+        </Style>
+        <Style x:Key="Chic.Subtitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontStyle" Value="Italic"/>
+            <Setter Property="Foreground" Value="#FF8FA6C8"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <!-- Filet sous le titre : couleur de l'onglet (Tag), qui s'efface vers la droite -->
+        <Style x:Key="Chic.Rule" TargetType="Border">
+            <Setter Property="Height" Value="2"/>
+            <Setter Property="Width" Value="170"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Margin" Value="1,3,0,4"/>
+            <Setter Property="CornerRadius" Value="1"/>
+            <Setter Property="Background" Value="{Binding Tag, RelativeSource={RelativeSource AncestorType=TabItem}, FallbackValue=#FF00E5FF}"/>
+            <Setter Property="OpacityMask">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#FF000000" Offset="0"/>
+                        <GradientStop Color="#FF000000" Offset="0.45"/>
+                        <GradientStop Color="#00000000" Offset="1"/>
+                    </LinearGradientBrush>
                 </Setter.Value>
             </Setter>
         </Style>
@@ -848,6 +912,14 @@
             <!-- BOQ -->
             <TabItem Header="BOQ" Tag="#FF21E6A1">
                 <DockPanel>
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <TextBlock Text="Bordereau des quantités" Style="{StaticResource Chic.Title}"/>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Corps d'état › lot › catégorie Revit › type Revit — niveau par niveau ou par lot. Double-clic sur une ligne : ses éléments dans Revit." Style="{StaticResource Chic.Subtitle}"/>
+                    </StackPanel>
+                </Border>
+                <DockPanel>
                 <WrapPanel DockPanel.Dock="Top" Margin="2,2,2,6">
                     <TextBlock Text="Présentation :" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0"/>
                     <RadioButton Content="Par niveau (niveaux → lots)" IsChecked="{Binding BoqByLevel}" VerticalAlignment="Center" Margin="0,0,14,0"
@@ -960,10 +1032,19 @@
                     </DockPanel>
                 </Grid>
                 </DockPanel>
+                </DockPanel>
             </TabItem>
 
             <!-- Audit -->
             <TabItem Header="{Binding AuditHeader}" Tag="#FFFFC233">
+                <DockPanel>
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <TextBlock Text="Audit du modèle" Style="{StaticResource Chic.Title}"/>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Erreurs à corriger et avertissements à vérifier avant de remettre le devis. Double-clic : les éléments concernés dans Revit." Style="{StaticResource Chic.Subtitle}"/>
+                    </StackPanel>
+                </Border>
                 <DataGrid x:Name="AuditGrid" ItemsSource="{Binding FindingsView}" AutoGenerateColumns="False" IsReadOnly="True"
                           HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single">
                     <DataGrid.InputBindings>
@@ -996,10 +1077,19 @@
                         </DataGridTextColumn>
                     </DataGrid.Columns>
                 </DataGrid>
+                </DockPanel>
             </TabItem>
 
             <!-- Forfaits -->
             <TabItem Header="Forfaits" Tag="#FFB388FF">
+                <DockPanel>
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <TextBlock Text="Forfaits" Style="{StaticResource Chic.Title}"/>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Lignes non métrables saisies à la main ; toujours marquées « Manuel » dans le devis." Style="{StaticResource Chic.Subtitle}"/>
+                    </StackPanel>
+                </Border>
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,4">
                         <Button Content="Ajouter" Command="{Binding AddManualCommand}"/>
@@ -1036,10 +1126,19 @@
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
+                </DockPanel>
             </TabItem>
 
             <!-- Validation (etape 8) -->
             <TabItem Header="Validation" Tag="#FF4DA3FF">
+                <DockPanel>
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <TextBlock Text="Validation du métré" Style="{StaticResource Chic.Title}"/>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Comparaison au métré manuel, entre deux analyses et entre révisions du devis." Style="{StaticResource Chic.Subtitle}"/>
+                    </StackPanel>
+                </Border>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="12" MaxWidth="900" HorizontalAlignment="Left">
                         <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Ink.Cyan}" Text="Validation du métré (protocole VALIDATION.md)"/>
@@ -1077,10 +1176,19 @@
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
+                </DockPanel>
             </TabItem>
 
             <!-- Exclus -->
             <TabItem Header="{Binding ExcludedHeader}" Tag="#FFFF5CA8">
+                <DockPanel>
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <TextBlock Text="Éléments exclus" Style="{StaticResource Chic.Title}"/>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Quantités écartées du métré, avec leur motif. Double-clic : sélectionner dans Revit." Style="{StaticResource Chic.Subtitle}"/>
+                    </StackPanel>
+                </Border>
                 <DataGrid x:Name="ExcludedGrid" ItemsSource="{Binding Excluded}" AutoGenerateColumns="False" IsReadOnly="True"
                           HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single"
                           ToolTip="Quantités écartées du métré, avec leur motif. Double-clic : sélectionner dans Revit.">
@@ -1096,10 +1204,19 @@
                         <DataGridTextColumn Header="Motif" Binding="{Binding Reason}" Width="*"/>
                     </DataGrid.Columns>
                 </DataGrid>
+                </DockPanel>
             </TabItem>
 
             <!-- Materiaux : inventaire complet, multicouches par couche, elements generiques -->
             <TabItem Header="{Binding MaterialsHeader}" Tag="#FF2DD4BF">
+                <DockPanel>
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <TextBlock Text="Matériaux" Style="{StaticResource Chic.Title}"/>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Inventaire des matériaux réellement présents dans le modèle et approvisionnements." Style="{StaticResource Chic.Subtitle}"/>
+                    </StackPanel>
+                </Border>
                 <TabControl>
                     <TabItem Header="{Binding InventoryHeader}">
                         <Grid>
@@ -1233,10 +1350,19 @@
                         </DockPanel>
                     </TabItem>
                 </TabControl>
+                </DockPanel>
             </TabItem>
 
             <!-- BOQ niveau par niveau -->
             <TabItem Header="{Binding LevelsHeader}" Tag="#FFA3E635">
+                <DockPanel>
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <TextBlock Text="Par niveau" Style="{StaticResource Chic.Title}"/>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Chaque niveau avec sa cote, ses lots, ses couches et ses matériaux." Style="{StaticResource Chic.Subtitle}"/>
+                    </StackPanel>
+                </Border>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="250"/>
@@ -1346,6 +1472,7 @@
                         </TabControl>
                     </Grid>
                 </Grid>
+                </DockPanel>
             </TabItem>
 
             <!-- Planning des travaux : Gantt du niveau bas vers le niveau haut -->
@@ -1850,6 +1977,14 @@
 
             <!-- Parametres du projet -->
             <TabItem Header="Paramètres du projet" Tag="#FFFF8A00">
+                <DockPanel>
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <TextBlock Text="Paramètres du projet" Style="{StaticResource Chic.Title}"/>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Identité du projet, devis, prix unitaires, réglages du métré et du planning — enregistrés à côté du fichier Revit." Style="{StaticResource Chic.Subtitle}"/>
+                    </StackPanel>
+                </Border>
                 <DockPanel DataContext="{Binding Settings}">
                     <Border DockPanel.Dock="Bottom" Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" Padding="8" Margin="0,6,0,0">
                         <DockPanel>
@@ -2422,11 +2557,19 @@
                         </TabItem>
                     </TabControl>
                 </DockPanel>
+                </DockPanel>
             </TabItem>
             <TabItem Header="Bordereau des prix (BPU)" Tag="#FFFFD54F">
+                <DockPanel>
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <TextBlock Text="Bordereau des prix unitaires" Style="{StaticResource Chic.Title}"/>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Construit à partir des familles, types et matériaux du modèle Revit ; prix en chiffres et en lettres." Style="{StaticResource Chic.Subtitle}"/>
+                    </StackPanel>
+                </Border>
                 <DockPanel Margin="8">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <TextBlock Text="BORDEREAU DES PRIX UNITAIRES — construit à partir des familles, types et matériaux du modèle Revit" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Amber}"/>
                         <TextBlock Text="{Binding BpuSummary}" Margin="0,3,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap"/>
                         <WrapPanel Margin="0,6,0,0">
                             <CheckBox Content="Niveau par niveau" IsChecked="{Binding BpuByLevel}" VerticalAlignment="Center" Margin="0,0,16,0"
@@ -2477,12 +2620,20 @@
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
+                </DockPanel>
             </TabItem>
 
             <TabItem Header="BOQ descriptif" Tag="#FF9AD0FF">
+                <DockPanel>
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <TextBlock Text="BOQ descriptif" Style="{StaticResource Chic.Title}"/>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Descriptions tirées du modèle Revit et composition réelle de chaque article — niveau par niveau ou par lot." Style="{StaticResource Chic.Subtitle}"/>
+                    </StackPanel>
+                </Border>
                 <DockPanel Margin="8">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <TextBlock Text="BORDEREAU DES QUANTITÉS DESCRIPTIF — prescriptions et composition réelle du modèle Revit" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
                         <TextBlock Text="{Binding DescriptiveSummary}" Margin="0,3,0,0" Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap"/>
                         <CheckBox Content="Niveau par niveau (sinon : par lot)" IsChecked="{Binding DescriptiveByLevel}" Margin="0,5,0,0" Foreground="{DynamicResource Fx.Text}"
                                   ToolTip="Niveau par niveau : chaque niveau (du plus bas au plus haut) avec ses lots, ses catégories Revit et ses articles ; quantités et montants du niveau."/>
@@ -2513,12 +2664,20 @@
                         </ListBox>
                     </Grid>
                 </DockPanel>
+                </DockPanel>
             </TabItem>
 
             <TabItem Header="Temps unitaires" Tag="#FFFFB86B">
+                <DockPanel>
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <TextBlock Text="Temps unitaires" Style="{StaticResource Chic.Title}"/>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Heures-homme par unité = heures/jour × effectif ÷ rendement de l'équipe (estimé)." Style="{StaticResource Chic.Subtitle}"/>
+                    </StackPanel>
+                </Border>
                 <DockPanel Margin="8">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <TextBlock Text="TEMPS UNITAIRES DE MAIN-D'ŒUVRE — heures-homme par unité = heures/jour × effectif ÷ rendement de l'équipe (ESTIMÉ)" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Orange}"/>
                         <TextBlock Text="{Binding UnitTimesSummary}" Margin="0,3,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap"/>
                     </StackPanel>
                     <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap" Margin="0,6,0,0"
@@ -2548,12 +2707,20 @@
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
+                </DockPanel>
             </TabItem>
 
             <TabItem Header="Sous-détail des prix" Tag="#FF8BE28B">
+                <DockPanel>
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <TextBlock Text="Sous-détail des prix" Style="{StaticResource Chic.Title}"/>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Déboursé sec = main-d'œuvre + matériaux + matériel ; prix de vente HT = déboursé sec × K." Style="{StaticResource Chic.Subtitle}"/>
+                    </StackPanel>
+                </Border>
                 <DockPanel Margin="8">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <TextBlock Text="SOUS-DÉTAIL DES PRIX — déboursé sec = main-d'œuvre + matériaux + matériel ; prix de vente HT = déboursé sec × K" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Orange}"/>
                         <TextBlock Text="{Binding SubDetailSummary}" Margin="0,3,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap"/>
                     </StackPanel>
                     <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap" Margin="0,6,0,0"
@@ -2631,6 +2798,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>
+                </DockPanel>
                 </DockPanel>
             </TabItem>
 

@@ -11,7 +11,14 @@
     </Window.Resources>
     <DockPanel>
         <!-- Bandeau : date, lecture, indicateurs -->
-        <Border DockPanel.Dock="Top" Background="{DynamicResource Fx.Panel2}" BorderBrush="{DynamicResource Fx.Ink.Cyan}" BorderThickness="0,0,0,1" Padding="12,8">
+        <Border DockPanel.Dock="Top" BorderBrush="#5500E5FF" BorderThickness="0,0,0,1" Padding="14,10">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#FF0B1730" Offset="0"/>
+                    <GradientStop Color="#FF102446" Offset="0.55"/>
+                    <GradientStop Color="#FF0B1730" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -19,8 +26,8 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel>
-                    <TextBlock Text="STUDIO 4D — CONSTRUCTION DU BÂTIMENT" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
-                    <TextBlock Text="{Binding DateText}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Strong}">
+                    <TextBlock Text="Studio 4D · construction du bâtiment" FontFamily="Segoe UI Light" FontSize="15" Foreground="#FF8FE9F7"/>
+                    <TextBlock Text="{Binding DateText}" FontFamily="Segoe UI Light" FontSize="26" Foreground="#FFF2F6FF">
                         <TextBlock.Effect>
                             <DropShadowEffect Color="#FF00E5FF" BlurRadius="12" ShadowDepth="0" Opacity="0.45"/>
                         </TextBlock.Effect>

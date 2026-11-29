@@ -34,8 +34,19 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" SnapsToDevicePixels="True">
+                        <Grid>
+                            <!-- reflet discret : bouton « verre » -->
+                            <Border CornerRadius="6,6,0,0" VerticalAlignment="Top" Height="12" IsHitTestVisible="False">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#22FFFFFF" Offset="0"/>
+                                        <GradientStop Color="#00FFFFFF" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -71,7 +82,14 @@
                 <Setter Property="Foreground" Value="#FFFFC233"/>
             </Trigger>
             <Trigger Property="Tag" Value="primary">
-                <Setter Property="Background" Value="{StaticResource Fx.Cyan}"/>
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#FF3DF0FF" Offset="0"/>
+                            <GradientStop Color="#FF00B8D4" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Setter.Value>
+                </Setter>
                 <Setter Property="BorderBrush" Value="{StaticResource Fx.Cyan}"/>
                 <Setter Property="Foreground" Value="{DynamicResource Fx.Night}"/>
                 <Setter Property="FontWeight" Value="Bold"/>
@@ -280,7 +298,14 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="GroupBox">
-                    <Border Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="6">
+                    <Border BorderBrush="#2A00E5FF" BorderThickness="1" CornerRadius="10">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#FF132745" Offset="0"/>
+                                <GradientStop Color="#FF0E1C34" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Border.Effect><DropShadowEffect Color="#FF000814" BlurRadius="10" ShadowDepth="1.5" Opacity="0.35"/></Border.Effect>
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,8,8,4">
                                 <Border Width="3" CornerRadius="1.5" Background="{StaticResource Fx.Cyan}" Margin="0,1,7,1"/>
@@ -300,12 +325,12 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Fx.Line}"/>
         <Setter Property="RowBackground" Value="{DynamicResource Fx.Panel}"/>
         <Setter Property="AlternatingRowBackground" Value="{DynamicResource Fx.Alt}"/>
-        <Setter Property="HorizontalGridLinesBrush" Value="#FF16294A"/>
+        <Setter Property="HorizontalGridLinesBrush" Value="#FF14253F"/>
         <Setter Property="VerticalGridLinesBrush" Value="#FF16294A"/>
         <!-- Lignes horizontales seules : tableau plus aere, plus « rapport professionnel ». -->
         <Setter Property="GridLinesVisibility" Value="Horizontal"/>
         <Setter Property="RowHeaderWidth" Value="0"/>
-        <Setter Property="MinRowHeight" Value="24"/>
+        <Setter Property="MinRowHeight" Value="27"/>
         <Setter Property="BorderThickness" Value="1"/>
     </Style>
 
@@ -319,10 +344,17 @@
     </Style>
 
     <Style TargetType="DataGridColumnHeader">
-        <Setter Property="Foreground" Value="{StaticResource Fx.Muted}"/>
-        <Setter Property="Background" Value="{DynamicResource Fx.Panel2}"/>
+        <Setter Property="Foreground" Value="#FF9FB6D6"/>
+        <Setter Property="Background">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#FF1A2E50" Offset="0"/>
+                    <GradientStop Color="#FF102039" Offset="1"/>
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontSize" Value="10.5"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="DataGridColumnHeader">
@@ -330,7 +362,14 @@
                         <Border Background="{TemplateBinding Background}" BorderBrush="#FF16294A" BorderThickness="0,0,1,0" Padding="8,7">
                             <ContentPresenter VerticalAlignment="Center"/>
                         </Border>
-                        <Border VerticalAlignment="Bottom" Height="1.5" Background="{StaticResource Fx.Cyan}" Opacity="0.55"/>
+                        <Border VerticalAlignment="Bottom" Height="1.5" Opacity="0.8">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#FF00E5FF" Offset="0"/>
+                                    <GradientStop Color="#559A7BFF" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
                         <Thumb x:Name="PART_RightHeaderGripper" HorizontalAlignment="Right" Width="6" Cursor="SizeWE">
                             <Thumb.Template>
                                 <ControlTemplate TargetType="Thumb"><Border Background="Transparent"/></ControlTemplate>
