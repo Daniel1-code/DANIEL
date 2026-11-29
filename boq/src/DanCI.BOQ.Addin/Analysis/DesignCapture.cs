@@ -66,6 +66,16 @@ namespace DanCI.BOQ.Addin.Analysis
                 BoqLog.Warn("Plans de la conception : " + ex.Message);
                 warnings.Add("Plans de la conception non produits : " + ex.Message);
             }
+            // Dossier APD : coupes, facades, details et plans des reseaux DEJA presents dans la maquette (rien n'est cree).
+            try
+            {
+                result.AddRange(CaptureExisting(doc, folder, result.Count + 2));
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Warn("Coupes, façades, détails, réseaux : " + ex.Message);
+                warnings.Add("Coupes, façades, détails ou plans des réseaux non produits : " + ex.Message);
+            }
             BoqLog.Info("Images de la conception : " + result.Count + " (" + string.Join(", ", result.Select(r => r.Title)) + ")");
             return result;
         }
@@ -154,6 +164,64 @@ namespace DanCI.BOQ.Addin.Analysis
                     Caption = "Vue Revit « " + plan.Name + " » — niveau à " + (meters >= 0 ? "+" : string.Empty) + meters.ToString("0.00", Fr) + " m",
                     Path = target
                 };
+            }
+        }
+
+        /// <summary>Limites par famille de vues (le dossier reste lisible).</summary>
+        public const int MaxSections = 6, MaxElevations = 4, MaxDetails = 6, MaxNetworkPlans = 8;
+
+        /// <summary>
+        /// Vues existantes du projet, par famille : coupes, facades, details (vues de detail et vues de dessin :
+        /// details de paillasses, schemas unifilaires dessines...), plans des reseaux (vues en plan des disciplines
+        /// electricite, plomberie, mecanique). Les vues de DanCI, les gabarits et les vues non imprimables sont ignores.
+        /// </summary>
+        private static IEnumerable<DesignImage> CaptureExisting(Document doc, string folder, int index)
+        {
+            var views = new FilteredElementCollector(doc).OfClass(typeof(View)).Cast<View>()
+                .Where(v => !v.IsTemplate && v.CanBePrinted && !v.Name.StartsWith("DanCI", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            string Discipline(View v)
+            {
+                try
+                {
+                    switch (v.Discipline)
+                    {
+                        case ViewDiscipline.Electrical: return "Électricité";
+                        case ViewDiscipline.Plumbing: return "Plomberie";
+                        case ViewDiscipline.Mechanical: return "Ventilation / CVC";
+                        default: return null;
+                    }
+                }
+                catch (Exception) { return null; }
+            }
+            var groups = new List<(string Kind, int Max, IEnumerable<View> Views)>
+            {
+                ("Coupe", MaxSections, views.Where(v => v.ViewType == ViewType.Section)),
+                ("Façade", MaxElevations, views.Where(v => v.ViewType == ViewType.Elevation)),
+                ("Détail", MaxDetails, views.Where(v => v.ViewType == ViewType.Detail || v.ViewType == ViewType.DraftingView)),
+                ("Réseaux", MaxNetworkPlans, views.Where(v => (v.ViewType == ViewType.FloorPlan || v.ViewType == ViewType.CeilingPlan) && Discipline(v) != null))
+            };
+            foreach (var (kind, max, list) in groups)
+            {
+                int n = 0;
+                foreach (View v in list)
+                {
+                    if (n >= max) break;
+                    string target = Path.Combine(folder, index.ToString("00", CultureInfo.InvariantCulture) + "_" + Safe(kind) + "_" + Safe(v.Name) + ".png");
+                    bool ok;
+                    try { ok = ExportView(doc, v.Id, target); }
+                    catch (Exception ex) { BoqLog.Warn(kind + " « " + v.Name + " » non exportée : " + ex.Message); ok = false; }
+                    if (!ok) continue;
+                    n++;
+                    index++;
+                    string d = kind == "Réseaux" ? Discipline(v) : null;
+                    yield return new DesignImage
+                    {
+                        Title = (kind == "Réseaux" ? "Réseaux " + d : kind) + " — " + v.Name,
+                        Caption = "Vue Revit « " + v.Name + " » extraite de la maquette",
+                        Path = target
+                    };
+                }
             }
         }
 

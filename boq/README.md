@@ -3386,6 +3386,20 @@ Un tableau en deux colonnes reprend chaque livrable, avec une étiquette :
 - **Excel :** une feuille « Suivi de chantier », avec ses formules.
 - **Guide :** un nouveau chapitre 14.
 
+## 4 duodenonagies-quinvicies. Plans du dossier APD extraits de la maquette (0.92.0)
+
+**Extraction des vues.** Le dossier de conception (PDF et Excel) ne se limite plus à la vue 3D et à un plan par niveau. Il extrait aussi les vues existantes de la maquette :
+- les coupes ;
+- les façades ;
+- les détails : vues de détail et vues de dessin, par exemple les détails de paillasses ou les schémas unifilaires dessinés ;
+- les plans des réseaux : vues en plan électricité, plomberie et ventilation / CVC.
+
+Le nombre de vues est limité par famille pour que le dossier reste lisible. Rien n'est créé dans le modèle.
+
+**Guide.** Le tableau APD / DAO l'indique :
+- **DanCI :** plans d'exécution, plans des réseaux et CSTD (depuis le BOQ descriptif), en plus du métré, du BPU, du DQE et du calendrier.
+- **À joindre :** le PGES et les clauses environnementales et sociales, propres au site et au CGES du projet.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

@@ -463,9 +463,9 @@ namespace DanCI.BOQ.Export.Pdf
                             {
                                 c.Item().PaddingTop(4).Row(l =>
                                 {
-                                    string bg = level == 2 ? "#00B8D4" : level == 1 ? "#FFC24D" : "#DCE3EE";
-                                    string fg = level == 0 ? Muted : "#0B1730";
-                                    string tag = level == 2 ? "DanCI" : level == 1 ? "En partie" : "Hors DanCI";
+                                    string bg = level == 2 ? "#00B8D4" : "#FFC24D";
+                                    string fg = "#0B1730";
+                                    string tag = level == 2 ? "DanCI" : "À joindre";
                                     l.ConstantItem(52).AlignTop().PaddingTop(1).Background(bg).CornerRadius(6).PaddingVertical(1).AlignCenter()
                                         .Text(tag).FontSize(6.5f).SemiBold().FontColor(fg);
                                     l.ConstantItem(6);
@@ -476,21 +476,22 @@ namespace DanCI.BOQ.Export.Pdf
                     }
                     Phase(r, "Avant-Projet Détaillé (APD)", new[]
                     {
-                        ("Plans d'exécution définitifs : architecture, coupes, façades, détails de paillasses, implantation des équipements", 0),
-                        ("Plans techniques des réseaux : unifilaires électricité, plomberie, gaines de ventilation et hottes, sécurité incendie", 0),
-                        ("Cahier des Spécifications Techniques Détaillées (CSTD) — le BOQ descriptif en fournit la base depuis le modèle", 1),
+                        ("Plans d'exécution : vue 3D, plans de chaque niveau, coupes, façades, détails (paillasses, implantation des équipements) — extraits automatiquement de la maquette", 2),
+                        ("Plans techniques des réseaux : vues électricité, plomberie, ventilation et hottes, sécurité incendie, schémas unifilaires — extraits automatiquement de la maquette", 2),
+                        ("Cahier des Spécifications Techniques Détaillées (CSTD) — rédigé depuis les descriptions du modèle (BOQ descriptif)", 2),
                         ("Métré quantitatif détaillé et Bordereau des Prix Unitaires (BPU)", 2),
-                        ("PGES type du site (déchets, poussières, bruit, santé et sécurité, prévention des infections, EAS/HS, plaintes), conforme au CGES", 0)
+                        ("PGES type du site (déchets, poussières, bruit, santé et sécurité, prévention des infections, EAS/HS, plaintes), conforme au CGES", 1)
                     });
                     r.ConstantItem(8);
                     Phase(r, "Dossier d'Appel d'Offres (DAO)", new[]
                     {
                         ("Cadre du Devis Quantitatif et Estimatif (DQE)", 2),
-                        ("Clauses environnementales et sociales (poussières, protection des ouvriers, déchets de chantier, biomédicaux et dangereux, prévention des infections, maintien des services de l'hôpital, retrait de l'amiante le cas échéant)", 0),
+                        ("Clauses environnementales et sociales (poussières, protection des ouvriers, déchets de chantier, biomédicaux et dangereux, prévention des infections, maintien des services de l'hôpital, retrait de l'amiante le cas échéant)", 1),
                         ("Projet de calendrier d'exécution des travaux — planning et export MS Project / Primavera", 2)
                     });
                 });
-                ad.Item().PaddingTop(4).Text("Les plans restent produits dans Revit ; DanCI en tire le métré, le BPU, le DQE, la base du CSTD et le calendrier d'exécution, sans ressaisie.")
+                ad.Item().PaddingTop(4).Text("DanCI extrait automatiquement de la maquette les plans, coupes, façades, détails et plans des réseaux, et produit le métré, le BPU, le DQE, " +
+                                             "le CSTD et le calendrier d'exécution, sans ressaisie. Le PGES et les clauses environnementales et sociales, propres au site et au CGES du projet, sont à joindre au dossier.")
                     .FontSize(8.5f).Italic().FontColor(Muted);
             });
             P(col, "Chaque fois que je travaille sur un projet, je me retrouve confronté à ces réalités : passer des heures à refaire les mêmes métrés, comparer plusieurs " +
