@@ -3327,6 +3327,15 @@ Le mot de l'auteur reprend désormais tous les éléments importants du CV :
 - Les adresses ridvadany@gmail.com et ridvadany@outlook.com, cliquables, apparaissent dans la carte d'identité de l'auteur et sur la quatrième de couverture.
 - L'adresse principale figure aussi en pied de couverture.
 
+## 4 duodenonagies-vicies. Guide : la question fondamentale APD / DAO (0.87.0)
+
+Le guide ajoute une cinquième question : « comment produire, à partir d'une seule maquette, les livrables d'un Avant-Projet Détaillé (APD) et d'un Dossier d'Appel d'Offres (DAO) ? ».
+
+Un tableau en deux colonnes reprend chaque livrable, avec une étiquette :
+- **DanCI :** métré quantitatif détaillé et BPU, cadre du DQE, projet de calendrier d'exécution.
+- **En partie :** CSTD, dont le BOQ descriptif fournit la base.
+- **Hors DanCI :** plans d'exécution, plans des réseaux, PGES, clauses environnementales et sociales.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

@@ -436,7 +436,8 @@ namespace DanCI.BOQ.Export.Pdf
                     "Comment maîtriser réellement la planification d'un projet de construction sans disposer d'outils visuels adaptés ?",
                     "Comment présenter un rapport de planification digne d'un véritable planificateur de projet, avec des arguments techniques et financiers convaincants ?",
                     "Comment documenter efficacement son planning, maîtriser les coûts par rapport à l'avancement des travaux, vérifier la fiabilité des quantités de matériaux et anticiper les éventuels déficits budgétaires ?",
-                    "Quelle méthode adopter ? Quels outils utiliser ? Et surtout, comment automatiser les tâches répétitives de planification et de suivi ?"
+                    "Quelle méthode adopter ? Quels outils utiliser ? Et surtout, comment automatiser les tâches répétitives de planification et de suivi ?",
+                    "Et la question fondamentale : comment produire, à partir d'une seule maquette, les livrables d'un Avant-Projet Détaillé (APD) et d'un Dossier d'Appel d'Offres (DAO) ?"
                 })
                 {
                     q.Item().PaddingTop(4).Background(Soft).CornerRadius(8).Row(r =>
@@ -446,6 +447,51 @@ namespace DanCI.BOQ.Export.Pdf
                         r.RelativeItem().PaddingVertical(7).PaddingRight(10).Text(question).FontSize(10).Light().Italic().FontColor(Blue);
                     });
                 }
+            });
+            // APD et DAO : les livrables attendus, et ce que DanCI en produit.
+            col.Item().PaddingTop(6).ShowEntire().Column(ad =>
+            {
+                ad.Item().Text("APD et DAO : les livrables attendus, et la part que DanCI produit depuis la maquette").FontSize(10.5f).SemiBold().FontColor(Blue);
+                ad.Item().PaddingTop(4).Row(r =>
+                {
+                    void Phase(RowDescriptor row, string title, (string Item, int Level)[] items)
+                    {
+                        row.RelativeItem().Background(Soft).CornerRadius(8).Border(0.6f).BorderColor("#DCE6F2").Padding(9).Column(c =>
+                        {
+                            c.Item().Text(title).FontSize(9.5f).SemiBold().FontColor(Blue);
+                            foreach (var (item, level) in items)
+                            {
+                                c.Item().PaddingTop(4).Row(l =>
+                                {
+                                    string bg = level == 2 ? "#00B8D4" : level == 1 ? "#FFC24D" : "#DCE3EE";
+                                    string fg = level == 0 ? Muted : "#0B1730";
+                                    string tag = level == 2 ? "DanCI" : level == 1 ? "En partie" : "Hors DanCI";
+                                    l.ConstantItem(52).AlignTop().PaddingTop(1).Background(bg).CornerRadius(6).PaddingVertical(1).AlignCenter()
+                                        .Text(tag).FontSize(6.5f).SemiBold().FontColor(fg);
+                                    l.ConstantItem(6);
+                                    l.RelativeItem().Text(item).FontSize(8.3f).LineHeight(1.25f);
+                                });
+                            }
+                        });
+                    }
+                    Phase(r, "Avant-Projet Détaillé (APD)", new[]
+                    {
+                        ("Plans d'exécution définitifs : architecture, coupes, façades, détails de paillasses, implantation des équipements", 0),
+                        ("Plans techniques des réseaux : unifilaires électricité, plomberie, gaines de ventilation et hottes, sécurité incendie", 0),
+                        ("Cahier des Spécifications Techniques Détaillées (CSTD) — le BOQ descriptif en fournit la base depuis le modèle", 1),
+                        ("Métré quantitatif détaillé et Bordereau des Prix Unitaires (BPU)", 2),
+                        ("PGES type du site (déchets, poussières, bruit, santé et sécurité, prévention des infections, EAS/HS, plaintes), conforme au CGES", 0)
+                    });
+                    r.ConstantItem(8);
+                    Phase(r, "Dossier d'Appel d'Offres (DAO)", new[]
+                    {
+                        ("Cadre du Devis Quantitatif et Estimatif (DQE)", 2),
+                        ("Clauses environnementales et sociales (poussières, protection des ouvriers, déchets de chantier, biomédicaux et dangereux, prévention des infections, maintien des services de l'hôpital, retrait de l'amiante le cas échéant)", 0),
+                        ("Projet de calendrier d'exécution des travaux — planning et export MS Project / Primavera", 2)
+                    });
+                });
+                ad.Item().PaddingTop(4).Text("Les plans restent produits dans Revit ; DanCI en tire le métré, le BPU, le DQE, la base du CSTD et le calendrier d'exécution, sans ressaisie.")
+                    .FontSize(8.5f).Italic().FontColor(Muted);
             });
             P(col, "Chaque fois que je travaille sur un projet, je me retrouve confronté à ces réalités : passer des heures à refaire les mêmes métrés, comparer plusieurs " +
                    "quantifications, reprendre les plannings, vérifier les budgets et recommencer certaines opérations plusieurs fois, pour finalement constater des écarts " +
