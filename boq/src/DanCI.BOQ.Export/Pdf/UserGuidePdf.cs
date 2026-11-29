@@ -540,8 +540,8 @@ namespace DanCI.BOQ.Export.Pdf
 
             H2(col, "Ma vision des projets");
             P(col, "Un projet réussit quand les disciplines convergent. Mon métier, au quotidien, est de faire converger les intentions architecturales, les contraintes de " +
-                   "structure et les réseaux MEP en un dossier cohérent, constructible et conforme. Je ne me positionne pas comme architecte concepteur, mais comme l'ingénieur " +
-                   "qui contrôle, coordonne et fait aboutir les livrables d'un portefeuille de projets.");
+                   "structure et les réseaux MEP en un dossier cohérent, constructible et conforme. Ingénieur concepteur, je conçois les ouvrages, puis je contrôle, " +
+                   "je coordonne et je fais aboutir les livrables d'un portefeuille de projets.");
             Bullets(col,
                 "Une seule vérité : la maquette. Plans, quantités, prix et planning doivent venir du même modèle, pour que personne ne travaille sur une version périmée.",
                 "La conformité se vérifie, elle ne se suppose pas : chaque élément est confronté aux plans approuvés, aux normes et aux exigences du contrat.",

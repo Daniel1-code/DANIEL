@@ -3336,6 +3336,10 @@ Un tableau en deux colonnes reprend chaque livrable, avec une étiquette :
 - **En partie :** CSTD, dont le BOQ descriptif fournit la base.
 - **Hors DanCI :** plans d'exécution, plans des réseaux, PGES, clauses environnementales et sociales.
 
+## 4 duodenonagies-unvicies. Guide : vision de l'auteur reformulée (0.88.0)
+
+- Dans « Ma vision des projets », la phrase sur le positionnement de l'auteur devient : « Ingénieur concepteur, je conçois les ouvrages, puis je contrôle, je coordonne et je fais aboutir les livrables d'un portefeuille de projets. »
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
