@@ -3150,6 +3150,12 @@ Ces ouvrages entrent au BOQ seulement s'ils sont présents dans la maquette :
 
 Les lots sont rangés dans l'ordre des corps d'état, y compris dans le récapitulatif. La note de méthode décrit cette organisation et rappelle ce qui n'est jamais estimé.
 
+## 4 duodenonagies-ter. Guide : mot de l'auteur et organisation du BOQ (0.70.0)
+
+- Le guide utilisateur ouvre sur une page « Le mot de l'auteur » : Daniel AMISI RIDVAN, concepteur de l'extension. Elle explique pourquoi le logiciel a été créé (un devis juste, vérifiable, qui ne trouble pas l'évaluateur) et pourquoi il travaille dans Revit.
+- Le chapitre « Le BOQ » a une nouvelle section « Comment le BOQ est organisé » : un schéma des quatre niveaux (corps d'état, lot, catégorie Revit, type Revit), un tableau d'exemples et des explications sur les Lots techniques.
+- Le chapitre 1 est mis à jour : charpente, assemblages, plomberie, électricité et CVC ne sont jamais estimés.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

@@ -52,6 +52,7 @@ namespace DanCI.BOQ.Export.Pdf
                     {
                         col.Spacing(5);
                         Cover(col);
+                        Author(col);
                         Contents(col);
                         foreach (var section in Sections(dashboardSvg, ganttSvgs)) section(col);
                     });
@@ -198,6 +199,31 @@ namespace DanCI.BOQ.Export.Pdf
                 "Ce ne sont pas des captures d'écran de Revit : l'aspect exact des fenêtres peut différer légèrement selon votre écran.", Blue);
         }
 
+        /// <summary>Le mot de l'auteur : qui a concu l'extension, pourquoi, et pourquoi dans Revit.</summary>
+        private static void Author(ColumnDescriptor col)
+        {
+            col.Item().PageBreak();
+            col.Item().Text("Le mot de l'auteur").FontSize(17).Bold().FontColor(Blue);
+            col.Item().PaddingTop(2).Width(80).Height(3).Background(Accent);
+            col.Item().PaddingTop(8).Text(T("Daniel AMISI RIDVAN")).FontSize(13).Bold();
+            col.Item().Text(T("Concepteur de DanCI — Métré & BOQ")).FontSize(10).Italic().FontColor(Colors.Grey.Darken2);
+            H2(col, "Pourquoi ce logiciel");
+            P(col, "Un devis se juge sur la confiance qu'on peut lui accorder. Celui qui évalue un bordereau des quantités doit pouvoir retrouver d'où vient chaque " +
+                   "chiffre, sans être troublé par des quantités sorties de nulle part ou des lignes qui ne correspondent à rien dans le projet. DanCI — Métré & BOQ " +
+                   "est né de cette exigence : produire un métré juste, lisible et vérifiable, que l'on peut défendre ligne par ligne.");
+            Bullets(col,
+                "Ne jamais inventer : une quantité est mesurée sur la maquette, ou bien elle est marquée « Estimé » avec son hypothèse écrite noir sur blanc. Aucun prix n'est fourni à la place du métreur.",
+                "Parler le langage du chantier : le devis garde les noms de métier — Gros œuvre, Second œuvre, Menuiseries – Huisserie, Lots techniques — et met dedans les éléments réels du modèle.",
+                "Rassurer l'évaluateur : note de méthode, hypothèses à valider, contrôles de vraisemblance et recoupement avec les valeurs de Revit accompagnent chaque devis.");
+            H2(col, "Pourquoi dans Revit");
+            P(col, "La maquette Revit contient déjà tout ce qu'un métreur recherche : la géométrie exacte de chaque élément, sa famille, son type, son matériau, son niveau et sa phase. " +
+                   "Remesurer ces éléments à la main sur des plans imprimés, c'est perdre du temps et risquer l'oubli ou le double compte. En travaillant à l'intérieur de Revit, " +
+                   "l'extension lit directement la maquette : chaque ligne du BOQ renvoie à ses éléments (un double-clic les montre dans la vue), et le devis suit le projet " +
+                   "à chaque modification — il suffit de relancer l'analyse.");
+            P(col, "Le même modèle sert ensuite au planning, à la simulation 4D de la construction et au dossier d'exports : une seule source, du dessin jusqu'au prix.");
+            Note(col, "Contact", "Retrouvez l'auteur sur LinkedIn : Daniel AMISI RIDVAN.", Blue);
+        }
+
         private static readonly string[] Chapters =
         {
             "Avant de commencer", "Installation et mise à jour", "La fenêtre Métré & BOQ", "Première analyse, pas à pas", "Le BOQ : lire, vérifier, montrer dans Revit",
@@ -236,8 +262,9 @@ namespace DanCI.BOQ.Export.Pdf
                     "« à chiffrer » ou « à renseigner » : l'extension ne fournit aucun prix.", Blue);
                 Note(col, "Seul ce qui est dans le modèle",
                     "Les désignations du BOQ, du bordereau des prix et du planning reprennent les familles, types et matériaux de VOTRE modèle Revit, et le BOQ descriptif " +
-                    "reprend la Description et les Commentaires de vos types. Aucun ouvrage non modélisé n'est ajouté (finitions, plinthes, décapage, remblai, " +
-                    "installation de chantier…), sauf ce que vous demandez : coffrage et armatures des éléments structurels en béton, fouilles sous les murs du premier niveau.");
+                    "reprend la Description et les Commentaires de vos types. Charpente métallique, assemblages, plomberie, électricité et climatisation ne sont JAMAIS estimés : " +
+                    "seuls les éléments présents dans la maquette entrent au BOQ. Les seuls ouvrages déduits des éléments sont signalés : coffrage et armatures des éléments " +
+                    "structurels en béton, fouilles, béton de propreté, remblai et évacuation des terres, finitions estimées (enduits, peinture, sols, plinthes).", Blue);
                 Figure(col, WorkflowSvg(), "Le parcours type, du modèle au dossier d'exports (schéma).", 110);
                 H2(col, "Ce dont la maquette a besoin");
                 Table(col, new[] { "Élément de la maquette", "Pourquoi" },
@@ -364,6 +391,24 @@ namespace DanCI.BOQ.Export.Pdf
                     "Qté nette (mesurée) et Quantité valorisée (nette × coefficients de pertes, si le devis est en quantités brutes).",
                     "Statut : Mesuré (vert), Estimé (orange, hypothèse affichée), Manuel, À chiffrer (pas de prix : la ligne n'entre pas dans le total).",
                     "Double-clic sur une ligne : Revit sélectionne et cadre ses éléments. Le détail en dessous liste chaque élément, sa méthode de mesure et son hypothèse.");
+                H2(col, "Comment le BOQ est organisé");
+                P(col, "Le BOQ garde les noms de métier d'un devis de chantier et range dedans les éléments réels de votre modèle, sur quatre niveaux. " +
+                       "La fenêtre, l'Excel et le PDF suivent la même organisation.");
+                Figure(col, HierarchySvg(), "Les quatre niveaux du BOQ : corps d'état, lot, catégorie Revit, type Revit (schéma).", 150);
+                Table(col, new[] { "Niveau", "Ce qu'il contient", "Exemples" },
+                    new[] { "1. Corps d'état", "Les grandes familles de travaux, dans l'ordre du chantier.", "Démolitions, Gros œuvre, Second œuvre, Lots techniques, VRD" },
+                    new[] { "2. Lot", "Les lots de métier du catalogue (noms conservés).", "Terrassements, Fondations, Superstructure béton armé, Maçonnerie, Menuiseries – Huisserie, Plomberie – Sanitaire, Électricité" },
+                    new[] { "3. Catégorie Revit", "Un intertitre par catégorie du modèle ; pour les travaux déduits, la nature du travail.", "Poteaux, Ossature, Murs, Sols, Portes, Appareils sanitaires, Canalisations — ou Coffrages, Armatures, Fouilles, Béton de propreté" },
+                    new[] { "4. Type Revit", "Une ligne par famille et type, avec ses dimensions lues dans Revit.", "Poteau béton : 30x30 — section 30 × 30 cm, hauteur 3,00 m, 12 u" });
+                Bullets(col,
+                    "Gros œuvre : installation, terrassements, fondations, superstructure en béton armé, charpente métallique, maçonnerie.",
+                    "Second œuvre : toiture, menuiseries et huisserie, revêtements, enduits et peinture.",
+                    "Lots techniques : plomberie, électricité et climatisation — uniquement ce qui est modélisé (appareils, canalisations, raccords, calorifuges, luminaires, appareillages, chemins de câbles).",
+                    "Dans la fenêtre, chaque niveau se replie d'un clic sur son en-tête ; l'intertitre de catégorie indique le nombre de lignes qu'il contient.",
+                    "Le récapitulatif reprend les lots dans le même ordre, corps d'état par corps d'état.");
+                Note(col, "Les intertitres viennent de Revit",
+                    "Les intertitres de catégorie reprennent les noms que Revit affiche dans votre langue (par exemple « Ossature » pour les poutres en Revit français). " +
+                    "Un élément mal catégorisé dans la maquette apparaîtra donc sous le mauvais intertitre : c'est un bon moyen de repérer les erreurs de modélisation.", Blue);
                 H2(col, "Vérifier une quantité");
                 Steps(col,
                     "Cliquez sur la ligne : le détail montre les éléments, leurs quantités et la méthode (« volume Revit après jointures », « ratio 100 kg/m³ »…).",
@@ -668,6 +713,30 @@ namespace DanCI.BOQ.Export.Pdf
                     "Puis-je travailler à plusieurs ? Oui : les réglages du projet sont dans un fichier à côté du fichier Revit ; partagez-le avec le projet.",
                     "Les résultats sont-ils identiques entre Revit 2026 et 2027 ? Ils doivent l'être : l'empreinte du métré et la comparaison des CSV (onglet Validation) le vérifient.");
             };
+        }
+
+        /// <summary>Schema de l'organisation du BOQ en quatre niveaux.</summary>
+        private static string HierarchySvg()
+        {
+            var levels = new[]
+            {
+                ("1  CORPS D'ÉTAT", "GROS ŒUVRE", "#0B1F3A", 10),
+                ("2  LOT", "Lot 03 — Superstructure béton armé", Blue, 60),
+                ("3  CATÉGORIE REVIT", "Poteaux  ·  Ossature  ·  Murs  ·  Coffrages  ·  Armatures", "#2E75B6", 110),
+                ("4  TYPE REVIT", "Poteau béton : 30x30 — section 30 × 30 cm, hauteur 3,00 m, 12 u", "#5B9BD5", 160)
+            };
+            var sb = new System.Text.StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' width='760' height='200' viewBox='0 0 760 200'>");
+            for (int i = 0; i < levels.Length; i++)
+            {
+                var (title, example, color, x) = levels[i];
+                double y = 8 + i * 47;
+                sb.Append("<rect x='" + x + "' y='" + y + "' width='" + (740 - x) + "' height='38' rx='7' fill='" + color + "'/>");
+                sb.Append("<text x='" + (x + 12) + "' y='" + (y + 16) + "' font-family='Lato' font-size='10' fill='#FFD8B0' font-weight='bold'>" + System.Security.SecurityElement.Escape(title) + "</text>");
+                sb.Append("<text x='" + (x + 12) + "' y='" + (y + 31) + "' font-family='Lato' font-size='12' fill='white'>" + System.Security.SecurityElement.Escape(example) + "</text>");
+                if (i > 0) sb.Append("<path d='M" + (x - 30) + " " + (y - 9) + " L" + (x - 30) + " " + (y + 19) + " L" + (x - 4) + " " + (y + 19) + "' stroke='" + Accent + "' stroke-width='2.5' fill='none'/>");
+            }
+            sb.Append("</svg>");
+            return sb.ToString();
         }
 
         /// <summary>Schema du parcours type.</summary>
