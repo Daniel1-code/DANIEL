@@ -535,7 +535,7 @@ namespace DanCI.BOQ.UI.Studio
                 {
                     landingFrame = -1;
                     perspective = true;
-                    finalShot = "Fin du chantier — vue de face (réception le " + (Plan != null ? Plan.FinishDate.ToString("dd/MM/yyyy", Fr) : "—") + ")";
+                    finalShot = "Fin du chantier — vue de face (dernière tâche du modèle le " + (Plan != null ? Plan.FinishDate.ToString("dd/MM/yyyy", Fr) : "—") + ")";
                     reportAfterFinal = true;
                     SendFrame(true); // vue de face en perspective
                     perspective = false;
@@ -818,7 +818,7 @@ namespace DanCI.BOQ.UI.Studio
             decimal spent = Plan.Tasks.Sum(t => t.Amount * (decimal)WorkPlan.ProgressAt(t, day));
             double pct = Plan.TotalAmount > 0 ? (double)(spent / Plan.TotalAmount) : day / (double)Math.Max(1, Plan.TotalDays);
             DateText = Boq.CursorDate.ToString("dddd dd MMMM yyyy", Fr).ToUpper(Fr);
-            DayText = "Jour " + day + " / " + Plan.TotalDays + "   ·   réception le " + Plan.FinishDate.ToString("dd/MM/yyyy", Fr);
+            DayText = "Jour " + day + " / " + Plan.TotalDays + "   ·   fin le " + Plan.FinishDate.ToString("dd/MM/yyyy", Fr);
             DoneText = states.Count(x => x.S == TaskState.Done) + " / " + Plan.Tasks.Count;
             RunningText = running.Count.ToString(Fr);
             PercentText = (pct * 100).ToString("0", Fr) + " %";

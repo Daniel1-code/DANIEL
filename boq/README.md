@@ -3003,6 +3003,21 @@ Les jalons portent le nom de la **tâche du modèle qui les termine**. Par exemp
 Ces noms sont repris dans le Gantt, le Studio 4D, le PDF, l'Excel et l'export MS Project /
 Primavera. Réglage : `designationsDuModele`.
 
+## 4 tres et octogies. Plus de « réception » : fin de la dernière tâche du modèle (0.65.3)
+
+Le mot « réception » a été remplacé partout par la fin de la dernière tâche du modèle :
+
+| Endroit | Nouveau libellé |
+|---|---|
+| Feuille Planning de l'Excel | « Fin de la dernière tâche du modèle : jj/mm/aaaa » |
+| Gantt de la fenêtre | « Fin jj/mm/aaaa » |
+| Studio 4D (ligne du jour, bouton ⏭, dernière capture du rapport) | « fin le … » |
+| Messages du planning | « fin le … » |
+| Registre des hypothèses | « fin le … » |
+| Guide | fin de la dernière tâche du modèle |
+
+Le dernier jalon reste mis en évidence dans le Gantt du PDF.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

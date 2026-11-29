@@ -523,7 +523,7 @@ namespace DanCI.BOQ.Export.Pdf
                        "et une fenêtre de pilotage avec le Gantt qui défile.");
                 Screen(col, GuideMockups.Studio(), "Figure — La fenêtre Studio 4D", 300, "studio");
                 Callouts(col,
-                    "Aller au démarrage du chantier, reculer d'un pas, avancer d'un pas, aller à la réception.",
+                    "Aller au démarrage du chantier, reculer d'un pas, avancer d'un pas, aller à la fin de la dernière tâche du modèle.",
                     "Lecture / Pause.",
                     "Vitesse : de 1 image par seconde à « au rythme de Revit ».",
                     "Pas : nombre de jours de chantier par image (petit pas = construction fluide).",

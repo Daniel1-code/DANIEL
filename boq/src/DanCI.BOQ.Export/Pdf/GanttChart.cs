@@ -154,7 +154,7 @@ namespace DanCI.BOQ.Export.Pdf
                 foreach (var m in plan.Milestones.OrderBy(x => x.Date))
                 {
                     double xm = X(m.Date.AddDays(1)), ym = yr + (k++ % 4) * 15;
-                    bool last = m.Name.StartsWith("Réception", StringComparison.Ordinal);
+                    bool last = m.Name.StartsWith("Réception", StringComparison.Ordinal) || m.Name.EndsWith("(dernière tâche du modèle)", StringComparison.Ordinal);
                     string col = last ? "#0B1F3A" : "#6941C6";
                     sb.Append("<line x1='" + N(xm) + "' y1='" + N(Top) + "' x2='" + N(xm) + "' y2='" + N(ym) + "' stroke='" + col + "' stroke-width='0.6' stroke-dasharray='3,3' stroke-opacity='0.6'/>");
                     sb.Append("<path d='M" + N(xm) + "," + N(ym - 7) + " L" + N(xm + 7) + "," + N(ym) + " L" + N(xm) + "," + N(ym + 7) + " L" + N(xm - 7) + "," + N(ym) + " Z' fill='" + col + "'/>");

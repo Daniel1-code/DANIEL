@@ -1482,7 +1482,7 @@ namespace DanCI.BOQ.UI.ViewModels
         {
             LoadPlanning(outcome, keepStatus: true);
             if (!string.IsNullOrEmpty(ProjectFilePath)) host.RequestSaveProject(BuildProjectFile());
-            Status = message + " Planning recalculé" + (WorkPlan != null ? " : réception le " + WorkPlan.FinishDate.ToString("dd/MM/yyyy", CultureInfo.GetCultureInfo("fr-FR")) : string.Empty) +
+            Status = message + " Planning recalculé" + (WorkPlan != null ? " : fin le " + WorkPlan.FinishDate.ToString("dd/MM/yyyy", CultureInfo.GetCultureInfo("fr-FR")) : string.Empty) +
                      " — enregistré dans le projet (PDF et Excel suivront).";
         }
         public ObservableCollection<GanttRowView> GanttRows { get; } = new ObservableCollection<GanttRowView>();
@@ -1645,7 +1645,7 @@ namespace DanCI.BOQ.UI.ViewModels
                     }
                 }
                 GanttFinishLeft = X(d1) - 6;
-                GanttFinishLabel = "Réception " + WorkPlan.FinishDate.ToString("dd/MM/yyyy", fr);
+                GanttFinishLabel = "Fin " + WorkPlan.FinishDate.ToString("dd/MM/yyyy", fr);
                 PlanningSummary = "Du " + d0.ToString("dddd dd/MM/yyyy", fr) + " au " + WorkPlan.FinishDate.ToString("dddd dd/MM/yyyy", fr) + " — " +
                                   WorkPlan.TotalDays + " jours ouvrés (" + WorkPlan.WorkingDaysPerWeek + " j/semaine), " + WorkPlan.CalendarDays + " jours calendaires, " +
                                   WorkPlan.Tasks.Count + " tâches dont " + WorkPlan.Tasks.Count(x => x.IsCritical) + " critiques, " +

@@ -112,7 +112,7 @@ namespace DanCI.BOQ.Core.Validation
                 "toutes les durées et dates", null, "planning.json « joursOuvresParSemaine », « heuresParJour », « feries »", ToValidate);
             Add("Planning", "Durées et délais forfaitaires",
                 "installation de chantier " + ps.SiteSetupDays + " j ; séchage entre niveaux " + ps.LevelLagDays + " j ; maçonnerie après structure " + ps.MasonryLagDays + " j ; durée mini " + ps.MinDays + " j",
-                plan != null ? plan.Tasks.Count + " tâches, réception le " + plan.FinishDate.ToString("dd/MM/yyyy", Fr) : "planning", null,
+                plan != null ? plan.Tasks.Count + " tâches, fin le " + plan.FinishDate.ToString("dd/MM/yyyy", Fr) : "planning", null,
                 "planning.json « installationChantierJours », « delaiEntreNiveauxJours », « delaiMaconnerieJours »", ToValidate);
 
             // 5. Dosages et conversions en materiaux (approvisionnements, sous-detail).

@@ -1037,7 +1037,7 @@ namespace DanCI.BOQ.Export.Excel
                 ws.Range(cf, 4, cr, 4).Style.NumberFormat.Format = "0.0%";
                 r = cr;
             }
-            ws.Cell(r + 1, 1).Value = "Réception des travaux : " + plan.FinishDate.ToString("dd/MM/yyyy", Fr);
+            ws.Cell(r + 1, 1).Value = "Fin de la dernière tâche du modèle : " + plan.FinishDate.ToString("dd/MM/yyyy", Fr);
             ws.Cell(r + 1, 1).Style.Font.SetBold().Font.SetFontColor(Blue);
             foreach (string note in plan.Notes)
             {
