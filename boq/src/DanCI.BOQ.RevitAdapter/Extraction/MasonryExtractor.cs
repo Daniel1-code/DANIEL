@@ -136,6 +136,9 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             q.Parameters["NbOuvertures"] = openings.Count.ToString(fr);
             q.Parameters["Structurel"] = structural ? "Oui" : "Non";
             ElementDimensions.Fill(wall, q);
+            Parameter area = wall.get_Parameter(BuiltInParameter.HOST_AREA_COMPUTED);
+            if (area != null && area.HasValue && area.AsDouble() > 0)
+                q.Parameters[RevitValues.AreaM2] = RevitUnits.ToSquareMeters(area.AsDouble()).ToString("0.####", fr);
             // Murs en blocs de ciment (ou mur architectural modelise en beton) : blocs creux de 15 ou de 20 selon l'epaisseur.
             string materialName = q.Material ?? string.Empty;
             bool cementBlocks = concreteCore || BlockMaterial(materialName) || BlockMaterial(wall.WallType?.Name);

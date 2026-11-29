@@ -103,6 +103,8 @@ namespace DanCI.BOQ.UI.ViewModels
         public string ScopeDescription { get; set; }
         public BoqResult Boq { get; set; }
         public AuditReport Audit { get; set; }
+        /// <summary>Comptages et longueurs calcules par Revit (recoupement).</summary>
+        public IReadOnlyDictionary<string, double> RevitTotals { get; set; } = new Dictionary<string, double>();
         public IReadOnlyList<ElementQuantity> Quantities { get; set; } = new ElementQuantity[0];
         /// <summary>Decomposition couche par couche (informatif, hors BOQ).</summary>
         public IReadOnlyList<ElementQuantity> Layers { get; set; } = new ElementQuantity[0];

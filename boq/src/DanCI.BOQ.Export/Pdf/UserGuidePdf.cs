@@ -591,6 +591,12 @@ namespace DanCI.BOQ.Export.Pdf
                     new[] { "Où la modifier", "Le fichier ou l'onglet à utiliser." },
                     new[] { "Statut", "À VALIDER, À RENSEIGNER (valeur manquante) ou Validé." },
                     new[] { "Visa / Commentaire (Excel)", "À remplir par la personne qui valide." });
+                H2(col, "Note de méthode et recoupement avec Revit");
+                P(col, "La première page du PDF (et la feuille « Note de méthode » de l'Excel) explique comment le devis a été établi : source des quantités, " +
+                       "ce qui est mesuré, ce qui est estimé et selon quelles valeurs du projet (ratios, terrain naturel, profondeurs, dosage), conventions et lecture du document.");
+                P(col, "La page « Recoupement avec Revit » compare les totaux du BOQ aux valeurs que Revit calcule lui-même : volumes de béton par famille (paramètre Volume), " +
+                       "surface des murs (paramètre Surface), nombres de portes, fenêtres, poteaux, poutres, fondations et appareils sanitaires, longueur des canalisations. " +
+                       "Chaque écart est « Conforme », « Écart expliqué » (par exemple une porte exclue ou non classée) ou « À vérifier ».");
                 H2(col, "Contrôles de vraisemblance");
                 P(col, "Feuille « Contrôles de vraisemblance » et page du PDF : les ratios du projet comparés aux fourchettes usuelles du bâtiment courant — armatures / béton " +
                        "(ensemble, fondations, poteaux, poutres, dalles, voiles), coffrage / béton, fouilles / béton des fondations, béton de propreté, bilan des terres " +

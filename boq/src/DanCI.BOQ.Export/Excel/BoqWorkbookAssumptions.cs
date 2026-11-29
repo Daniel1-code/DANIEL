@@ -80,5 +80,69 @@ namespace DanCI.BOQ.Export.Excel
             }
             ws.SheetView.FreezeRows(4);
         }
+
+        public const string MethodSheetName = "Note de méthode";
+        public const string CrossCheckSheetName = "Recoupement avec Revit";
+
+        /// <summary>Note de methode : comment ce devis a ete etabli (source, mesure, estimation, conventions, lecture).</summary>
+        private static void MethodSheet(IXLWorksheet ws, ExportContext ctx)
+        {
+            ws.Column(1).Width = 150;
+            ws.Cell(1, 1).Value = "NOTE DE MÉTHODE — " + ctx.ProjectTitle;
+            ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(14).Font.SetFontColor(Blue);
+            int r = 3;
+            foreach (var (title, lines) in MethodNote.Build(ctx))
+            {
+                ws.Cell(r, 1).Value = title.ToUpperInvariant();
+                ws.Cell(r, 1).Style.Font.SetBold().Font.SetFontColor(Blue).Fill.SetBackgroundColor(LightBlue);
+                r++;
+                foreach (string l in lines)
+                {
+                    ws.Cell(r, 1).Value = "• " + l;
+                    ws.Cell(r, 1).Style.Alignment.SetWrapText();
+                    r++;
+                }
+                r++;
+            }
+        }
+
+        /// <summary>Recoupement : totaux du BOQ / valeurs calculees par Revit, ecart et explication.</summary>
+        private static void CrossCheckSheet(IXLWorksheet ws, ExportContext ctx)
+        {
+            var items = CrossCheck.Build(ctx.Boq, ctx.RevitTotals);
+            int[] widths = { 40, 16, 16, 8, 12, 16, 80 };
+            for (int c = 0; c < widths.Length; c++) ws.Column(c + 1).Width = widths[c];
+            ws.Range(1, 1, 1, 7).Merge().Value = "RECOUPEMENT AVEC REVIT — " + ctx.ProjectTitle;
+            ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
+            ws.Range(2, 1, 2, 7).Merge().Value = "Totaux du BOQ comparés aux valeurs calculées par Revit lui-même (paramètres Volume et Surface des éléments, nombres d'éléments, " +
+                                                 "longueurs), maquette hôte. Un écart n'est pas forcément une erreur : il est expliqué.";
+            ws.Range(2, 1, 2, 7).Style.Font.SetItalic().Font.SetFontColor(XLColor.Gray).Alignment.SetWrapText();
+            ws.Row(2).Height = 30;
+            string[] head = { "Contrôle", "BOQ", "Revit", "Unité", "Écart", "Statut", "Explication" };
+            for (int c = 0; c < head.Length; c++) ws.Cell(4, c + 1).Value = head[c];
+            ws.Range(4, 1, 4, 7).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A"));
+            int r = 5;
+            if (items.Count == 0)
+            {
+                ws.Cell(r, 1).Value = "Aucune valeur de Revit disponible (analyse faite hors Revit ou aucun élément concerné).";
+                ws.Cell(r, 1).Style.Font.SetItalic();
+            }
+            foreach (CrossCheckItem x in items)
+            {
+                ws.Cell(r, 1).Value = x.Subject;
+                ws.Cell(r, 2).Value = x.Boq;
+                ws.Cell(r, 3).Value = x.Revit;
+                ws.Cell(r, 4).Value = x.Unit;
+                ws.Cell(r, 5).FormulaA1 = "IF(C" + r + "<>0,(B" + r + "-C" + r + ")/C" + r + ",\"\")";
+                ws.Cell(r, 6).Value = x.Status;
+                ws.Cell(r, 7).Value = x.Explanation;
+                ws.Range(r, 2, r, 3).Style.NumberFormat.Format = x.Unit == "U" ? "#,##0" : "#,##0.00";
+                ws.Cell(r, 5).Style.NumberFormat.Format = "+0.0%;-0.0%;0.0%";
+                ws.Cell(r, 6).Style.Font.SetBold().Font.SetFontColor(XLColor.FromHtml(x.Status == CrossCheck.Ok ? "#1E7A3C" : x.IsWarning ? "#B3261E" : "#C05600"));
+                ws.Range(r, 1, r, 7).Style.Alignment.SetWrapText().Alignment.SetVertical(XLAlignmentVerticalValues.Top);
+                r++;
+            }
+            ws.SheetView.FreezeRows(4);
+        }
     }
 }

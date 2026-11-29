@@ -18,6 +18,9 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
         /// <summary>Anomalies d'extraction (element sans materiau, echec de lecture...).</summary>
         public List<BoqIssue> Notes { get; } = new List<BoqIssue>();
 
+        /// <summary>Totaux calcules par Revit pour le recoupement (nombres d'elements, longueurs), modele hote.</summary>
+        public Dictionary<string, double> RevitTotals { get; } = new Dictionary<string, double>();
+
         /// <summary>Nombre d'elements parcourus par extracteur.</summary>
         public Dictionary<string, int> ElementsScanned { get; } = new Dictionary<string, int>();
 

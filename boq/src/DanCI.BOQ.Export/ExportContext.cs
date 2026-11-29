@@ -14,6 +14,8 @@ namespace DanCI.BOQ.Export
         public BoqResult Boq { get; set; }
         public AuditReport Audit { get; set; }
         public BoqConfiguration Configuration { get; set; }
+        /// <summary>Comptages et longueurs calcules par Revit (recoupement) ; vide hors Revit.</summary>
+        public IReadOnlyDictionary<string, double> RevitTotals { get; set; } = new Dictionary<string, double>();
         public IReadOnlyList<ElementQuantity> Quantities { get; set; } = new ElementQuantity[0];
         /// <summary>Decomposition des elements composites couche par couche (feuille « Matériaux par couche »).</summary>
         public IReadOnlyList<ElementQuantity> Layers { get; set; } = new ElementQuantity[0];

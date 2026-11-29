@@ -114,6 +114,20 @@ namespace DanCI.BOQ.Export.Pdf
                         text.Span(cur);
                     });
 
+                    // Note de methode en tete : comment ce devis a ete etabli.
+                    var method = MethodNote.Build(ctx);
+                    if (method.Count > 0)
+                    {
+                        col.Item().Text("NOTE DE MÉTHODE").Bold().FontSize(11).FontColor(Blue);
+                        foreach (var (title, lines) in method)
+                        {
+                            col.Item().PaddingTop(2).Text(Clean(title)).Bold().FontSize(8.5f).FontColor(Blue);
+                            foreach (string l in lines)
+                                col.Item().PaddingLeft(8).Row(r => { r.ConstantItem(8).Text("•").FontSize(7.5f); r.RelativeItem().Text(Clean(l)).FontSize(7.5f); });
+                        }
+                        col.Item().PageBreak();
+                    }
+
                     int unpriced = boq.AllLines.Count(l => !l.Amount.HasValue);
                     if (!boq.IsComplete)
                     {
@@ -504,6 +518,38 @@ namespace DanCI.BOQ.Export.Pdf
                                 Cell(table, z).Text(Clean(x.UsualRange)).FontSize(7);
                                 Cell(table, z).Text(x.Status).FontSize(7).Bold().FontColor(color);
                                 Cell(table, z).Text(Clean(x.Advice)).FontSize(6.5f).FontColor(Colors.Grey.Darken2);
+                            }
+                        });
+                    }
+
+                    // Recoupement avec Revit : totaux du BOQ / valeurs calculees par Revit.
+                    var cross = DanCI.BOQ.Core.Validation.CrossCheck.Build(boq, ctx.RevitTotals);
+                    if (cross.Count > 0)
+                    {
+                        col.Item().PaddingTop(10).Text("RECOUPEMENT AVEC REVIT").Bold().FontSize(11).FontColor(Blue);
+                        col.Item().PaddingBottom(4).Text(Clean("Totaux du BOQ comparés aux valeurs calculées par Revit lui-même (Volume et Surface des éléments, nombres, longueurs), maquette hôte. " +
+                            "Un écart n'est pas forcément une erreur : il est expliqué.")).FontSize(7).Italic().FontColor(Colors.Grey.Darken2);
+                        col.Item().Table(table =>
+                        {
+                            table.ColumnsDefinition(c => { c.RelativeColumn(2.2f); c.ConstantColumn(58); c.ConstantColumn(58); c.ConstantColumn(26); c.ConstantColumn(40); c.ConstantColumn(58); c.RelativeColumn(3f); });
+                            table.Header(h =>
+                            {
+                                foreach (string t in new[] { "Contrôle", "BOQ", "Revit", "Unité", "Écart", "Statut", "Explication" })
+                                    h.Cell().Background(Blue).Padding(3).Text(t).FontColor(Colors.White).Bold().FontSize(7);
+                            });
+                            int k = 0;
+                            foreach (var x in cross)
+                            {
+                                bool z = k++ % 2 == 1;
+                                string fmt = x.Unit == "U" ? "N0" : "N2";
+                                string color = x.Status == DanCI.BOQ.Core.Validation.CrossCheck.Ok ? "#1E7A3C" : x.IsWarning ? "#B3261E" : "#C05600";
+                                Cell(table, z).Text(Clean(x.Subject)).FontSize(7).SemiBold();
+                                Cell(table, z).AlignRight().Text(x.Boq.ToString(fmt, Fr)).FontSize(7);
+                                Cell(table, z).AlignRight().Text(x.Revit.ToString(fmt, Fr)).FontSize(7);
+                                Cell(table, z).AlignCenter().Text(x.Unit).FontSize(7);
+                                Cell(table, z).AlignRight().Text(x.GapPct.HasValue ? (x.GapPct.Value > 0 ? "+" : string.Empty) + x.GapPct.Value.ToString("0.0", Fr) + " %" : "—").FontSize(7);
+                                Cell(table, z).Text(x.Status).FontSize(7).Bold().FontColor(color);
+                                Cell(table, z).Text(Clean(x.Explanation)).FontSize(6.5f).FontColor(Colors.Grey.Darken2);
                             }
                         });
                     }

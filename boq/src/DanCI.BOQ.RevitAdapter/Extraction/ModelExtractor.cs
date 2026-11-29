@@ -60,6 +60,12 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             }
             var hostDescriber = new ElementDescriber(doc, settings, string.Empty, hostScope, phase, scope.IncludeDemolition);
             RunDocument(hostDescriber, settings, steelProfiles, request.CollectAuditFacts, report, progress);
+            // Recoupement : comptages et longueurs de Revit (modele hote), pour la page « Recoupement avec Revit ».
+            try { RevitCrossCheck.Collect(hostDescriber, report); }
+            catch (Autodesk.Revit.Exceptions.ApplicationException ex)
+            {
+                report.Notes.Add(new BoqIssue(IssueSeverity.Info, "RECOUPEMENT_INCOMPLET", "Recoupement avec Revit incomplet : " + ex.Message));
+            }
 
             // Liens RVT retenus : chaque INSTANCE est metree (deux instances = deux batiments).
             foreach (RevitLinkInstance link in SelectedLinks(doc, scope))

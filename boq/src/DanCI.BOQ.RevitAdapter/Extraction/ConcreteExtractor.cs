@@ -226,6 +226,10 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             }
             // Dimensions du gros oeuvre (section, hauteur, longueur, epaisseur, surface) pour la designation.
             ElementDimensions.Fill(partSource ?? e, q, volumeM3);
+            // Recoupement : volume de l'element calcule par Revit (parametre Volume), toutes couches confondues.
+            Parameter vol = e.get_Parameter(BuiltInParameter.HOST_VOLUME_COMPUTED);
+            if (vol != null && vol.HasValue && vol.AsDouble() > 0)
+                q.Parameters[RevitValues.VolumeM3] = RevitUnits.ToCubicMeters(vol.AsDouble()).ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
 
             report.Quantities.Add(q);
         }

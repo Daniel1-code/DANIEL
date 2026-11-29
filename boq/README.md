@@ -3108,6 +3108,32 @@ métalliques en %.
    Chaque contrôle est « Conforme », « À vérifier » ou « Information », avec ce qu'il faut regarder.
    Un ratio hors fourchette n'est pas une erreur, mais le premier endroit à vérifier.
 
+## 4 duodenonagies. Note de méthode et recoupement avec Revit (0.68.0)
+
+1. **Note de méthode.** C'est la première page du PDF, après la page de garde, et une feuille Excel
+   placée avant le BOQ. Elle explique comment le devis a été établi :
+   - la maquette, la portée, la date et la version du logiciel, et l'empreinte du métré ;
+   - ce qui est mesuré, et la part du montant concernée ;
+   - ce qui est estimé et avec quelles **valeurs du projet** : ratios d'armatures, terrain naturel,
+     surlargeur, profondeur des rigoles, propreté, foisonnement, hauteur de faïence, hérisson ;
+   - les conventions : dosage 350 kg/m³, quantités nettes ou brutes, devise, TVA, origine des prix ;
+   - comment lire le document.
+
+   Tout est tiré des réglages et des résultats réels du projet.
+2. **Recoupement avec Revit.** Nouvelle feuille Excel et section PDF, après les contrôles de
+   vraisemblance. Les totaux du BOQ sont comparés aux valeurs **calculées par Revit lui-même** :
+
+   | Total comparé | Source dans Revit |
+   |---|---|
+   | Volume de béton, par famille | paramètre Volume des mêmes éléments |
+   | Surface de maçonnerie | paramètre Surface des murs |
+   | Nombres de portes, fenêtres, poteaux, poutres, fondations, appareils sanitaires | comptés directement dans Revit, mêmes filtres de portée et de phase |
+   | Longueur des canalisations | paramètre Longueur |
+
+   Chaque écart est « Conforme », « Écart expliqué » ou « À vérifier », avec son explication :
+   couches non béton, règle des ouvertures, éléments exclus ou non classés. Une formule d'écart est
+   présente dans l'Excel.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

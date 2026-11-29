@@ -91,4 +91,15 @@ namespace DanCI.BOQ.Core.Model
         public static string Label(string kind) =>
             kind == UnderWall ? "Fouille sous mur" : kind == UnderColumn ? "Fouille sous poteau" : kind == Buried ? "Excavation du volume enterré" : "Fouille";
     }
+
+    /// <summary>Valeurs calculees par REVIT (recoupement) : cles des parametres et des totaux.</summary>
+    public static class RevitValues
+    {
+        /// <summary>Volume de l'element calcule par Revit (parametre Volume), m3.</summary>
+        public const string VolumeM3 = "VolumeRevitM3";
+        /// <summary>Surface du mur calculee par Revit (parametre Surface), m2.</summary>
+        public const string AreaM2 = "SurfaceRevitM2";
+        public static string CountKey(string category) => "nombre." + category;
+        public static string LengthKey(string category) => "longueur." + category;
+    }
 }

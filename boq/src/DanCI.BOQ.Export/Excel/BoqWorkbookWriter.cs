@@ -66,12 +66,14 @@ namespace DanCI.BOQ.Export.Excel
             // Tableau de bord juste apres la page de garde ; rempli apres le BOQ pour en reprendre les cellules.
             IXLWorksheet dashboardSheet = wb.AddWorksheet(DashboardSheetName);
             DesignSheet(wb, ctx); // images de la conception (vue 3D, plans), juste apres le tableau de bord
+            MethodSheet(wb.AddWorksheet(MethodSheetName), ctx); // comment ce devis a ete etabli
             Cover(cover, ctx);
             BoqSheetMap map = Boq(wb.AddWorksheet("BOQ"), ctx);
             DashboardSheet(dashboardSheet, ctx, map);
             Recap(wb.AddWorksheet("Récapitulatif"), ctx, map);
             AssumptionsSheet(wb.AddWorksheet(AssumptionsSheetName), ctx);
             ChecksSheet(wb.AddWorksheet(ChecksSheetName), ctx);
+            CrossCheckSheet(wb.AddWorksheet(CrossCheckSheetName), ctx);
             BpuSheet(wb.AddWorksheet(BpuSheetName), ctx);
             DescriptiveSheet(wb.AddWorksheet(DescriptiveSheetName), ctx);
             UnitTimesSheet(wb.AddWorksheet(UnitTimesSheetName), ctx);
