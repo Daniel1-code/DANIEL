@@ -41,6 +41,7 @@ namespace DanCI.BOQ.Core.Engine
             EstimateSettings settings = configuration.Settings ?? new EstimateSettings();
             var result = new BoqResult
             {
+                ModelDesignations = settings.ModelDesignations,
                 Currency = settings.Currency,
                 PricedQuantity = settings.PricedQuantity,
                 VatPercent = settings.VatPercent,
@@ -194,7 +195,14 @@ namespace DanCI.BOQ.Core.Engine
                 {
                     continue;
                 }
-                var lotResult = new BoqLotResult { Code = lot.Code, Designation = lot.Designation, Trade = Trades.Of(lot) };
+                string lotName = lot.Designation;
+                if (settings.ModelDesignations && lot.Code != MappingCatalog.UnclassifiedLotCode)
+                {
+                    // Nom du lot tire du MODELE : les categories Revit de ses elements (les plus representees d'abord).
+                    string fromModel = CategoryNames(lines.SelectMany(l => l.Contributions).Select(c => c.Element));
+                    if (!string.IsNullOrEmpty(fromModel)) lotName = fromModel;
+                }
+                var lotResult = new BoqLotResult { Code = lot.Code, Designation = lotName, Trade = Trades.Of(lot) };
                 lotResult.Lines.AddRange(lines);
                 lotResult.Total = lines.Where(l => l.Amount.HasValue).Sum(l => l.Amount.Value);
                 lotResult.IsComplete = lines.All(l => l.Amount.HasValue);
@@ -313,6 +321,19 @@ namespace DanCI.BOQ.Core.Engine
             string suffix = dims.Count == 1 && !dims[0].Contains("?") && label.IndexOf(dims[0].Replace(" × ", "x"), StringComparison.OrdinalIgnoreCase) < 0 ? " (" + dims[0] + " mm)"
                           : dims.Count > 1 && dims.Any(d => !d.Contains("?")) ? " (dimensions variables)" : string.Empty;
             return prefix + label + material + suffix;
+        }
+
+        /// <summary>Categories Revit (libelle de la langue de Revit) d'un ensemble d'elements, les plus nombreuses d'abord.</summary>
+        public static string CategoryNames(IEnumerable<ElementQuantity> elements, int max = 4)
+        {
+            var names = (elements ?? Enumerable.Empty<ElementQuantity>())
+                .Select(e => !string.IsNullOrWhiteSpace(e.CategoryLabel) ? e.CategoryLabel.Trim() : null)
+                .Where(n => n != null)
+                .GroupBy(n => n, StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.CurrentCulture)
+                .Select(g => g.Key).ToList();
+            if (names.Count == 0) return null;
+            return string.Join(", ", names.Take(max)) + (names.Count > max ? "…" : string.Empty);
         }
 
         private static string Dimension(ElementQuantity q, string key) =>

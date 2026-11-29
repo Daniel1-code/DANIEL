@@ -2975,6 +2975,20 @@ deux apparences (futuriste et classique).
 6. **Sous-détail.** Seuls les matériaux réellement utilisés par le modèle sont proposés à la saisie
    des prix d'achat. Les prix déjà saisis pour d'autres matériaux restent enregistrés.
 
+## 4 unus et octogies. Noms des lots et des tâches tirés du modèle (0.65.1)
+
+- **Lots.** Leur nom est celui des **catégories Revit** de leurs éléments, dans la langue de Revit,
+  les plus nombreuses d'abord, quatre au plus. Exemple : « Lot 03 — Poteaux porteurs, Ossature,
+  Sols ». Le code de lot reste pour le classement. Si un lot n'a aucun élément du modèle (forfaits
+  seuls), il garde son nom de catalogue.
+- **Tâches du planning.** Elles portent le **nom du niveau Revit** puis les catégories des éléments
+  de cette tâche. Exemple : « RDC · Poteaux porteurs, Ossature ».
+- **Sous-tâches.** Elles reprennent les lignes du BOQ, donc famille : type du modèle.
+- **Partout.** Ces noms sont repris dans le BOQ, le Gantt, le Studio 4D, l'Excel, le PDF et l'export
+  MS Project / Primavera.
+- **Réglage.** Même interrupteur que les désignations : `parametres_devis.json`,
+  `designationsDuModele`.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

@@ -167,6 +167,9 @@ namespace DanCI.BOQ.Core.Model
 
         public List<BoqLotResult> Lots { get; } = new List<BoqLotResult>();
 
+        /// <summary>Noms tires du modele (lignes, lots, taches) plutot que du catalogue.</summary>
+        public bool ModelDesignations { get; set; }
+
         /// <summary>Total des travaux HT (somme des lots, montants connus).</summary>
         public decimal WorksTotal { get; set; }
 

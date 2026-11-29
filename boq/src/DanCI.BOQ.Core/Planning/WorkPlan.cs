@@ -401,7 +401,12 @@ namespace DanCI.BOQ.Core.Planning
                     Lot = lot,
                     LotDesignation = designation,
                     Level = level,
-                    Name = (level == null ? "Lot " + lot : "Lot " + lot + " — " + level) + " · " + designation,
+                    // Noms du modele : niveau Revit + categories Revit des elements de la tache ; sinon catalogue.
+                    Name = boq.ModelDesignations
+                        ? (level == null ? string.Empty : level + " · ") + (DanCI.BOQ.Core.Engine.BoqEngine.CategoryNames(
+                              list.Where(a => a.Line != null).SelectMany(a => a.Line.Contributions).Select(c => c.Element)
+                                  .Where(e => level == null || e.Level == level)) ?? designation)
+                        : (level == null ? "Lot " + lot : "Lot " + lot + " — " + level) + " · " + designation,
                     DurationDays = duration,
                     ComputedDays = computed,
                     IsDurationImposed = imposed,
