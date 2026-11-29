@@ -2215,6 +2215,8 @@
                         <TextBlock Text="BORDEREAU DES PRIX UNITAIRES — construit à partir des familles, types et matériaux du modèle Revit" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Amber}"/>
                         <TextBlock Text="{Binding BpuSummary}" Margin="0,3,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap"/>
                         <WrapPanel Margin="0,6,0,0">
+                            <CheckBox Content="Niveau par niveau" IsChecked="{Binding BpuByLevel}" VerticalAlignment="Center" Margin="0,0,16,0"
+                                      ToolTip="Niveau par niveau : chaque niveau avec ses lots et les articles présents, la quantité du niveau et le même prix unitaire. Un prix saisi sur un niveau s'applique à tous les niveaux."/>
                             <CheckBox Content="Seulement les lignes à chiffrer" IsChecked="{Binding BpuOnlyMissing}" VerticalAlignment="Center"/>
                             <Button Content="💾 Enregistrer les prix et recalculer" Command="{Binding SaveBpuCommand}" Tag="primary" Margin="16,0,0,0"
                                     ToolTip="Les prix saisis sont écrits dans la bibliothèque de prix du projet : prix général de l'article, ou prix de la variante (famille / type / matériau exacts du modèle). Puis le BOQ est recalculé."/>

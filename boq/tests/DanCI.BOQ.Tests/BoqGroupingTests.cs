@@ -53,6 +53,25 @@ namespace DanCI.BOQ.Tests
         }
 
         [Fact]
+        public void Le_BPU_se_decoupe_niveau_par_niveau_avec_le_meme_prix()
+        {
+            var line = new BoqLine { Code = "03.01", ArticleCode = "03.01", LotCode = "03", Designation = "Poteaux", Unit = BoqUnit.CubicMeter, NetQuantity = 3m, Quantity = 3m, UnitPrice = 100m, Amount = 300m };
+            line.Contributions.Add(new LineContribution(new ElementQuantity { ElementId = 1, Kind = QuantityKinds.ConcreteVolume, Category = "OST_StructuralColumns", Level = "RDC", Value = 1, Unit = BoqUnit.CubicMeter }, "R"));
+            line.Contributions.Add(new LineContribution(new ElementQuantity { ElementId = 2, Kind = QuantityKinds.ConcreteVolume, Category = "OST_StructuralColumns", Level = "R+1", Value = 2, Unit = BoqUnit.CubicMeter }, "R"));
+            var boq = new BoqResult();
+            var lot = new BoqLotResult { Code = "03", Designation = "Superstructure", Trade = Trades.Structure, Total = 300m };
+            lot.Lines.Add(line);
+            boq.Lots.Add(lot);
+            var rows = DanCI.BOQ.Core.Pricing.UnitPriceSchedule.BuildByLevel(boq, null, new[] { "RDC", "R+1" }).Where(r => !r.IsVariant).ToList();
+            Assert.Equal(2, rows.Count);
+            Assert.StartsWith("NIVEAU 1", rows[0].LevelHeader);
+            Assert.Equal(1m, rows[0].Quantity);
+            Assert.Equal(2m, rows[1].Quantity);
+            Assert.All(rows, r => Assert.Equal(100m, r.UnitPrice));
+            Assert.Equal(rows[0].PriceKey, rows[1].PriceKey);
+        }
+
+        [Fact]
         public void Plomberie_et_electricite_sont_des_lots_techniques()
         {
             Assert.Equal(Trades.Technical, Trades.Of("09"));

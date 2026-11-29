@@ -485,6 +485,11 @@ namespace DanCI.BOQ.Export.Pdf
                     "Article, puis ses variantes (précédées d'un tiret) avec les noms exacts du modèle.",
                     "PU : tapez le prix unitaire (virgule ou point acceptés). Vide = à chiffrer.",
                     "Enregistrer les prix et recalculer : les prix vont dans la bibliothèque du projet, le BOQ et les totaux sont recalculés.");
+                H2(col, "Le BPU niveau par niveau");
+                Bullets(col,
+                    "Case « Niveau par niveau » cochée : chaque niveau, ses corps d'état et ses lots, puis les articles présents sur le niveau avec la quantité du niveau et leurs variantes (famille, type, matériau).",
+                    "Le prix unitaire est le même sur tous les niveaux : un prix saisi sur un niveau se reporte aussitôt sur les autres, et n'est enregistré qu'une fois.",
+                    "Case décochée : le BPU par lot, pour tout le bâtiment. L'Excel et le PDF suivent la présentation choisie dans Paramètres du projet > Devis.");
                 H2(col, "Autres façons de saisir les prix");
                 Bullets(col,
                     "Modèle Excel des prix… : crée un classeur avec les articles du projet ; remplissez-le hors de Revit puis rechargez-le avec Prix : Choisir…",

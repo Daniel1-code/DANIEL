@@ -228,11 +228,12 @@ namespace DanCI.BOQ.Export.Pdf
                     });
 
                     // Bordereau des prix unitaires (dynamique : articles et variantes du modele, prix en lettres).
-                    var bpu = DanCI.BOQ.Core.Pricing.UnitPriceSchedule.Build(boq, ctx.Configuration?.Prices);
+                    var bpu = DanCI.BOQ.Core.Pricing.UnitPriceSchedule.Build(boq, ctx.Configuration?.Prices, settings.IsByLevel, ctx.LevelOrder,
+                        DanCI.BOQ.Core.Engine.LevelBreakdown.GroundLevel(ctx.LevelOrder, ctx.Configuration?.Extraction), ctx.LevelElevations);
                     if (bpu.Count > 0)
                     {
                         col.Item().PageBreak();
-                        col.Item().Text("BORDEREAU DES PRIX UNITAIRES").Bold().FontSize(11).FontColor(Blue);
+                        col.Item().Text("BORDEREAU DES PRIX UNITAIRES" + (settings.IsByLevel ? " NIVEAU PAR NIVEAU" : string.Empty)).Bold().FontSize(11).FontColor(Blue);
                         col.Item().PaddingBottom(4).Text(Clean("Prix hors taxes en " + cur + ", établis pour les ouvrages présents dans le modèle ; sous chaque article, ses variantes " +
                             "(famille, type, matériau) et le prix qui s'y applique. « À CHIFFRER » : aucun prix (rien n'est inventé).")).FontSize(7).Italic().FontColor(Colors.Grey.Darken2);
                         col.Item().Table(table =>
@@ -252,10 +253,17 @@ namespace DanCI.BOQ.Export.Pdf
                                     h.Cell().Background(Blue).Padding(3).Text(t).FontColor(Colors.White).Bold();
                                 }
                             });
-                            string lotCode = null;
+                            string levelHeader = null, tradeHeader = null, lotCode = null;
                             int bpuIndex = 0;
                             foreach (var row in bpu)
                             {
+                                if (row.LevelHeader != null && row.LevelHeader != levelHeader)
+                                {
+                                    levelHeader = row.LevelHeader; tradeHeader = null; lotCode = null;
+                                    LevelBand(table, 5, row.LevelHeader.ToUpperInvariant(), null);
+                                }
+                                string rowTrade = row.Trade ?? Trades.Of(row.LotCode);
+                                if (rowTrade != tradeHeader) { tradeHeader = rowTrade; lotCode = null; TradeBand(table, 5, rowTrade); }
                                 if (row.LotCode != lotCode)
                                 {
                                     lotCode = row.LotCode;

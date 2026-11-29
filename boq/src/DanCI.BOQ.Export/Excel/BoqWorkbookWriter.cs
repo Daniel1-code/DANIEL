@@ -519,7 +519,9 @@ namespace DanCI.BOQ.Export.Excel
         /// </summary>
         private static void BpuSheet(IXLWorksheet ws, ExportContext ctx)
         {
-            var rows = DanCI.BOQ.Core.Pricing.UnitPriceSchedule.Build(ctx.Boq, ctx.Configuration?.Prices);
+            bool byLevel = (ctx.Configuration?.Settings ?? new EstimateSettings()).IsByLevel;
+            var rows = DanCI.BOQ.Core.Pricing.UnitPriceSchedule.Build(ctx.Boq, ctx.Configuration?.Prices, byLevel, ctx.LevelOrder,
+                DanCI.BOQ.Core.Engine.LevelBreakdown.GroundLevel(ctx.LevelOrder, ctx.Configuration?.Extraction), ctx.LevelElevations);
             string cur = ctx.Boq.Currency.ToString();
             ws.Column(1).Width = 11;
             ws.Column(2).Width = 62;
@@ -528,7 +530,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.Column(5).Width = 14;
             ws.Column(6).Width = 58;
             ws.Column(7).Width = 40;
-            ws.Range(1, 1, 1, 7).Merge().Value = "BORDEREAU DES PRIX UNITAIRES — " + ctx.ProjectTitle;
+            ws.Range(1, 1, 1, 7).Merge().Value = "BORDEREAU DES PRIX UNITAIRES" + (byLevel ? " NIVEAU PAR NIVEAU" : string.Empty) + " — " + ctx.ProjectTitle;
             ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
             ws.Range(2, 1, 2, 7).Merge().Value =
                 "Bordereau construit à partir du modèle Revit : chaque article présent, puis ses variantes (famille, type, matériau) avec le prix qui s'y applique. " +
@@ -539,9 +541,25 @@ namespace DanCI.BOQ.Export.Excel
             for (int c = 0; c < head.Length; c++) ws.Cell(4, c + 1).Value = head[c];
             ws.Range(4, 1, 4, 7).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A"));
             int r = 5;
-            string lot = null;
+            // Niveau (si presentation par niveau) > corps d'etat > lot > articles et variantes.
+            string level = null, trade = null, lot = null;
             foreach (var row in rows)
             {
+                if (row.LevelHeader != null && row.LevelHeader != level)
+                {
+                    level = row.LevelHeader; trade = null; lot = null;
+                    ws.Range(r, 1, r, 7).Merge().Value = row.LevelHeader.ToUpperInvariant();
+                    ws.Range(r, 1, r, 7).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A"));
+                    r++;
+                }
+                string rowTrade = row.Trade ?? Trades.Of(row.LotCode);
+                if (rowTrade != trade)
+                {
+                    trade = rowTrade; lot = null;
+                    ws.Cell(r, 2).Value = rowTrade.ToUpperInvariant();
+                    ws.Range(r, 1, r, 7).Style.Font.SetBold().Font.SetFontColor(XLColor.FromHtml("#0B1F3A")).Fill.SetBackgroundColor(XLColor.FromHtml("#C9D6EA"));
+                    r++;
+                }
                 if (row.LotCode != lot)
                 {
                     lot = row.LotCode;

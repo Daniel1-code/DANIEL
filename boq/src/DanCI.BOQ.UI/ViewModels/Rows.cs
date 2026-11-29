@@ -603,6 +603,10 @@ namespace DanCI.BOQ.UI.ViewModels
         public DanCI.BOQ.Core.Pricing.BpuRow Row { get; }
         public string Currency { get; }
         public string LotHeader => "LOT " + Row.LotCode + " — " + Row.LotDesignation;
+        public string LevelHeader => Row.LevelHeader ?? "SANS NIVEAU";
+        public string TradeHeader => (Row.Trade ?? Trades.Of(Row.LotCode)).ToUpperInvariant();
+        /// <summary>Memes prix sur d'autres niveaux : la saisie leur est reportee.</summary>
+        public List<BpuRowView> Peers { get; set; }
         public string Code => Row.IsVariant ? string.Empty : Row.Code;
         public string Designation => Row.Designation;
         public string Unit => Row.Unit.Symbol();
@@ -627,6 +631,16 @@ namespace DanCI.BOQ.UI.ViewModels
             {
                 if (!IsEditable || !Set(ref priceInput, value)) return;
                 IsChanged = true;
+                if (Peers == null) return;
+                foreach (var p in Peers)
+                {
+                    if (!ReferenceEquals(p, this) && p.priceInput != value)
+                    {
+                        p.priceInput = value;
+                        p.Raise(nameof(PriceInput));
+                        p.IsChanged = true;
+                    }
+                }
             }
         }
 

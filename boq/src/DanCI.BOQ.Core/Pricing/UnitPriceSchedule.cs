@@ -30,6 +30,14 @@ namespace DanCI.BOQ.Core.Pricing
         public int ElementCount { get; set; }
         public bool HasPrice => UnitPrice.HasValue;
         public Reliability Reliability { get; set; }
+        /// <summary>Corps d'etat du lot (Gros œuvre, Second œuvre, Lots techniques…).</summary>
+        public string Trade { get; set; }
+        /// <summary>Categorie Revit ou nature du travail de la ligne.</summary>
+        public string Group { get; set; }
+        /// <summary>En-tete du niveau (« NIVEAU 1 — RDC (± 0,00 m) ») ; null dans le BPU par lot.</summary>
+        public string LevelHeader { get; set; }
+        /// <summary>Cle d'un prix : la meme sur tous les niveaux (une saisie s'applique partout).</summary>
+        public string PriceKey => (ArticleCode ?? Code) + "|" + Code + "|" + (IsVariant ? "V|" + Family + "|" + TypeName + "|" + Material : "A");
     }
 
     /// <summary>
@@ -57,6 +65,8 @@ namespace DanCI.BOQ.Core.Pricing
                         ArticleCode = line.ArticleCode,
                         LotCode = lot.Code,
                         LotDesignation = lot.Designation,
+                        Trade = lot.Trade ?? Trades.Of(lot.Code),
+                        Group = line.Group,
                         Designation = line.Designation,
                         Unit = line.Unit,
                         Quantity = line.Quantity,
@@ -81,6 +91,8 @@ namespace DanCI.BOQ.Core.Pricing
                             ArticleCode = line.ArticleCode,
                             LotCode = lot.Code,
                             LotDesignation = lot.Designation,
+                            Trade = lot.Trade ?? Trades.Of(lot.Code),
+                            Group = line.Group,
                             Designation = "   – " + p.Label,
                             Unit = line.Unit,
                             Quantity = Math.Round(p.Quantity, 2),
@@ -98,6 +110,78 @@ namespace DanCI.BOQ.Core.Pricing
                                                              .Select(c => ElementRef.Of(c.Element)).Distinct().Count(),
                             Reliability = line.Reliability
                         });
+                    }
+                }
+            }
+            return rows;
+        }
+
+        /// <summary>BPU dans la presentation choisie : niveau par niveau ou par lot.</summary>
+        public static List<BpuRow> Build(BoqResult boq, PriceLibrary library, bool byLevel, IEnumerable<string> levelOrder,
+            string groundLevel, IReadOnlyDictionary<string, double> elevationsM) =>
+            byLevel ? BuildByLevel(boq, library, levelOrder, groundLevel, elevationsM) : Build(boq, library);
+
+        /// <summary>
+        /// BPU NIVEAU PAR NIVEAU : pour chaque niveau, ses lots et les articles qui y sont presents, avec la
+        /// quantite du niveau et le MEME prix unitaire que dans le BPU par lot ; sous chaque article, les
+        /// variantes (famille / type / materiau) presentes sur ce niveau.
+        /// </summary>
+        public static List<BpuRow> BuildByLevel(BoqResult boq, PriceLibrary library, IEnumerable<string> levelOrder = null,
+            string groundLevel = null, IReadOnlyDictionary<string, double> elevationsM = null, int maxVariants = 60)
+        {
+            var rows = new List<BpuRow>();
+            if (boq == null) return rows;
+            Currency cur = boq.Currency;
+            int chapter = 0;
+            foreach (var b in Engine.LevelBreakdown.Build(boq, levelOrder, null, null, null, groundLevel))
+            {
+                chapter++;
+                string header = "NIVEAU " + chapter + " — " + Engine.LevelBreakdown.Label(b.IsWithoutLevel ? null : b.Level, elevationsM);
+                foreach (var lot in b.Lots)
+                {
+                    foreach (var a in lot.Articles.Where(x => !x.Line.IsUnclassified && x.Quantity != 0m))
+                    {
+                        BoqLine line = a.Line;
+                        string trade = lot.Trade ?? Trades.Of(lot.Code);
+                        rows.Add(new BpuRow
+                        {
+                            Code = a.Code, ArticleCode = line.ArticleCode, LotCode = lot.Code, LotDesignation = lot.Designation,
+                            Trade = trade, Group = line.Group, LevelHeader = header,
+                            Designation = line.Designation, Unit = a.Unit, Quantity = a.Quantity, UnitPrice = line.UnitPrice,
+                            UnitPriceInWords = line.UnitPrice.HasValue ? AmountInWords.Format(line.UnitPrice.Value, cur) : string.Empty,
+                            Source = line.UnitPrice.HasValue ? line.PriceSource : "À CHIFFRER : aucun prix dans la bibliothèque",
+                            ElementCount = a.Elements.Select(ElementRef.Of).Distinct().Count(),
+                            Reliability = a.Reliability
+                        });
+                        if (line.IsManual) continue;
+                        // Memes regles que le BPU par lot pour decider s'il y a des variantes a detailler.
+                        List<PricePart> all = line.PriceParts ?? Variants(line, library, cur);
+                        bool splitLine = line.ArticleCode != null && line.Code != line.ArticleCode;
+                        if (all.Count == 0) continue;
+                        if (all.Count == 1 && !all[0].IsSpecific &&
+                            (!splitLine || (string.IsNullOrEmpty(all[0].Family) && string.IsNullOrEmpty(all[0].TypeName) && string.IsNullOrEmpty(all[0].Material)))) continue;
+                        var here = a.Elements
+                            .GroupBy(e => (F: e.Family ?? string.Empty, T: e.TypeName ?? string.Empty, M: e.Material ?? string.Empty))
+                            .OrderBy(g => g.Key.F, StringComparer.Ordinal).ThenBy(g => g.Key.T, StringComparer.Ordinal).ThenBy(g => g.Key.M, StringComparer.Ordinal);
+                        foreach (var g in here.Take(maxVariants))
+                        {
+                            PricePart p = all.FirstOrDefault(x => (x.Family ?? string.Empty) == g.Key.F && (x.TypeName ?? string.Empty) == g.Key.T && (x.Material ?? string.Empty) == g.Key.M)
+                                          ?? new PricePart { Family = g.Key.F, TypeName = g.Key.T, Material = g.Key.M, UnitPrice = line.UnitPrice, Source = line.PriceSource };
+                            rows.Add(new BpuRow
+                            {
+                                Code = a.Code, ArticleCode = line.ArticleCode, LotCode = lot.Code, LotDesignation = lot.Designation,
+                                Trade = trade, Group = line.Group, LevelHeader = header,
+                                Designation = "   – " + p.Label, Unit = a.Unit,
+                                Quantity = Math.Round(g.Sum(e => (decimal)e.Value), 2),
+                                UnitPrice = p.UnitPrice.HasValue ? Math.Round(p.UnitPrice.Value, 2) : (decimal?)null,
+                                UnitPriceInWords = p.UnitPrice.HasValue ? AmountInWords.Format(Math.Round(p.UnitPrice.Value, 2), cur) : string.Empty,
+                                Source = !p.UnitPrice.HasValue ? "À CHIFFRER" : p.IsSpecific ? p.Source + " (prix de cette variante)" : "Prix général de l'article",
+                                IsVariant = true, HasOwnPrice = p.IsSpecific,
+                                Family = p.Family, TypeName = p.TypeName, Material = p.Material,
+                                ElementCount = g.Select(ElementRef.Of).Distinct().Count(),
+                                Reliability = a.Reliability
+                            });
+                        }
                     }
                 }
             }

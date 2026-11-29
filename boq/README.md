@@ -3165,6 +3165,13 @@ Les lots sont rangés dans l'ordre des corps d'état, y compris dans le récapit
 
 **Ruban d'onglets stable.** Les onglets sont maintenant rangés dans un panneau à retour à la ligne. Cliquer sur un onglet ne fait plus échanger les rangées : chaque onglet garde sa place.
 
+## 4 duodenonagies-quinquies. BPU niveau par niveau (0.72.0)
+
+- **Organisation :** le bordereau des prix unitaires se présente niveau par niveau. Chaque niveau donne ses corps d'état et ses lots, puis les articles présents sur ce niveau avec leur quantité et leurs variantes (famille, type, matériau).
+- **Prix :** le prix unitaire reste le même sur tous les niveaux. Une saisie sur un niveau se reporte sur les autres et n'est enregistrée qu'une fois dans la bibliothèque.
+- **Fenêtre :** la case « Niveau par niveau » bascule vers le BPU par lot. Les saisies en cours sont conservées.
+- **Excel et PDF :** ils suivent la présentation choisie dans Paramètres du projet > Devis.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

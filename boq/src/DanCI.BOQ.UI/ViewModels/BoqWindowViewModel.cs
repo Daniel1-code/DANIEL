@@ -757,7 +757,8 @@ namespace DanCI.BOQ.UI.ViewModels
         {
             var errors = new List<string>();
             var cur = outcome?.Boq?.Currency ?? DanCI.BOQ.Core.Pricing.Currency.USD;
-            var edits = BpuRows.Where(r => r.IsChanged).Select(r => r.ToEdit(cur, errors)).Where(e => e != null).ToList();
+            // Par niveau, un meme prix figure sur plusieurs niveaux : une seule saisie par prix.
+            var edits = BpuRows.Where(r => r.IsChanged).GroupBy(r => r.Row.PriceKey).Select(g => g.Last().ToEdit(cur, errors)).Where(e => e != null).ToList();
             if (errors.Count > 0)
             {
                 Status = "Prix NON enregistrés : " + string.Join(" | ", errors.Take(3));
@@ -836,20 +837,59 @@ namespace DanCI.BOQ.UI.ViewModels
             foreach (string n in new[] { nameof(DescriptiveRows), nameof(DescriptiveSummary), nameof(UnitTimesView), nameof(UnitTimesSummary) }) Raise(n);
         }
 
-        private void LoadBpu(AnalysisOutcome result)
+        private AnalysisOutcome bpuOutcome;
+        private bool bpuByLevel = true;
+
+        /// <summary>BPU niveau par niveau (sinon : par lot). Les saisies en cours sont conservées au changement.</summary>
+        public bool BpuByLevel
+        {
+            get => bpuByLevel;
+            set
+            {
+                if (bpuByLevel == value) return;
+                bpuByLevel = value;
+                Raise(nameof(BpuByLevel));
+                LoadBpu(bpuOutcome, keepMode: true);
+            }
+        }
+
+        private void LoadBpu(AnalysisOutcome result, bool keepMode = false)
         {
             if (BpuView == null)
             {
                 BpuView = CollectionViewSource.GetDefaultView(BpuRows);
-                BpuView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(BpuRowView.LotHeader)));
                 BpuView.Filter = o => !bpuOnlyMissing || (o is BpuRowView r && !r.Row.HasPrice);
                 Raise(nameof(BpuView));
             }
+            // Saisies non enregistrees : reportees sur les lignes reconstruites (meme prix).
+            var pending = keepMode ? BpuRows.Where(r => r.IsChanged).GroupBy(r => r.Row.PriceKey).ToDictionary(g => g.Key, g => g.Last().PriceInput) : null;
+            bpuOutcome = result;
+            if (!keepMode)
+            {
+                bpuByLevel = result?.Configuration?.Settings?.IsByLevel ?? true;
+                Raise(nameof(BpuByLevel));
+            }
+            BpuView.GroupDescriptions.Clear();
+            // Niveau (ou corps d'etat, par lot) > lot.
+            BpuView.GroupDescriptions.Add(new PropertyGroupDescription(bpuByLevel ? nameof(BpuRowView.LevelHeader) : nameof(BpuRowView.TradeHeader)));
+            BpuView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(BpuRowView.LotHeader)));
             BpuRows.Clear();
             if (result?.Boq == null) return;
             string cur = result.Boq.Currency.ToString();
-            var rows = DanCI.BOQ.Core.Pricing.UnitPriceSchedule.Build(result.Boq, result.Configuration?.Prices);
-            foreach (var r in rows) BpuRows.Add(new BpuRowView(r, cur));
+            var rows = DanCI.BOQ.Core.Pricing.UnitPriceSchedule.Build(result.Boq, result.Configuration?.Prices, bpuByLevel, levelOrder,
+                DanCI.BOQ.Core.Engine.LevelBreakdown.GroundLevel(levelOrder, result.Configuration?.Extraction), result.LevelElevations);
+            var views = rows.Select(r => new BpuRowView(r, cur)).ToList();
+            // Un prix present sur plusieurs niveaux : une saisie sur l'un se reporte sur les autres.
+            foreach (var g in views.GroupBy(v => v.Row.PriceKey).Where(g => g.Count() > 1))
+            {
+                var peers = g.ToList();
+                foreach (var v in peers) v.Peers = peers;
+            }
+            foreach (var v in views)
+            {
+                if (pending != null && pending.TryGetValue(v.Row.PriceKey, out string input)) v.PriceInput = input;
+                BpuRows.Add(v);
+            }
             int articles = rows.Count(r => !r.IsVariant), variants = rows.Count(r => r.IsVariant);
             int missing = rows.Count(r => !r.HasPrice), own = rows.Count(r => r.IsVariant && r.HasOwnPrice);
             BpuSummary = articles + " article(s) présents dans le modèle, " + variants + " variante(s) (famille / type / matériau), dont " + own +
