@@ -182,7 +182,8 @@ namespace DanCI.BOQ.Tests
             using (var wb = new ClosedXML.Excel.XLWorkbook(xlsx))
             {
                 string all = string.Join("|", wb.Worksheet(DanCI.BOQ.Export.Excel.BoqWorkbookWriter.PlanningSheetName).CellsUsed().Select(c => c.GetString()));
-                Assert.Contains("NIVEAU RDC", all);
+                Assert.Contains("— RDC", all);
+                Assert.Contains("NIVEAU 1 — FONDATION", all);
                 Assert.Contains("Réception des travaux", all);
             }
             string keep = Environment.GetEnvironmentVariable("DANCI_KEEP_PLAN");

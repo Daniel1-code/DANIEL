@@ -564,6 +564,12 @@ namespace DanCI.BOQ.Export.Pdf
                     "Durée : tapez une durée en jours ouvrés puis Entrée (vide = durée calculée).",
                     "Début (ou Fin) : tapez une date pour l'imposer (en gras) ; videz la case pour revenir au calcul.",
                     "Trait vert : la date d'état ; barres rouges = chemin critique, vertes = tâches avec marge, bleues = sous-tâches.");
+                H2(col, "Le planning niveau par niveau");
+                Bullets(col,
+                    "Case « Niveau par niveau » cochée (par défaut si le devis est présenté par niveau) : l'installation de chantier, puis chaque niveau, du plus bas au plus haut, avec TOUTES ses tâches dans l'ordre chronologique.",
+                    "Terrassements, fondations et VRD sont rangés sur le niveau du sol, comme dans le BOQ par niveau.",
+                    "L'en-tête de chaque niveau donne sa date de début, sa date de fin, sa durée en jours ouvrés, son nombre de tâches et son montant.",
+                    "Case décochée : présentation par phase de chantier (préparation et infrastructure, niveaux, toiture et extérieurs). L'Excel et le PDF suivent Paramètres du projet > Devis.");
                 H2(col, "Ajuster le planning à votre chantier");
                 Steps(col,
                     "Commencez par les rendements et effectifs de planning.json si ceux livrés ne correspondent pas à vos équipes.",

@@ -941,7 +941,7 @@ namespace DanCI.BOQ.Export.Excel
         private static void PlanningSheet(IXLWorksheet ws, ExportContext ctx)
         {
             DanCI.BOQ.Core.Planning.WorkPlan plan = ctx.WorkPlan;
-            var rows = DanCI.BOQ.Core.Planning.GanttRows.Build(plan);
+            var rows = DanCI.BOQ.Core.Planning.GanttRows.Build(plan, true, (ctx.Configuration?.Settings ?? new EstimateSettings()).IsByLevel, ctx.LevelElevations);
             const int firstWeekCol = 12;
             DateTime monday = plan.StartDate.AddDays(-(((int)plan.StartDate.DayOfWeek + 6) % 7));
             int weeks = Math.Max(1, (int)Math.Ceiling((plan.FinishDate - monday).TotalDays / 7.0 + 0.01));

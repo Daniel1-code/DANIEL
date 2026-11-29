@@ -251,6 +251,10 @@ namespace DanCI.BOQ.Core.Planning
         public List<PlanTask> Tasks { get; } = new List<PlanTask>();
         public List<PlanMilestone> Milestones { get; } = new List<PlanMilestone>();
         public List<string> Notes { get; } = new List<string>();
+        /// <summary>Niveaux du modele, du plus bas au plus haut (planning niveau par niveau).</summary>
+        public List<string> Levels { get; } = new List<string>();
+        /// <summary>Niveau du sol (terrassements, fondations et VRD y sont ranges dans le planning niveau par niveau).</summary>
+        public string GroundLevel { get; set; }
         public int CalendarDays => (FinishDate - StartDate).Days + 1;
         public DateTime? BaselineDate { get; set; }
         public bool HasBaseline => Tasks.Any(t => t.BaselineFinish.HasValue);
@@ -376,6 +380,8 @@ namespace DanCI.BOQ.Core.Planning
             if (boq == null) return plan;
             List<LevelBlock> blocks = LevelBreakdown.Build(boq, levelOrder, null, null, null, groundLevel);
             List<string> levels = blocks.Where(b => !b.IsWithoutLevel).Select(b => b.Level).ToList();
+            plan.Levels.AddRange(levels);
+            plan.GroundLevel = groundLevel;
             var tasks = new Dictionary<string, PlanTask>(StringComparer.Ordinal);
 
             PlanTask Add(string id, string lot, string designation, string level, IEnumerable<LevelArticle> articles, int? fixedDays = null)
@@ -887,6 +893,55 @@ namespace DanCI.BOQ.Core.Planning
                 Section("NIVEAU " + level.ToUpperInvariant(), Take(t => t.Level == level && t.Lot != "11"));
             }
             Section("TOITURE, EXTÉRIEURS ET LOTS GÉNÉRAUX", Take(t => true));
+            return rows;
+        }
+
+        /// <summary>
+        /// Gantt NIVEAU PAR NIVEAU : installation de chantier, puis chaque niveau du plus bas au plus haut avec
+        /// TOUTES ses taches (terrassements et fondations sur le niveau du sol, VRD compris), dans l'ordre
+        /// chronologique ; l'en-tete du niveau donne ses dates, sa duree et son montant. Puis les lots sans niveau.
+        /// </summary>
+        public static List<GanttRow> Build(WorkPlan plan, bool withSubTasks, bool byLevel, IReadOnlyDictionary<string, double> elevationsM = null)
+        {
+            if (!byLevel) return Build(plan, withSubTasks);
+            var rows = new List<GanttRow>();
+            if (plan == null || plan.Tasks.Count == 0) return rows;
+            var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+            int sectionDays(List<PlanTask> l) => l.Max(t => t.EndDay) - l.Min(t => t.StartDay);
+            void Section(string title, List<PlanTask> list, bool summary)
+            {
+                if (list.Count == 0) return;
+                if (summary)
+                {
+                    title += "   ·   du " + list.Min(t => t.Start).ToString("dd/MM/yyyy", fr) + " au " + list.Max(t => t.Finish).ToString("dd/MM/yyyy", fr) +
+                             "   ·   " + sectionDays(list) + " j ouvrés   ·   " + list.Count + " tâche(s)" +
+                             (list.Sum(t => t.Amount) > 0 ? "   ·   " + list.Sum(t => t.Amount).ToString("N0", fr) : string.Empty);
+                }
+                rows.Add(new GanttRow { IsHeader = true, Title = title });
+                foreach (PlanTask t in list.OrderBy(t => t.StartDay).ThenBy(t => Trades.Order(Trades.Of(t.Lot))).ThenBy(t => t.Lot, StringComparer.Ordinal))
+                {
+                    rows.Add(new GanttRow { Task = t, Title = t.Name });
+                    if (withSubTasks) rows.AddRange(t.SubTasks.Select(x => new GanttRow { Task = t, SubTask = x, Title = x.Name }));
+                }
+            }
+            var used = new HashSet<PlanTask>();
+            List<PlanTask> Take(Func<PlanTask, bool> f) { var l = plan.Tasks.Where(t => !used.Contains(t) && f(t)).ToList(); foreach (var t in l) used.Add(t); return l; }
+
+            Section("INSTALLATION DE CHANTIER", Take(t => t.Lot == "00"), false);
+            // Terrassements, fondations, demolitions sans niveau : ranges sur le niveau du sol, comme dans le BOQ par niveau.
+            string LevelOf(PlanTask t) => t.Level ?? (plan.GroundLevel != null && (t.Lot == "01" || t.Lot == "02" || t.Lot == "DEM" || t.Lot == "11") ? plan.GroundLevel : null);
+            var order = plan.Levels.Count > 0 ? new List<string>(plan.Levels)
+                : plan.Tasks.Where(t => t.Level != null).OrderBy(t => t.StartDay).Select(t => t.Level).Distinct().ToList();
+            foreach (string extra in plan.Tasks.Select(LevelOf).Where(l => l != null && !order.Contains(l)).Distinct().ToList()) order.Add(extra);
+            int n = 0;
+            foreach (string level in order)
+            {
+                var list = Take(t => LevelOf(t) == level);
+                if (list.Count == 0) continue;
+                n++;
+                Section("NIVEAU " + n + " — " + Engine.LevelBreakdown.Label(level, elevationsM).ToUpperInvariant(), list, true);
+            }
+            Section("LOTS GÉNÉRAUX (sans niveau)", Take(t => true), true);
             return rows;
         }
     }

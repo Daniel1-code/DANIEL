@@ -50,7 +50,7 @@ namespace DanCI.BOQ.Export.Pdf
                 CoverPage(doc, r, ctx, t, cur, shots);
                 SynthesisPage(doc, r, ctx, t, cur);
                 SnapshotPages(doc, r, ctx, t, shots);
-                foreach (string svg in GanttChart.Pages(plan, Clean(ctx.ProjectTitle)))
+                foreach (string svg in GanttChart.Pages(plan, Clean(ctx.ProjectTitle), (ctx.Configuration?.Settings ?? new DanCI.BOQ.Core.Pricing.EstimateSettings()).IsByLevel, ctx.LevelElevations))
                 {
                     doc.Page(page =>
                     {

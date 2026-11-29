@@ -23,9 +23,9 @@ namespace DanCI.BOQ.Export.Pdf
         public static int RowsPerPage => (int)((Height - Top - 90) / RowH);
 
         /// <summary>Une page SVG par tranche de lignes.</summary>
-        public static List<string> Pages(WorkPlan plan, string title)
+        public static List<string> Pages(WorkPlan plan, string title, bool byLevel = false, IReadOnlyDictionary<string, double> elevationsM = null)
         {
-            var rows = GanttRows.Build(plan);
+            var rows = GanttRows.Build(plan, true, byLevel, elevationsM);
             var pages = new List<string>();
             if (rows.Count == 0) return pages;
             int per = RowsPerPage;

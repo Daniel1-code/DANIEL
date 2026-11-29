@@ -1305,6 +1305,20 @@ namespace DanCI.BOQ.UI.ViewModels
         }
 
         private bool showSubTasks = true;
+        private bool? planningByLevel;
+
+        /// <summary>Gantt niveau par niveau (chaque niveau avec ses dates, sa duree, son montant) ; sinon par phase de chantier.</summary>
+        public bool PlanningByLevel
+        {
+            get => planningByLevel ?? outcome?.Configuration?.Settings?.IsByLevel ?? true;
+            set
+            {
+                if (PlanningByLevel == value) return;
+                planningByLevel = value;
+                Raise(nameof(PlanningByLevel));
+                LoadPlanning(outcome, keepStatus: true);
+            }
+        }
 
         /// <summary>Gantt detaille : chaque tache suivie de ses sous-taches (ouvrages : coffrage, ferraillage, beton...).</summary>
         public bool ShowSubTasks
@@ -1624,7 +1638,7 @@ namespace DanCI.BOQ.UI.ViewModels
                 ganttLotFilter = GanttLotChoices.Contains(keepLot) ? keepLot : AllLotsFilter;
                 Raise(nameof(GanttLevelFilter));
                 Raise(nameof(GanttLotFilter));
-                var filtered = DanCI.BOQ.Core.Planning.GanttRows.Build(WorkPlan, showSubTasks).Where(r => r.IsHeader || PassesGanttFilter(r.Task)).ToList();
+                var filtered = DanCI.BOQ.Core.Planning.GanttRows.Build(WorkPlan, showSubTasks, PlanningByLevel, result.LevelElevations).Where(r => r.IsHeader || PassesGanttFilter(r.Task)).ToList();
                 filtered = filtered.Where((r, i) => !r.IsHeader || (i + 1 < filtered.Count && !filtered[i + 1].IsHeader)).ToList();
                 foreach (var r in filtered)
                 {

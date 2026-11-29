@@ -757,7 +757,7 @@ namespace DanCI.BOQ.Export.Pdf
         {
             DanCI.BOQ.Core.Planning.WorkPlan plan = ctx.WorkPlan;
             if (plan == null || plan.Tasks.Count == 0) return;
-            foreach (string svg in GanttChart.Pages(plan, Clean(ctx.ProjectTitle)))
+            foreach (string svg in GanttChart.Pages(plan, Clean(ctx.ProjectTitle), (ctx.Configuration?.Settings ?? new EstimateSettings()).IsByLevel, ctx.LevelElevations))
             {
                 doc.Page(page =>
                 {

@@ -65,6 +65,24 @@ namespace DanCI.BOQ.Tests
         }
 
         [Fact]
+        public void Gantt_niveau_par_niveau_toutes_les_taches_une_fois()
+        {
+            WorkPlan plan = Plan();
+            var rows = GanttRows.Build(plan, false, true);
+            var tasks = rows.Where(r => !r.IsHeader).Select(r => r.Task).ToList();
+            Assert.Equal(plan.Tasks.Count, tasks.Count);
+            Assert.Equal(plan.Tasks.Count, tasks.Distinct().Count());
+            // Chaque tache est sous l'en-tete de son niveau ; les en-tetes de niveau donnent les dates.
+            string header = null;
+            foreach (var r in rows)
+            {
+                if (r.IsHeader) { header = r.Title; continue; }
+                if (r.Task.Level != null && r.Task.Lot != "00") Assert.Contains(r.Task.Level.ToUpperInvariant(), header);
+            }
+            Assert.Contains(rows, r => r.IsHeader && r.Title.StartsWith("NIVEAU 1") && r.Title.Contains(" au "));
+        }
+
+        [Fact]
         public void PDF_et_Excel_montrent_les_sous_taches()
         {
             WorkPlan plan = Plan();

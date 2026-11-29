@@ -1379,6 +1379,8 @@
                             <ComboBox Width="170" ItemsSource="{Binding GanttLevelChoices}" SelectedItem="{Binding GanttLevelFilter}" ToolTip="Ne montrer qu'un niveau"/>
                             <ComboBox Width="260" Margin="6,0,0,0" ItemsSource="{Binding GanttLotChoices}" SelectedItem="{Binding GanttLotFilter}" ToolTip="Ne montrer qu'un lot"/>
                             <CheckBox Content="Chemin critique seulement" IsChecked="{Binding GanttCriticalOnly}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                            <CheckBox Content="Niveau par niveau" IsChecked="{Binding PlanningByLevel}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                      ToolTip="Niveau par niveau : chaque niveau, du plus bas au plus haut, avec toutes ses tâches, ses dates de début et de fin, sa durée et son montant. Décoché : par phase de chantier (préparation, niveaux, toiture et extérieurs)."/>
                             <CheckBox Content="Sous-tâches" IsChecked="{Binding ShowSubTasks}" VerticalAlignment="Center" Margin="12,0,0,0"
                                       ToolTip="Gantt détaillé : sous chaque tâche (lot · niveau), ses ouvrages (coffrage, ferraillage, béton, enduit, carrelage…) dans l'ordre du chantier."/>
                             <CheckBox Content="Afficher les liens" IsChecked="{Binding ShowGanttLinks}" VerticalAlignment="Center" Margin="12,0,0,0"

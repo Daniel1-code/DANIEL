@@ -3172,6 +3172,13 @@ Les lots sont rangés dans l'ordre des corps d'état, y compris dans le récapit
 - **Fenêtre :** la case « Niveau par niveau » bascule vers le BPU par lot. Les saisies en cours sont conservées.
 - **Excel et PDF :** ils suivent la présentation choisie dans Paramètres du projet > Devis.
 
+## 4 duodenonagies-sexies. Planning niveau par niveau (0.73.0)
+
+- **Organisation :** le Gantt se présente niveau par niveau. L'installation de chantier vient en premier, puis chaque niveau, du plus bas au plus haut, avec toutes ses tâches dans l'ordre chronologique. Les terrassements, les fondations et la VRD sont rangés sur le niveau du sol.
+- **En-tête de niveau :** il donne les dates de début et de fin, la durée en jours ouvrés, le nombre de tâches et le montant.
+- **Fenêtre :** la case « Niveau par niveau » de l'onglet Planning bascule vers la présentation par phase de chantier.
+- **Excel, PDF et rapport de simulation :** ils suivent la présentation choisie dans Paramètres du projet > Devis.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

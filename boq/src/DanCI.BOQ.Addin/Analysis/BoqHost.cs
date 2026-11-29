@@ -1700,7 +1700,7 @@ namespace DanCI.BOQ.Addin.Analysis
                     DanCI.BOQ.Export.ExportContext ctx = AnalysisService.BuildExportContext(lastDocument, last, window?.ViewModel.ProjectIdentity,
                         window?.ViewModel.ProjectCover, window?.ViewModel.ProjectSchedule);
                     try { board = DanCI.BOQ.Export.Pdf.DashboardBoard.Svg(ctx); } catch (Exception ex) { BoqLog.Warn("Guide, tableau de bord : " + ex.Message); }
-                    try { if (ctx.WorkPlan != null && ctx.WorkPlan.Tasks.Count > 0) gantt = DanCI.BOQ.Export.Pdf.GanttChart.Pages(ctx.WorkPlan, ctx.ProjectTitle); }
+                    try { if (ctx.WorkPlan != null && ctx.WorkPlan.Tasks.Count > 0) gantt = DanCI.BOQ.Export.Pdf.GanttChart.Pages(ctx.WorkPlan, ctx.ProjectTitle, (ctx.Configuration?.Settings ?? new DanCI.BOQ.Core.Pricing.EstimateSettings()).IsByLevel, ctx.LevelElevations); }
                     catch (Exception ex) { BoqLog.Warn("Guide, Gantt : " + ex.Message); }
                 }
                 byte[] pdf = DanCI.BOQ.Export.Pdf.UserGuidePdf.Generate(board, gantt, captures);
