@@ -252,7 +252,7 @@ namespace DanCI.BOQ.Tests
             ExportContext ctx = ExportTests.Context();
             var history = new[] { DanCI.BOQ.Core.Revisions.BoqSnapshot.From(ctx.Boq, new ProjectInfo { Revision = "A" }, "autre", new DateTime(2026, 10, 1)) };
             string svg = DanCI.BOQ.Export.Pdf.DashboardBoard.Svg(ctx, history);
-            foreach (string title in new[] { "DYNAMIQUE DU DEVIS", "VOYANTS", "RÉPARTITION PAR LOT", "STATUT DU MONTANT", "SANTÉ DU DEVIS", "QUANTITÉS CLÉS", "PARETO", "PROFIL D&apos;AUDIT" })
+            foreach (string title in new[] { "Dynamique du devis", "VOYANTS", "RÉPARTITION PAR LOT", "STATUT DU MONTANT", "SANTÉ DU DEVIS", "QUANTITÉS CLÉS", "PARETO", "PROFIL D&apos;AUDIT" })
             {
                 Assert.Contains(title, svg);
             }
