@@ -344,7 +344,7 @@ namespace DanCI.BOQ.Export.Pdf
                     "(épaisseur, longueur totale, hauteur), dalles (épaisseur, surface), fondations (dimensions, nombre).",
                     "Plomberie : tout ce qui est modélisé — canalisations et tuyaux souples par diamètre, calorifuges, appareils sanitaires, raccords, accessoires.",
                     "Estimés (marqués Estimé) selon les réglages du métré : enduits, peinture, carrelage et revêtements de sol, faïence, plafonds, plinthes, " +
-                    "hérisson et polyane sous dallage, béton de propreté sous fondations, remblai des fouilles. Restent désactivés : décapage, évacuation des terres (réactivables dans extraction.json).",
+                    "hérisson et polyane sous dallage, béton de propreté sous fondations, remblai des fouilles et évacuation des terres foisonnées. Reste désactivé : décapage (réactivable dans extraction.json).",
                     "Terrassements : fouilles calculées sous les fondations depuis le terrain naturel, décapage, remblai, évacuation avec foisonnement.",
                     "Menuiseries, charpente métallique, couverture, étanchéité, réseaux : comptés selon les règles du catalogue.",
                     "Chaque quantité est rattachée à un article du catalogue (regles_mapping.json) ; ce qui ne correspond à aucun article va dans « Exclus » avec la raison.");
@@ -591,6 +591,11 @@ namespace DanCI.BOQ.Export.Pdf
                     new[] { "Où la modifier", "Le fichier ou l'onglet à utiliser." },
                     new[] { "Statut", "À VALIDER, À RENSEIGNER (valeur manquante) ou Validé." },
                     new[] { "Visa / Commentaire (Excel)", "À remplir par la personne qui valide." });
+                H2(col, "Contrôles de vraisemblance");
+                P(col, "Feuille « Contrôles de vraisemblance » et page du PDF : les ratios du projet comparés aux fourchettes usuelles du bâtiment courant — armatures / béton " +
+                       "(ensemble, fondations, poteaux, poutres, dalles, voiles), coffrage / béton, fouilles / béton des fondations, béton de propreté, bilan des terres " +
+                       "(déblais, remblai, évacuation), part du montant mesurée, lignes sans prix, éléments non classés. Chaque contrôle est « Conforme », « À vérifier » " +
+                       "ou « Information », avec ce qu'il faut regarder. Un ratio hors fourchette n'est pas une erreur : c'est le premier endroit à vérifier.");
                 Steps(col,
                     "Exportez le dossier, ouvrez la feuille Hypothèses à valider.",
                     "Traitez d'abord les lignes À RENSEIGNER (prix manquants, taux horaire), puis celles au montant exposé le plus élevé.",

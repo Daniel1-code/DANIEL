@@ -4,8 +4,8 @@
   // PRINCIPE : ce qui est DANS LE MODÈLE est métré. Sont aussi ESTIMÉS (marqués « Estimé ») : finitions
   // (enduits, peinture, carrelage / revêtements de sol, faïence, plafonds), plinthes, dallage sur terre-plein
   // (hérisson + polyane sous dallage), coffrage et armatures des éléments structurels, fouilles.
-  // Sont aussi estimés : béton de propreté sous fondations, remblai des fouilles.
-  // Restent désactivés : décapage, évacuation des terres, assemblages en % (mettre à true pour les estimer).
+  // Sont aussi estimés : béton de propreté sous fondations, remblai des fouilles, évacuation des terres (foisonnées).
+  // Restent désactivés : décapage, assemblages en % (mettre à true pour les estimer).
   "schemaVersion": 1,
 
   // Matériaux reconnus comme béton, par ordre de priorité :
@@ -204,7 +204,7 @@
     "decapageDebordM": 1.0,
     "pleineMasse": true,
     "remblai": true,
-    "evacuation": false,
+    "evacuation": true,
     "coefficientFoisonnement": 1.25,
     "evacuerTerreVegetale": true
   },

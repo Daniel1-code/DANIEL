@@ -47,5 +47,38 @@ namespace DanCI.BOQ.Export.Excel
             ws.Range(4, 1, System.Math.Max(4, r - 1), 10).SetAutoFilter();
             ws.SheetView.FreezeRows(4);
         }
+
+        public const string ChecksSheetName = "Contrôles de vraisemblance";
+
+        /// <summary>Ratios de chantier du projet compares aux fourchettes usuelles, bilan des terres, completude.</summary>
+        private static void ChecksSheet(IXLWorksheet ws, ExportContext ctx)
+        {
+            var items = PlausibilityChecks.Build(ctx.Boq);
+            int[] widths = { 46, 52, 22, 16, 70 };
+            for (int c = 0; c < widths.Length; c++) ws.Column(c + 1).Width = widths[c];
+            ws.Range(1, 1, 1, 5).Merge().Value = "CONTRÔLES DE VRAISEMBLANCE DU MÉTRÉ — " + ctx.ProjectTitle;
+            ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
+            int warn = items.Count(i => i.IsWarning);
+            ws.Range(2, 1, 2, 5).Merge().Value = "Ratios du projet comparés aux fourchettes usuelles du bâtiment courant. Un ratio hors fourchette n'est pas une erreur : " +
+                                                 "c'est un point à regarder. " + (warn == 0 ? "Tous les contrôles sont conformes." : warn + " point(s) à vérifier.");
+            ws.Range(2, 1, 2, 5).Style.Font.SetItalic().Font.SetFontColor(XLColor.Gray).Alignment.SetWrapText();
+            ws.Row(2).Height = 30;
+            string[] head = { "Contrôle", "Valeur du projet", "Fourchette usuelle", "Statut", "Que faire" };
+            for (int c = 0; c < head.Length; c++) ws.Cell(4, c + 1).Value = head[c];
+            ws.Range(4, 1, 4, 5).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml("#0B1F3A"));
+            int r = 5;
+            foreach (PlausibilityCheck x in items)
+            {
+                ws.Cell(r, 1).Value = x.Subject;
+                ws.Cell(r, 2).Value = x.Value;
+                ws.Cell(r, 3).Value = x.UsualRange;
+                ws.Cell(r, 4).Value = x.Status;
+                ws.Cell(r, 5).Value = x.Advice;
+                ws.Cell(r, 4).Style.Font.SetBold().Font.SetFontColor(XLColor.FromHtml(x.Status == PlausibilityChecks.Ok ? "#1E7A3C" : x.IsWarning ? "#C05600" : "#3E4C5E"));
+                ws.Range(r, 1, r, 5).Style.Alignment.SetWrapText().Alignment.SetVertical(XLAlignmentVerticalValues.Top);
+                r++;
+            }
+            ws.SheetView.FreezeRows(4);
+        }
     }
 }

@@ -476,6 +476,38 @@ namespace DanCI.BOQ.Export.Pdf
                         });
                     }
 
+                    // Controles de vraisemblance : ratios du projet / fourchettes usuelles, bilan des terres.
+                    var checks = DanCI.BOQ.Core.Validation.PlausibilityChecks.Build(boq);
+                    if (checks.Count > 0)
+                    {
+                        col.Item().PageBreak();
+                        col.Item().Text("CONTRÔLES DE VRAISEMBLANCE DU MÉTRÉ").Bold().FontSize(11).FontColor(Blue);
+                        int warn = checks.Count(x => x.IsWarning);
+                        col.Item().PaddingBottom(4).Text(Clean("Ratios du projet comparés aux fourchettes usuelles du bâtiment courant. Un ratio hors fourchette n'est pas une erreur : " +
+                            "c'est un point à regarder. " + (warn == 0 ? "Tous les contrôles sont conformes." : warn + " point(s) à vérifier.")))
+                            .FontSize(7).Italic().FontColor(Colors.Grey.Darken2);
+                        col.Item().Table(table =>
+                        {
+                            table.ColumnsDefinition(c => { c.RelativeColumn(2.2f); c.RelativeColumn(2.4f); c.RelativeColumn(1.3f); c.ConstantColumn(56); c.RelativeColumn(3f); });
+                            table.Header(h =>
+                            {
+                                foreach (string t in new[] { "Contrôle", "Valeur du projet", "Fourchette usuelle", "Statut", "Que faire" })
+                                    h.Cell().Background(Blue).Padding(3).Text(t).FontColor(Colors.White).Bold().FontSize(7);
+                            });
+                            int k = 0;
+                            foreach (var x in checks)
+                            {
+                                bool z = k++ % 2 == 1;
+                                string color = x.Status == DanCI.BOQ.Core.Validation.PlausibilityChecks.Ok ? "#1E7A3C" : x.IsWarning ? "#C05600" : "#3E4C5E";
+                                Cell(table, z).Text(Clean(x.Subject)).FontSize(7).SemiBold();
+                                Cell(table, z).Text(Clean(x.Value)).FontSize(7);
+                                Cell(table, z).Text(Clean(x.UsualRange)).FontSize(7);
+                                Cell(table, z).Text(x.Status).FontSize(7).Bold().FontColor(color);
+                                Cell(table, z).Text(Clean(x.Advice)).FontSize(6.5f).FontColor(Colors.Grey.Darken2);
+                            }
+                        });
+                    }
+
                     col.Item().PageBreak();
                     if (settings.IsByLevel)
                     {

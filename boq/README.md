@@ -3081,6 +3081,33 @@ métalliques en %.
   peuvent être évacuées si l'évacuation est activée.
 - **Restent désactivés** : décapage, évacuation des terres et assemblages métalliques en %.
 
+## 4 septem et octogies. Évacuation des terres et contrôles de vraisemblance (0.67.0)
+
+1. **Évacuation des terres réactivée** : (déblais − remblai) × foisonnement (1,25 par défaut, réglable).
+   Seul le décapage reste désactivé.
+2. **Contrôles de vraisemblance.** Nouvelle feuille Excel (après « Hypothèses à valider ») et
+   nouvelle page PDF. Les ratios du projet sont comparés à des fourchettes de bâtiment courant :
+
+   | Contrôle | Fourchette usuelle |
+   |---|---|
+   | Armatures / béton, ensemble | 70 à 140 kg/m³ |
+   | Armatures / béton, fondations | 40 à 90 kg/m³ |
+   | Armatures / béton, poteaux | 100 à 200 kg/m³ |
+   | Armatures / béton, poutres | 90 à 160 kg/m³ |
+   | Armatures / béton, dalles | 60 à 120 kg/m³ |
+   | Armatures / béton, voiles | 40 à 100 kg/m³ |
+   | Coffrage / béton de superstructure | 4 à 10 m²/m³ |
+   | Fouilles / béton des fondations | 1,2 à 4,5 m³/m³ |
+   | Béton de propreté / béton des fondations | 0,03 à 0,30 |
+
+   La page donne aussi :
+   - le **bilan des terres** (déblais, remblai, évacuation foisonnée) ;
+   - la **part du montant mesurée** (au moins 70 % attendu) ;
+   - les **lignes sans prix** et les **éléments non classés**.
+
+   Chaque contrôle est « Conforme », « À vérifier » ou « Information », avec ce qu'il faut regarder.
+   Un ratio hors fourchette n'est pas une erreur, mais le premier endroit à vérifier.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
