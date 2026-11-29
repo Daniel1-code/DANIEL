@@ -541,7 +541,7 @@ namespace DanCI.BOQ.Core.Planning
             AttachOtherElements(plan, boq, otherElements, groundLevel);
             Schedule(plan, tasks, settings);
             ApplyTracking(plan, overrides);
-            AddMilestones(plan);
+            AddMilestones(plan, boq.ModelDesignations);
             return plan;
         }
 
@@ -669,16 +669,30 @@ namespace DanCI.BOQ.Core.Planning
         }
 
         /// <summary>Jalons : fin du gros oeuvre de chaque niveau, hors d'eau, hors d'air, reception.</summary>
-        private static void AddMilestones(WorkPlan plan)
+        private static void AddMilestones(WorkPlan plan, bool modelNames = false)
         {
             if (plan.Tasks.Count == 0) return;
             var cal = new WorkCalendar(plan.StartDate, plan.WorkingDaysPerWeek, plan.Holidays);
             void M(string name, int day, string level = null) =>
                 plan.Milestones.Add(new PlanMilestone { Name = name, Day = day, Date = cal.DateOf(Math.Max(0, day - 1)), Level = level });
-            foreach (PlanTask t in plan.Tasks.Where(x => x.Lot == "03" && x.Level != null)) M("Fin gros œuvre — " + t.Level, t.EndDay, t.Level);
             PlanTask roof = plan.Tasks.FirstOrDefault(t => t.Lot == "06");
-            if (roof != null) M("Hors d'eau (toiture terminée)", roof.EndDay);
             var joinery = plan.Tasks.Where(t => t.Lot == "07").ToList();
+            if (modelNames)
+            {
+                // Jalons nommes d'apres le MODELE : la fin de la tache (niveau + categories Revit) qui les determine.
+                foreach (PlanTask t in plan.Tasks.Where(x => x.Lot == "03" && x.Level != null)) M("Fin — " + t.Name, t.EndDay, t.Level);
+                if (roof != null) M("Fin — " + roof.Name, roof.EndDay);
+                if (joinery.Count > 0)
+                {
+                    PlanTask lastJoinery = joinery.OrderBy(t => t.EndDay).Last();
+                    M("Fin — " + lastJoinery.Name, lastJoinery.EndDay);
+                }
+                PlanTask last = plan.Tasks.OrderBy(t => t.EndDay).Last();
+                M("Fin — " + last.Name + " (dernière tâche du modèle)", plan.TotalDays);
+                return;
+            }
+            foreach (PlanTask t in plan.Tasks.Where(x => x.Lot == "03" && x.Level != null)) M("Fin gros œuvre — " + t.Level, t.EndDay, t.Level);
+            if (roof != null) M("Hors d'eau (toiture terminée)", roof.EndDay);
             if (joinery.Count > 0) M("Hors d'air (menuiseries posées)", joinery.Max(t => t.EndDay));
             M("Réception des travaux", plan.TotalDays);
         }

@@ -2989,6 +2989,20 @@ deux apparences (futuriste et classique).
 - **Réglage.** Même interrupteur que les désignations : `parametres_devis.json`,
   `designationsDuModele`.
 
+## 4 duo et octogies. Jalons tirés du modèle (0.65.2)
+
+Les jalons portent le nom de la **tâche du modèle qui les termine**. Par exemple :
+
+| Avant | Maintenant |
+|---|---|
+| « Fin gros œuvre — RDC » | « Fin — RDC · Poteaux porteurs, Ossature » |
+| « Hors d'eau » | « Fin — <niveau> · Toits » |
+| « Hors d'air » | « Fin — <dernière tâche de portes / fenêtres> » |
+| « Réception des travaux » | « Fin — <dernière tâche> (dernière tâche du modèle) » |
+
+Ces noms sont repris dans le Gantt, le Studio 4D, le PDF, l'Excel et l'export MS Project /
+Primavera. Réglage : `designationsDuModele`.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

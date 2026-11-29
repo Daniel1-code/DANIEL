@@ -39,6 +39,11 @@ namespace DanCI.BOQ.Tests
             PlanTask e1 = plan.Tasks.Single(t => t.Lot == "03" && t.Level == "Étage 1");
             Assert.Equal("Étage 1 · Poteaux porteurs", e1.Name);
             Assert.DoesNotContain(plan.Tasks, t => t.Name.Contains("Installation de chantier"));
+            // Jalons nommes d'apres le modele : fin de la tache qui les determine.
+            Assert.Contains(plan.Milestones, m => m.Name == "Fin — RDC · Ossature, Poteaux porteurs" && m.Level == "RDC");
+            Assert.Contains(plan.Milestones, m => m.Name == "Fin — Étage 1 · Poteaux porteurs");
+            Assert.Contains(plan.Milestones, m => m.Name.EndsWith("(dernière tâche du modèle)") && m.Date == plan.FinishDate);
+            Assert.DoesNotContain(plan.Milestones, m => m.Name.Contains("gros œuvre") || m.Name.Contains("Réception"));
         }
     }
 }
