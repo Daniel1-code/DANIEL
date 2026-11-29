@@ -151,8 +151,8 @@ namespace DanCI.BOQ.Core.Validation
                 Add("Prix", "Prix unitaires manquants", unpriced.Count + " ligne(s) sans prix : montant du devis incomplet", Lines(unpriced), null, "Bordereau des prix (onglet BPU)", ToFill);
             var typed = DescriptiveBoq.Build(boq, cfg.Mapping).Where(r => !r.PrescriptionFromCatalog).ToList();
             if (typed.Count > 0)
-                Add("Descriptif", "Textes types du BOQ descriptif", typed.Count + " article(s) décrits par un texte TYPE", string.Join(", ", typed.Select(t => t.Code).Distinct().Take(10)) + (typed.Count > 10 ? "…" : string.Empty),
-                    null, "regles_mapping.json « description » / CCTP du projet", ToValidate);
+                Add("Descriptif", "Descriptions absentes du modèle", typed.Count + " ligne(s) sans description dans le modèle Revit", string.Join(", ", typed.Select(t => t.Code).Distinct().Take(10)) + (typed.Count > 10 ? "…" : string.Empty),
+                    null, "Revit : propriétés du type > Description / Commentaires du type", ToFill);
 
             for (int i = 0; i < items.Count; i++) items[i].Number = i + 1;
             return items;

@@ -30,7 +30,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.Range(1, 1, 1, 6).Merge().Value = "BORDEREAU DES QUANTITÉS DESCRIPTIF — " + ctx.ProjectTitle;
             ws.Cell(1, 1).Style.Font.SetBold().Font.SetFontSize(13).Font.SetFontColor(Blue);
             ws.Range(2, 1, 2, 6).Merge().Value =
-                "Pour chaque article : prescriptions (catalogue ; à défaut texte TYPE signalé, à préciser dans le CCTP), composition réelle tirée du modèle Revit " +
+                "Pour chaque ligne : description tirée du MODÈLE Revit (Description et Commentaires du type, note d'identification, commentaires ; en italique si le modèle n'en donne pas), composition réelle tirée du modèle Revit " +
                 "(types et nombres, matériaux, niveaux), mode de métré et fiabilité. Montants hors taxes en " + cur + ".";
             ws.Range(2, 1, 2, 6).Style.Font.SetItalic().Font.SetFontColor(XLColor.Gray).Alignment.SetWrapText();
             ws.Row(2).Height = 30;

@@ -234,6 +234,10 @@ namespace DanCI.BOQ.Export.Pdf
                     "Tout ce qui est mesuré sur la maquette est marqué « Mesuré ». Tout ce qui est estimé (ratio, valeur par défaut, finition non modélisée) " +
                     "est marqué « Estimé » et son hypothèse est toujours affichée. Tout ce qui est saisi à la main est marqué « Manuel ». Un prix absent reste " +
                     "« à chiffrer » ou « à renseigner » : l'extension ne fournit aucun prix.", Blue);
+                Note(col, "Seul ce qui est dans le modèle",
+                    "Les désignations du BOQ, du bordereau des prix et du planning reprennent les familles, types et matériaux de VOTRE modèle Revit, et le BOQ descriptif " +
+                    "reprend la Description et les Commentaires de vos types. Aucun ouvrage non modélisé n'est ajouté (finitions, plinthes, décapage, remblai, " +
+                    "installation de chantier…), sauf ce que vous demandez : coffrage et armatures des éléments structurels en béton, fouilles sous les murs du premier niveau.");
                 Figure(col, WorkflowSvg(), "Le parcours type, du modèle au dossier d'exports (schéma).", 110);
                 H2(col, "Ce dont la maquette a besoin");
                 Table(col, new[] { "Élément de la maquette", "Pourquoi" },
@@ -334,7 +338,8 @@ namespace DanCI.BOQ.Export.Pdf
                     "Béton armé : volume par matériau après jointures, pour les poteaux, poutres, dalles, fondations, escaliers, toitures-terrasses, éléments structurels et murs STRUCTURELS (pieds-droits, voiles porteurs).",
                     "Coffrage et armatures (modélisées, sinon ratio estimé) : pour tous ces éléments de structure en béton ; jamais pour un mur non structurel.",
                     "Murs non structurels (architecturaux) : maçonnerie de blocs de ciment creux de 15 cm (jusqu'à 17,5 cm d'épaisseur) ou de 20 cm, même s'ils sont modélisés en béton ; ouvertures déduites.",
-                    "Enduits et peintures modélisés ou estimés à partir des pièces.",
+                    "Fouilles en rigole sous les murs du premier niveau : profondeur et surlargeur réglables (Paramètres du projet > Réglages du métré).",
+                    "Rien d'autre que le modèle : finitions estimées, plinthes, décapage, remblai, polyane, hérisson et béton de propreté sont désactivés (réactivables dans les réglages).",
                     "Terrassements : fouilles calculées sous les fondations depuis le terrain naturel, décapage, remblai, évacuation avec foisonnement.",
                     "Menuiseries, charpente métallique, couverture, étanchéité, réseaux : comptés selon les règles du catalogue.",
                     "Chaque quantité est rattachée à un article du catalogue (regles_mapping.json) ; ce qui ne correspond à aucun article va dans « Exclus » avec la raison.");

@@ -43,7 +43,7 @@ namespace DanCI.BOQ.Tests
             var (boq, c) = Model();
             var settings = new PlanningSettings(); // rendements par defaut : 03.* m3 = 6 /j ; 8 h/j ; equipe type lot 03 = 6
             var rows = UnitTimes.Build(boq, settings, c.Prices);
-            UnitTimeRow r = rows.Single(x => x.ArticleCode == "03.01");
+            UnitTimeRow r = rows.First(x => x.ArticleCode == "03.01");
             Assert.Equal(6, r.PerDay, 6);
             Assert.Equal(6, r.Workers);
             Assert.Equal(8.0 * 6 / 6, r.UnitHours, 6);                      // 8 h.h / m3
@@ -55,7 +55,7 @@ namespace DanCI.BOQ.Tests
             // Effectif et heures par jour du projet.
             settings.HoursPerDay = 9;
             settings.CrewSizes["03"] = 4;
-            UnitTimeRow r2 = UnitTimes.Build(boq, settings).Single(x => x.ArticleCode == "03.01");
+            UnitTimeRow r2 = UnitTimes.Build(boq, settings).First(x => x.ArticleCode == "03.01");
             Assert.Equal(9.0 * 4 / 6, r2.UnitHours, 6);
             Assert.Equal(rows.Sum(x => x.TotalHours), UnitTimes.ByLot(rows).Sum(l => l.Hours), 6);
         }
@@ -89,6 +89,22 @@ namespace DanCI.BOQ.Tests
             string t = DescriptiveBoq.DefaultPrescription("03", designation, BoqUnit.SquareMeter);
             Assert.Contains(expected, t);
             Assert.Contains("à préciser dans le CCTP", t);
+        }
+
+        [Fact]
+        public void BOQ_descriptif_description_tiree_du_modele_seulement()
+        {
+            var (boq, c) = Model();
+            var rows = DescriptiveBoq.Build(boq, c.Mapping);
+            // Sans texte dans le modele : invitation a le renseigner, jamais un texte de catalogue.
+            Assert.All(rows, r => Assert.False(r.PrescriptionFromCatalog));
+            Assert.All(rows, r => Assert.Contains("Aucune description dans le modèle", r.Prescription));
+            var e = new ElementQuantity { Parameters = new System.Collections.Generic.Dictionary<string, string>
+            {
+                [ModelText.TypeDescription] = "Poteau BA 30x30 coulé en place", [ModelText.TypeComments] = "Enrobage 3 cm", [ModelText.Keynote] = "03.10.1"
+            } };
+            string d = ModelText.Describe(new[] { e, e });
+            Assert.Equal("Poteau BA 30x30 coulé en place. Enrobage 3 cm. Note d'identification : 03.10.1.", d);
         }
     }
 }

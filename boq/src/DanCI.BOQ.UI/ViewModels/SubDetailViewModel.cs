@@ -103,8 +103,9 @@ namespace DanCI.BOQ.UI.ViewModels
                 }).ToList();
                 foreach (var kv in used.Where(kv => list.All(m => !string.Equals(m.Material, kv.Key, StringComparison.OrdinalIgnoreCase))))
                     list.Add(new MaterialPriceRow { Material = kv.Key, Unit = kv.Value.Unit, UsedBy = kv.Value.Count });
+                // Seuls les materiaux REELLEMENT utilises par le modele sont proposes (les autres prix restent enregistres).
                 SubDetailMaterials.Clear();
-                foreach (var m in list.OrderByDescending(m => m.UsedBy > 0).ThenBy(m => m.Material, StringComparer.CurrentCulture)) SubDetailMaterials.Add(m);
+                foreach (var m in list.Where(m => m.UsedBy > 0).OrderBy(m => m.Material, StringComparer.CurrentCulture)) SubDetailMaterials.Add(m);
             }
             SubDetailView = CollectionViewSource.GetDefaultView(subDetailRows);
             SubDetailView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(SubDetailRow.LotDesignation)));
@@ -146,6 +147,9 @@ namespace DanCI.BOQ.UI.ViewModels
                 TryNumber(m.PriceInput, "Prix de « " + m.Material + " »", errors, out decimal? p);
                 s.MaterialPrices.Add(new MaterialPrice { Material = m.Material, Unit = m.Unit, Price = p });
             }
+            // Prix deja saisis pour des materiaux absents de ce modele : conserves.
+            foreach (MaterialPrice old in b.MaterialPrices ?? new List<MaterialPrice>())
+                if (old.Price.HasValue && s.Price(old.Material) == null) s.MaterialPrices.Add(new MaterialPrice { Material = old.Material, Unit = old.Unit, Price = old.Price });
             return s;
         }
 

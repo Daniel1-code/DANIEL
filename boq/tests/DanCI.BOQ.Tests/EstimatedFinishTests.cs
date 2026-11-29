@@ -28,7 +28,7 @@ namespace DanCI.BOQ.Tests
         public void Finitions_estimees_vers_les_articles_du_lot_08()
         {
             BoqConfiguration config = ConfigurationLoader.LoadDirectory(TestData.ConfigDirectory()).Configuration;
-            Assert.True(config.Extraction.EstimatedFinishes.Enabled);
+            Assert.False(config.Extraction.EstimatedFinishes.Enabled); // livre desactive : rien qui ne soit dans le modele (la regle de mapping reste testee)
             var list = new List<ElementQuantity>
             {
                 Q(1, "OST_Walls", QuantityKinds.Plaster, 20, EstimatedFinishes.Exterior),

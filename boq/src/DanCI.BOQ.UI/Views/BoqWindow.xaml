@@ -1882,6 +1882,19 @@
                                             <CheckBox Content="Fouille en pleine masse sous les sous-sols (sols sous le terrain naturel)" IsChecked="{Binding ExtBulk}"/>
                                         </StackPanel>
                                     </GroupBox>
+                                    <GroupBox Header="Fouilles sous les murs du premier niveau" Padding="8" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <CheckBox Content="Métrer les fouilles en rigole sous les murs du premier niveau (sur toute leur longueur)" IsChecked="{Binding ExtTrenches}" Margin="0,0,0,6"/>
+                                            <WrapPanel Margin="0,0,0,6">
+                                                <TextBlock Text="Profondeur des fouilles (m) :" VerticalAlignment="Center" Width="200"/>
+                                                <TextBox Width="70" Text="{Binding ExtTrenchDepth}" ToolTip="Profondeur sous le terrain naturel (ou sous la base des murs si le terrain naturel n'est pas réglé)."/>
+                                            </WrapPanel>
+                                            <WrapPanel>
+                                                <TextBlock Text="Surlargeur par côté (m) :" VerticalAlignment="Center" Width="200"/>
+                                                <TextBox Width="70" Text="{Binding ExtTrenchMargin}" ToolTip="Largeur de la fouille = épaisseur du mur + 2 × surlargeur (minimum 0,40 m)."/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </GroupBox>
                                     <GroupBox Header="Dallages sur terre-plein" Padding="8" Margin="0,0,0,8">
                                         <StackPanel>
                                             <WrapPanel Margin="0,0,0,6">

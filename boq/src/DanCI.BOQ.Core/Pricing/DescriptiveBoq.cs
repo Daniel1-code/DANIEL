@@ -18,9 +18,10 @@ namespace DanCI.BOQ.Core.Pricing
         public decimal Quantity { get; set; }
         public decimal? UnitPrice { get; set; }
         public decimal? Amount { get; set; }
-        /// <summary>Prescriptions : description du catalogue, a defaut texte type selon la nature de l'ouvrage.</summary>
+        /// <summary>Description tiree du MODELE (types Revit) ; a defaut, invitation a la renseigner.</summary>
         public string Prescription { get; set; }
         /// <summary>Vrai si la prescription vient du catalogue (regles_mapping.json) ; faux = texte type.</summary>
+        /// <summary>Vrai si la description vient du modele (nom historique de la propriete).</summary>
         public bool PrescriptionFromCatalog { get; set; }
         /// <summary>Composition reelle (types Revit et nombres, materiaux, niveaux).</summary>
         public string Composition { get; set; }
@@ -37,6 +38,30 @@ namespace DanCI.BOQ.Core.Pricing
     /// metre et ses quantites derivees. Les textes types sont generiques (a completer dans le CCTP) et
     /// signales comme tels ; tout le reste est tire du metre.
     /// </summary>
+    /// <summary>Textes descriptifs lus dans le modele Revit.</summary>
+    public static class ModelText
+    {
+        public const string TypeDescription = "DescriptionType";
+        public const string TypeComments = "CommentairesType";
+        public const string Keynote = "NoteIdentification";
+        public const string InstanceComments = "CommentairesInstance";
+
+        /// <summary>Description d'un groupe d'elements : textes distincts du modele, null si aucun.</summary>
+        public static string Describe(IEnumerable<ElementQuantity> elements, int max = 4)
+        {
+            var list = elements?.ToList() ?? new List<ElementQuantity>();
+            string Values(string key) => string.Join(" ; ", list.Select(e => e.Parameters != null && e.Parameters.TryGetValue(key, out string v) ? v : null)
+                .Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Take(max));
+            var parts = new List<string>();
+            string d = Values(TypeDescription), c = Values(TypeComments), k = Values(Keynote), i = Values(InstanceComments);
+            if (d.Length > 0) parts.Add(d);
+            if (c.Length > 0) parts.Add(c);
+            if (k.Length > 0) parts.Add("Note d'identification : " + k);
+            if (i.Length > 0) parts.Add("Commentaires : " + i);
+            return parts.Count == 0 ? null : string.Join(". ", parts.Select(p => p.TrimEnd('.'))) + ".";
+        }
+    }
+
     public static class DescriptiveBoq
     {
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
@@ -49,17 +74,18 @@ namespace DanCI.BOQ.Core.Pricing
             {
                 foreach (BoqLine line in lot.Lines.Where(l => l.Quantity != 0m))
                 {
-                    string article = line.ArticleCode ?? line.Code;
-                    string catalogText = !string.IsNullOrWhiteSpace(line.Description) ? line.Description
-                        : catalog?.Articles.FirstOrDefault(a => a.Code == article)?.Description;
                     var elements = line.Contributions.Select(c => c.Element).ToList();
+                    // Description du MODELE uniquement (aucun texte de catalogue) : description, commentaires et note
+                    // d'identification des types Revit, commentaires des elements ; forfait : sa justification.
+                    string modelText = line.IsManual ? (string.IsNullOrWhiteSpace(line.Description) ? null : line.Description.Trim()) : ModelText.Describe(elements);
                     int count = elements.Select(ElementRef.Of).Distinct().Count();
                     rows.Add(new DescriptiveRow
                     {
                         Code = line.Code, LotCode = lot.Code, LotDesignation = lot.Designation, Designation = line.Designation, Unit = line.Unit,
                         Quantity = line.Quantity, UnitPrice = line.UnitPrice, Amount = line.Amount, ElementCount = count,
-                        Prescription = string.IsNullOrWhiteSpace(catalogText) ? DefaultPrescription(lot.Code, line.Designation, line.Unit, line.IsManual) : catalogText.Trim(),
-                        PrescriptionFromCatalog = !string.IsNullOrWhiteSpace(catalogText),
+                        Prescription = modelText ?? (line.IsManual ? "Forfait saisi sans justification."
+                            : "Aucune description dans le modèle : renseignez « Description » (ou « Commentaires du type ») dans les propriétés du type Revit."),
+                        PrescriptionFromCatalog = modelText != null,
                         Composition = line.IsManual ? "Forfait saisi (pas d'éléments Revit)." : Composition(elements, maxTypes),
                         Measurement = Measurement(line, boq.PricedQuantity),
                         Derived = line.Derived.Count == 0 ? null : string.Join(" ; ", line.Derived.Select(d => d.Designation + " : " + d.Value.ToString("N2", Fr) + " " + d.Unit.Symbol()))

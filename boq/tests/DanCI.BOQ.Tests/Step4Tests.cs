@@ -220,7 +220,7 @@ namespace DanCI.BOQ.Tests
             {
                 Assert.Contains(s.RebarRatios, r => r.Category.IsMatch(cat));
             }
-            Assert.Equal(0.10m, s.Steel.ConnectionsShare);
+            Assert.Equal(0m, s.Steel.ConnectionsShare); // assemblages estimes en % : desactives (seulement les modelises)
             Assert.Equal(30.0, s.Formwork.MaxUncoveredTopSlopeDeg);
         }
     }

@@ -370,7 +370,7 @@ namespace DanCI.BOQ.Tests
         public void Second_oeuvre_ventile_sur_ses_articles()
         {
             var config = DanCI.BOQ.Core.Configuration.ConfigurationLoader.LoadDirectory(TestData.ConfigDirectory()).Configuration;
-            Assert.True(config.Extraction.SecondWork.Skirtings);
+            Assert.False(config.Extraction.SecondWork.Skirtings); // plinthes non modelisees : desactivees par defaut
             var q = new List<ElementQuantity>
             {
                 new ElementQuantity { ElementId = 1, Category = "OST_StairsRailing", TypeName = "Garde-corps acier 1,00 m", Kind = QuantityKinds.Length, Unit = BoqUnit.LinearMeter, Value = 12.5 },

@@ -266,7 +266,7 @@ namespace DanCI.BOQ.Export.Pdf
                     {
                         col.Item().PageBreak();
                         col.Item().Text("BORDEREAU DES QUANTITÉS DESCRIPTIF").Bold().FontSize(11).FontColor(Blue);
-                        col.Item().PaddingBottom(4).Text(Clean("Prescriptions du catalogue ; à défaut texte TYPE (en italique, à préciser dans le CCTP). " +
+                        col.Item().PaddingBottom(4).Text(Clean("Descriptions tirées du modèle Revit (Description et Commentaires du type) ; en italique : ligne sans description dans le modèle. " +
                             "Composition réelle tirée du modèle Revit : types et nombres, matériaux, niveaux ; mode de métré et fiabilité. Montants hors taxes en " + cur + "."))
                             .FontSize(7).Italic().FontColor(Colors.Grey.Darken2);
                         col.Item().Table(table =>

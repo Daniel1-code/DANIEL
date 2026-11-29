@@ -72,8 +72,10 @@ namespace DanCI.BOQ.Tests
             var config = Config(P("03.01", 100m), P("03.01", 130m, "*hydrofuge*"));
             BoqResult boq = new BoqEngine().Build(new[] { Concrete(1, "Béton C25/30", 10), Concrete(2, "Béton C25/30 hydrofuge", 5), Concrete(3, "Béton C25/30", 1, "Poteau 40x40") }, config);
             var rows = UnitPriceSchedule.Build(boq, config.Prices);
-            BpuRow article = rows.Single(r => !r.IsVariant && r.ArticleCode == "03.01");
-            Assert.Contains("dollar", article.UnitPriceInWords);
+            // Noms du modele : une ligne par type Revit (30x30, 40x40), variantes dessous.
+            var articles = rows.Where(r => !r.IsVariant && r.ArticleCode == "03.01").ToList();
+            Assert.Equal(2, articles.Count);
+            Assert.All(articles, a => Assert.Contains("dollar", a.UnitPriceInWords));
             var variants = rows.Where(r => r.IsVariant && r.ArticleCode == "03.01").ToList();
             Assert.Equal(3, variants.Count);
             Assert.Contains(variants, v => v.Material == "Béton C25/30 hydrofuge" && v.HasOwnPrice && v.UnitPrice == 130m);

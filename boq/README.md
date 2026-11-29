@@ -2944,6 +2944,37 @@ distinct du reste de la fenêtre :
 Les sous-onglets (Paramètres du projet, Matériaux) gardent leur style. Le ruban s'affiche dans les
 deux apparences (futuriste et classique).
 
+## 4 octogies. Seul le modèle : désignations, descriptif, terrassements (0.65.0)
+
+1. **Désignations du modèle.** Dans le BOQ, le BPU, le planning (sous-tâches), l'Excel et le PDF,
+   chaque ligne porte le nom du **modèle Revit** : famille : type, matériau et dimensions.
+   - Il y a une ligne par type Revit. Le code d'article et le lot restent ceux du catalogue, pour le
+     classement et les prix.
+   - Seuls les travaux qui ne sont pas des éléments du modèle sont préfixés : « Coffrage — »,
+     « Armatures — », « Fouille — ».
+   - Réglage : `parametres_devis.json`, `designationsDuModele`.
+2. **BOQ descriptif = textes du modèle.** Il reprend la Description et les Commentaires du type, la
+   note d'identification et les commentaires de l'élément, lus dans Revit.
+   - Il n'y a plus de texte de catalogue ni de « texte type ».
+   - Une ligne sans description est signalée en italique ; la page « Hypothèses à valider » la liste
+     « À RENSEIGNER ».
+3. **Rien qui ne soit dans le modèle.** Sont désactivés par défaut (réactivables dans
+   `extraction.json` ou les Réglages du métré) :
+   - les finitions estimées et les plinthes ;
+   - le polyane et le hérisson ;
+   - le décapage, le remblai et l'évacuation des terres ;
+   - le béton de propreté et les assemblages métalliques estimés en % ;
+   - l'installation de chantier du planning (`installationChantierJours` = 0).
+4. **Coffrage et armatures estimées** seulement sur les éléments **structurels** en béton :
+   fondations, poteaux, poutres, dalles, escaliers, pieds-droits, et tout élément déclaré structurel.
+   Les poteaux architecturaux et les murs non structurels n'en ont pas.
+5. **Terrassements = fouilles sous les murs du premier niveau.** Leur **profondeur** et leur
+   **surlargeur** se règlent dans Paramètres du projet > Réglages du métré (par défaut 0,80 m et
+   0,20 m par côté). Les fouilles des fondations modélisées et la pleine masse des sous-sols restent
+   comptées.
+6. **Sous-détail.** Seuls les matériaux réellement utilisés par le modèle sont proposés à la saisie
+   des prix d'achat. Les prix déjà saisis pour d'autres matériaux restent enregistrés.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

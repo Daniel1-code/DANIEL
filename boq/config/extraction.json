@@ -1,6 +1,10 @@
 // DanCI — Métré & BOQ : conventions d'extraction depuis la maquette (schéma 1).
 // Ce sont des CONVENTIONS DE MÉTRÉ : à fixer avec le maître d'ouvrage ou le CCTP du marché.
 {
+  // PRINCIPE (0.65) : seul ce qui est DANS LE MODÈLE est métré. Les ouvrages non modélisés (finitions estimées,
+  // plinthes, polyane, hérisson, décapage, remblai, évacuation, béton de propreté, assemblages en %) sont
+  // désactivés ci-dessous ; mettez-les à true pour les estimer. Exceptions demandées : coffrage et armatures
+  // des éléments structurels en béton, fouilles sous les murs du premier niveau (profondeur réglable).
   "schemaVersion": 1,
 
   // Matériaux reconnus comme béton, par ordre de priorité :
@@ -72,7 +76,7 @@
   // Assemblages et boulonnerie : part de la masse des profilés, ⚠️ estimée (0 = pas de ligne).
   "acier": {
     "masseVolumiqueKgM3": 7850,
-    "assemblagesPart": 0.10,
+    "assemblagesPart": 0,
     "assemblagesSource": "Ordre de grandeur (5 à 15 % selon le type d'assemblage) : à valider",
     // Assemblages MODÉLISÉS reconnus : assemblages acier Revit (onglet Acier), platines, profilés
     // d'assemblage, boulons, tiges d'ancrage, goujons, soudures, et familles dont le nom (famille ou
@@ -106,7 +110,7 @@
     "decalageM": 0,
     "surlargeurM": 0.30,
     "talusHsurV": 0,
-    "inclureProprete": true
+    "inclureProprete": false
   },
 
   // Fouilles en rigole sous les murs du niveau bas (murs qui partent du sol), sur tout leur tracé :
@@ -139,8 +143,8 @@
   // et hérissonnage (m³ = surface × épaisseur, ESTIMÉ : épaisseur à valider).
   // niveauLePlusBas : true pour traiter AUSSI les sols du niveau le plus bas (signalé ESTIMÉ).
   "dallages": {
-    "polyane": true,
-    "herissonnage": true,
+    "polyane": false,
+    "herissonnage": false,
     "herissonnageEpaisseurM": 0.20,
     "niveauLePlusBas": false
   },
@@ -153,7 +157,7 @@
     "gouttieresEtBandeaux": true,
     "fauxPlafonds": true,
     "mursRideaux": true,
-    "plinthes": true,
+    "plinthes": false,
     "plinthesExclurePieces": ["*gaine*", "*vide*", "*shaft*", "*terrasse*", "*balcon*", "*toiture*"]
   },
 
@@ -171,7 +175,7 @@
   //  - peinture = mêmes surfaces que l'enduit (intérieur, façades) ;
   //  - faïence des pièces humides = (périmètre − portes) × faienceHauteurM.
   "finitionsEstimees": {
-    "actif": true,
+    "actif": false,
     "carrelageSol": true,
     "enduitsMurs": true,
     "enduitsOssature": true,
@@ -191,12 +195,12 @@
   // être renseigné). Remblai des fouilles = fouille − béton enterré − béton de propreté.
   // Évacuation = déblai non remblayé × foisonnement (+ terre végétale si evacuerTerreVegetale).
   "terrassementsGeneraux": {
-    "decapage": true,
+    "decapage": false,
     "decapageEpaisseurM": 0.20,
     "decapageDebordM": 1.0,
     "pleineMasse": true,
-    "remblai": true,
-    "evacuation": true,
+    "remblai": false,
+    "evacuation": false,
     "coefficientFoisonnement": 1.25,
     "evacuerTerreVegetale": true
   },

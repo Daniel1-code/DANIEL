@@ -131,7 +131,7 @@ namespace DanCI.BOQ.Tests
             List<BoqLine> lines = r.Lots.Single().Lines;
             Assert.Equal(new[] { "07.01.01", "07.01.02" }, lines.Select(l => l.Code).ToArray());
             Assert.All(lines, l => Assert.Equal("07.01", l.ArticleCode));
-            Assert.Equal("Porte — Porte simple : P80 — 800 × 2100 mm", lines[0].Designation);
+            Assert.Equal("Porte simple : P80 (800 × 2100 mm)", lines[0].Designation); // nom du modele
             Assert.Equal(2m, lines[1].Quantity);
             Assert.Equal(new long[] { 1, 3 }, lines[1].ElementIds.ToArray());
         }
@@ -140,7 +140,7 @@ namespace DanCI.BOQ.Tests
         public void Dimensions_variables_dans_un_meme_type_sont_signalees_dans_la_designation()
         {
             BoqResult r = new BoqEngine().Build(new[] { Door(1, "P", "900", "2100"), Door(2, "P", "800", "2100") }, Config());
-            Assert.EndsWith("dimensions variables", r.AllLines.Single().Designation);
+            Assert.EndsWith("dimensions variables)", r.AllLines.Single().Designation);
         }
 
         [Fact]

@@ -87,6 +87,12 @@ namespace DanCI.BOQ.Core.Pricing
         /// <summary>Presentation du BOQ exporte et affiche : « niveau » (niveaux puis sous-lots, par defaut) ou « lot ».</summary>
         [JsonPropertyName("presentation")] public string Presentation { get; set; } = BoqPresentation.ByLevel;
 
+        /// <summary>
+        /// Designations tirees du MODELE (famille : type et materiau de Revit), une ligne par type, au lieu
+        /// des intitules generiques du catalogue (le code d'article et le lot restent ceux du catalogue).
+        /// </summary>
+        [JsonPropertyName("designationsDuModele")] public bool ModelDesignations { get; set; } = true;
+
         [JsonIgnore] public bool IsByLevel => !string.Equals(Presentation, BoqPresentation.ByLot, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Decimales des quantites affichees et valorisees (par defaut).</summary>

@@ -417,6 +417,9 @@ namespace DanCI.BOQ.UI.ViewModels
         public string ExtStrippingThickness { get; set; }
         public bool ExtBulk { get; set; }
         public string ExtHardcore { get; set; }
+        public bool ExtTrenches { get; set; } = true;
+        public string ExtTrenchDepth { get; set; }
+        public string ExtTrenchMargin { get; set; }
         public bool ExtSlabsLowest { get; set; }
         public bool ExtRailings { get; set; }
         public bool ExtGutters { get; set; }
@@ -501,6 +504,9 @@ namespace DanCI.BOQ.UI.ViewModels
             ExtStrippingThickness = NumberInput.Format((decimal?)e.StrippingThicknessM);
             ExtBulk = e.BulkExcavation ?? true;
             ExtHardcore = NumberInput.Format((decimal?)e.HardcoreThicknessM);
+            ExtTrenches = e.WallTrenches ?? true;
+            ExtTrenchDepth = NumberInput.Format((decimal?)e.WallTrenchDepthM);
+            ExtTrenchMargin = NumberInput.Format((decimal?)e.WallTrenchMarginM);
             ExtSlabsLowest = e.SlabsOnLowestLevel ?? false;
             ExtRailings = e.Railings ?? true;
             ExtGutters = e.GuttersAndFascias ?? true;
@@ -541,6 +547,9 @@ namespace DanCI.BOQ.UI.ViewModels
                 StrippingThicknessM = Num(ExtStrippingThickness, "épaisseur de terre végétale (m)", 0, 2),
                 BulkExcavation = ExtBulk,
                 HardcoreThicknessM = Num(ExtHardcore, "épaisseur du hérisson (m)", 0, 1),
+                WallTrenches = ExtTrenches,
+                WallTrenchDepthM = Num(ExtTrenchDepth, "profondeur des fouilles sous murs (m)", 0.05, 10),
+                WallTrenchMarginM = Num(ExtTrenchMargin, "surlargeur des fouilles par côté (m)", 0, 2),
                 SlabsOnLowestLevel = ExtSlabsLowest,
                 Railings = ExtRailings,
                 GuttersAndFascias = ExtGutters,

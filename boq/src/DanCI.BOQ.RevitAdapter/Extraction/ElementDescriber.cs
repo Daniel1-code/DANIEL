@@ -199,6 +199,17 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             }
             q.Parameters["PhaseCreation"] = Name(e.CreatedPhaseId);
             q.Parameters["PhaseDemolition"] = Name(e.DemolishedPhaseId);
+            // Textes descriptifs du MODELE (BOQ descriptif) : description et commentaires du type, note d'identification,
+            // commentaires de l'instance. Lus par parametre integre (independant de la langue de Revit).
+            void Text(string key, Element from, BuiltInParameter bip)
+            {
+                string v = from?.get_Parameter(bip)?.AsString();
+                if (!string.IsNullOrWhiteSpace(v)) q.Parameters[key] = v.Trim();
+            }
+            Text(DanCI.BOQ.Core.Pricing.ModelText.TypeDescription, type, BuiltInParameter.ALL_MODEL_DESCRIPTION);
+            Text(DanCI.BOQ.Core.Pricing.ModelText.TypeComments, type, BuiltInParameter.ALL_MODEL_TYPE_COMMENTS);
+            Text(DanCI.BOQ.Core.Pricing.ModelText.Keynote, type, BuiltInParameter.KEYNOTE_PARAM);
+            Text(DanCI.BOQ.Core.Pricing.ModelText.InstanceComments, e, BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS);
             foreach (string p in CopiedParameters)
             {
                 string value = ReadString(e, p) ?? (type != null ? ReadString(type, p) : null);

@@ -138,8 +138,11 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
 
             var rebar = new RebarExtractor(describer, progress);
             rebar.Extract(report);
-            // Ratio seulement pour les elements en beton qui ne portent AUCUNE armature modelisee.
-            report.Quantities.AddRange(RebarRatioRule.Apply(built, rebar.Hosts, settings.RebarRatios));
+            // Ratio seulement pour les elements en beton STRUCTURELS (memes elements que le coffrage : fondations,
+            // poteaux, poutres, dalles, escaliers, pieds-droits, tout element declare structurel) qui ne portent
+            // AUCUNE armature modelisee.
+            var structuralIds = new HashSet<long>(formworkIds);
+            report.Quantities.AddRange(RebarRatioRule.Apply(built.Where(q => structuralIds.Contains(OriginalId(q))), rebar.Hosts, settings.RebarRatios));
 
             new SteelExtractor(describer, steelProfiles, settings.Steel, progress).Extract(report);
             new SteelConnectionExtractor(describer, settings.Steel, progress).Extract(report);

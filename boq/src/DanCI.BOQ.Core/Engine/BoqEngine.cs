@@ -137,7 +137,7 @@ namespace DanCI.BOQ.Core.Engine
                     }
                     continue;
                 }
-                if (article.SplitBy != ArticleSplit.Type)
+                if (article.SplitBy != ArticleSplit.Type && !settings.ModelDesignations)
                 {
                     Add(lotLines, article.Lot, BuildMeasuredLine(article, contributions, null, configuration, settings, result, coefficientUse));
                     continue;
@@ -149,14 +149,17 @@ namespace DanCI.BOQ.Core.Engine
                 var groups = contributions
                     .GroupBy(c => new { Family = c.Element.Family ?? string.Empty, Type = c.Element.TypeName ?? string.Empty })
                     .OrderBy(g => g.Key.Family, StringComparer.Ordinal)
-                    .ThenBy(g => g.Key.Type, StringComparer.Ordinal);
+                    .ThenBy(g => g.Key.Type, StringComparer.Ordinal)
+                    .ToList();
+                // Article ventile seulement pour avoir les noms du modele : un seul type = le code de l'article reste simple.
+                bool keepCode = article.SplitBy != ArticleSplit.Type && groups.Count == 1;
                 int sub = 0;
                 foreach (var g in groups)
                 {
                     sub++;
                     var split = new SplitKey
                     {
-                        Code = article.Code + "." + sub.ToString("D2", CultureInfo.InvariantCulture),
+                        Code = keepCode ? article.Code : article.Code + "." + sub.ToString("D2", CultureInfo.InvariantCulture),
                         Family = g.Key.Family,
                         TypeName = g.Key.Type
                     };
@@ -245,7 +248,7 @@ namespace DanCI.BOQ.Core.Engine
             return true;
         }
 
-        private sealed class SplitKey
+        public sealed class SplitKey
         {
             public string Code;
             public string Family;
@@ -281,6 +284,37 @@ namespace DanCI.BOQ.Core.Engine
             return article.Designation + " — " + (string.IsNullOrEmpty(label) ? "type inconnu" : label) + suffix;
         }
 
+        /// <summary>
+        /// Designation tiree du MODELE : famille : type de Revit et materiau, precedes de la nature du travail
+        /// seulement quand elle n'est pas un element du modele (coffrage, armatures, fouille, propreté).
+        /// </summary>
+        public static string ModelDesignation(SplitKey split, List<LineContribution> contributions)
+        {
+            string label = string.IsNullOrEmpty(split.Family) ? split.TypeName : string.IsNullOrEmpty(split.TypeName) ? split.Family : split.Family + " : " + split.TypeName;
+            if (string.IsNullOrWhiteSpace(label))
+                label = contributions.Select(c => c.Element.CategoryLabel).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)) ?? "élément sans type";
+            string kind = contributions.GroupBy(c => c.Element.Kind).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+            var materials = contributions.Select(c => c.Element.Material).Where(m => !string.IsNullOrWhiteSpace(m)).Select(m => m.Trim()).Distinct().ToList();
+            string material = materials.Count == 1 && label.IndexOf(materials[0], StringComparison.OrdinalIgnoreCase) < 0 ? " — " + materials[0]
+                            : materials.Count > 1 ? " — " + string.Join(" / ", materials.Take(3)) + (materials.Count > 3 ? "…" : string.Empty) : string.Empty;
+            string prefix;
+            switch (kind)
+            {
+                case QuantityKinds.Formwork: prefix = "Coffrage — "; material = string.Empty; break;
+                case QuantityKinds.Reinforcement: prefix = "Armatures — "; material = string.Empty; break;
+                case QuantityKinds.BlindingConcrete: prefix = "Béton de propreté — "; material = string.Empty; break;
+                case QuantityKinds.Excavation:
+                case QuantityKinds.BulkExcavation: prefix = "Fouille — "; material = string.Empty; break;
+                case QuantityKinds.Backfill: prefix = "Remblai — "; material = string.Empty; break;
+                case QuantityKinds.SpoilRemoval: prefix = "Évacuation des terres — "; material = string.Empty; break;
+                default: prefix = string.Empty; break;
+            }
+            var dims = contributions.Select(c => Dimension(c.Element, "LargeurMm") + " × " + Dimension(c.Element, "HauteurMm")).Distinct().ToList();
+            string suffix = dims.Count == 1 && !dims[0].Contains("?") && label.IndexOf(dims[0].Replace(" × ", "x"), StringComparison.OrdinalIgnoreCase) < 0 ? " (" + dims[0] + " mm)"
+                          : dims.Count > 1 && dims.Any(d => !d.Contains("?")) ? " (dimensions variables)" : string.Empty;
+            return prefix + label + material + suffix;
+        }
+
         private static string Dimension(ElementQuantity q, string key) =>
             q.Parameters != null && q.Parameters.TryGetValue(key, out string v) && !string.IsNullOrWhiteSpace(v) ? v : "?";
 
@@ -298,7 +332,9 @@ namespace DanCI.BOQ.Core.Engine
                 Code = split?.Code ?? article.Code,
                 ArticleCode = article.Code,
                 LotCode = article.Lot,
-                Designation = split == null ? article.Designation : SplitDesignation(article, split, contributions),
+                Designation = split == null ? article.Designation
+                    : settings.ModelDesignations && split.Label == null ? ModelDesignation(split, contributions)
+                    : SplitDesignation(article, split, contributions),
                 Description = article.Description,
                 Unit = article.Unit,
                 Reliability = Reliability.Measured

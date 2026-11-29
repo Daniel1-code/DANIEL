@@ -445,9 +445,13 @@ namespace DanCI.BOQ.Core.Planning
             void Link(PlanTask t, PlanTask p) { if (t != null && p != null && !t.Predecessors.Contains(p.Id)) t.Predecessors.Add(p.Id); }
 
             // 1. Tronc commun : installation, demolitions, terrassements, fondations.
-            PlanTask setup = Add("00", "00", Has("00") ? Designation("00") : "Installation de chantier", null, ArticlesOf("00"),
-                Has("00") ? (int?)null : Math.Max(1, settings.SiteSetupDays));
-            if (!Has("00")) setup.Basis = "Installation de chantier : " + setup.DurationDays + " j forfaitaires (planning.json, installationChantierJours).";
+            // Installation de chantier : seulement si elle est au devis (lot 00) ou si une duree forfaitaire est demandee
+            // (planning.json, installationChantierJours > 0). Sinon aucune tache qui ne vienne du modele.
+            PlanTask setup = Has("00") || settings.SiteSetupDays > 0
+                ? Add("00", "00", Has("00") ? Designation("00") : "Installation de chantier", null, ArticlesOf("00"),
+                    Has("00") ? (int?)null : Math.Max(1, settings.SiteSetupDays))
+                : null;
+            if (setup != null && !Has("00")) setup.Basis = "Installation de chantier : " + setup.DurationDays + " j forfaitaires (planning.json, installationChantierJours).";
             PlanTask demolition = Has("DEM") ? Add("DEM", "DEM", Designation("DEM"), null, ArticlesOf("DEM")) : null;
             Link(demolition, setup);
             PlanTask earth = Has("01") ? Add("01", "01", Designation("01"), null, ArticlesOf("01")) : null;

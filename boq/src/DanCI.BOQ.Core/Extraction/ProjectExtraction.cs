@@ -18,6 +18,10 @@ namespace DanCI.BOQ.Core.Extraction
         [JsonPropertyName("decapageEpaisseurM")] public double? StrippingThicknessM { get; set; }
         [JsonPropertyName("pleineMasse")] public bool? BulkExcavation { get; set; }
         [JsonPropertyName("herissonnageEpaisseurM")] public double? HardcoreThicknessM { get; set; }
+        /// <summary>Fouilles en rigole sous les murs du premier niveau : activees, profondeur et surlargeur par cote (m).</summary>
+        [JsonPropertyName("fouillesSousMurs")] public bool? WallTrenches { get; set; }
+        [JsonPropertyName("fouillesSousMursProfondeurM")] public double? WallTrenchDepthM { get; set; }
+        [JsonPropertyName("fouillesSousMursSurlargeurM")] public double? WallTrenchMarginM { get; set; }
         [JsonPropertyName("dallagesNiveauLePlusBas")] public bool? SlabsOnLowestLevel { get; set; }
         [JsonPropertyName("gardeCorps")] public bool? Railings { get; set; }
         [JsonPropertyName("gouttieresEtBandeaux")] public bool? GuttersAndFascias { get; set; }
@@ -50,6 +54,10 @@ namespace DanCI.BOQ.Core.Extraction
             if (StrippingThicknessM.HasValue) s.GeneralEarthworks.StrippingThicknessM = StrippingThicknessM.Value;
             if (BulkExcavation.HasValue) s.GeneralEarthworks.BulkExcavation = BulkExcavation.Value;
             if (HardcoreThicknessM.HasValue) s.SlabsOnGrade.HardcoreThicknessM = HardcoreThicknessM.Value;
+            s.WallTrenches = s.WallTrenches ?? new WallTrenchSettings();
+            if (WallTrenches.HasValue) s.WallTrenches.Enabled = WallTrenches.Value;
+            if (WallTrenchDepthM.HasValue && WallTrenchDepthM.Value > 0) s.WallTrenches.DepthM = WallTrenchDepthM.Value;
+            if (WallTrenchMarginM.HasValue && WallTrenchMarginM.Value >= 0) s.WallTrenches.SideMarginM = WallTrenchMarginM.Value;
             if (SlabsOnLowestLevel.HasValue) s.SlabsOnGrade.LowestLevel = SlabsOnLowestLevel.Value;
             if (Railings.HasValue) s.SecondWork.Railings = Railings.Value;
             if (GuttersAndFascias.HasValue) s.SecondWork.GuttersAndFascias = GuttersAndFascias.Value;
@@ -85,6 +93,9 @@ namespace DanCI.BOQ.Core.Extraction
                 StrippingThicknessM = s.GeneralEarthworks?.StrippingThicknessM ?? 0.20,
                 BulkExcavation = s.GeneralEarthworks?.BulkExcavation ?? true,
                 HardcoreThicknessM = s.SlabsOnGrade?.HardcoreThicknessM ?? 0.20,
+                WallTrenches = s.WallTrenches?.Enabled ?? true,
+                WallTrenchDepthM = s.WallTrenches?.DepthM ?? 0.80,
+                WallTrenchMarginM = s.WallTrenches?.SideMarginM ?? 0.20,
                 SlabsOnLowestLevel = s.SlabsOnGrade?.LowestLevel ?? false,
                 Railings = s.SecondWork?.Railings ?? true,
                 GuttersAndFascias = s.SecondWork?.GuttersAndFascias ?? true,

@@ -783,7 +783,7 @@ namespace DanCI.BOQ.UI.ViewModels
             DescriptiveRows = DanCI.BOQ.Core.Pricing.DescriptiveBoq.Build(result.Boq, result.Configuration?.Mapping);
             int typed = DescriptiveRows.Count(r => !r.PrescriptionFromCatalog);
             DescriptiveSummary = DescriptiveRows.Count + " article(s) décrit(s) : prescription, composition réelle du modèle (types, matériaux, niveaux), mode de métré" +
-                                 (typed > 0 ? " — " + typed + " texte(s) TYPE (en italique) à préciser dans le CCTP" : string.Empty) + ".";
+                                 (typed > 0 ? " — " + typed + " ligne(s) SANS description dans le modèle (en italique) : renseignez « Description » du type dans Revit" : string.Empty) + ".";
             var planning = result.Configuration?.Planning ?? new DanCI.BOQ.Core.Planning.PlanningSettings();
             var times = DanCI.BOQ.Core.Planning.UnitTimes.Build(result.Boq, planning, result.Configuration?.Prices);
             UnitTimesView = CollectionViewSource.GetDefaultView(times);
