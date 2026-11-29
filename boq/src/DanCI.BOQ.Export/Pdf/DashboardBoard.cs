@@ -73,6 +73,10 @@ namespace DanCI.BOQ.Export.Pdf
                           "'/><stop offset='1' stop-color='" + c + "'/></linearGradient>");
             }
             sb.Append("<radialGradient id='coin' cx='0.35' cy='0.3' r='0.8'><stop offset='0' stop-color='#4A5576'/><stop offset='1' stop-color='#1A2240'/></radialGradient>");
+            // Style « chic » : panneaux en degrade, halo cyan, filet cyan → violet sous les titres.
+            sb.Append("<linearGradient id='pnl' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#152948'/><stop offset='1' stop-color='#0D1A31'/></linearGradient>");
+            sb.Append("<radialGradient id='halo' cx='0.15' cy='0.05' r='0.8'><stop offset='0' stop-color='#00E5FF' stop-opacity='0.14'/><stop offset='1' stop-color='#00E5FF' stop-opacity='0'/></radialGradient>");
+            sb.Append("<linearGradient id='rule' x1='0' x2='1'><stop offset='0' stop-color='#00E5FF' stop-opacity='0'/><stop offset='0.5' stop-color='#00E5FF'/><stop offset='1' stop-color='#9A7BFF' stop-opacity='0'/></linearGradient>");
             sb.Append("</defs>");
             sb.Append("<rect width='" + Width + "' height='" + Height + "' fill='url(#bg)'/>");
 
@@ -114,8 +118,9 @@ namespace DanCI.BOQ.Export.Pdf
         private static void Header(StringBuilder sb, ExportContext ctx, BoqDashboard d, IReadOnlyList<BoqSnapshot> history, BoqSnapshot previous)
         {
             Panel(sb, 30, 30, 1080, 150, null);
-            Text(sb, 66, 92, "DYNAMIQUE DU DEVIS", 26, TextColor, bold: true);
-            Text(sb, 66, 126, Trunc(ctx.ProjectTitle, 34), 18, Muted);
+            sb.AppendFormat(Inv, "<text x='66' y='96' font-family=\"{0}\" font-size='34' font-weight='300' fill='#F2F6FF'>Dynamique du devis</text>", Font);
+            sb.Append("<rect x='66' y='106' width='200' height='2.5' rx='1.2' fill='url(#rule)'/>");
+            Text(sb, 66, 132, Trunc(ctx.ProjectTitle, 34), 18, "#BFEFFF");
             Text(sb, 66, 154, "Indice " + Or(ctx.Project?.Revision, "—") + "  ·  " + ctx.GeneratedAt.ToString("dd/MM/yyyy", Fr) + "  ·  " + d.Currency, 14, Muted);
 
             // 1. TTC : historique des revisions (+ l'etat actuel).
@@ -262,7 +267,7 @@ namespace DanCI.BOQ.Export.Pdf
                 Text(sb, 542, 462, "aucun montant : hauteur des barres = nombre de lignes", 12, Muted, anchor: "middle");
             }
 
-            Text(sb, 930, 254, "RÉPARTITION PAR LOT", 22, TitleColor, bold: true, anchor: "middle");
+            sb.AppendFormat(Inv, "<text x='{0:0.##}' y='{1:0.##}' font-family=\"{2}\" font-size='19' font-weight='300' letter-spacing='3' fill='#F2F6FF' text-anchor='middle'>RÉPARTITION PAR LOT</text>", (double)(930), (double)(254), Font);
             double ty = 290;
             Text(sb, 776, ty, "Lot", 13, TextColor, bold: true);
             Text(sb, 952, ty, "HT", 13, TextColor, bold: true, anchor: "end");
@@ -517,10 +522,13 @@ namespace DanCI.BOQ.Export.Pdf
 
         private static void Panel(StringBuilder sb, double x, double y, double w, double h, string title)
         {
-            sb.AppendFormat(Inv, "<rect x='{0}' y='{1}' width='{2}' height='{3}' rx='4' fill='{4}' stroke='{5}' stroke-width='1.2'/>", x, y, w, h, PanelFill, PanelStroke);
+            sb.AppendFormat(Inv, "<rect x='{0}' y='{1}' width='{2}' height='{3}' rx='14' fill='url(#pnl)' stroke='#00E5FF' stroke-opacity='0.18' stroke-width='1.2'/>", x, y, w, h);
             if (title != null)
             {
-                Text(sb, x + w / 2, y + 50, title, 22, TitleColor, bold: true, anchor: "middle");
+                // Titre fin, en capitales espacees, souligne d'un filet degrade centre.
+                sb.AppendFormat(Inv, "<text x='{0:0.##}' y='{1:0.##}' font-family=\"{2}\" font-size='19' font-weight='300' letter-spacing='3' fill='#F2F6FF' text-anchor='middle'>{3}</text>",
+                    x + w / 2, y + 46, Font, SecurityElement.Escape(title));
+                sb.AppendFormat(Inv, "<rect x='{0:0.##}' y='{1:0.##}' width='120' height='2' rx='1' fill='url(#rule)'/>", x + w / 2 - 60, y + 58);
             }
         }
 

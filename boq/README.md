@@ -3349,6 +3349,13 @@ Un tableau en deux colonnes reprend chaque livrable, avec une étiquette :
 - **Montant TTC :** en grands caractères fins, dans un encadré arrondi.
 - **Thème classique :** il garde ses couleurs claires, avec les mêmes formes.
 
+## 4 duodenonagies-trevicies. Tableau de bord du PDF au style « chic » (0.90.0)
+
+- **Planche du tableau de bord :** celle du PDF, de l'Excel et de la vue « planche » de la fenêtre.
+  - Panneaux en dégradé nuit, aux coins plus arrondis, avec un liseré cyan discret.
+  - Titres en capitales fines espacées, soulignés d'un filet dégradé centré.
+  - « Dynamique du devis » en grands caractères fins, avec son filet ; le nom du projet en cyan clair.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
