@@ -283,6 +283,7 @@ namespace DanCI.BOQ.Export.Pdf
                     .FontSize(11).Light().FontColor("#C9D6EA").LineHeight(1.5f);
                 col.Item().PaddingTop(60).Text("CONÇU PAR").FontSize(8).SemiBold().LetterSpacing(0.25f).FontColor("#6FD3E6");
                 col.Item().PaddingTop(4).Text("Daniel AMISI RIDVAN").FontSize(16).Light().FontColor("#F2F6FF");
+                col.Item().Text("Ingénieur civil BTP — coordination Architecture · Structure · MEP, BIM et supervision de projets").FontSize(9).Italic().FontColor("#8FA6C8");
                 col.Item().PaddingTop(10).Row(r =>
                 {
                     r.ConstantItem(26).Height(26).Background("#0A66C2").CornerRadius(5).AlignCenter().AlignMiddle().Text("in").FontSize(13).Bold().FontColor(Colors.White);
@@ -303,7 +304,7 @@ namespace DanCI.BOQ.Export.Pdf
                     r.RelativeItem().Column(c =>
                     {
                         c.Item().Text("Daniel AMISI RIDVAN").FontSize(12).SemiBold().FontColor("#F2F6FF");
-                        c.Item().Text("Concepteur").FontSize(9).Italic().FontColor("#8FA6C8");
+                        c.Item().Text("Ingénieur civil BTP · BIM · Autodesk Certified Instructor").FontSize(9).Italic().FontColor("#8FA6C8");
                         c.Item().Hyperlink(LinkedInUrl).Text(LinkedInLabel).FontSize(8.5f).FontColor("#6FD3E6");
                     });
                     r.AutoItem().AlignBottom().Border(0.8f).BorderColor("#5500E5FF").CornerRadius(10).PaddingVertical(4).PaddingHorizontal(12)
@@ -328,38 +329,112 @@ namespace DanCI.BOQ.Export.Pdf
         }
 
         /// <summary>Le mot de l'auteur : qui a concu l'extension, pourquoi, et pourquoi dans Revit.</summary>
+        /// <summary>Chiffre cle de l'auteur : grand nombre fin, legende courte.</summary>
+        private static void KeyFigure(RowDescriptor r, string value, string label)
+        {
+            r.RelativeItem().Background(Soft).CornerRadius(8).Border(0.6f).BorderColor("#DCE6F2").PaddingVertical(8).PaddingHorizontal(8).Column(c =>
+            {
+                c.Item().AlignCenter().Text(value).FontSize(20).Light().FontColor(Cyan);
+                c.Item().AlignCenter().Text(label).FontSize(7.8f).FontColor(Muted).LineHeight(1.2f);
+            });
+        }
+
+        /// <summary>
+        /// Le mot de l'auteur : presentation de Daniel AMISI RIDVAN (d'apres son CV), sa vision des projets, sa
+        /// maniere de les gerer, et pourquoi les utilisateurs de Revit ont besoin d'un outil comme DanCI.
+        /// </summary>
         private static void Author(ColumnDescriptor col, bool first = false)
         {
             if (!first) col.Item().PageBreak();
             col.Item().Text("Le mot de l'auteur").FontSize(24).Light().FontColor(Blue);
             col.Item().PaddingBottom(6).Height(3).Svg(Rule(300)).FitArea();
-            col.Item().PaddingTop(4).Text(T("Daniel AMISI RIDVAN")).FontSize(13).SemiBold().FontColor(Blue);
-            col.Item().Text(T("Concepteur de DanCI — Métré & BOQ")).FontSize(10).Italic().FontColor(Muted);
-            H2(col, "Pourquoi ce logiciel");
-            P(col, "Un devis se juge sur la confiance qu'on peut lui accorder. Celui qui évalue un bordereau des quantités doit pouvoir retrouver d'où vient chaque " +
-                   "chiffre, sans être troublé par des quantités sorties de nulle part ou des lignes qui ne correspondent à rien dans le projet. DanCI — Métré & BOQ " +
-                   "est né de cette exigence : produire un métré juste, lisible et vérifiable, que l'on peut défendre ligne par ligne.");
-            Bullets(col,
-                "Ne jamais inventer : une quantité est mesurée sur la maquette, ou bien elle est marquée « Estimé » avec son hypothèse écrite noir sur blanc. Aucun prix n'est fourni à la place du métreur.",
-                "Parler le langage du chantier : le devis garde les noms de métier — Gros œuvre, Second œuvre, Menuiseries – Huisserie, Lots techniques — et met dedans les éléments réels du modèle.",
-                "Rassurer l'évaluateur : note de méthode, hypothèses à valider, contrôles de vraisemblance et recoupement avec les valeurs de Revit accompagnent chaque devis.");
-            H2(col, "Pourquoi dans Revit");
-            P(col, "La maquette Revit contient déjà tout ce qu'un métreur recherche : la géométrie exacte de chaque élément, sa famille, son type, son matériau, son niveau et sa phase. " +
-                   "Remesurer ces éléments à la main sur des plans imprimés, c'est perdre du temps et risquer l'oubli ou le double compte. En travaillant à l'intérieur de Revit, " +
-                   "l'extension lit directement la maquette : chaque ligne du BOQ renvoie à ses éléments (un double-clic les montre dans la vue), et le devis suit le projet " +
-                   "à chaque modification — il suffit de relancer l'analyse.");
-            P(col, "Le même modèle sert ensuite au planning, à la simulation 4D de la construction et au dossier d'exports : une seule source, du dessin jusqu'au prix.");
-            // Carte de contact : lien LinkedIn cliquable.
-            col.Item().PaddingTop(8).Background(Night).CornerRadius(10).Padding(14).Row(r =>
+
+            // Carte d'identite
+            col.Item().Background(Night).CornerRadius(10).Padding(16).Column(c =>
             {
-                r.ConstantItem(42).Height(42).Background("#0A66C2").CornerRadius(8).AlignCenter().AlignMiddle().Text("in").FontSize(20).Bold().FontColor(Colors.White);
-                r.ConstantItem(14);
-                r.RelativeItem().AlignMiddle().Column(c =>
+                c.Item().Text("DANIEL AMISI RIDVAN").FontSize(17).Light().LetterSpacing(0.06f).FontColor("#F2F6FF");
+                c.Item().PaddingTop(2).Text("Ingénieur civil BTP — Coordination Architecture · Structure · MEP, BIM et supervision de projets")
+                    .FontSize(10).FontColor("#BFEFFF");
+                c.Item().PaddingTop(6).Text("Autodesk Certified Instructor · Partenaire Autodesk pour l'Afrique centrale · Kinshasa, République démocratique du Congo")
+                    .FontSize(8.5f).Italic().FontColor("#8FA6C8");
+                c.Item().PaddingTop(10).Row(r =>
                 {
-                    c.Item().Text("CONTACTER L'AUTEUR").FontSize(7.5f).SemiBold().LetterSpacing(0.18f).FontColor("#6FD3E6");
-                    c.Item().Text("Daniel AMISI RIDVAN").FontSize(12).SemiBold().FontColor("#F2F6FF");
-                    c.Item().Hyperlink(LinkedInUrl).Text(LinkedInLabel).FontSize(9.5f).Underline().FontColor("#BFEFFF");
+                    r.ConstantItem(22).Height(22).Background("#0A66C2").CornerRadius(4).AlignCenter().AlignMiddle().Text("in").FontSize(11).Bold().FontColor(Colors.White);
+                    r.ConstantItem(8);
+                    r.RelativeItem().AlignMiddle().Hyperlink(LinkedInUrl).Text(LinkedInLabel).FontSize(9).Underline().FontColor("#6FD3E6");
                 });
+            });
+
+            // Chiffres cles (tires du CV)
+            col.Item().PaddingTop(4).Row(r =>
+            {
+                KeyFigure(r, "2019", "dans la construction\ndepuis");
+                r.ConstantItem(6);
+                KeyFigure(r, "40+", "ingénieurs et architectes\nformés à Revit");
+                r.ConstantItem(6);
+                KeyFigure(r, "6", "pays africains\nde mission");
+                r.ConstantItem(6);
+                KeyFigure(r, "4", "chantiers supervisés\nen parallèle");
+                r.ConstantItem(6);
+                KeyFigure(r, "60 j", "d'avance sur l'échéance\ncontractuelle");
+            });
+
+            H2(col, "Parcours");
+            P(col, "Ingénieur civil BTP (INBTP Kinshasa, constructions industrielles, bâtiments et infrastructures), je travaille dans la construction depuis 2019. " +
+                   "J'ai commencé en agence d'architecture, auprès de l'architecte Selmani Stanis : études techniques, métrés, études de prix, contrôle de conformité " +
+                   "des plans aux cahiers des charges, expertises et contre-expertises — dont l'audit du site FECOFA, où il fallait confronter les quantités exécutées " +
+                   "au décompte de l'entreprise. Neuf projets menés à Kinshasa m'ont appris à lire un projet du point de vue de l'architecte avant de le vérifier du point de vue de l'ingénieur.");
+            P(col, "Ce double regard est devenu ma manière de travailler. Chez ELK'S CONSTRUCT, j'ai conçu l'architecture et la structure d'un immeuble R+7-1 à usage multiple " +
+                   "(salles de fête, parking, suites, piscine, restaurant panoramique), avec ses métrés et ses études de prix. Sur le projet PDLT, j'ai supervisé quatre chantiers " +
+                   "publics en même temps — deux écoles, deux centres de santé — et le projet a été livré soixante jours avant l'échéance. Aujourd'hui, avec Consultations et " +
+                   "Projets d'Afrique, je coordonne des projets BIM architecture / structure / MEP et je forme des ingénieurs et des architectes en RDC, en Guinée, au Gabon, " +
+                   "au Cameroun, au Burkina Faso et au Congo-Brazzaville.");
+
+            H2(col, "Ma vision des projets");
+            P(col, "Un projet réussit quand les disciplines convergent. Mon métier, au quotidien, est de faire converger les intentions architecturales, les contraintes de " +
+                   "structure et les réseaux MEP en un dossier cohérent, constructible et conforme. Je ne me positionne pas comme architecte concepteur, mais comme l'ingénieur " +
+                   "qui contrôle, coordonne et fait aboutir les livrables d'un portefeuille de projets.");
+            Bullets(col,
+                "Une seule vérité : la maquette. Plans, quantités, prix et planning doivent venir du même modèle, pour que personne ne travaille sur une version périmée.",
+                "La conformité se vérifie, elle ne se suppose pas : chaque élément est confronté aux plans approuvés, aux normes et aux exigences du contrat.",
+                "La traçabilité avant tout : chaque remarque, chaque version, chaque validation laisse une trace que l'on peut retrouver et expliquer.");
+
+            // Intertitre et paragraphe gardes ensemble (pas de titre isole en bas de page).
+            col.Item().ShowEntire().Column(keep =>
+            {
+                H2(keep, "Ma manière de gérer un projet");
+                P(keep, "Formé au référentiel PMBOK et utilisateur de MS Project et de Primavera P6, je pilote par l'anticipation : des plannings réalistes, un suivi d'avancement " +
+                   "régulier, des non-conformités levées tôt avec les équipes de terrain, des rapports et des comptes rendus qui disent la vérité sur l'état du chantier. " +
+                   "C'est cette gestion proactive des délais qui a permis de livrer le projet PDLT avec deux mois d'avance. Gérer, c'est aussi savoir arbitrer sous contrainte " +
+                   "de délai et de budget, et rendre ces arbitrages lisibles pour le maître d'ouvrage.");
+            });
+
+            H2(col, "Pourquoi un outil comme DanCI pour les utilisateurs de Revit");
+            P(col, "En formant plus de quarante ingénieurs et architectes à Revit, j'ai vu partout le même paradoxe : la maquette contient la géométrie exacte, les familles, " +
+                   "les types, les matériaux, les niveaux et les phases… et pourtant le métré est refait à la main, sur des plans imprimés ou dans un tableur, à côté du modèle. " +
+                   "On perd du temps, on oublie des éléments, on compte deux fois, et le devis ne suit plus la maquette dès qu'elle change.");
+            Bullets(col,
+                "Un devis défendable : chaque quantité vient de la maquette ou porte son hypothèse écrite ; chaque ligne renvoie à ses éléments Revit, en un double-clic.",
+                "Le langage du chantier : gros œuvre, second œuvre, menuiseries – huisserie, lots techniques, niveau par niveau — avec, dedans, les éléments réels du modèle.",
+                "Une chaîne continue : du modèle au BOQ, au bordereau des prix, au sous-détail, au planning, à la simulation 4D et à MS Project / Primavera, sans ressaisie.",
+                "Un évaluateur rassuré : note de méthode, hypothèses à valider, contrôles de vraisemblance et recoupement avec les valeurs de Revit accompagnent chaque devis.");
+            P(col, "DanCI est l'outil que j'aurais voulu avoir pour l'audit FECOFA et pour chaque étude de prix : un métré juste, lisible et vérifiable, qui reste attaché à la maquette.");
+
+            // Signature
+            col.Item().PaddingTop(10).AlignRight().Column(c =>
+            {
+                c.Item().AlignRight().Text("Daniel AMISI RIDVAN").FontSize(13).Light().Italic().FontColor(Blue);
+                c.Item().AlignRight().Text("Ingénieur civil BTP · BIM · Autodesk Certified Instructor").FontSize(8.5f).FontColor(Muted);
+            });
+
+            // Competences en pastilles
+            col.Item().PaddingTop(8).Text("OUTILS PRATIQUÉS ET ENSEIGNÉS").FontSize(7.5f).SemiBold().LetterSpacing(0.15f).FontColor(Muted);
+            col.Item().PaddingTop(2).Inlined(i =>
+            {
+                i.Spacing(5);
+                foreach (string tool in new[] { "Revit Architecture", "Revit Structure", "Revit MEP", "Navisworks Manage", "Autodesk Docs / Build", "Robot Structural Analysis",
+                                                "Civil 3D", "AutoCAD", "MS Project", "Primavera P6", "Python" })
+                    i.Item().Background(Soft).Border(0.6f).BorderColor("#DCE6F2").CornerRadius(9).PaddingVertical(2).PaddingHorizontal(8).Text(tool).FontSize(8).FontColor(Blue);
             });
         }
 

@@ -3292,6 +3292,16 @@ Les lots sont rangés dans l'ordre des corps d'état, y compris dans le récapit
   - nouvelle quatrième de couverture bleu nuit : promesse du logiciel, auteur, lien LinkedIn et version.
 - **Schéma du parcours :** recoloré en nuit et cyan.
 
+## 4 duodenonagies-sedecies. Guide : présentation de l'auteur d'après son CV (0.83.0)
+
+« Le mot de l'auteur » présente Daniel AMISI RIDVAN :
+- **Carte d'identité :** ingénieur civil BTP, coordination Architecture · Structure · MEP, BIM et supervision de projets ; Autodesk Certified Instructor ; Kinshasa ; lien LinkedIn.
+- **Chiffres clés :** dans la construction depuis 2019 ; plus de 40 ingénieurs et architectes formés ; 6 pays africains ; 4 chantiers supervisés en parallèle ; 60 jours d'avance sur l'échéance contractuelle.
+- **Sections :** Parcours, Ma vision des projets, Ma manière de gérer un projet, et Pourquoi un outil comme DanCI pour les utilisateurs de Revit.
+- **Fin de page :** signature et outils pratiqués et enseignés.
+
+La couverture et la quatrième de couverture reprennent son titre. Les coordonnées personnelles (téléphone, e-mails) ne figurent pas dans le guide.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
