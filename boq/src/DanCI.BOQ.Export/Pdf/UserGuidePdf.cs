@@ -16,9 +16,21 @@ namespace DanCI.BOQ.Export.Pdf
     /// </summary>
     public static class UserGuidePdf
     {
-        private const string Blue = "#1F4E79";
-        private const string Accent = "#C05600";
-        private const string Soft = "#EEF4FA";
+        // Palette « chic » : bleu nuit, cyan et violet (memes teintes que la fenetre), orange pour les pastilles.
+        private const string Blue = "#13294B";
+        private const string Night = "#0B1730";
+        private const string Cyan = "#0097B2";
+        private const string Violet = "#6E56CF";
+        private const string Accent = "#D9480F";
+        private const string Soft = "#F3F7FC";
+        private const string Ink = "#1E2A3B";
+        private const string Muted = "#6B7A90";
+
+        /// <summary>Filet en degrade cyan → violet qui s'efface (SVG).</summary>
+        private static string Rule(int width = 600) =>
+            "<svg xmlns='http://www.w3.org/2000/svg' width='" + width + "' height='4' viewBox='0 0 " + width + " 4'><defs><linearGradient id='g' x1='0' x2='1'>" +
+            "<stop offset='0' stop-color='#00B8D4'/><stop offset='0.55' stop-color='#6E56CF'/><stop offset='1' stop-color='#6E56CF' stop-opacity='0'/></linearGradient></defs>" +
+            "<rect width='" + width + "' height='2.4' rx='1.2' fill='url(#g)'/></svg>";
 
         /// <param name="dashboardSvg">Tableau de bord exporte d'un projet exemple (facultatif).</param>
         /// <param name="ganttSvgs">Pages de Gantt d'un projet exemple (facultatif).</param>
@@ -30,29 +42,50 @@ namespace DanCI.BOQ.Export.Pdf
             shots = captures ?? new Dictionary<string, byte[]>();
             return Document.Create(doc =>
             {
+                // Couverture pleine page, bleu nuit.
                 doc.Page(page =>
                 {
                     page.Size(PageSizes.A4);
-                    page.Margin(36);
-                    page.DefaultTextStyle(t => t.FontSize(9.5f).LineHeight(1.25f));
-                    page.Header().Row(r =>
+                    page.Margin(0);
+                    page.PageColor(Night);
+                    page.Background().Svg(CoverBackground());
+                    page.Content().Element(Cover);
+                    page.Footer().Element(CoverFooter);
+                });
+                doc.Page(page =>
+                {
+                    page.Size(PageSizes.A4);
+                    page.Margin(40);
+                    page.MarginTop(30);
+                    page.DefaultTextStyle(t => t.FontSize(9.5f).LineHeight(1.35f).FontColor(Ink));
+                    page.Header().PaddingBottom(10).Column(h =>
                     {
-                        r.RelativeItem().Text("DanCI — Métré & BOQ · Guide utilisateur").FontSize(8).FontColor(Colors.Grey.Darken1);
-                        r.ConstantItem(120).AlignRight().Text("version " + ProductInfo.ApplicationVersion).FontSize(8).FontColor(Colors.Grey.Darken1);
+                        h.Item().Row(r =>
+                        {
+                            r.RelativeItem().Text(t =>
+                            {
+                                t.Span("DanCI").SemiBold().FontColor(Blue).FontSize(8.5f);
+                                t.Span("   Métré & BOQ · Guide utilisateur").FontColor(Muted).FontSize(8);
+                            });
+                            r.ConstantItem(120).AlignRight().Text("version " + ProductInfo.ApplicationVersion).FontSize(8).FontColor(Muted);
+                        });
+                        h.Item().PaddingTop(3).Height(3).Svg(Rule(520)).FitArea();
                     });
-                    page.Footer().AlignRight().Text(t =>
+                    page.Footer().Row(r =>
                     {
-                        t.DefaultTextStyle(s => s.FontSize(8).FontColor(Colors.Grey.Darken1));
-                        t.Span("Page ");
-                        t.CurrentPageNumber();
-                        t.Span(" / ");
-                        t.TotalPages();
+                        r.RelativeItem().AlignBottom().Text("Daniel AMISI RIDVAN · DanCI — Métré & BOQ").FontSize(7.5f).FontColor(Muted);
+                        r.AutoItem().Background(Blue).CornerRadius(8).PaddingVertical(2).PaddingHorizontal(9).Text(t =>
+                        {
+                            t.DefaultTextStyle(x => x.FontSize(8).FontColor(Colors.White).SemiBold());
+                            t.CurrentPageNumber();
+                            t.Span(" / ");
+                            t.TotalPages();
+                        });
                     });
                     page.Content().Column(col =>
                     {
-                        col.Spacing(5);
-                        Cover(col);
-                        Author(col);
+                        col.Spacing(6);
+                        Author(col, first: true);
                         Contents(col);
                         foreach (var section in Sections(dashboardSvg, ganttSvgs)) section(col);
                     });
@@ -68,7 +101,7 @@ namespace DanCI.BOQ.Export.Pdf
             Figure(col, svg, caption + " (maquette annotée : les numéros renvoient aux explications).", height);
             if (captureKey != null && shots != null && shots.TryGetValue(captureKey, out byte[] png) && png != null && png.Length > 0)
             {
-                col.Item().PaddingTop(4).Border(0.5f).BorderColor(Colors.Grey.Lighten1).Image(png).FitWidth();
+                col.Item().PaddingTop(6).Border(0.6f).BorderColor("#D5DFEC").CornerRadius(8).Padding(3).Image(png).FitWidth();
                 col.Item().AlignCenter().Text("Capture réelle de cet écran sur votre projet.").FontSize(8).Italic().FontColor(Colors.Grey.Darken2);
             }
         }
@@ -77,7 +110,7 @@ namespace DanCI.BOQ.Export.Pdf
         private static void Shot(ColumnDescriptor col, string key, string caption)
         {
             if (shots == null || !shots.TryGetValue(key, out byte[] png) || png == null || png.Length == 0) return;
-            col.Item().PaddingTop(4).Border(0.5f).BorderColor(Colors.Grey.Lighten1).Image(png).FitWidth();
+            col.Item().PaddingTop(6).Border(0.6f).BorderColor("#D5DFEC").CornerRadius(8).Padding(3).Image(png).FitWidth();
             col.Item().AlignCenter().Text(caption + " — capture réelle sur votre projet.").FontSize(8).Italic().FontColor(Colors.Grey.Darken2);
         }
 
@@ -90,7 +123,7 @@ namespace DanCI.BOQ.Export.Pdf
                 i++;
                 col.Item().PaddingLeft(4).Row(r =>
                 {
-                    r.ConstantItem(18).Height(15).Background("#E8590C").AlignCenter().AlignMiddle().Text(i.ToString()).FontColor(Colors.White).Bold().FontSize(8.5f);
+                    r.ConstantItem(17).Height(17).Background(Accent).CornerRadius(8.5f).AlignCenter().AlignMiddle().Text(i.ToString()).FontColor(Colors.White).Bold().FontSize(8f);
                     r.ConstantItem(7);
                     r.RelativeItem().Text(T(s));
                 });
@@ -98,14 +131,31 @@ namespace DanCI.BOQ.Export.Pdf
         }
 
         // ------------------------------------------------------------ mise en forme
+        /// <summary>Ouverture de chapitre : grand numero fin, titre fin, filet degrade.</summary>
         private static void H1(ColumnDescriptor col, string number, string title)
         {
             col.Item().PageBreak();
-            col.Item().PaddingBottom(4).BorderBottom(2).BorderColor(Blue).Text(number + ". " + title).FontSize(17).Bold().FontColor(Blue);
+            col.Item().PaddingTop(6).Row(r =>
+            {
+                r.AutoItem().AlignBottom().Text(number.PadLeft(2, '0')).FontSize(40).Light().FontColor(Cyan);
+                r.ConstantItem(14);
+                r.RelativeItem().AlignBottom().PaddingBottom(7).Column(c =>
+                {
+                    c.Item().Text("CHAPITRE " + number).FontSize(7.5f).SemiBold().LetterSpacing(0.18f).FontColor(Muted);
+                    c.Item().Text(title).FontSize(20).Light().FontColor(Blue);
+                });
+            });
+            col.Item().PaddingBottom(8).Height(3).Svg(Rule(520)).FitArea();
         }
 
+        /// <summary>Intertitre : filet cyan a gauche, texte bleu nuit demi-gras.</summary>
         private static void H2(ColumnDescriptor col, string title) =>
-            col.Item().PaddingTop(8).Text(title).FontSize(12).Bold().FontColor(Blue);
+            col.Item().PaddingTop(10).PaddingBottom(1).Row(r =>
+            {
+                r.ConstantItem(3).Background(Cyan).CornerRadius(1.5f);
+                r.ConstantItem(8);
+                r.RelativeItem().Text(title).FontSize(12.5f).SemiBold().FontColor(Blue);
+            });
 
         /// <summary>Symboles absents de la police du PDF : retires (le texte reste lisible sans eux).</summary>
         private static string T(string s)
@@ -126,7 +176,7 @@ namespace DanCI.BOQ.Export.Pdf
                 i++;
                 col.Item().PaddingLeft(6).Row(r =>
                 {
-                    r.ConstantItem(20).Height(16).Background(Blue).AlignCenter().AlignMiddle().Text(i.ToString()).FontColor(Colors.White).Bold().FontSize(8.5f);
+                    r.ConstantItem(18).Height(18).Background(Blue).CornerRadius(9).AlignCenter().AlignMiddle().Text(i.ToString()).FontColor(Colors.White).Bold().FontSize(8.5f);
                     r.ConstantItem(8);
                     r.RelativeItem().Text(T(s));
                 });
@@ -138,16 +188,21 @@ namespace DanCI.BOQ.Export.Pdf
             foreach (string s in items)
                 col.Item().PaddingLeft(10).Row(r =>
                 {
-                    r.ConstantItem(12).Text("•").FontColor(Blue).Bold();
+                    r.ConstantItem(12).PaddingTop(4.5f).Height(5).Width(5).Background(Cyan).CornerRadius(2.5f);
                     r.RelativeItem().Text(T(s));
                 });
         }
 
+        /// <summary>Encadre : carte arrondie, filet de couleur a gauche, titre en petites capitales.</summary>
         private static void Note(ColumnDescriptor col, string title, string text, string color = Accent) =>
-            col.Item().PaddingVertical(4).BorderLeft(3).BorderColor(color).Background(Soft).Padding(8).Column(c =>
+            col.Item().PaddingVertical(5).Background(Soft).CornerRadius(8).Border(0.6f).BorderColor("#DCE6F2").Row(r =>
             {
-                c.Item().Text(title).Bold().FontColor(color);
-                c.Item().Text(T(text));
+                r.ConstantItem(4).Background(color == Blue ? Cyan : color).CornerRadius(2);
+                r.RelativeItem().Padding(10).Column(c =>
+                {
+                    c.Item().Text(title.ToUpperInvariant()).FontSize(8).SemiBold().LetterSpacing(0.08f).FontColor(color == Blue ? Cyan : color);
+                    c.Item().PaddingTop(2).Text(T(text));
+                });
             });
 
         private static void Table(ColumnDescriptor col, string[] head, params string[][] rows) =>
@@ -160,7 +215,7 @@ namespace DanCI.BOQ.Export.Pdf
                 });
                 t.Header(h =>
                 {
-                    foreach (string x in head) h.Cell().Background(Blue).Padding(4).Text(x).FontColor(Colors.White).Bold().FontSize(8.5f);
+                    foreach (string x in head) h.Cell().Background(Blue).PaddingVertical(5).PaddingHorizontal(6).Text(x.ToUpperInvariant()).FontColor(Colors.White).SemiBold().FontSize(7.8f).LetterSpacing(0.05f);
                 });
                 int k = 0;
                 foreach (string[] row in rows)
@@ -168,9 +223,9 @@ namespace DanCI.BOQ.Export.Pdf
                     bool z = k++ % 2 == 1;
                     for (int i = 0; i < row.Length; i++)
                     {
-                        var text = t.Cell().Background(z ? "#F5F8FB" : Colors.White).BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(4)
+                        var text = t.Cell().Background(z ? "#F6F9FD" : Colors.White).BorderBottom(0.5f).BorderColor("#E3EAF3").PaddingVertical(4.5f).PaddingHorizontal(6)
                             .Text(T(row[i])).FontSize(8.5f);
-                        if (i == 0) text.SemiBold();
+                        if (i == 0) text.SemiBold().FontColor(Blue);
                     }
                 }
             });
@@ -178,35 +233,69 @@ namespace DanCI.BOQ.Export.Pdf
         private static void Figure(ColumnDescriptor col, string svg, string caption, float height)
         {
             if (string.IsNullOrEmpty(svg)) return;
-            col.Item().PaddingTop(6).Border(0.5f).BorderColor(Colors.Grey.Lighten1).MaxHeight(Math.Max(height, 330)).Svg(svg).FitArea();
-            col.Item().AlignCenter().Text(caption).FontSize(8).Italic().FontColor(Colors.Grey.Darken2);
+            col.Item().PaddingTop(8).Border(0.6f).BorderColor("#D5DFEC").CornerRadius(8).Padding(4).MaxHeight(Math.Max(height, 330)).Svg(svg).FitArea();
+            col.Item().PaddingTop(2).AlignCenter().Text(caption).FontSize(8).Italic().FontColor(Muted);
         }
 
         // ------------------------------------------------------------ couverture et sommaire
-        private static void Cover(ColumnDescriptor col)
+        /// <summary>Fond de couverture : degrade nuit, halo cyan, filets de construction (SVG pleine page A4).</summary>
+        private static string CoverBackground() =>
+            "<svg xmlns='http://www.w3.org/2000/svg' width='595' height='842' viewBox='0 0 595 842' preserveAspectRatio='none'><defs>" +
+            "<linearGradient id='bg' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#0B1730'/><stop offset='0.55' stop-color='#102446'/><stop offset='1' stop-color='#070D1A'/></linearGradient>" +
+            "<radialGradient id='halo' cx='0.18' cy='0.12' r='0.75'><stop offset='0' stop-color='#00E5FF' stop-opacity='0.22'/><stop offset='1' stop-color='#00E5FF' stop-opacity='0'/></radialGradient>" +
+            "<linearGradient id='ln' x1='0' x2='1'><stop offset='0' stop-color='#00E5FF'/><stop offset='0.6' stop-color='#9A7BFF'/><stop offset='1' stop-color='#9A7BFF' stop-opacity='0'/></linearGradient></defs>" +
+            "<rect width='595' height='842' fill='url(#bg)'/><rect width='595' height='842' fill='url(#halo)'/>" +
+            // trame de « plan » tres discrete
+            string.Concat(Enumerable.Range(1, 14).Select(i => "<line x1='" + (i * 42) + "' y1='0' x2='" + (i * 42) + "' y2='842' stroke='#FFFFFF' stroke-opacity='0.035'/>")) +
+            string.Concat(Enumerable.Range(1, 20).Select(i => "<line x1='0' y1='" + (i * 42) + "' x2='595' y2='" + (i * 42) + "' stroke='#FFFFFF' stroke-opacity='0.035'/>")) +
+            // silhouette d'immeuble en filets
+            "<g fill='none' stroke='#00E5FF' stroke-opacity='0.28' stroke-width='1'><rect x='360' y='430' width='150' height='250'/><line x1='360' y1='492' x2='510' y2='492'/>" +
+            "<line x1='360' y1='555' x2='510' y2='555'/><line x1='360' y1='617' x2='510' y2='617'/><line x1='410' y1='430' x2='410' y2='680'/><line x1='460' y1='430' x2='460' y2='680'/>" +
+            "<rect x='300' y='520' width='60' height='160'/><line x1='300' y1='600' x2='360' y2='600'/></g>" +
+            "<line x1='60' y1='680' x2='560' y2='680' stroke='#9A7BFF' stroke-opacity='0.4' stroke-width='1'/>" +
+            "<rect x='56' y='300' width='230' height='2.5' rx='1.2' fill='url(#ln)'/></svg>";
+
+        /// <summary>Bas de couverture : auteur, version, mention des illustrations.</summary>
+        private static void CoverFooter(IContainer container)
         {
-            col.Item().Height(130);
-            col.Item().Text("DanCI").FontSize(40).Bold().FontColor(Blue);
-            col.Item().Text("Métré & BOQ pour Revit").FontSize(22).FontColor(Blue);
-            col.Item().PaddingTop(10).Width(120).Height(4).Background(Accent);
-            col.Item().PaddingTop(16).Text("GUIDE UTILISATEUR").FontSize(16).Bold();
-            col.Item().Text("Version " + ProductInfo.ApplicationVersion + " — Revit 2025, 2026, 2027").FontSize(11).FontColor(Colors.Grey.Darken2);
-            col.Item().PaddingTop(30).Text("Du modèle Revit au devis : métré, bordereau des prix, sous-détail, planning, simulation 4D et dossier d'exports.")
-                .FontSize(11).Italic();
-            col.Item().Height(140);
-            Note(col, "À propos des illustrations",
-                "Les figures de ce guide sont produites par l'extension sur un projet exemple (tableau de bord, Gantt) ou sont des schémas. " +
-                "Ce ne sont pas des captures d'écran de Revit : l'aspect exact des fenêtres peut différer légèrement selon votre écran.", Blue);
+            container.PaddingHorizontal(56).PaddingBottom(44).Column(col =>
+            {
+                col.Item().Row(r =>
+                {
+                    r.RelativeItem().Column(c =>
+                    {
+                        c.Item().Text("Daniel AMISI RIDVAN").FontSize(12).SemiBold().FontColor("#F2F6FF");
+                        c.Item().Text("Concepteur").FontSize(9).Italic().FontColor("#8FA6C8");
+                    });
+                    r.AutoItem().AlignBottom().Border(0.8f).BorderColor("#5500E5FF").CornerRadius(10).PaddingVertical(4).PaddingHorizontal(12)
+                        .Text("Version " + ProductInfo.ApplicationVersion + "  ·  Revit 2025 · 2026 · 2027").FontSize(9).FontColor("#BFEFFF");
+                });
+                col.Item().PaddingTop(16).Text("Les figures sont produites par l'extension sur un projet exemple ou sont des schémas ; l'aspect exact des fenêtres peut différer légèrement selon votre écran.")
+                    .FontSize(7.5f).Italic().FontColor("#6B7FA0");
+            });
+        }
+
+        private static void Cover(IContainer container)
+        {
+            container.PaddingHorizontal(56).PaddingTop(150).PaddingBottom(48).Column(col =>
+            {
+                col.Item().Text("GUIDE UTILISATEUR").FontSize(10).SemiBold().LetterSpacing(0.3f).FontColor("#6FD3E6");
+                col.Item().PaddingTop(10).Text("DanCI").FontSize(64).Light().FontColor("#F2F6FF");
+                col.Item().Text("Métré & BOQ pour Revit").FontSize(24).Light().FontColor("#BFEFFF");
+                col.Item().Height(30);
+                col.Item().PaddingTop(8).Width(300).Text("Du modèle Revit au devis : métré, bordereau des prix, sous-détail, planning, simulation 4D et dossier d'exports.")
+                    .FontSize(11.5f).Light().Italic().FontColor("#C9D6EA");
+            });
         }
 
         /// <summary>Le mot de l'auteur : qui a concu l'extension, pourquoi, et pourquoi dans Revit.</summary>
-        private static void Author(ColumnDescriptor col)
+        private static void Author(ColumnDescriptor col, bool first = false)
         {
-            col.Item().PageBreak();
-            col.Item().Text("Le mot de l'auteur").FontSize(17).Bold().FontColor(Blue);
-            col.Item().PaddingTop(2).Width(80).Height(3).Background(Accent);
-            col.Item().PaddingTop(8).Text(T("Daniel AMISI RIDVAN")).FontSize(13).Bold();
-            col.Item().Text(T("Concepteur de DanCI — Métré & BOQ")).FontSize(10).Italic().FontColor(Colors.Grey.Darken2);
+            if (!first) col.Item().PageBreak();
+            col.Item().Text("Le mot de l'auteur").FontSize(24).Light().FontColor(Blue);
+            col.Item().PaddingBottom(6).Height(3).Svg(Rule(300)).FitArea();
+            col.Item().PaddingTop(4).Text(T("Daniel AMISI RIDVAN")).FontSize(13).SemiBold().FontColor(Blue);
+            col.Item().Text(T("Concepteur de DanCI — Métré & BOQ")).FontSize(10).Italic().FontColor(Muted);
             H2(col, "Pourquoi ce logiciel");
             P(col, "Un devis se juge sur la confiance qu'on peut lui accorder. Celui qui évalue un bordereau des quantités doit pouvoir retrouver d'où vient chaque " +
                    "chiffre, sans être troublé par des quantités sorties de nulle part ou des lignes qui ne correspondent à rien dans le projet. DanCI — Métré & BOQ " +
@@ -236,8 +325,17 @@ namespace DanCI.BOQ.Export.Pdf
         private static void Contents(ColumnDescriptor col)
         {
             col.Item().PageBreak();
-            col.Item().Text("Sommaire").FontSize(17).Bold().FontColor(Blue);
-            for (int i = 0; i < Chapters.Length; i++) col.Item().PaddingLeft(10).PaddingVertical(2).Text((i + 1) + ". " + Chapters[i]).FontSize(11);
+            col.Item().Text("Sommaire").FontSize(24).Light().FontColor(Blue);
+            col.Item().PaddingBottom(8).Height(3).Svg(Rule(300)).FitArea();
+            for (int i = 0; i < Chapters.Length; i++)
+            {
+                int k = i;
+                col.Item().BorderBottom(0.5f).BorderColor("#E3EAF3").PaddingVertical(4).Row(r =>
+                {
+                    r.ConstantItem(34).Text((k + 1).ToString("00")).FontSize(13).Light().FontColor(Cyan);
+                    r.RelativeItem().AlignMiddle().Text(Chapters[k]).FontSize(11).FontColor(Ink);
+                });
+            }
             col.Item().PaddingTop(14);
             Note(col, "Comment lire ce guide",
                 "Chaque chapitre suit le même plan : à quoi sert l'écran, une maquette annotée de l'écran (les pastilles orange numérotées renvoient " +

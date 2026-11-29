@@ -3239,6 +3239,23 @@ Les lots sont rangés dans l'ordre des corps d'état, y compris dans le récapit
   - date d'état avec un halo.
 - **Fond :** le fond nuit du Studio est fixe, identique quel que soit le thème.
 
+## 4 duodenonagies-terdecies. Guide PDF au style « chic » (0.80.0)
+
+- **Couverture pleine page :**
+  - fond bleu nuit en dégradé, avec un halo cyan et une trame de plan discrète ;
+  - silhouette d'immeuble dessinée en filets ;
+  - titre « DanCI » en caractères fins et filet cyan-violet ;
+  - auteur et version en pied de page.
+- **En-tête et pied de page :** un filet dégradé en tête de chaque page ; le pied de page porte l'auteur et le numéro de page dans une pastille.
+- **Chapitres :** grand numéro fin en cyan (01, 02…), « CHAPITRE n » en petites capitales, titre fin et filet dégradé.
+- **Sommaire :** numéros fins en cyan et lignes séparées par des filets.
+- **Contenu :**
+  - intertitres avec un filet cyan ;
+  - puces rondes et pastilles numérotées rondes ;
+  - encadrés en cartes arrondies, titrés en petites capitales ;
+  - tableaux aux en-têtes bleu nuit en capitales et aux lignes alternées ;
+  - figures dans des cadres arrondis.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
