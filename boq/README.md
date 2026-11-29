@@ -3219,6 +3219,14 @@ Les lots sont rangés dans l'ordre des corps d'état, y compris dans le récapit
   - cadres en dégradé avec une ombre douce.
 - **Studio 4D :** bandeau supérieur en dégradé ; titre et date en caractères fins.
 
+## 4 duodenonagies-undecies. Tableau de bord au style « chic » (0.78.0)
+
+- **Barre de commande :** en dégradé nuit.
+- **Titre :** « Tableau de bord de pilotage » en grands caractères fins, avec un halo discret, un filet cyan qui s'efface et le projet en italique.
+- **Note de santé :** en caractères fins, avec une jauge arrondie.
+- **Tuiles :** cartes en dégradé aux coins arrondis, halo de la couleur de la tuile, chiffres en caractères fins et jauges arrondies.
+- **Panneaux :** l'anneau des lots, l'origine des montants, les prix à saisir, la répartition par lot et les voyants deviennent des cartes en dégradé, arrondies, avec une ombre douce et des titres plus fins.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

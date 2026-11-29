@@ -299,6 +299,24 @@
             <Setter Property="Foreground" Value="#FF8FA6C8"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
+        <!-- Panneau « chic » : carte en degrade, coins arrondis, ombre douce -->
+        <Style x:Key="Chic.Panel" TargetType="Border">
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="12"/>
+            <Setter Property="BorderBrush" Value="#2A00E5FF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#FF152948" Offset="0"/>
+                        <GradientStop Color="#FF0D1A31" Offset="1"/>
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Effect">
+                <Setter.Value><DropShadowEffect Color="#FF000814" BlurRadius="12" ShadowDepth="2" Opacity="0.4"/></Setter.Value>
+            </Setter>
+        </Style>
         <!-- Filet sous le titre : couleur de l'onglet (Tag), qui s'efface vers la droite -->
         <Style x:Key="Chic.Rule" TargetType="Border">
             <Setter Property="Height" Value="2"/>
@@ -553,7 +571,14 @@
             <TabItem Header="Tableau de bord" Tag="#FF00E5FF">
                 <DockPanel x:Name="DashboardRoot" Background="{DynamicResource Fx.Night}" TextElement.Foreground="{DynamicResource Fx.Text}">
                 <!-- Barre de commande : bascule tableau interactif / planche du PDF -->
-                <Border DockPanel.Dock="Top" Background="{DynamicResource Fx.Strip}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,0,0,1" Padding="12,6">
+                <Border DockPanel.Dock="Top" BorderBrush="#5500E5FF" BorderThickness="0,0,0,1" Padding="14,7">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#FF0B1730" Offset="0"/>
+                            <GradientStop Color="#FF102446" Offset="0.55"/>
+                            <GradientStop Color="#FF0B1730" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="{Binding BoardToggleLabel}" Command="{Binding ToggleBoardCommand}" Tag="violet"
                                 ToolTip="Basculer entre le tableau de bord interactif et la planche dessinée (identique au PDF / Excel)."/>
@@ -594,19 +619,20 @@
                         <StackPanel DataContext="{Binding Dashboard}">
                             <DockPanel Margin="0,0,0,10">
                                 <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
-                                    <TextBlock Text="NOTE DE SANTÉ" Foreground="{DynamicResource Fx.Muted}" FontSize="10" HorizontalAlignment="Right"/>
-                                    <TextBlock Text="{Binding ScoreText}" Foreground="{Binding ScoreColor}" FontSize="26" FontWeight="Bold" HorizontalAlignment="Right">
+                                    <TextBlock Text="NOTE DE SANTÉ" Foreground="#FF8FA6C8" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                    <TextBlock Text="{Binding ScoreText}" Foreground="{Binding ScoreColor}" FontFamily="Segoe UI Light" FontSize="34" HorizontalAlignment="Right">
                                         <TextBlock.Effect><DropShadowEffect Color="#FF00E5FF" BlurRadius="14" ShadowDepth="0" Opacity="0.6"/></TextBlock.Effect>
                                     </TextBlock>
-                                    <Border Height="4" Width="180" Background="{DynamicResource Fx.Line}" HorizontalAlignment="Right">
-                                        <Border Height="4" Width="{Binding ScoreAngleWidth}" Background="{Binding ScoreColor}" HorizontalAlignment="Left"/>
+                                    <Border Height="5" Width="180" Background="#FF1E2B45" CornerRadius="2.5" HorizontalAlignment="Right">
+                                        <Border Height="5" Width="{Binding ScoreAngleWidth}" Background="{Binding ScoreColor}" CornerRadius="2.5" HorizontalAlignment="Left"/>
                                     </Border>
                                 </StackPanel>
                                 <StackPanel>
-                                    <TextBlock Text="TABLEAU DE BORD DE PILOTAGE" Foreground="{DynamicResource Fx.Ink.Cyan}" FontSize="20" FontWeight="Bold">
-                                        <TextBlock.Effect><DropShadowEffect Color="#FF00E5FF" BlurRadius="16" ShadowDepth="0" Opacity="0.7"/></TextBlock.Effect>
+                                    <TextBlock Text="Tableau de bord de pilotage" Style="{StaticResource Chic.Title}" FontSize="30">
+                                        <TextBlock.Effect><DropShadowEffect Color="#FF00E5FF" BlurRadius="18" ShadowDepth="0" Opacity="0.35"/></TextBlock.Effect>
                                     </TextBlock>
-                                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fx.Muted}" FontSize="12" TextWrapping="Wrap"/>
+                                    <Border Style="{StaticResource Chic.Rule}" Width="220"/>
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource Chic.Subtitle}" FontSize="12"/>
                                 </StackPanel>
                             </DockPanel>
 
@@ -617,17 +643,23 @@
                                         <Button Style="{StaticResource Hit}" Margin="0,0,8,8" Width="204"
                                                 Command="{Binding DataContext.DashboardNavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
                                                 ToolTip="{Binding Hint, TargetNullValue='Cliquer pour ouvrir le détail'}">
-                                        <Border Padding="10" Background="{DynamicResource Fx.Panel}" BorderBrush="{Binding Accent}" BorderThickness="0,3,0,0" CornerRadius="6">
-                                            <Border.Effect><DropShadowEffect Color="{Binding Accent}" BlurRadius="12" ShadowDepth="0" Opacity="0.25"/></Border.Effect>
+                                        <Border Padding="12,10" BorderBrush="{Binding Accent}" BorderThickness="0,2,0,0" CornerRadius="10">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                    <GradientStop Color="#FF1A2E50" Offset="0"/>
+                                                    <GradientStop Color="#FF0E1B33" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                            <Border.Effect><DropShadowEffect Color="{Binding Accent}" BlurRadius="14" ShadowDepth="0" Opacity="0.22"/></Border.Effect>
                                             <StackPanel>
                                                 <DockPanel>
                                                     <TextBlock DockPanel.Dock="Right" Text="›" Foreground="{Binding Accent}" FontSize="14" Margin="0,-4,0,0"/>
-                                                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Fx.Muted}" FontSize="10"/>
+                                                    <TextBlock Text="{Binding Label}" Foreground="#FF8FA6C8" FontSize="10" FontWeight="SemiBold"/>
                                                 </DockPanel>
-                                                <TextBlock Text="{Binding Value}" Foreground="{Binding Color}" FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-                                                <Border Height="4" Width="180" HorizontalAlignment="Left" Background="{DynamicResource Fx.Line}" Margin="0,4,0,2"
+                                                <TextBlock Text="{Binding Value}" Foreground="{Binding Color}" FontFamily="Segoe UI Light" FontSize="23" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                                                <Border Height="4" Width="180" HorizontalAlignment="Left" Background="#FF1E2B45" CornerRadius="2" Margin="0,4,0,3"
                                                         Visibility="{Binding HasGauge, Converter={StaticResource BoolToVis}}">
-                                                    <Border Height="4" Width="{Binding GaugeWidth}" HorizontalAlignment="Left" Background="{Binding Color}"/>
+                                                    <Border Height="4" Width="{Binding GaugeWidth}" HorizontalAlignment="Left" Background="{Binding Color}" CornerRadius="2"/>
                                                 </Border>
                                                 <TextBlock Text="{Binding Sub}" Foreground="{DynamicResource Fx.Muted}" FontSize="10" TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>
@@ -646,9 +678,9 @@
                                     <ColumnDefinition Width="10"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="6" Padding="10">
+                                <Border Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <TextBlock Text="ANNEAU DES LOTS" Foreground="{DynamicResource Fx.Ink.Cyan}" FontWeight="Bold" Margin="0,0,0,6"/>
+                                        <TextBlock Text="ANNEAU DES LOTS" Foreground="{DynamicResource Fx.Ink.Cyan}" FontWeight="SemiBold" FontSize="11.5" Margin="0,0,0,6"/>
                                         <Grid Width="170" Height="170" HorizontalAlignment="Center">
                                             <Ellipse Stroke="{DynamicResource Fx.Line}" StrokeThickness="28" Margin="2"/>
                                             <ItemsControl ItemsSource="{Binding Lots}">
@@ -684,9 +716,9 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Grid.Column="2" Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="6" Padding="10">
+                                <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <TextBlock Text="ORIGINE DES MONTANTS" Foreground="{DynamicResource Fx.Ink.Green}" FontWeight="Bold" Margin="0,0,0,8"/>
+                                        <TextBlock Text="ORIGINE DES MONTANTS" Foreground="{DynamicResource Fx.Ink.Green}" FontWeight="SemiBold" FontSize="11.5" Margin="0,0,0,8"/>
                                         <TextBlock Text="D'où viennent les quantités qui font le devis ? Cliquez sur une part pour la vérifier." Foreground="{DynamicResource Fx.Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                         <Border Background="{DynamicResource Fx.Line}" CornerRadius="6" Height="22" Width="360" HorizontalAlignment="Left" ClipToBounds="True">
                                             <ItemsControl ItemsSource="{Binding Origins}">
@@ -719,11 +751,11 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Grid.Column="4" Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="6" Padding="10">
+                                <Border Grid.Column="4" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
                                         <DockPanel Margin="0,0,0,6">
                                             <TextBlock DockPanel.Dock="Right" Text="clic = saisir le prix" Foreground="{DynamicResource Fx.Muted}" FontSize="10" VerticalAlignment="Center"/>
-                                            <TextBlock Text="PRIX À SAISIR" Foreground="{DynamicResource Fx.Ink.Red}" FontWeight="Bold"/>
+                                            <TextBlock Text="PRIX À SAISIR" Foreground="{DynamicResource Fx.Ink.Red}" FontWeight="SemiBold" FontSize="11.5"/>
                                         </DockPanel>
                                         <TextBlock Text="{Binding MissingPricesHeader}" Foreground="{DynamicResource Fx.Muted}" FontSize="11" Style="{StaticResource Optional}" Margin="0,0,0,4"/>
                                         <ItemsControl ItemsSource="{Binding MissingPriceRows}">
@@ -757,11 +789,11 @@
                                     <ColumnDefinition Width="10"/>
                                     <ColumnDefinition Width="2*"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="6" Padding="10">
+                                <Border Grid.Column="0" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
                                         <DockPanel Margin="0,0,0,6">
                                             <TextBlock DockPanel.Dock="Right" Text="clic = BOQ filtré sur le lot" Foreground="{DynamicResource Fx.Muted}" FontSize="10" VerticalAlignment="Center"/>
-                                            <TextBlock Text="RÉPARTITION PAR LOT" Foreground="{DynamicResource Fx.Ink.Cyan}" FontWeight="Bold"/>
+                                            <TextBlock Text="RÉPARTITION PAR LOT" Foreground="{DynamicResource Fx.Ink.Cyan}" FontWeight="SemiBold" FontSize="11.5"/>
                                         </DockPanel>
                                         <ItemsControl ItemsSource="{Binding Lots}">
                                             <ItemsControl.ItemTemplate>
@@ -796,11 +828,11 @@
                                         </ItemsControl>
                                     </StackPanel>
                                 </Border>
-                                <Border Grid.Column="2" Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="6" Padding="10">
+                                <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
                                         <DockPanel Margin="0,0,0,6">
                                             <TextBlock DockPanel.Dock="Right" Text="clic = aller corriger" Foreground="{DynamicResource Fx.Muted}" FontSize="10" VerticalAlignment="Center"/>
-                                            <TextBlock Text="VOYANTS" Foreground="{DynamicResource Fx.Ink.Amber}" FontWeight="Bold"/>
+                                            <TextBlock Text="VOYANTS" Foreground="{DynamicResource Fx.Ink.Amber}" FontWeight="SemiBold" FontSize="11.5"/>
                                         </DockPanel>
                                         <ItemsControl ItemsSource="{Binding Signals}">
                                             <ItemsControl.ItemTemplate>
@@ -832,7 +864,7 @@
                                     <ColumnDefinition Width="10"/>
                                     <ColumnDefinition Width="2*"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="6" Padding="10">
+                                <Border Grid.Column="0" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
                                         <DockPanel Margin="0,0,0,6">
                                             <TextBlock DockPanel.Dock="Right" Text="clic = détail du métré" Foreground="{DynamicResource Fx.Muted}" FontSize="10" VerticalAlignment="Center"/>
@@ -872,7 +904,7 @@
                                         <TextBlock Text="Barre orange : part cumulée du total des travaux." Foreground="{DynamicResource Fx.Muted}" FontSize="10" Margin="0,4,0,0"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Grid.Column="2" Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="6" Padding="10">
+                                <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
                                         <DockPanel Margin="0,0,0,6">
                                             <TextBlock DockPanel.Dock="Right" Text="⊙ = voir dans Revit" Foreground="{DynamicResource Fx.Muted}" FontSize="10" VerticalAlignment="Center"/>
