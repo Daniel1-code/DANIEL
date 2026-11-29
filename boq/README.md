@@ -3282,6 +3282,16 @@ Les lots sont rangés dans l'ordre des corps d'état, y compris dans le récapit
   - contrôles : ambre ;
   - détail : gris-bleu.
 
+## 4 duodenonagies-quindecies. Guide utilisateur : édition soignée (0.82.0)
+
+- **Sommaire :** numéros de page alignés à droite. Chaque ligne est un lien cliquable vers son chapitre.
+- **Chapitres :** chacun ouvre sur un chapeau en italique fin, qui dit en une phrase ce que le lecteur va apprendre.
+- **Typographie calibrée :** corps 9,8 pt, interligne 1,42, marges latérales de 46 pt, espacement régulier entre les blocs.
+- **Auteur :**
+  - carte de contact bleu nuit avec le lien LinkedIn cliquable de Daniel AMISI RIDVAN, aussi repris sur la couverture ;
+  - nouvelle quatrième de couverture bleu nuit : promesse du logiciel, auteur, lien LinkedIn et version.
+- **Schéma du parcours :** recoloré en nuit et cyan.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

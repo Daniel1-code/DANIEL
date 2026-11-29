@@ -25,6 +25,8 @@ namespace DanCI.BOQ.Export.Pdf
         private const string Soft = "#F3F7FC";
         private const string Ink = "#1E2A3B";
         private const string Muted = "#6B7A90";
+        public const string LinkedInUrl = "https://www.linkedin.com/in/daniel-amisi-ridvan-6a7267214";
+        private const string LinkedInLabel = "linkedin.com/in/daniel-amisi-ridvan-6a7267214";
 
         /// <summary>Filet en degrade cyan → violet qui s'efface (SVG).</summary>
         private static string Rule(int width = 600) =>
@@ -55,9 +57,10 @@ namespace DanCI.BOQ.Export.Pdf
                 doc.Page(page =>
                 {
                     page.Size(PageSizes.A4);
-                    page.Margin(40);
+                    page.MarginHorizontal(46);
                     page.MarginTop(30);
-                    page.DefaultTextStyle(t => t.FontSize(9.5f).LineHeight(1.35f).FontColor(Ink));
+                    page.MarginBottom(34);
+                    page.DefaultTextStyle(t => t.FontSize(9.8f).LineHeight(1.42f).FontColor(Ink));
                     page.Header().PaddingBottom(10).Column(h =>
                     {
                         h.Item().Row(r =>
@@ -84,11 +87,20 @@ namespace DanCI.BOQ.Export.Pdf
                     });
                     page.Content().Column(col =>
                     {
-                        col.Spacing(6);
+                        col.Spacing(7);
                         Author(col, first: true);
                         Contents(col);
                         foreach (var section in Sections(dashboardSvg, ganttSvgs)) section(col);
                     });
+                });
+                // Quatrieme de couverture : bleu nuit, contact de l'auteur.
+                doc.Page(page =>
+                {
+                    page.Size(PageSizes.A4);
+                    page.Margin(0);
+                    page.PageColor(Night);
+                    page.Background().Svg(CoverBackground());
+                    page.Content().Element(BackCover);
                 });
             }).GeneratePdf();
         }
@@ -135,7 +147,7 @@ namespace DanCI.BOQ.Export.Pdf
         private static void H1(ColumnDescriptor col, string number, string title)
         {
             col.Item().PageBreak();
-            col.Item().PaddingTop(6).Row(r =>
+            col.Item().Section("ch" + number).PaddingTop(6).Row(r =>
             {
                 r.AutoItem().AlignBottom().Text(number.PadLeft(2, '0')).FontSize(40).Light().FontColor(Cyan);
                 r.ConstantItem(14);
@@ -145,7 +157,10 @@ namespace DanCI.BOQ.Export.Pdf
                     c.Item().Text(title).FontSize(20).Light().FontColor(Blue);
                 });
             });
-            col.Item().PaddingBottom(8).Height(3).Svg(Rule(520)).FitArea();
+            col.Item().PaddingBottom(4).Height(3).Svg(Rule(520)).FitArea();
+            int idx = int.TryParse(number, out int nn) ? nn - 1 : -1;
+            if (idx >= 0 && idx < Leads.Length)
+                col.Item().PaddingBottom(6).Text(Leads[idx]).FontSize(11).Light().Italic().FontColor(Muted);
         }
 
         /// <summary>Intertitre : filet cyan a gauche, texte bleu nuit demi-gras.</summary>
@@ -255,6 +270,29 @@ namespace DanCI.BOQ.Export.Pdf
             "<line x1='60' y1='680' x2='560' y2='680' stroke='#9A7BFF' stroke-opacity='0.4' stroke-width='1'/>" +
             "<rect x='56' y='300' width='230' height='2.5' rx='1.2' fill='url(#ln)'/></svg>";
 
+        /// <summary>Quatrieme de couverture : promesse du logiciel, auteur et lien LinkedIn.</summary>
+        private static void BackCover(IContainer container)
+        {
+            container.PaddingHorizontal(56).PaddingTop(200).Column(col =>
+            {
+                col.Item().Text("DanCI").FontSize(40).Light().FontColor("#F2F6FF");
+                col.Item().Text("Métré & BOQ pour Revit").FontSize(16).Light().FontColor("#BFEFFF");
+                col.Item().PaddingTop(12).Width(230).Height(3).Svg(Rule(230)).FitArea();
+                col.Item().PaddingTop(18).Width(360).Text("Un métré juste, lisible et vérifiable : chaque quantité vient de la maquette ou porte son hypothèse, " +
+                    "chaque ligne du devis renvoie à ses éléments Revit, et le même modèle alimente le planning, la simulation 4D et le dossier d'exports.")
+                    .FontSize(11).Light().FontColor("#C9D6EA").LineHeight(1.5f);
+                col.Item().PaddingTop(60).Text("CONÇU PAR").FontSize(8).SemiBold().LetterSpacing(0.25f).FontColor("#6FD3E6");
+                col.Item().PaddingTop(4).Text("Daniel AMISI RIDVAN").FontSize(16).Light().FontColor("#F2F6FF");
+                col.Item().PaddingTop(10).Row(r =>
+                {
+                    r.ConstantItem(26).Height(26).Background("#0A66C2").CornerRadius(5).AlignCenter().AlignMiddle().Text("in").FontSize(13).Bold().FontColor(Colors.White);
+                    r.ConstantItem(10);
+                    r.RelativeItem().AlignMiddle().Hyperlink(LinkedInUrl).Text(LinkedInLabel).FontSize(10).Underline().FontColor("#BFEFFF");
+                });
+                col.Item().PaddingTop(80).Text("Version " + ProductInfo.ApplicationVersion + "  ·  Revit 2025 · 2026 · 2027").FontSize(8.5f).FontColor("#8FA6C8");
+            });
+        }
+
         /// <summary>Bas de couverture : auteur, version, mention des illustrations.</summary>
         private static void CoverFooter(IContainer container)
         {
@@ -266,6 +304,7 @@ namespace DanCI.BOQ.Export.Pdf
                     {
                         c.Item().Text("Daniel AMISI RIDVAN").FontSize(12).SemiBold().FontColor("#F2F6FF");
                         c.Item().Text("Concepteur").FontSize(9).Italic().FontColor("#8FA6C8");
+                        c.Item().Hyperlink(LinkedInUrl).Text(LinkedInLabel).FontSize(8.5f).FontColor("#6FD3E6");
                     });
                     r.AutoItem().AlignBottom().Border(0.8f).BorderColor("#5500E5FF").CornerRadius(10).PaddingVertical(4).PaddingHorizontal(12)
                         .Text("Version " + ProductInfo.ApplicationVersion + "  ·  Revit 2025 · 2026 · 2027").FontSize(9).FontColor("#BFEFFF");
@@ -310,7 +349,18 @@ namespace DanCI.BOQ.Export.Pdf
                    "l'extension lit directement la maquette : chaque ligne du BOQ renvoie à ses éléments (un double-clic les montre dans la vue), et le devis suit le projet " +
                    "à chaque modification — il suffit de relancer l'analyse.");
             P(col, "Le même modèle sert ensuite au planning, à la simulation 4D de la construction et au dossier d'exports : une seule source, du dessin jusqu'au prix.");
-            Note(col, "Contact", "Retrouvez l'auteur sur LinkedIn : Daniel AMISI RIDVAN.", Blue);
+            // Carte de contact : lien LinkedIn cliquable.
+            col.Item().PaddingTop(8).Background(Night).CornerRadius(10).Padding(14).Row(r =>
+            {
+                r.ConstantItem(42).Height(42).Background("#0A66C2").CornerRadius(8).AlignCenter().AlignMiddle().Text("in").FontSize(20).Bold().FontColor(Colors.White);
+                r.ConstantItem(14);
+                r.RelativeItem().AlignMiddle().Column(c =>
+                {
+                    c.Item().Text("CONTACTER L'AUTEUR").FontSize(7.5f).SemiBold().LetterSpacing(0.18f).FontColor("#6FD3E6");
+                    c.Item().Text("Daniel AMISI RIDVAN").FontSize(12).SemiBold().FontColor("#F2F6FF");
+                    c.Item().Hyperlink(LinkedInUrl).Text(LinkedInLabel).FontSize(9.5f).Underline().FontColor("#BFEFFF");
+                });
+            });
         }
 
         private static readonly string[] Chapters =
@@ -322,6 +372,29 @@ namespace DanCI.BOQ.Export.Pdf
             "Dépannage et questions fréquentes"
         };
 
+        /// <summary>Chapeau de chaque chapitre : ce que le lecteur va apprendre (une phrase).</summary>
+        private static readonly string[] Leads =
+        {
+            "Le principe de l'extension, ce que la maquette doit contenir et les trois règles d'or.",
+            "Télécharger, installer en un double-clic et retrouver l'onglet DanCI dans Revit.",
+            "Les zones de la fenêtre, ses commandes et ses onglets, d'un coup d'œil.",
+            "De la maquette au premier devis : la portée, la phase, l'analyse et la lecture du résultat.",
+            "Corps d'état, lots, catégories Revit et types : lire le BOQ et vérifier chaque quantité dans la maquette.",
+            "Corriger la maquette, comprendre les exclusions, valider le métré et suivre les révisions du devis.",
+            "Régler le métré à votre méthode : bétons, coffrages, armatures, terrassements, maçonnerie.",
+            "Ajouter les lignes que la maquette ne peut pas mesurer, toujours marquées « Manuel ».",
+            "Saisir les prix unitaires, article par article ou variante par variante, en chiffres et en lettres.",
+            "Construire un prix : main-d'œuvre, matériaux, matériel et coefficient K.",
+            "Le devis décrit comme un CCTP et les heures de main-d'œuvre par unité.",
+            "Le planning calculé à partir des quantités, niveau par niveau, et le Gantt interactif.",
+            "Voir le bâtiment se construire dans Revit, niveau par niveau, et en faire une vidéo.",
+            "Le dossier complet : Excel, PDF, MS Project / Primavera, CSV et nomenclatures Revit.",
+            "Les hypothèses à faire valider avant de remettre le devis.",
+            "L'identité du projet, la présentation du devis et les réglages enregistrés avec le fichier Revit.",
+            "Les fichiers de configuration, pour adapter le catalogue et les règles à votre entreprise.",
+            "Les réponses aux questions fréquentes et la marche à suivre en cas de problème."
+        };
+
         private static void Contents(ColumnDescriptor col)
         {
             col.Item().PageBreak();
@@ -330,10 +403,16 @@ namespace DanCI.BOQ.Export.Pdf
             for (int i = 0; i < Chapters.Length; i++)
             {
                 int k = i;
-                col.Item().BorderBottom(0.5f).BorderColor("#E3EAF3").PaddingVertical(4).Row(r =>
+                string id = "ch" + (k + 1);
+                col.Item().SectionLink(id).BorderBottom(0.5f).BorderColor("#E3EAF3").PaddingVertical(4.5f).Row(r =>
                 {
                     r.ConstantItem(34).Text((k + 1).ToString("00")).FontSize(13).Light().FontColor(Cyan);
                     r.RelativeItem().AlignMiddle().Text(Chapters[k]).FontSize(11).FontColor(Ink);
+                    r.ConstantItem(40).AlignMiddle().AlignRight().Text(t =>
+                    {
+                        t.DefaultTextStyle(x => x.FontSize(10).Light().FontColor(Muted));
+                        t.BeginPageNumberOfSection(id);
+                    });
                 });
             }
             col.Item().PaddingTop(14);
@@ -872,7 +951,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
             for (int i = 0; i < steps.Length; i++)
             {
                 double x = 8 + i * 125;
-                sb.Append("<rect x='" + x + "' y='30' width='108' height='56' rx='10' fill='" + (i == 0 ? Blue : "#2E75B6") + "'/>");
+                sb.Append("<rect x='" + x + "' y='30' width='108' height='56' rx='12' fill='" + (i == 0 ? Cyan : "#1B3A66") + "'/>");
                 sb.Append("<text x='" + (x + 54) + "' y='52' text-anchor='middle' font-family='Lato' font-size='12' fill='white' font-weight='bold'>" + (i + 1) + "</text>");
                 sb.Append("<text x='" + (x + 54) + "' y='72' text-anchor='middle' font-family='Lato' font-size='11' fill='white'>" + System.Security.SecurityElement.Escape(steps[i]) + "</text>");
                 if (i < steps.Length - 1) sb.Append("<path d='M" + (x + 110) + " 58 L" + (x + 123) + " 58' stroke='" + Accent + "' stroke-width='3' marker-end='url(#a)'/>");
