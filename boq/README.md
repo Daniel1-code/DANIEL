@@ -3227,6 +3227,18 @@ Les lots sont rangés dans l'ordre des corps d'état, y compris dans le récapit
 - **Tuiles :** cartes en dégradé aux coins arrondis, halo de la couleur de la tuile, chiffres en caractères fins et jauges arrondies.
 - **Panneaux :** l'anneau des lots, l'origine des montants, les prix à saisir, la répartition par lot et les voyants deviennent des cartes en dégradé, arrondies, avec une ombre douce et des titres plus fins.
 
+## 4 duodenonagies-duodecies. Studio 4D au style « chic » (0.79.0)
+
+- **Indicateurs :** Terminées, En cours et Avancement deviennent des cartes en dégradé avec une ombre douce, des chiffres en caractères fins et un liseré de couleur.
+- **Bandeaux :** le bandeau du bas (tâches en cours, état de Revit, cadence) est en dégradé nuit. Le panneau de droite (courbe en S, montant par semaine, niveau par niveau) est en dégradé, avec des graphiques aux coins arrondis.
+- **Gantt :** même finition que l'onglet Planning :
+  - échelle de temps en dégradé et colonnes en petites capitales ;
+  - une ligne sur deux teintée ;
+  - en-têtes de niveau en bandeau dégradé avec un filet cyan ;
+  - barres « pilule » à reflet de verre ;
+  - date d'état avec un halo.
+- **Fond :** le fond nuit du Studio est fixe, identique quel que soit le thème.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

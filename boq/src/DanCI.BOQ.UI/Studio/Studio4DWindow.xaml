@@ -4,10 +4,38 @@
         xmlns:vm="clr-namespace:DanCI.BOQ.UI.ViewModels"
         Title="DanCI — Studio 4D" Width="1240" Height="340" MinWidth="820" MinHeight="150"
         WindowStartupLocation="Manual" ShowInTaskbar="False" FontSize="12"
-        Background="{DynamicResource Fx.Night}" Foreground="{DynamicResource Fx.Text}">
+        Background="#FF070D1A" Foreground="#FFE6EDF8">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <vm:PathGeometryConverter x:Key="PathGeo"/>
+        <!-- Style « chic » (couleurs fixes, independantes du theme) -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background">
+                <Setter.Value><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF1A2E50" Offset="0"/><GradientStop Color="#FF0E1B33" Offset="1"/></LinearGradientBrush></Setter.Value>
+            </Setter>
+            <Setter Property="BorderThickness" Value="0,2,0,0"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="12,6,14,7"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="MinWidth" Value="92"/>
+            <Setter Property="Effect">
+                <Setter.Value><DropShadowEffect Color="#FF000814" BlurRadius="10" ShadowDepth="1.5" Opacity="0.45"/></Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="CardCaption" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="9"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#FF8FA6C8"/>
+        </Style>
+        <Style x:Key="CardValue" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe UI Light"/>
+            <Setter Property="FontSize" Value="22"/>
+        </Style>
+        <Style x:Key="PanelTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#FF6FD3E6"/>
+        </Style>
     </Window.Resources>
     <DockPanel>
         <!-- Bandeau : date, lecture, indicateurs -->
@@ -76,26 +104,26 @@
                 </StackPanel>
                 <StackPanel Grid.Column="2" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal">
-                        <Border Background="#1A3DDC84" BorderBrush="#FF3DDC84" BorderThickness="0,3,0,0" CornerRadius="4" Padding="10,5" Margin="0,0,8,0" MinWidth="86">
+                        <Border Style="{StaticResource Card}" BorderBrush="#FF3DDC84" MinWidth="86">
                             <StackPanel>
-                                <TextBlock Text="TERMINÉES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Muted}"/>
-                                <TextBlock Text="{Binding DoneText}" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Green}"/>
+                                <TextBlock Text="TERMINÉES" Style="{StaticResource CardCaption}"/>
+                                <TextBlock Text="{Binding DoneText}" Style="{StaticResource CardValue}" Foreground="#FF3DDC84"/>
                             </StackPanel>
                         </Border>
-                        <Border Background="#1AFFC24D" BorderBrush="#FFFFC24D" BorderThickness="0,3,0,0" CornerRadius="4" Padding="10,5" Margin="0,0,8,0" MinWidth="86">
+                        <Border Style="{StaticResource Card}" BorderBrush="#FFFFC24D" MinWidth="86">
                             <StackPanel>
-                                <TextBlock Text="EN COURS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Muted}"/>
-                                <TextBlock Text="{Binding RunningText}" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Amber}"/>
+                                <TextBlock Text="EN COURS" Style="{StaticResource CardCaption}"/>
+                                <TextBlock Text="{Binding RunningText}" Style="{StaticResource CardValue}" Foreground="#FFFFC24D"/>
                             </StackPanel>
                         </Border>
-                        <Border Background="#1A00E5FF" BorderBrush="#FF00E5FF" BorderThickness="0,3,0,0" CornerRadius="4" Padding="10,5" MinWidth="120">
+                        <Border Style="{StaticResource Card}" BorderBrush="#FF00E5FF" MinWidth="120">
                             <StackPanel>
-                                <TextBlock Text="AVANCEMENT (MONTANT)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Muted}"/>
-                                <TextBlock Text="{Binding PercentText}" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
+                                <TextBlock Text="AVANCEMENT (MONTANT)" Style="{StaticResource CardCaption}"/>
+                                <TextBlock Text="{Binding PercentText}" Style="{StaticResource CardValue}" Foreground="#FF00E5FF"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                    <Border Width="220" Height="6" Background="{DynamicResource Fx.Line}" HorizontalAlignment="Left" Margin="0,6,0,0" CornerRadius="3">
+                    <Border Width="220" Height="6" Background="#FF1E2B45" HorizontalAlignment="Left" Margin="0,8,0,0" CornerRadius="3">
                         <Border Width="{Binding PercentWidth}" HorizontalAlignment="Left" CornerRadius="3">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
@@ -109,7 +137,14 @@
             </Grid>
         </Border>
         <!-- Taches en cours et legende -->
-        <Border DockPanel.Dock="Bottom" Background="{DynamicResource Fx.Panel2}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,1,0,0" Padding="12,6">
+        <Border DockPanel.Dock="Bottom" BorderBrush="#5500E5FF" BorderThickness="0,1,0,0" Padding="14,7">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#FF0B1730" Offset="0"/>
+                    <GradientStop Color="#FF102446" Offset="0.55"/>
+                    <GradientStop Color="#FF0B1730" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
             <StackPanel>
                 <TextBlock Text="{Binding CurrentTasks}" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Ink.Amber}" TextTrimming="CharacterEllipsis"/>
                 <TextBlock Text="{Binding RevitStatus}" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap" Margin="0,2,0,0"/>
@@ -125,11 +160,12 @@
             <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
         <!-- Graphiques facon SYNCHRO : courbe en S et histogramme hebdomadaire, curseur de date -->
-        <Border Grid.Column="1" Background="{DynamicResource Fx.Panel2}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1,0,0,0" Padding="10,6">
+        <Border Grid.Column="1" BorderBrush="#4400E5FF" BorderThickness="1,0,0,0" Padding="12,8">
+            <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF1A2E50" Offset="0"/><GradientStop Color="#FF0E1B33" Offset="1"/></LinearGradientBrush></Border.Background>
             <StackPanel Width="300">
-                <TextBlock Text="COURBE EN S — montant cumulé prévu" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
+                <TextBlock Text="COURBE EN S — montant cumulé prévu" Style="{StaticResource PanelTitle}"/>
                 <Canvas Width="300" Height="56" Margin="0,4,0,0" ClipToBounds="True">
-                    <Rectangle Width="300" Height="56" Fill="#FF0B1426"/>
+                    <Rectangle Width="300" Height="56" Fill="#FF0A1428" RadiusX="6" RadiusY="6"/>
                     <Line X1="0" Y1="28" X2="300" Y2="28" Stroke="#FF1E3A5F" StrokeThickness="0.5" StrokeDashArray="3 3"/>
                     <Polyline Points="{Binding SCurvePoints}" Stroke="#FF5F7AA0" StrokeThickness="1.5"/>
                     <Polyline Points="{Binding SCurveDonePoints}" Stroke="#FF00E5FF" StrokeThickness="2.5"/>
@@ -137,9 +173,9 @@
                     <Ellipse Width="7" Height="7" Fill="#FFFFC21A" Canvas.Left="{Binding ChartCursorX}" Canvas.Top="{Binding ChartCursorY}" Margin="-3.5,-3.5,0,0"/>
                 </Canvas>
                 <TextBlock Text="{Binding CumulText}" FontSize="10" Foreground="{DynamicResource Fx.Muted}" Margin="0,1,0,3"/>
-                <TextBlock Text="MONTANT PAR SEMAINE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
+                <TextBlock Text="MONTANT PAR SEMAINE" Style="{StaticResource PanelTitle}"/>
                 <Canvas Width="300" Height="56" Margin="0,4,0,0" ClipToBounds="True">
-                    <Rectangle Width="300" Height="56" Fill="#FF0B1426"/>
+                    <Rectangle Width="300" Height="56" Fill="#FF0A1428" RadiusX="6" RadiusY="6"/>
                     <ItemsControl ItemsSource="{Binding WeekBars}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemContainerStyle>
@@ -157,7 +193,7 @@
                     <Line X1="{Binding ChartCursorX}" X2="{Binding ChartCursorX}" Y1="0" Y2="56" Stroke="#FFFF4D6D" StrokeThickness="1.2"/>
                 </Canvas>
                 <!-- Simulation niveau par niveau -->
-                <TextBlock Text="NIVEAU PAR NIVEAU" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}" Margin="0,10,0,3"/>
+                <TextBlock Text="NIVEAU PAR NIVEAU" Style="{StaticResource PanelTitle}" Margin="0,12,0,4"/>
                 <ComboBox ItemsSource="{Binding LevelChoices}" SelectedItem="{Binding LevelChoice}"
                           ToolTip="Lire tout le bâtiment, ou un seul niveau : la lecture part du début du niveau et s'arrête à sa fin (les niveaux inférieurs sont déjà construits)."/>
                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
@@ -186,17 +222,19 @@
         <ScrollViewer x:Name="GanttScroll" Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <StackPanel Orientation="Horizontal">
-                    <Border Width="440" Background="{DynamicResource Fx.Panel2}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,0,0,1">
-                        <Grid Margin="6,0">
+                    <Border Width="440" BorderBrush="#5500E5FF" BorderThickness="0,0,0,1">
+                        <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF1A2E50" Offset="0"/><GradientStop Color="#FF0E1B33" Offset="1"/></LinearGradientBrush></Border.Background>
+                        <Grid Margin="6,0" TextElement.Foreground="#FF8FA6C8" TextElement.FontSize="10.5">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="64"/><ColumnDefinition Width="64"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="1" Text="Tâche (lot · niveau)" FontWeight="Bold" VerticalAlignment="Bottom" Margin="0,0,0,4"/>
-                            <TextBlock Grid.Column="2" Text="Début" FontWeight="Bold" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,4"/>
-                            <TextBlock Grid.Column="3" Text="Fin" FontWeight="Bold" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,4"/>
+                            <TextBlock Grid.Column="1" Text="TÂCHE  ·  LOT  ·  NIVEAU" FontWeight="SemiBold" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
+                            <TextBlock Grid.Column="2" Text="DÉBUT" FontWeight="SemiBold" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,6"/>
+                            <TextBlock Grid.Column="3" Text="FIN" FontWeight="SemiBold" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,6"/>
                         </Grid>
                     </Border>
-                    <Canvas Width="{Binding Boq.GanttWidth}" Height="44" Background="{DynamicResource Fx.Panel2}">
+                    <Canvas Width="{Binding Boq.GanttWidth}" Height="44">
+                        <Canvas.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF1A2E50" Offset="0"/><GradientStop Color="#FF0E1B33" Offset="1"/></LinearGradientBrush></Canvas.Background>
                         <ItemsControl ItemsSource="{Binding Boq.GanttMonths}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemContainerStyle>
@@ -205,7 +243,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Width="{Binding Width}" Height="22" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1,0,0,1">
-                                        <TextBlock Text="{Binding Label}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" FontSize="11.5" Foreground="#FFBFEFFF" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -226,18 +264,24 @@
                     </Canvas>
                 </StackPanel>
                 <Grid>
-                    <ItemsControl ItemsSource="{Binding Boq.GanttRows}">
+                    <ItemsControl ItemsSource="{Binding Boq.GanttRows}" AlternationCount="2">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid Height="26">
-                                    <Border Background="{DynamicResource Fx.Panel2}" Visibility="{Binding IsHeader, Converter={StaticResource BoolToVis}}"
-                                            BorderBrush="{DynamicResource Fx.Ink.Cyan}" BorderThickness="0,0,0,1">
-                                        <TextBlock Text="{Binding Title}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}" VerticalAlignment="Center" Margin="8,0"/>
+                                <Grid Height="26" x:Name="RowRoot" Background="Transparent">
+                                    <Border Visibility="{Binding IsHeader, Converter={StaticResource BoolToVis}}" BorderBrush="#FF00E5FF" BorderThickness="3,0,0,0" Margin="0,2,0,0" CornerRadius="0,4,4,0">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                <GradientStop Color="#FF1B3560" Offset="0"/>
+                                                <GradientStop Color="#CC132748" Offset="0.45"/>
+                                                <GradientStop Color="#00132748" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="12" Foreground="#FFEAF6FF" VerticalAlignment="Center" Margin="10,0" TextTrimming="CharacterEllipsis"/>
                                     </Border>
                                     <StackPanel Orientation="Horizontal" Visibility="{Binding IsSubTask, Converter={StaticResource BoolToVis}}" ToolTip="{Binding Tooltip}">
                                         <TextBlock Width="434" Margin="30,0,0,0" Text="{Binding Title}" FontSize="11" Foreground="{DynamicResource Fx.Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                         <Canvas Width="{Binding DataContext.Boq.GanttWidth, RelativeSource={RelativeSource AncestorType=Window}}" Height="26" Margin="-24,0,0,0">
-                                            <Border Canvas.Left="{Binding BarLeft}" Canvas.Top="8" Width="{Binding BarWidth}" Height="10" CornerRadius="2"
+                                            <Border Canvas.Left="{Binding BarLeft}" Canvas.Top="10" Width="{Binding BarWidth}" Height="6" CornerRadius="3"
                                                     Background="{Binding Color}" Opacity="0.5"/>
                                         </Canvas>
                                     </StackPanel>
@@ -253,20 +297,34 @@
                                                 <TextBlock Grid.Column="3" Text="{Binding Finish}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource Fx.Muted}"/>
                                             </Grid>
                                             <Canvas Width="{Binding DataContext.Boq.GanttWidth, RelativeSource={RelativeSource AncestorType=Window}}" Height="26">
-                                                <Border x:Name="Bar" Canvas.Left="{Binding BarLeft}" Canvas.Top="4" Width="{Binding BarWidth}" Height="16" CornerRadius="3"
-                                                        Background="{Binding Color}" BorderBrush="#55000000" BorderThickness="1" Opacity="0.55">
-                                                    <TextBlock Text="{Binding Duration}" FontSize="9" FontWeight="Bold" Foreground="#FF070D1A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                <Border x:Name="Bar" Canvas.Left="{Binding BarLeft}" Canvas.Top="4" Width="{Binding BarWidth}" Height="16" CornerRadius="8"
+                                                        Background="{Binding Color}" BorderBrush="#40FFFFFF" BorderThickness="1" Opacity="0.55">
+                                                    <Grid>
+                                                        <!-- reflet : barre « verre » -->
+                                                        <Border CornerRadius="7,7,0,0" VerticalAlignment="Top" Height="7" IsHitTestVisible="False">
+                                                            <Border.Background>
+                                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                                    <GradientStop Color="#70FFFFFF" Offset="0"/>
+                                                                    <GradientStop Color="#10FFFFFF" Offset="1"/>
+                                                                </LinearGradientBrush>
+                                                            </Border.Background>
+                                                        </Border>
+                                                        <TextBlock Text="{Binding Duration}" FontSize="9" FontWeight="SemiBold" Foreground="#FF070D1A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Grid>
                                                 </Border>
                                             </Canvas>
                                         </StackPanel>
                                     </Border>
                                 </Grid>
                                 <DataTemplate.Triggers>
+                                    <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                                        <Setter TargetName="RowRoot" Property="Background" Value="#0AFFFFFF"/>
+                                    </Trigger>
                                     <DataTrigger Binding="{Binding IsRunning}" Value="True">
                                         <Setter TargetName="RowBack" Property="Background" Value="#3300E5FF"/>
                                         <Setter TargetName="Bar" Property="Opacity" Value="1"/>
                                         <Setter TargetName="Bar" Property="BorderBrush" Value="#FFFFFFFF"/>
-                                        <Setter TargetName="Bar" Property="BorderThickness" Value="2"/>
+                                        <Setter TargetName="Bar" Property="BorderThickness" Value="1.6"/>
                                         <Setter TargetName="Icon" Property="Foreground" Value="#FFFFC24D"/>
                                         <Setter TargetName="TaskName" Property="FontWeight" Value="Bold"/>
                                     </DataTrigger>
@@ -284,7 +342,9 @@
                     <!-- Liens : animes (pointilles qui defilent) quand l'enchainement est en cours -->
                     <!-- Trait de la date : UN seul pour tout le Gantt (avant : un par ligne, deplace a chaque image) -->
                     <Canvas Margin="440,0,0,0" IsHitTestVisible="False" Panel.ZIndex="5">
-                        <Rectangle Canvas.Left="{Binding Boq.CursorLeft}" Width="2" Fill="{DynamicResource Fx.Ink.Green}" Opacity="0.9"
+                        <Rectangle Canvas.Left="{Binding Boq.CursorLeft}" Width="8" Margin="-3,0,0,0" Fill="#FF3DDC84" Opacity="0.14"
+                                   Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Grid}}"/>
+                        <Rectangle Canvas.Left="{Binding Boq.CursorLeft}" Width="2" Fill="#FF3DDC84" Opacity="0.95"
                                    Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Grid}}"/>
                     </Canvas>
                     <ItemsControl ItemsSource="{Binding Boq.GanttLinks}" Margin="440,0,0,0" IsHitTestVisible="False"
