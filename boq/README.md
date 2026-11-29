@@ -3340,6 +3340,15 @@ Un tableau en deux colonnes reprend chaque livrable, avec une étiquette :
 
 - Dans « Ma vision des projets », la phrase sur le positionnement de l'auteur devient : « Ingénieur concepteur, je conçois les ouvrages, puis je contrôle, je coordonne et je fais aboutir les livrables d'un portefeuille de projets. »
 
+## 4 duodenonagies-duovicies. Page de garde du devis au style « chic » (0.89.0)
+
+- **Fond (thème futuriste) :** le même que la couverture du guide : dégradé nuit, halo cyan, trame de plan et silhouette d'immeuble en filets, placée sous les cartes.
+- **Titre :** « BORDEREAU DES QUANTITÉS & DEVIS ESTIMATIF » en petites capitales cyan ; titre du projet en grands caractères fins, souligné d'un filet dégradé ; sous-titre en italique fin.
+- **Nom de l'entreprise et indice :** nom de l'entreprise en caractères fins, indice dans une étiquette arrondie.
+- **Cartes :** les cartes du projet et la fiche client sont arrondies, avec des légendes en petites capitales.
+- **Montant TTC :** en grands caractères fins, dans un encadré arrondi.
+- **Thème classique :** il garde ses couleurs claires, avec les mêmes formes.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

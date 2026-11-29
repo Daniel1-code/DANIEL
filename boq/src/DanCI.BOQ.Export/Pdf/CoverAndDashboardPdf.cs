@@ -44,7 +44,8 @@ namespace DanCI.BOQ.Export.Pdf
                 page.DefaultTextStyle(s => s.FontColor(t.Text).FontSize(9));
                 if (t.Dark)
                 {
-                    page.Background().Svg(FuturisticBackground());
+                    // Meme fond que le guide : degrade nuit, halo cyan, trame de plan, silhouette d'immeuble en filets.
+                    page.Background().Svg(UserGuidePdf.CoverBackground(forQuote: true));
                 }
 
                 page.Content().PaddingHorizontal(48).PaddingTop(40).Column(col =>
@@ -61,26 +62,27 @@ namespace DanCI.BOQ.Export.Pdf
                         row.RelativeItem().AlignMiddle().Column(c =>
                         {
                             PartyInfo co = ctx.Company;
-                            c.Item().Text(t2 => t2.Span(Clean(co.DisplayShort)).Bold().FontSize(18).FontColor(t.Accent).LetterSpacing(0.12f));
+                            c.Item().Text(t2 => t2.Span(Clean(co.DisplayShort)).Light().FontSize(20).FontColor(t.Dark ? "#F2F6FF" : t.Accent).LetterSpacing(0.08f));
                             string tagline = PartyInfo.JoinPublic("  ·  ", co.Name == co.DisplayShort ? null : co.Name, co.Activity, co.City);
                             c.Item().Text(Clean(tagline).ToUpper(Fr)).FontSize(7).FontColor(t.Muted).LetterSpacing(0.15f);
                         });
                         row.ConstantItem(130).AlignRight().AlignMiddle().Column(c =>
                         {
                             c.Item().AlignRight().Text(Clean(Or(p.QuoteReference, "Réf. —"))).FontSize(8).FontColor(t.Muted);
-                            c.Item().AlignRight().Text("INDICE " + Clean(Or(p.Revision, "—"))).Bold().FontSize(10).FontColor(t.Accent2);
+                            c.Item().AlignRight().PaddingTop(2).Border(0.8f).BorderColor(t.Dark ? "#5500E5FF" : t.PanelBorder).CornerRadius(8).PaddingVertical(1.5f).PaddingHorizontal(8)
+                                .Text("INDICE " + Clean(Or(p.Revision, "—"))).SemiBold().FontSize(9).FontColor(t.Dark ? "#6FD3E6" : t.Accent2);
                         });
                     });
 
                     col.Item().PaddingTop(70).PaddingLeft(10).Column(c =>
                     {
-                        c.Item().Text("BORDEREAU DES QUANTITÉS").FontSize(11).FontColor(t.Muted).LetterSpacing(0.3f);
-                        c.Item().Text("& DEVIS ESTIMATIF").FontSize(11).FontColor(t.Muted).LetterSpacing(0.3f);
-                        c.Item().PaddingTop(10).Text(Clean(ctx.ProjectTitle).ToUpper(Fr)).Bold().FontSize(28).FontColor(t.Text).LineHeight(1.05f);
+                        c.Item().Text("BORDEREAU DES QUANTITÉS & DEVIS ESTIMATIF").FontSize(9.5f).SemiBold().FontColor(t.Dark ? "#6FD3E6" : t.Accent).LetterSpacing(0.28f);
+                        c.Item().PaddingTop(12).Text(Clean(ctx.ProjectTitle)).Light().FontSize(34).FontColor(t.Dark ? "#F2F6FF" : t.Text).LineHeight(1.08f);
+                        c.Item().PaddingTop(10).Width(240).Height(3).Svg(BoqPdfWriter.Rule(240)).FitArea();
                         string subtitle = Or(ctx.Cover?.Subtitle, p.Purpose);
                         if (!string.IsNullOrWhiteSpace(subtitle))
                         {
-                            c.Item().PaddingTop(6).Text(Clean(subtitle)).FontSize(12).FontColor(t.Accent);
+                            c.Item().PaddingTop(8).Text(Clean(subtitle)).Light().Italic().FontSize(13).FontColor(t.Dark ? "#BFEFFF" : t.Accent);
                         }
                     });
 
@@ -90,7 +92,7 @@ namespace DanCI.BOQ.Export.Pdf
                     {
                         if (hasImage)
                         {
-                            e.Border(1.2f).BorderColor(t.Accent).Padding(3).AlignCenter().AlignMiddle().Image(image).FitArea();
+                            e.Border(0.8f).BorderColor(t.Dark ? "#5500E5FF" : t.PanelBorder).CornerRadius(10).Padding(4).AlignCenter().AlignMiddle().Image(image).FitArea();
                         }
                     });
 
@@ -114,7 +116,7 @@ namespace DanCI.BOQ.Export.Pdf
                     PartyInfo client = p.ClientParty;
                     if (client != null && !client.IsEmpty)
                     {
-                        col.Item().PaddingTop(10).Background(t.Panel).BorderLeft(2).BorderColor(t.Accent2).Padding(8).Row(row =>
+                        col.Item().PaddingTop(10).Background(t.Panel).CornerRadius(8).Border(0.6f).BorderColor(t.PanelBorder).Padding(9).Row(row =>
                         {
                             string clientLogo = ctx.ClientLogo;
                             if (clientLogo != null)
@@ -134,12 +136,12 @@ namespace DanCI.BOQ.Export.Pdf
                     }
 
                     // Montant : le chiffre qui compte, en grand.
-                    col.Item().PaddingTop(18).Border(1).BorderColor(t.Accent).Background(t.Panel).Padding(12).Row(row =>
+                    col.Item().PaddingTop(18).Border(0.8f).BorderColor(t.Dark ? "#5500E5FF" : t.Accent).Background(t.Panel).CornerRadius(10).PaddingVertical(12).PaddingHorizontal(16).Row(row =>
                     {
                         row.RelativeItem().Column(c =>
                         {
-                            c.Item().Text("MONTANT TOTAL TTC").FontSize(8).FontColor(t.Muted).LetterSpacing(0.2f);
-                            c.Item().Text(Money(ctx.Boq.TotalIncludingVat) + " " + cur).Bold().FontSize(22).FontColor(t.Accent);
+                            c.Item().Text("MONTANT TOTAL TTC").FontSize(7.5f).SemiBold().FontColor(t.Muted).LetterSpacing(0.22f);
+                            c.Item().Text(Money(ctx.Boq.TotalIncludingVat) + " " + cur).Light().FontSize(28).FontColor(t.Dark ? "#F2F6FF" : t.Accent);
                             if (ctx.Boq.TotalIncludingVatSecondary.HasValue && ctx.Boq.SecondaryCurrency.HasValue)
                             {
                                 c.Item().Text("soit " + Money(ctx.Boq.TotalIncludingVatSecondary.Value) + " " + ctx.Boq.SecondaryCurrency).FontSize(9).FontColor(t.Muted);
@@ -543,10 +545,10 @@ namespace DanCI.BOQ.Export.Pdf
         }
 
         private static void Card(IContainer c, PdfTheme t, string label, string value) =>
-            c.BorderLeft(2).BorderColor(t.Accent).Background(t.Panel).PaddingVertical(6).PaddingHorizontal(8).Column(x =>
+            c.Background(t.Panel).CornerRadius(8).Border(0.6f).BorderColor(t.PanelBorder).PaddingVertical(7).PaddingHorizontal(10).Column(x =>
             {
-                x.Item().Text(label).FontSize(6.5f).FontColor(t.Muted).LetterSpacing(0.15f);
-                x.Item().Text(Clean(value)).Bold().FontSize(9);
+                x.Item().Text(label).FontSize(6.5f).SemiBold().FontColor(t.Dark ? "#6FD3E6" : t.Muted).LetterSpacing(0.18f);
+                x.Item().PaddingTop(1).Text(Clean(value)).FontSize(9.5f).FontColor(t.Dark ? "#F2F6FF" : t.Text);
             });
 
         private static void Kpi(IContainer c, PdfTheme t, string label, string value, string sub, string color = null, decimal? gauge = null, string accent = null) =>
