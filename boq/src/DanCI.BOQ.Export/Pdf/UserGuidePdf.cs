@@ -27,6 +27,8 @@ namespace DanCI.BOQ.Export.Pdf
         private const string Muted = "#6B7A90";
         public const string LinkedInUrl = "https://www.linkedin.com/in/daniel-amisi-ridvan-6a7267214";
         private const string LinkedInLabel = "linkedin.com/in/daniel-amisi-ridvan-6a7267214";
+        private const string Email = "ridvadany@gmail.com";
+        private const string Email2 = "ridvadany@outlook.com";
 
         /// <summary>Filet en degrade cyan → violet qui s'efface (SVG).</summary>
         private static string Rule(int width = 600) =>
@@ -290,6 +292,17 @@ namespace DanCI.BOQ.Export.Pdf
                     r.ConstantItem(10);
                     r.RelativeItem().AlignMiddle().Hyperlink(LinkedInUrl).Text(LinkedInLabel).FontSize(10).Underline().FontColor("#BFEFFF");
                 });
+                col.Item().PaddingTop(6).Row(r =>
+                {
+                    r.ConstantItem(26).Height(26).Background("#00B8D4").CornerRadius(5).AlignCenter().AlignMiddle().Text("@").FontSize(13).Bold().FontColor("#0B1730");
+                    r.ConstantItem(10);
+                    r.RelativeItem().AlignMiddle().Text(t =>
+                    {
+                        t.Hyperlink(Email, "mailto:" + Email).FontSize(10).Underline().FontColor("#BFEFFF");
+                        t.Span("   ·   ").FontSize(10).FontColor("#8FA6C8");
+                        t.Hyperlink(Email2, "mailto:" + Email2).FontSize(10).Underline().FontColor("#BFEFFF");
+                    });
+                });
                 col.Item().PaddingTop(80).Text("Version " + ProductInfo.ApplicationVersion + "  ·  Revit 2025 · 2026 · 2027").FontSize(8.5f).FontColor("#8FA6C8");
             });
         }
@@ -306,6 +319,7 @@ namespace DanCI.BOQ.Export.Pdf
                         c.Item().Text("Daniel AMISI RIDVAN").FontSize(12).SemiBold().FontColor("#F2F6FF");
                         c.Item().Text("Ingénieur civil BTP · BIM · Autodesk Certified Instructor").FontSize(9).Italic().FontColor("#8FA6C8");
                         c.Item().Hyperlink(LinkedInUrl).Text(LinkedInLabel).FontSize(8.5f).FontColor("#6FD3E6");
+                        c.Item().Hyperlink("mailto:" + Email).Text(Email).FontSize(8.5f).FontColor("#6FD3E6");
                     });
                     r.AutoItem().AlignBottom().Border(0.8f).BorderColor("#5500E5FF").CornerRadius(10).PaddingVertical(4).PaddingHorizontal(12)
                         .Text("Version " + ProductInfo.ApplicationVersion + "  ·  Revit 2025 · 2026 · 2027").FontSize(9).FontColor("#BFEFFF");
@@ -386,6 +400,14 @@ namespace DanCI.BOQ.Export.Pdf
                     r.ConstantItem(22).Height(22).Background("#0A66C2").CornerRadius(4).AlignCenter().AlignMiddle().Text("in").FontSize(11).Bold().FontColor(Colors.White);
                     r.ConstantItem(8);
                     r.RelativeItem().AlignMiddle().Hyperlink(LinkedInUrl).Text(LinkedInLabel).FontSize(9).Underline().FontColor("#6FD3E6");
+                });
+                c.Item().PaddingTop(5).Row(r =>
+                {
+                    r.ConstantItem(22).Height(22).Background("#00B8D4").CornerRadius(4).AlignCenter().AlignMiddle().Text("@").FontSize(11).Bold().FontColor("#0B1730");
+                    r.ConstantItem(8);
+                    r.AutoItem().AlignMiddle().Hyperlink("mailto:" + Email).Text(Email).FontSize(9).Underline().FontColor("#6FD3E6");
+                    r.AutoItem().AlignMiddle().Text("   ·   ").FontSize(9).FontColor("#8FA6C8");
+                    r.AutoItem().AlignMiddle().Hyperlink("mailto:" + Email2).Text(Email2).FontSize(9).Underline().FontColor("#6FD3E6");
                 });
             });
             });

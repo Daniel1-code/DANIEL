@@ -3300,7 +3300,7 @@ Les lots sont rangés dans l'ordre des corps d'état, y compris dans le récapit
 - **Sections :** Parcours, Ma vision des projets, Ma manière de gérer un projet, et Pourquoi un outil comme DanCI pour les utilisateurs de Revit.
 - **Fin de page :** signature et outils pratiqués et enseignés.
 
-La couverture et la quatrième de couverture reprennent son titre. Les coordonnées personnelles (téléphone, e-mails) ne figurent pas dans le guide.
+La couverture et la quatrième de couverture reprennent son titre. Le téléphone ne figure pas dans le guide.
 
 ## 4 duodenonagies-septendecies. Guide : photo et démarche de l'auteur (0.84.0)
 
@@ -3321,6 +3321,11 @@ Le mot de l'auteur reprend désormais tous les éléments importants du CV :
 - **Formation et certifications :** INBTP, IBTP, Autodesk Certified Instructor, PMBOK, modélisation financière, IA appliquée.
 - **La famille d'outils DanCI :** DanCI — Métré & BOQ, DanCI Hangar BIM (structures métalliques simples et complexes), CivilPlan (gestion des projets), DanCI Structural Studio (plans de ferraillage automatiques dans Revit).
 - **Langues.**
+
+## 4 duodenonagies-undevicies. Guide : e-mail de l'auteur (0.86.0)
+
+- Les adresses ridvadany@gmail.com et ridvadany@outlook.com, cliquables, apparaissent dans la carte d'identité de l'auteur et sur la quatrième de couverture.
+- L'adresse principale figure aussi en pied de couverture.
 
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
