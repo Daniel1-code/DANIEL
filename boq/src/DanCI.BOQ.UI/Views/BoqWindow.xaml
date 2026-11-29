@@ -1351,56 +1351,202 @@
             <!-- Planning des travaux : Gantt du niveau bas vers le niveau haut -->
             <TabItem Header="{Binding PlanningHeader}" Tag="#FFFF7A59">
                 <DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Margin="2,2,2,6">
-                        <TextBlock Text="PLANNING DES TRAVAUX — du niveau bas vers le niveau haut" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
-                        <TextBlock Text="{Binding PlanningSummary}" TextWrapping="Wrap" Foreground="{DynamicResource Fx.Text}"/>
-                        <TextBlock Foreground="{DynamicResource Fx.Muted}" FontSize="11" TextWrapping="Wrap"
-                                   Text="GANTT INTERACTIF : modifiez une durée dans la colonne « Durée » (vide = durée calculée), glissez une barre pour décaler une tâche, changez le nombre d'équipes d'un lot : tout le planning se recalcule, s'enregistre dans le projet et passe dans le PDF, Excel et la simulation 4D. Clic sur une barre : ses éléments dans Revit. Durées de départ : quantités ÷ rendements (config\planning.json). Bordure rouge : chemin critique."/>
-                        <WrapPanel Margin="0,6,0,0">
-                            <TextBlock Text="Zoom :" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <Slider Width="140" Minimum="1.5" Maximum="20" Value="{Binding GanttPxPerDay, Mode=TwoWay, Delay=250}" VerticalAlignment="Center"/>
-                            <TextBlock Text="Date :" VerticalAlignment="Center" Margin="18,0,6,0"/>
-                            <Slider Width="260" Minimum="0" Maximum="{Binding WorkPlan.TotalDays}" Value="{Binding PlanCursorDay, Mode=TwoWay}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"/>
-                            <TextBlock Text="{Binding CursorDateText}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Green}" VerticalAlignment="Center" Margin="8,0" MinWidth="80"/>
-                            <Button Content="🎬 Studio 4D" Command="{Binding OpenStudio4DCommand}" Tag="primary" FontWeight="Bold" Margin="0,0,8,0"
-                                    ToolTip="Ouvre le Studio 4D : vue 3D dédiée dans Revit où le bâtiment se construit et tourne, Gantt et liens qui défilent avec la date."/>
-                            <Button Content="⊙ Voir dans Revit à cette date" Command="{Binding ShowPlanDateCommand}" Tag="green"
-                                    ToolTip="Isole dans la vue active ce qui est construit à cette date (tâches terminées et en cours) — temporaire."/>
-                            <Button Content="↺ Réinitialiser le planning" Command="{Binding ResetPlanningCommand}" Margin="12,0,0,0"
-                                    ToolTip="Revenir aux durées calculées, sans décalage, avec les équipes de planning.json."/>
-                            <Button Content="📌 Figer la référence" Command="{Binding FreezeBaselineCommand}" Margin="12,0,0,0" Tag="violet"
-                                    ToolTip="Enregistre le planning actuel comme référence : chaque barre montrera ensuite en gris sa position de référence et son glissement en jours."/>
-                            <Button Content="Effacer la référence" Command="{Binding ClearBaselineCommand}" Margin="4,0,0,0"/>
-                            <Button Content="📤 Exporter vers MS Project / Primavera…" Command="{Binding ExportMsProjectCommand}" Margin="12,0,0,0" Tag="primary"
-                                    ToolTip="Enregistre ce planning (tâches, liens, calendrier, jalons, référence, avancement) au format XML de MS Project. MS Project : Fichier &gt; Ouvrir. Primavera P6 : Fichier &gt; Importer &gt; Microsoft Project XML."/>
+                    <DockPanel.Resources>
+                        <!-- Carte d'indicateur du bandeau -->
+                        <Style x:Key="PlanCard" TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource Fx.Panel2}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Line}"/>
+                            <Setter Property="BorderThickness" Value="1,3,1,1"/>
+                            <Setter Property="CornerRadius" Value="6"/>
+                            <Setter Property="Padding" Value="12,5"/>
+                            <Setter Property="Margin" Value="0,0,8,0"/>
+                            <Setter Property="MinWidth" Value="112"/>
+                        </Style>
+                        <Style x:Key="PlanCardCaption" TargetType="TextBlock">
+                            <Setter Property="FontSize" Value="10"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Fx.Muted}"/>
+                        </Style>
+                        <Style x:Key="PlanCardValue" TargetType="TextBlock">
+                            <Setter Property="FontSize" Value="15"/>
+                            <Setter Property="FontWeight" Value="Bold"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Fx.Text}"/>
+                        </Style>
+                        <!-- Groupe de commandes de la barre d'outils -->
+                        <Style x:Key="PlanGroup" TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource Fx.Panel2}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Line}"/>
+                            <Setter Property="BorderThickness" Value="1"/>
+                            <Setter Property="CornerRadius" Value="6"/>
+                            <Setter Property="Padding" Value="10,4,10,6"/>
+                            <Setter Property="Margin" Value="0,0,8,6"/>
+                        </Style>
+                        <Style x:Key="PlanGroupCaption" TargetType="TextBlock">
+                            <Setter Property="FontSize" Value="9.5"/>
+                            <Setter Property="FontWeight" Value="Bold"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Fx.Ink.Cyan}"/>
+                            <Setter Property="Margin" Value="0,0,0,4"/>
+                        </Style>
+                        <!-- Cases du Gantt (duree, debut, fin, % reel) : discretes, soulignees, encadrees a la saisie -->
+                        <Style x:Key="GanttCell" TargetType="TextBox">
+                            <!-- Style autonome (le theme est charge apres la fenetre : pas de BasedOn statique). -->
+                            <Setter Property="Foreground" Value="{DynamicResource Fx.Text}"/>
+                            <Setter Property="CaretBrush" Value="{DynamicResource Fx.Text}"/>
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Line}"/>
+                            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="TextBox">
+                                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="2" SnapsToDevicePixels="True">
+                                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" Focusable="False"
+                                                          HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="b" Property="BorderBrush" Value="#FF00B8D4"/>
+                                            </Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                                <Setter TargetName="b" Property="BorderThickness" Value="1"/>
+                                                <Setter TargetName="b" Property="BorderBrush" Value="#FF00B8D4"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </DockPanel.Resources>
+                    <StackPanel DockPanel.Dock="Top" Margin="4,4,4,6">
+                        <!-- 1. Titre et indicateurs -->
+                        <DockPanel Margin="0,0,0,8">
+                            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="PLANNING DES TRAVAUX" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
+                                <TextBlock Text="du niveau bas vers le niveau haut" FontSize="11" Foreground="{DynamicResource Fx.Muted}"/>
+                            </StackPanel>
+                            <WrapPanel VerticalAlignment="Center">
+                                <Border Style="{StaticResource PlanCard}" BorderBrush="#FF3DDC84">
+                                    <StackPanel><TextBlock Text="DÉBUT" Style="{StaticResource PlanCardCaption}"/><TextBlock Text="{Binding PlanStartText}" Style="{StaticResource PlanCardValue}"/></StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource PlanCard}" BorderBrush="#FF00E5FF">
+                                    <StackPanel><TextBlock Text="FIN" Style="{StaticResource PlanCardCaption}"/><TextBlock Text="{Binding PlanFinishText}" Style="{StaticResource PlanCardValue}"/></StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource PlanCard}" BorderBrush="#FFFFC24D">
+                                    <StackPanel>
+                                        <TextBlock Text="DURÉE" Style="{StaticResource PlanCardCaption}"/><TextBlock Text="{Binding PlanDaysText}" Style="{StaticResource PlanCardValue}"/>
+                                        <TextBlock Text="{Binding PlanCalendarText}" FontSize="9.5" Foreground="{DynamicResource Fx.Muted}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource PlanCard}" BorderBrush="#FF9A7BFF">
+                                    <StackPanel>
+                                        <TextBlock Text="TÂCHES" Style="{StaticResource PlanCardCaption}"/><TextBlock Text="{Binding PlanTasksText}" Style="{StaticResource PlanCardValue}"/>
+                                        <TextBlock Text="{Binding PlanSubTasksText}" FontSize="9.5" Foreground="{DynamicResource Fx.Muted}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource PlanCard}" BorderBrush="#FFFF4D6D">
+                                    <StackPanel><TextBlock Text="CRITIQUES" Style="{StaticResource PlanCardCaption}"/><TextBlock Text="{Binding PlanCriticalText}" Style="{StaticResource PlanCardValue}" Foreground="{DynamicResource Fx.Ink.Red}"/></StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource PlanCard}" BorderBrush="#FF5B9BD5">
+                                    <StackPanel><TextBlock Text="NIVEAUX" Style="{StaticResource PlanCardCaption}"/><TextBlock Text="{Binding PlanLevelsText}" Style="{StaticResource PlanCardValue}"/></StackPanel>
+                                </Border>
+                            </WrapPanel>
+                        </DockPanel>
+                        <!-- 2. Barre d'outils en groupes -->
+                        <WrapPanel>
+                            <Border Style="{StaticResource PlanGroup}">
+                                <StackPanel>
+                                    <TextBlock Text="AFFICHAGE" Style="{StaticResource PlanGroupCaption}"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <CheckBox Content="Niveau par niveau" IsChecked="{Binding PlanningByLevel}" VerticalAlignment="Center"
+                                                  ToolTip="Niveau par niveau : chaque niveau, du plus bas au plus haut, avec toutes ses tâches, ses dates de début et de fin, sa durée et son montant. Décoché : par phase de chantier."/>
+                                        <CheckBox Content="Sous-tâches" IsChecked="{Binding ShowSubTasks}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                  ToolTip="Sous chaque tâche, ses ouvrages (coffrage, ferraillage, béton, enduit, carrelage…) dans l'ordre du chantier."/>
+                                        <CheckBox Content="Liens" IsChecked="{Binding ShowGanttLinks}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                  ToolTip="Flèches de précédence (rouges sur le chemin critique)."/>
+                                        <CheckBox Content="Critique seulement" IsChecked="{Binding GanttCriticalOnly}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                  ToolTip="Ne montrer que les tâches du chemin critique."/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource PlanGroup}">
+                                <StackPanel>
+                                    <TextBlock Text="FILTRER" Style="{StaticResource PlanGroupCaption}"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Niveau" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{DynamicResource Fx.Muted}"/>
+                                        <ComboBox Width="150" ItemsSource="{Binding GanttLevelChoices}" SelectedItem="{Binding GanttLevelFilter}" ToolTip="Ne montrer qu'un niveau"/>
+                                        <TextBlock Text="Lot" VerticalAlignment="Center" Margin="10,0,5,0" Foreground="{DynamicResource Fx.Muted}"/>
+                                        <ComboBox Width="220" ItemsSource="{Binding GanttLotChoices}" SelectedItem="{Binding GanttLotFilter}" ToolTip="Ne montrer qu'un lot"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource PlanGroup}">
+                                <StackPanel>
+                                    <TextBlock Text="ÉCHELLE ET DATE" Style="{StaticResource PlanGroupCaption}"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Zoom" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{DynamicResource Fx.Muted}"/>
+                                        <Slider Width="100" Minimum="1.5" Maximum="20" Value="{Binding GanttPxPerDay, Mode=TwoWay, Delay=250}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Date" VerticalAlignment="Center" Margin="12,0,5,0" Foreground="{DynamicResource Fx.Muted}"/>
+                                        <Slider Width="200" Minimum="0" Maximum="{Binding WorkPlan.TotalDays}" Value="{Binding PlanCursorDay, Mode=TwoWay}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding CursorDateText}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Green}" VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="80"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource PlanGroup}">
+                                <StackPanel>
+                                    <TextBlock Text="SIMULATION ET EXPORT" Style="{StaticResource PlanGroupCaption}"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="🎬 Studio 4D" Command="{Binding OpenStudio4DCommand}" Tag="primary" FontWeight="Bold"
+                                                ToolTip="Ouvre le Studio 4D : vue 3D dédiée dans Revit où le bâtiment se construit et tourne."/>
+                                        <Button Content="⊙ Voir dans Revit" Command="{Binding ShowPlanDateCommand}" Tag="green" Margin="6,0,0,0"
+                                                ToolTip="Isole dans la vue active ce qui est construit à cette date (tâches terminées et en cours) — temporaire."/>
+                                        <Button Content="📤 MS Project / Primavera…" Command="{Binding ExportMsProjectCommand}" Margin="6,0,0,0"
+                                                ToolTip="Enregistre ce planning au format XML de MS Project. MS Project : Fichier &gt; Ouvrir. Primavera P6 : Fichier &gt; Importer &gt; Microsoft Project XML."/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource PlanGroup}">
+                                <StackPanel>
+                                    <TextBlock Text="RÉFÉRENCE" Style="{StaticResource PlanGroupCaption}"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="📌 Figer" Command="{Binding FreezeBaselineCommand}" Tag="violet"
+                                                ToolTip="Enregistre le planning actuel comme référence : chaque barre montrera sa position de référence (gris) et son glissement."/>
+                                        <Button Content="Effacer" Command="{Binding ClearBaselineCommand}" Margin="6,0,0,0" ToolTip="Efface la référence."/>
+                                        <Button Content="↺ Réinitialiser" Command="{Binding ResetPlanningCommand}" Margin="6,0,0,0"
+                                                ToolTip="Revenir aux durées calculées, sans décalage, avec les équipes de planning.json."/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
                         </WrapPanel>
-                        <WrapPanel Margin="0,6,0,0">
-                            <TextBlock Text="Filtrer :" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,6,0"/>
-                            <ComboBox Width="170" ItemsSource="{Binding GanttLevelChoices}" SelectedItem="{Binding GanttLevelFilter}" ToolTip="Ne montrer qu'un niveau"/>
-                            <ComboBox Width="260" Margin="6,0,0,0" ItemsSource="{Binding GanttLotChoices}" SelectedItem="{Binding GanttLotFilter}" ToolTip="Ne montrer qu'un lot"/>
-                            <CheckBox Content="Chemin critique seulement" IsChecked="{Binding GanttCriticalOnly}" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                            <CheckBox Content="Niveau par niveau" IsChecked="{Binding PlanningByLevel}" VerticalAlignment="Center" Margin="12,0,0,0"
-                                      ToolTip="Niveau par niveau : chaque niveau, du plus bas au plus haut, avec toutes ses tâches, ses dates de début et de fin, sa durée et son montant. Décoché : par phase de chantier (préparation, niveaux, toiture et extérieurs)."/>
-                            <CheckBox Content="Sous-tâches" IsChecked="{Binding ShowSubTasks}" VerticalAlignment="Center" Margin="12,0,0,0"
-                                      ToolTip="Gantt détaillé : sous chaque tâche (lot · niveau), ses ouvrages (coffrage, ferraillage, béton, enduit, carrelage…) dans l'ordre du chantier."/>
-                            <CheckBox Content="Afficher les liens" IsChecked="{Binding ShowGanttLinks}" VerticalAlignment="Center" Margin="12,0,0,0"
-                                      ToolTip="Flèches de précédence : fin de la tâche précédente → début de la suivante (rouges sur le chemin critique)."/>
-                        </WrapPanel>
-                        <TextBlock Text="{Binding LateSummary}" Foreground="{DynamicResource Fx.Ink.Orange}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                        <WrapPanel Margin="0,6,0,0">
-                            <TextBlock Text="Équipes par lot :" VerticalAlignment="Center" Margin="0,0,8,0" FontWeight="SemiBold"/>
-                            <ItemsControl ItemsSource="{Binding CrewRows}">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" Margin="0,2,14,2" ToolTip="{Binding Label}">
-                                            <Border Width="8" Height="14" CornerRadius="2" Background="{Binding Color}" Margin="0,0,4,0" VerticalAlignment="Center"/>
-                                            <TextBlock Text="{Binding Lot}" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                                            <ComboBox Width="52" ItemsSource="{x:Static vm:CrewRow.Choices}" SelectedItem="{Binding Crews}"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                        <!-- 3. Retards (seulement s'il y en a) -->
+                        <Border Background="#22FF8A3D" BorderBrush="{DynamicResource Fx.Ink.Orange}" BorderThickness="3,0,0,0" CornerRadius="3" Padding="8,4" Margin="0,0,0,6"
+                                Visibility="{Binding HasLateSummary, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding LateSummary}" Foreground="{DynamicResource Fx.Ink.Orange}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        </Border>
+                        <!-- 4. Equipes et mode d'emploi : replies, a ouvrir au besoin -->
+                        <WrapPanel>
+                            <Expander Header="Équipes par lot" Margin="0,0,16,0" Foreground="{DynamicResource Fx.Text}"
+                                      ToolTip="Nombre d'équipes par lot : plus d'équipes = tâche plus courte. Tout le planning se recalcule.">
+                                <ItemsControl ItemsSource="{Binding CrewRows}" Margin="4,4,0,2">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Margin="0,2,14,2" ToolTip="{Binding Label}">
+                                                <Border Width="8" Height="14" CornerRadius="2" Background="{Binding Color}" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding Lot}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                                <ComboBox Width="52" ItemsSource="{x:Static vm:CrewRow.Choices}" SelectedItem="{Binding Crews}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Expander>
+                            <Expander Header="ⓘ Mode d'emploi du Gantt" Foreground="{DynamicResource Fx.Text}">
+                                <StackPanel Margin="4,4,0,2" MaxWidth="1100">
+                                    <TextBlock Foreground="{DynamicResource Fx.Muted}" FontSize="11" TextWrapping="Wrap"
+                                               Text="Modifiez une durée dans la colonne « Durée » (vide = durée calculée), tapez une date de début ou de fin pour l'imposer, glissez une barre pour décaler une tâche, saisissez l'avancement réel en %. Tout le planning se recalcule, s'enregistre dans le projet et passe dans le PDF, l'Excel et la simulation 4D. Double-clic ou clic sur une barre : ses éléments dans Revit. Durées de départ : quantités ÷ rendements (config\planning.json). Bordure rouge : chemin critique ; trait gris sous la barre : référence figée."/>
+                                    <TextBlock Text="{Binding PlanNotes}" Foreground="{DynamicResource Fx.Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
+                                               Visibility="{Binding HasPlanNotes, Converter={StaticResource BoolToVis}}"/>
+                                </StackPanel>
+                            </Expander>
                         </WrapPanel>
                     </StackPanel>
                     <ScrollViewer x:Name="GanttScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
@@ -1455,10 +1601,14 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Grid Height="26">
+                                            <!-- En-tete de niveau / de phase : bandeau plein, filet cyan a gauche -->
                                             <Border Background="{DynamicResource Fx.Night}" Visibility="{Binding IsHeader, Converter={StaticResource BoolToVis}}"
-                                                    BorderBrush="{DynamicResource Fx.Ink.Cyan}" BorderThickness="0,0,0,1">
-                                                <TextBlock Text="{Binding Title}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}" VerticalAlignment="Center" Margin="8,0"/>
+                                                    BorderBrush="{DynamicResource Fx.Ink.Cyan}" BorderThickness="4,0,0,1" Margin="0,1,0,0">
+                                                <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource Fx.Ink.Cyan}" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis"/>
                                             </Border>
+                                            <!-- Filet discret sous chaque tache -->
+                                            <Border BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,0,0,1" Opacity="0.45" IsHitTestVisible="False"
+                                                    Visibility="{Binding IsTask, Converter={StaticResource BoolToVis}}"/>
                                             <!-- Sous-tache : ligne en retrait, lecture seule, barre fine -->
                                             <StackPanel Orientation="Horizontal" Visibility="{Binding IsSubTask, Converter={StaticResource BoolToVis}}" ToolTip="{Binding Tooltip}">
                                                 <StackPanel.InputBindings>
@@ -1483,7 +1633,7 @@
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="50"/><ColumnDefinition Width="72"/><ColumnDefinition Width="72"/><ColumnDefinition Width="64"/><ColumnDefinition Width="56"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <TextBox Grid.Column="6" Text="{Binding ProgressInput, UpdateSourceTrigger=LostFocus}" HorizontalContentAlignment="Right" VerticalAlignment="Center"
+                                                    <TextBox Grid.Column="6" Text="{Binding ProgressInput, UpdateSourceTrigger=LostFocus}" Style="{StaticResource GanttCell}" HorizontalContentAlignment="Right" VerticalAlignment="Center"
                                                              Margin="4,1" Padding="1,0" KeyDown="DurationBox_KeyDown"
                                                              ToolTip="Avancement réel en % (0 à 100) : comparé à l'avancement prévu à la date du curseur (date d'état). Vide = non renseigné."/>
                                                     <Border Width="6" Height="14" CornerRadius="2" Background="{Binding Color}" HorizontalAlignment="Left"/>
@@ -1499,15 +1649,15 @@
                                                             </Style>
                                                         </TextBlock.Style>
                                                     </TextBlock>
-                                                    <TextBox Grid.Column="2" Text="{Binding DurationInput, UpdateSourceTrigger=LostFocus}" HorizontalContentAlignment="Right" VerticalAlignment="Center"
+                                                    <TextBox Grid.Column="2" Text="{Binding DurationInput, UpdateSourceTrigger=LostFocus}" Style="{StaticResource GanttCell}" HorizontalContentAlignment="Right" VerticalAlignment="Center"
                                                              Margin="4,1" Padding="1,0" ToolTip="Durée en jours ouvrés : tapez une valeur puis Tab ou Entrée (vide = durée calculée)."
                                                              KeyDown="DurationBox_KeyDown">
                                                     </TextBox>
-                                                    <TextBox Grid.Column="3" Text="{Binding StartInput, UpdateSourceTrigger=LostFocus}" HorizontalContentAlignment="Right" VerticalAlignment="Center"
+                                                    <TextBox Grid.Column="3" Text="{Binding StartInput, UpdateSourceTrigger=LostFocus}" Style="{StaticResource GanttCell}" HorizontalContentAlignment="Right" VerticalAlignment="Center"
                                                              Margin="3,1" Padding="1,0" KeyDown="DurationBox_KeyDown" FontWeight="{Binding StartWeight}"
                                                              ToolTip="Date de DÉBUT (jj/mm/aa) : tapez votre date puis Entrée pour l'imposer (en gras = imposée). Videz la case pour revenir à la date calculée.">
                                                     </TextBox>
-                                                    <TextBox Grid.Column="4" Text="{Binding FinishInput, UpdateSourceTrigger=LostFocus}" HorizontalContentAlignment="Right" VerticalAlignment="Center"
+                                                    <TextBox Grid.Column="4" Text="{Binding FinishInput, UpdateSourceTrigger=LostFocus}" Style="{StaticResource GanttCell}" HorizontalContentAlignment="Right" VerticalAlignment="Center"
                                                              Margin="3,1" Padding="1,0" KeyDown="DurationBox_KeyDown" FontWeight="{Binding FinishWeight}"
                                                              ToolTip="Date de FIN (jj/mm/aa) : tapez votre date puis Entrée pour l'imposer (en gras) ; la durée en découle. Videz la case pour revenir à début + durée.">
                                                     </TextBox>

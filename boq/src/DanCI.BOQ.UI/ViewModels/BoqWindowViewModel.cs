@@ -1304,7 +1304,7 @@ namespace DanCI.BOQ.UI.ViewModels
             set => Set(ref showGanttLinks, value);
         }
 
-        private bool showSubTasks = true;
+        private bool showSubTasks = false; // Gantt compact par defaut ; les ouvrages s'affichent a la demande
 
         /// <summary>Cotes des niveaux (m) de la derniere analyse (en-tetes « RDC (± 0,00 m) »).</summary>
         public IReadOnlyDictionary<string, double> LevelElevations => outcome?.LevelElevations;
@@ -1432,6 +1432,7 @@ namespace DanCI.BOQ.UI.ViewModels
                 : "⚠ " + late.Count + " tâche(s) en retard au " + CursorDateText + " : " + string.Join(", ", late.Take(5).Select(t => "Lot " + t.Lot + (t.Level != null ? " · " + t.Level : string.Empty) +
                   " (" + t.ActualPercent.Value.ToString("0", CultureInfo.GetCultureInfo("fr-FR")) + " % au lieu de " + t.PlannedPercentAt(planCursorDay).ToString("0", CultureInfo.GetCultureInfo("fr-FR")) + " %)"));
             Raise(nameof(LateSummary));
+            Raise(nameof(HasLateSummary));
         }
         private ICommand resetPlanningCommand, selectTaskCommand, showPlanDateCommand, openStudio4DCommand;
         private DanCI.BOQ.UI.Studio.Studio4DWindow studio;
@@ -1589,6 +1590,21 @@ namespace DanCI.BOQ.UI.ViewModels
         public ObservableCollection<GanttTick> GanttWeeks { get; } = new ObservableCollection<GanttTick>();
         public double GanttWidth { get; private set; } = 600;
         public string PlanningSummary { get; private set; } = "Lancez l'analyse : le planning se calcule à partir des quantités du BOQ par niveau.";
+
+        // Indicateurs du bandeau du planning (cartes : debut, fin, duree, taches, critiques, montant).
+        private static readonly CultureInfo PlanFr = CultureInfo.GetCultureInfo("fr-FR");
+        private bool HasPlan => WorkPlan != null && WorkPlan.Tasks.Count > 0;
+        public string PlanStartText => HasPlan ? WorkPlan.StartDate.ToString("ddd dd/MM/yyyy", PlanFr) : "—";
+        public string PlanFinishText => HasPlan ? WorkPlan.FinishDate.ToString("ddd dd/MM/yyyy", PlanFr) : "—";
+        public string PlanDaysText => HasPlan ? WorkPlan.TotalDays + " j ouvrés" : "—";
+        public string PlanCalendarText => HasPlan ? WorkPlan.CalendarDays + " j calendaires · " + WorkPlan.WorkingDaysPerWeek + " j/sem." : string.Empty;
+        public string PlanTasksText => HasPlan ? WorkPlan.Tasks.Count.ToString(PlanFr) : "—";
+        public string PlanSubTasksText => HasPlan ? WorkPlan.Tasks.Sum(t => t.SubTasks.Count) + " ouvrages" : string.Empty;
+        public string PlanCriticalText => HasPlan ? WorkPlan.Tasks.Count(t => t.IsCritical).ToString(PlanFr) : "—";
+        public string PlanLevelsText => HasPlan ? DanCI.BOQ.Core.Planning.PlanLevels.Build(WorkPlan).Count.ToString(PlanFr) : "—";
+        public string PlanNotes => HasPlan && WorkPlan.Notes.Count > 0 ? string.Join(" ", WorkPlan.Notes) : string.Empty;
+        public bool HasPlanNotes => PlanNotes.Length > 0;
+        public bool HasLateSummary => !string.IsNullOrEmpty(LateSummary);
         public double GanttFinishLeft { get; private set; }
         public string GanttFinishLabel { get; private set; } = string.Empty;
         public DanCI.BOQ.Core.Planning.WorkPlan WorkPlan { get; private set; }
@@ -1822,7 +1838,9 @@ namespace DanCI.BOQ.UI.ViewModels
                 CashChartWidth = months.Count * CashColumnWidth;
             }
             foreach (string p in new[] { nameof(CashCurvePoints), nameof(CashChartWidth), nameof(HasCashFlow) }) Raise(p);
-            foreach (string p in new[] { nameof(GanttWidth), nameof(PlanningSummary), nameof(GanttFinishLeft), nameof(GanttFinishLabel), nameof(WorkPlan), nameof(PlanningHeader) })
+            foreach (string p in new[] { nameof(GanttWidth), nameof(PlanningSummary), nameof(GanttFinishLeft), nameof(GanttFinishLabel), nameof(WorkPlan), nameof(PlanningHeader),
+                                         nameof(PlanStartText), nameof(PlanFinishText), nameof(PlanDaysText), nameof(PlanCalendarText), nameof(PlanTasksText),
+                                         nameof(PlanSubTasksText), nameof(PlanCriticalText), nameof(PlanLevelsText), nameof(PlanNotes), nameof(HasPlanNotes) })
             {
                 Raise(p);
             }

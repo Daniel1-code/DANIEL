@@ -3186,6 +3186,18 @@ Les lots sont rangés dans l'ordre des corps d'état, y compris dans le récapit
 - **Boutons « ◀ Niveau » et « Niveau ▶ » :** ils sautent d'un niveau à l'autre.
 - **Gantt et rapport :** le Gantt du Studio suit la case « Niveau par niveau » du planning. Le rapport de simulation ajoute un tableau des niveaux (début, fin, durée, tâches, montant).
 
+## 4 duodenonagies-octies. Onglet Planning réorganisé (0.75.0)
+
+- **Bandeau d'indicateurs :** des cartes Début, Fin, Durée (jours ouvrés et calendaires), Tâches (avec le nombre d'ouvrages), Critiques et Niveaux remplacent le long paragraphe.
+- **Barre d'outils en groupes :** AFFICHAGE, FILTRER (avec les libellés Niveau et Lot), ÉCHELLE ET DATE, SIMULATION ET EXPORT, RÉFÉRENCE.
+- **Retards :** ils s'affichent dans un bandeau orange, seulement s'il y en a.
+- **Sections repliées :** « Équipes par lot » et « Mode d'emploi du Gantt » (avec les notes du planning) ne s'ouvrent qu'au clic.
+- **Gantt :**
+  - les en-têtes de niveau sont des bandeaux marqués d'un filet cyan ;
+  - un filet discret sépare les tâches ;
+  - les cases Durée, Début, Fin et Réel % sont soulignées, et ne s'encadrent qu'au survol et à la saisie ;
+  - les sous-tâches sont masquées par défaut.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

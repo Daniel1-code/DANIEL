@@ -564,6 +564,11 @@ namespace DanCI.BOQ.Export.Pdf
                     "Durée : tapez une durée en jours ouvrés puis Entrée (vide = durée calculée).",
                     "Début (ou Fin) : tapez une date pour l'imposer (en gras) ; videz la case pour revenir au calcul.",
                     "Trait vert : la date d'état ; barres rouges = chemin critique, vertes = tâches avec marge, bleues = sous-tâches.");
+Note(col, "Disposition de l'onglet (version 0.75)",
+                    "En haut, les cartes Début, Fin, Durée, Tâches, Critiques et Niveaux résument le planning. Dessous, la barre d'outils est rangée en groupes : " +
+                    "AFFICHAGE (niveau par niveau, sous-tâches, liens, critique seulement), FILTRER (niveau, lot), ÉCHELLE ET DATE (zoom, date d'état), " +
+                    "SIMULATION ET EXPORT (Studio 4D, voir dans Revit, MS Project) et RÉFÉRENCE (figer, effacer, réinitialiser). Les équipes par lot et le mode " +
+                    "d'emploi sont repliés : cliquez sur leur titre pour les ouvrir. Les sous-tâches sont masquées par défaut pour un Gantt plus lisible.", Blue);
                 H2(col, "Le planning niveau par niveau");
                 Bullets(col,
                     "Case « Niveau par niveau » cochée (par défaut si le devis est présenté par niveau) : l'installation de chantier, puis chaque niveau, du plus bas au plus haut, avec TOUTES ses tâches dans l'ordre chronologique.",
