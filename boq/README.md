@@ -3473,6 +3473,15 @@ L'onglet Suivi de chantier laisse la place au tableau des tâches :
 - **Légende et explications repliées :** le bouton « ⓘ Légende et explications » les déplie (couleurs des états, détail du diagramme, notes de calcul).
 - **Filtres « Afficher » :** Toutes, En retard, En cours, Pas encore fait, Réalisé, avec le nombre de tâches de chacun. Le tableau ne garde que les tâches choisies, toujours groupées par niveau.
 
+## 4 duodenonagies-sexetricies. Suivi : grand diagramme « Fait / reste à faire » (0.98.0)
+
+Dans l'onglet Suivi de chantier, le diagramme « Fait / reste à faire » est agrandi et occupe toute la largeur du bandeau :
+- un titre en grand ;
+- une barre épaisse, avec les pourcentages lisibles et le trait blanc du prévu à la date ;
+- une légende chiffrée juste en dessous.
+
+Si la fenêtre est étroite, il se réduit sans être coupé.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

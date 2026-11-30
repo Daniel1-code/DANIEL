@@ -169,7 +169,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public ObservableCollection<TrackingTaskRow> TrackingTasks { get; } = new ObservableCollection<TrackingTaskRow>();
         /// <summary>Diagramme « fait / reste a faire » (part du montant du projet).</summary>
         public ObservableCollection<TrackingSegment> TrackingSegments { get; } = new ObservableCollection<TrackingSegment>();
-        public const double TrackingBarWidth = 460;
+        public const double TrackingBarWidth = 1000;
         public double TrackingBarTotal => TrackingBarWidth;
         /// <summary>Position du trait « prevu a la date » sur le diagramme.</summary>
         public double TrackingPlannedMarker { get; private set; }

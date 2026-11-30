@@ -2120,25 +2120,28 @@
                                 <Border BorderThickness="2,0,0,0" BorderBrush="#FF9A7BFF" Padding="8,0,22,0" Margin="0,0,0,6">
                                     <StackPanel><TextBlock Text="FIN PRÉVISIONNELLE" Style="{StaticResource KpiLabel}"/><TextBlock Text="{Binding TrackingForecastText}" Style="{StaticResource KpiValue}"/></StackPanel>
                                 </Border>
-                                <StackPanel Margin="0,0,0,6" ToolTip="Le trait blanc marque ce qui devait être fait à la date d'état : si le vert le dépasse, le chantier est en avance ; s'il s'arrête avant, il est en retard.">
-                                    <DockPanel Width="460">
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding TrackingPlannedMarkerText}" Foreground="#FFE6EDF8" FontSize="10"/>
-                                        <TextBlock Text="{Binding TrackingDoneHeadline}" Foreground="#FFF2F6FF" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                            </WrapPanel>
+                            <!-- Diagramme fait / reste a faire : grand, sur toute la largeur (se reduit si la fenetre est etroite) -->
+                            <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,4,0,2">
+                                <StackPanel ToolTip="Le trait blanc marque ce qui devait être fait à la date d'état : si le vert le dépasse, le chantier est en avance ; s'il s'arrête avant, il est en retard.">
+                                    <DockPanel Width="1000">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding TrackingPlannedMarkerText}" Foreground="#FFE6EDF8" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Bottom"/>
+                                        <TextBlock Text="{Binding TrackingDoneHeadline}" FontFamily="Segoe UI Light" FontSize="22" Foreground="#FFF2F6FF" TextTrimming="CharacterEllipsis"/>
                                     </DockPanel>
-                                    <Grid Width="460" HorizontalAlignment="Left" Margin="0,3,0,0">
-                                        <Border Height="14" CornerRadius="7" Background="#FF1E2B45"/>
-                                        <Border Height="14" CornerRadius="7" ClipToBounds="True">
+                                    <Grid Width="1000" HorizontalAlignment="Left" Margin="0,6,0,0">
+                                        <Border Height="34" CornerRadius="17" Background="#FF1E2B45"/>
+                                        <Border Height="34" CornerRadius="17" ClipToBounds="True">
                                             <Border.OpacityMask>
                                                 <VisualBrush>
-                                                    <VisualBrush.Visual><Border Width="460" Height="14" CornerRadius="7" Background="Black"/></VisualBrush.Visual>
+                                                    <VisualBrush.Visual><Border Width="1000" Height="34" CornerRadius="17" Background="Black"/></VisualBrush.Visual>
                                                 </VisualBrush>
                                             </Border.OpacityMask>
                                             <ItemsControl ItemsSource="{Binding TrackingSegments}">
                                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
-                                                        <Border Width="{Binding Width}" Height="14" Background="{Binding Color}" ToolTip="{Binding Tooltip}">
-                                                            <TextBlock Text="{Binding Percent}" Foreground="#FF070D1A" FontSize="9" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                        <Border Width="{Binding Width}" Height="34" Background="{Binding Color}" ToolTip="{Binding Tooltip}">
+                                                            <TextBlock Text="{Binding Percent}" Foreground="#FF070D1A" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                        TextTrimming="CharacterEllipsis"/>
                                                         </Border>
                                                     </DataTemplate>
@@ -2146,11 +2149,24 @@
                                             </ItemsControl>
                                         </Border>
                                         <Canvas IsHitTestVisible="False">
-                                            <Rectangle Canvas.Left="{Binding TrackingPlannedMarker}" Canvas.Top="-3" Width="2.5" Height="20" Fill="#FFFFFFFF" Margin="-1,0,0,0"/>
+                                            <Rectangle Canvas.Left="{Binding TrackingPlannedMarker}" Canvas.Top="-5" Width="3" Height="44" Fill="#FFFFFFFF" Margin="-1.5,0,0,0"/>
                                         </Canvas>
                                     </Grid>
+                                    <ItemsControl ItemsSource="{Binding TrackingSegments}" Margin="0,8,0,0">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Width="1000"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,22,0" ToolTip="{Binding Tooltip}">
+                                                    <Border Width="14" Height="14" CornerRadius="3" Background="{Binding Color}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Foreground="#FFE6EDF8" FontSize="13">
+                                                        <Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  "/><Run Text="{Binding Percent, Mode=OneWay}"/>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
-                            </WrapPanel>
+                            </Viewbox>
                         </StackPanel>
                     </Border>
                     <!-- Legende et explications : repliees par defaut -->
