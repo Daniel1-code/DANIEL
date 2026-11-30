@@ -1059,10 +1059,24 @@ namespace DanCI.BOQ.Export.Pdf
                 H2(col, "Autres façons de saisir les prix");
                 Bullets(col,
                     "Modèle Excel des prix… : crée un classeur avec les articles du projet ; remplissez-le hors de Revit puis rechargez-le avec Prix : Choisir…",
-                    "Prix : Choisir… : utiliser une bibliothèque de prix existante (par ville, par client). Installation : revenir à celle de l'installation.",
+                    "Prix : Choisir… : utiliser une bibliothèque de prix existante (par ville, par client). Installation : revenir à la bibliothèque commune (celle de l'entreprise si le poste en a une, sinon celle de l'installation).",
                     "Paramètres du projet > Prix unitaires : décomposition matériaux / main-d'œuvre / matériel de chaque prix (leur somme doit égaler le PU).",
                     "Paramètres du projet > Devis : TVA, devise, majorations, taux de change, quantités nettes (pertes dans les prix) ou brutes (pertes dans les quantités).",
                     "Sous-détail des prix (chapitre 10) : calculer les prix à partir du déboursé sec.");
+                H2(col, "La bibliothèque de prix de l'entreprise (partagée)");
+                P(col, "Une seule bibliothèque pour tous les postes de l'entreprise : un fichier placé sur un dossier commun (serveur, Autodesk Docs, OneDrive…). " +
+                       "Ordre des prix : bibliothèque du projet (si elle existe) > bibliothèque de l'entreprise > bibliothèque de l'installation.");
+                Steps(col,
+                    "Le gestionnaire des prix : Paramètres du projet > Prix unitaires > Bibliothèque de l'entreprise > « Créer… », dans le dossier partagé. " +
+                    "Elle part des prix en vigueur sur son poste ; il en devient le gestionnaire (liste « gestionnaires » du fichier, à compléter si besoin, ainsi que les coefficients « regions »).",
+                    "Chaque poste : « Choisir… » le même fichier. DanCI en garde une copie locale : hors réseau, la dernière copie est utilisée et signalée (date affichée).",
+                    "Chaque projet : choisissez sa région ; le coefficient de la région s'applique aux prix de l'entreprise.",
+                    "Les prix modifiés dans un projet sont enregistrés dans la bibliothèque DU PROJET : la bibliothèque de l'entreprise n'est jamais modifiée par une saisie. " +
+                    "La liste « écarts » montre les prix du projet qui diffèrent de ceux de l'entreprise.",
+                    "Un gestionnaire peut « Publier les prix du projet » : les prix nouveaux ou modifiés sont ajoutés à la bibliothèque de l'entreprise (ramenés hors coefficient de région), " +
+                    "avec sauvegarde datée, version + 1, date, auteur et note dans le journal. Si quelqu'un a publié entre-temps, la publication est refusée : rechargez, vérifiez, publiez.");
+                Note(col, "Une seule personne publie",
+                    "Les autres utilisateurs lisent la bibliothèque de l'entreprise, ils ne l'écrivent pas. Pour plus de sûreté, donnez aussi au dossier partagé des droits en lecture seule, sauf aux gestionnaires.", Blue);
             };
             // 10 -----------------------------------------------------------------------------------------------
             yield return col =>

@@ -573,7 +573,7 @@ namespace DanCI.BOQ.UI.ViewModels
         }
 
         public string PriceLibraryLabel => string.IsNullOrEmpty(PriceLibraryPath)
-            ? "bibliothèque de l'installation (config\\prix_unitaires.json)"
+            ? (HasSharedLibrary ? "bibliothèque de l'entreprise (" + System.IO.Path.GetFileName(SharedLibraryPath) + ")" : "bibliothèque de l'installation (config\\prix_unitaires.json)")
             : System.IO.Path.GetFileName(PriceLibraryPath);
 
         public ICommand ChoosePriceLibraryCommand { get; private set; }
@@ -634,6 +634,7 @@ namespace DanCI.BOQ.UI.ViewModels
             }
             ProjectFilePath = projectPath;
             PriceLibraryPath = project?.ResolvePriceLibrary(projectPath);
+            LoadPriceRegion(project?.PriceRegion);
         }
 
         public ProjectFile BuildProjectFile() => new ProjectFile
@@ -643,6 +644,7 @@ namespace DanCI.BOQ.UI.ViewModels
             Links = Links.Where(l => l.IsChecked).Select(l => l.Name).ToList(),
             ManualLines = CurrentManualLines().ToList(),
             PriceLibrary = RelativeToProject(PriceLibraryPath),
+            PriceRegion = priceRegion,
             Details = savedDetails,
             Estimate = savedEstimate,
             Cover = savedCover,

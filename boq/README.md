@@ -3519,6 +3519,22 @@ Chaque exigence dit ce qu'il faut, pourquoi, et comment corriger dans Revit. Ell
 
 Le contrôle s'appuie sur le métré et l'audit existants : il ne change ni les quantités ni le devis.
 
+## 4 duodenonagies-quadraginta. Bibliothèque de prix partagée de l'entreprise (0.102.0)
+
+Une seule bibliothèque de prix sert à tous les postes. C'est un fichier JSON placé sur un dossier commun (serveur, Autodesk Docs, OneDrive…).
+
+**Fonctionnement :**
+- **Ordre des prix :** bibliothèque du projet (si elle existe), puis bibliothèque de l'entreprise, puis bibliothèque de l'installation.
+- **Copie locale :** chaque poste en garde une. Hors réseau, la dernière copie est utilisée, avec un avertissement et sa date.
+- **Régions :** la bibliothèque porte des coefficients par région (ex. Lubumbashi × 1,12). Chaque projet choisit sa région, enregistrée dans le fichier projet.
+- **Lecture seule pour tous :** une saisie de prix va dans la bibliothèque du projet, jamais dans celle de l'entreprise.
+- **Écarts :** une liste montre les prix du projet qui s'écartent de ceux de l'entreprise, du plus grand écart au plus petit.
+- **Gestionnaires :** seuls les comptes Windows listés dans le fichier publient.
+
+**Publication :** elle ajoute les prix nouveaux ou modifiés du projet, ramenés hors coefficient de région. Chaque publication crée une sauvegarde datée, passe la version à +1 et inscrit la date, l'auteur et une note au journal. Si quelqu'un a publié entre-temps, elle est refusée.
+
+**Mise en place :** dans Paramètres du projet > Prix unitaires > Bibliothèque de l'entreprise, avec les boutons « Créer… », « Choisir… » et « Retirer ». Un poste sans bibliothèque d'entreprise fonctionne comme avant.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

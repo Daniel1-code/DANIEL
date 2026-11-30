@@ -126,10 +126,25 @@ namespace DanCI.BOQ.Addin.Analysis
         /// Remplace la bibliotheque de l'installation par celle du projet. Bibliotheque choisie mais
         /// introuvable ou illisible : ERREUR (jamais de repli silencieux sur d'autres prix).
         /// </summary>
+        /// <summary>Region du projet ouvert (coefficient de la bibliotheque de l'entreprise) ; tenue a jour par la fenetre.</summary>
+        public static string PriceRegion { get; set; }
+
+        /// <summary>Derniere lecture de la bibliotheque de l'entreprise (pour l'affichage).</summary>
+        public static DanCI.BOQ.Core.Pricing.SharedLibraryState SharedState { get; private set; }
+
+        /// <summary>
+        /// Prix : bibliotheque du projet si elle est choisie ; sinon celle de l'ENTREPRISE si le poste en a une
+        /// (dossier partage, ou sa copie locale) ; sinon celle de l'installation.
+        /// </summary>
         public static void UsePriceLibrary(LoadResult load, string path)
         {
-            if (string.IsNullOrWhiteSpace(path) || load?.Configuration == null)
+            if (load?.Configuration == null)
             {
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                UseSharedLibrary(load);
                 return;
             }
             if (!File.Exists(path))
@@ -150,6 +165,35 @@ namespace DanCI.BOQ.Addin.Analysis
             load.Issues.RemoveAll(i => i.File == BoqConfiguration.PricesFileName);
             load.Issues.AddRange(ConfigurationValidator.Validate(load.Configuration).Where(i => i.File == BoqConfiguration.PricesFileName));
             BoqLog.Info("Bibliothèque de prix du projet : " + path + " (" + lib.Prices.Count + " prix).");
+        }
+
+        private static void UseSharedLibrary(LoadResult load)
+        {
+            string shared = DanCI.BOQ.Core.Pricing.SharedPriceLibrary.LoadSettings().Path;
+            if (string.IsNullOrWhiteSpace(shared))
+            {
+                SharedState = null;
+                return;
+            }
+            DanCI.BOQ.Core.Pricing.SharedLibraryState state = DanCI.BOQ.Core.Pricing.SharedPriceLibrary.Load(shared);
+            SharedState = state;
+            if (!state.IsAvailable)
+            {
+                load.Issues.Add(new BoqIssue(IssueSeverity.Error, "BIBLIOTHEQUE_ENTREPRISE_INACCESSIBLE",
+                    "Bibliothèque de prix de l'entreprise inaccessible (" + state.Error + ") et aucune copie locale : prix de l'installation utilisés. Vérifiez le dossier partagé."));
+                return;
+            }
+            if (state.FromCache)
+            {
+                load.Issues.Add(new BoqIssue(IssueSeverity.Warning, "BIBLIOTHEQUE_ENTREPRISE_COPIE",
+                    "Dossier partagé inaccessible (" + state.Error + ") : prix lus dans la copie locale de la bibliothèque de l'entreprise du " +
+                    state.CacheDate?.ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) + "."));
+            }
+            load.Configuration.Prices = DanCI.BOQ.Core.Pricing.SharedPriceLibrary.ForRegion(state.Library, PriceRegion, out decimal k);
+            load.Issues.RemoveAll(i => i.File == BoqConfiguration.PricesFileName);
+            load.Issues.AddRange(ConfigurationValidator.Validate(load.Configuration).Where(i => i.File == BoqConfiguration.PricesFileName));
+            BoqLog.Info("Bibliothèque de l'entreprise : " + shared + " (v" + state.Library.Version + ", " + state.Library.Prices.Count + " prix" +
+                        (k != 1m ? ", région " + PriceRegion + " × " + k : string.Empty) + (state.FromCache ? ", copie locale" : string.Empty) + ").");
         }
 
         /// <summary>

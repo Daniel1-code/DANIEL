@@ -73,6 +73,18 @@ namespace DanCI.BOQ.Core.Pricing
         [JsonPropertyName("date")] public DateTime? Date { get; set; }
         [JsonPropertyName("prix")] public List<PriceEntry> Prices { get; set; } = new List<PriceEntry>();
 
+        // ---- Bibliotheque partagee de l'entreprise (facultatif)
+        /// <summary>Numero de version, incremente a chaque publication.</summary>
+        [JsonPropertyName("version")] public int Version { get; set; }
+        [JsonPropertyName("majLe")] public DateTime? UpdatedAt { get; set; }
+        [JsonPropertyName("majPar")] public string UpdatedBy { get; set; }
+        /// <summary>Comptes Windows autorises a publier (vide = publication depuis DanCI impossible).</summary>
+        [JsonPropertyName("gestionnaires")] public List<string> Managers { get; set; } = new List<string>();
+        /// <summary>Coefficients par region (ex. Kinshasa 1,00 ; Lubumbashi 1,12), appliques aux PU selon la region du projet.</summary>
+        [JsonPropertyName("regions")] public Dictionary<string, decimal> Regions { get; set; } = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Journal des publications (plus recente en tete).</summary>
+        [JsonPropertyName("journal")] public List<string> Log { get; set; } = new List<string>();
+
         public PriceEntry Find(string articleCode) => Find(articleCode, null, null);
 
         /// <summary>L'article a-t-il des prix par type, famille, valeur ou materiau ?</summary>

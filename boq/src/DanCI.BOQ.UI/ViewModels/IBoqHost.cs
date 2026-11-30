@@ -80,6 +80,15 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Exporte le modele Excel des prix (tous les articles, prix existants).</summary>
         void RequestPriceTemplate();
 
+        /// <summary>Bibliotheque de prix de l'entreprise sur ce poste : chemin d'un fichier partage (cree s'il n'existe pas) ; null = aucune.</summary>
+        void RequestSharedLibrary(string path, bool create);
+
+        /// <summary>Region du projet (coefficient de la bibliotheque de l'entreprise).</summary>
+        void RequestPriceRegion(string region);
+
+        /// <summary>Publie les prix du projet dans la bibliotheque de l'entreprise (gestionnaires seulement).</summary>
+        void RequestPublishPrices(string note);
+
         /// <summary>Compare la derniere analyse a une revision enregistree (instantane JSON) ; classeur des ecarts.</summary>
         void RequestRevisionComparison(string snapshotPath);
 

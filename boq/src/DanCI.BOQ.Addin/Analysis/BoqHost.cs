@@ -2019,6 +2019,141 @@ namespace DanCI.BOQ.Addin.Analysis
             }
         });
 
+        private int sharedVersionSeen = -1;
+
+        /// <summary>Etat de la bibliotheque de l'entreprise, ecarts du projet et droit de publier, pour la fenetre.</summary>
+        private void RefreshSharedLibrary(BoqWindowViewModel vm)
+        {
+            string shared = Core.Pricing.SharedPriceLibrary.LoadSettings().Path;
+            Core.Pricing.SharedLibraryState state = string.IsNullOrWhiteSpace(shared) ? null : Core.Pricing.SharedPriceLibrary.Load(shared);
+            sharedVersionSeen = state?.Library?.Version ?? -1;
+            bool manager = state?.Library != null && Core.Pricing.SharedPriceLibrary.CanPublish(state.Library, Environment.UserName);
+            var gaps = new List<Core.Pricing.PriceGap>();
+            bool hasProjectLibrary = !string.IsNullOrEmpty(vm.PriceLibraryPath) && File.Exists(vm.PriceLibraryPath);
+            if (state?.Library != null && hasProjectLibrary)
+            {
+                var issues = new List<BoqIssue>();
+                Core.Pricing.PriceLibrary project = Core.Pricing.PriceLibraryStore.Load(vm.PriceLibraryPath, issues);
+                gaps = Core.Pricing.SharedPriceLibrary.Compare(project, Core.Pricing.SharedPriceLibrary.ForRegion(state.Library, AnalysisService.PriceRegion, out decimal _));
+            }
+            vm.SetSharedLibrary(state, manager && !state.FromCache && hasProjectLibrary, manager, gaps);
+        }
+
+        public void RequestSharedLibrary(string path, bool create) => Enqueue(app =>
+        {
+            if (window == null) return;
+            BoqWindowViewModel vm = window.ViewModel;
+            try
+            {
+                if (path != null && create)
+                {
+                    if (File.Exists(path))
+                    {
+                        SetStatus("Ce fichier existe déjà : choisissez-le avec « Choisir… » au lieu de le recréer.");
+                        return;
+                    }
+                    // Premiere version : prix en vigueur sur ce poste (projet ou installation), createur = gestionnaire.
+                    LoadResult load = ConfigurationLoader.LoadDirectory(AnalysisService.ConfigDirectory);
+                    AnalysisService.UsePriceLibrary(load, vm.PriceLibraryPath);
+                    Core.Pricing.PriceLibrary seed = load.Configuration?.Prices ?? new Core.Pricing.PriceLibrary();
+                    var lib = new Core.Pricing.PriceLibrary
+                    {
+                        SchemaVersion = Math.Max(1, seed.SchemaVersion), Name = "Bibliothèque de prix de l'entreprise", City = seed.City, Date = DateTime.Today,
+                        Version = 1, UpdatedAt = DateTime.Now, UpdatedBy = Environment.UserName,
+                        Managers = new List<string> { Environment.UserName },
+                        Regions = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
+                    };
+                    lib.Prices.AddRange(seed.Prices);
+                    lib.Log.Add(DateTime.Now.ToString("dd/MM/yyyy HH:mm") + " · v1 · " + Environment.UserName + " · création (" + lib.Prices.Count + " prix)");
+                    Directory.CreateDirectory(Path.GetDirectoryName(path));
+                    Core.Pricing.PriceLibraryStore.Save(path, lib);
+                    BoqLog.Info("Bibliothèque de l'entreprise créée : " + path + " (" + lib.Prices.Count + " prix).");
+                }
+                Core.Pricing.SharedPriceLibrary.SaveSettings(new Core.Pricing.SharedLibrarySettings { Path = path });
+                RefreshPriceRows(vm);
+                SetStatus(path == null ? "Bibliothèque de l'entreprise retirée de ce poste : prix de l'installation (ou du projet)."
+                    : (create ? "Bibliothèque de l'entreprise créée : " : "Bibliothèque de l'entreprise : ") + path +
+                      (string.IsNullOrEmpty(vm.PriceLibraryPath) ? (last != null ? " — recalcul…" : " — lancez l'analyse.") : " — ce projet garde sa propre bibliothèque (« Installation » pour suivre celle de l'entreprise)."));
+                RecomputePrices(vm);
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Bibliothèque de l'entreprise.", ex);
+                SetStatus("Bibliothèque de l'entreprise non enregistrée : " + ex.Message);
+            }
+        });
+
+        public void RequestPriceRegion(string region) => Enqueue(app =>
+        {
+            if (window == null) return;
+            AnalysisService.PriceRegion = region;
+            SaveProject(app, window.ViewModel.BuildProjectFile());
+            RefreshPriceRows(window.ViewModel);
+            SetStatus(region == null ? "Région du projet retirée : prix de l'entreprise sans coefficient." : "Région du projet : " + region + " — coefficient appliqué aux prix de l'entreprise.");
+            RecomputePrices(window.ViewModel);
+        });
+
+        public void RequestPublishPrices(string note) => Enqueue(app =>
+        {
+            if (window == null) return;
+            BoqWindowViewModel vm = window.ViewModel;
+            string shared = Core.Pricing.SharedPriceLibrary.LoadSettings().Path;
+            if (string.IsNullOrEmpty(vm.PriceLibraryPath) || !File.Exists(vm.PriceLibraryPath))
+            {
+                SetStatus("Rien à publier : ce projet n'a pas de prix propres (saisissez et enregistrez des prix d'abord).");
+                return;
+            }
+            try
+            {
+                var issues = new List<BoqIssue>();
+                Core.Pricing.PriceLibrary project = Core.Pricing.PriceLibraryStore.Load(vm.PriceLibraryPath, issues);
+                Core.Pricing.SharedLibraryState state = Core.Pricing.SharedPriceLibrary.Load(shared);
+                if (state.Library == null || state.FromCache)
+                {
+                    SetStatus("Publication impossible : bibliothèque de l'entreprise inaccessible (" + state.Error + ").");
+                    return;
+                }
+                // Prix du projet ramenes a la base de l'entreprise (on retire le coefficient de la region).
+                Core.Pricing.SharedPriceLibrary.ForRegion(state.Library, AnalysisService.PriceRegion, out decimal k);
+                var entries = new List<Core.Pricing.PriceEntry>();
+                foreach (Core.Pricing.PriceEntry p in project.Prices)
+                {
+                    var copy = System.Text.Json.JsonSerializer.Deserialize<Core.Pricing.PriceEntry>(
+                        System.Text.Json.JsonSerializer.Serialize(p, Core.Configuration.BoqJson.Options), Core.Configuration.BoqJson.Options);
+                    if (k != 1m)
+                    {
+                        copy.UnitPrice = Math.Round(copy.UnitPrice / k, 2);
+                        copy.Breakdown = null;
+                    }
+                    if (copy.Date == null) copy.Date = DateTime.Today;
+                    entries.Add(copy);
+                }
+                string refused = Core.Pricing.SharedPriceLibrary.Publish(shared, entries, Environment.UserName, sharedVersionSeen,
+                    (string.IsNullOrWhiteSpace(note) ? string.Empty : note + " · ") + "projet " + Path.GetFileNameWithoutExtension(lastDocument?.Title ?? "?"), DateTime.Now);
+                if (refused != null)
+                {
+                    SetStatus("Prix NON publiés : " + refused);
+                    return;
+                }
+                RefreshPriceRows(vm);
+                SetStatus("Prix publiés dans la bibliothèque de l'entreprise (version " + sharedVersionSeen + ")" + (k != 1m ? ", ramenés hors coefficient de région (÷ " + k + ")" : string.Empty) + ".");
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Publication des prix.", ex);
+                SetStatus("Prix NON publiés : " + ex.Message);
+            }
+        });
+
+        /// <summary>Recalcule le BOQ avec les prix en vigueur (apres un changement de bibliotheque ou de region).</summary>
+        private void RecomputePrices(BoqWindowViewModel vm)
+        {
+            if (last == null) return;
+            AnalysisOutcome recomputed = AnalysisService.Recompute(last, vm.CurrentManualLines(), vm.PriceLibraryPath, vm.ProjectEstimate);
+            if (recomputed.Boq != null) last = recomputed;
+            ShowOutcome(recomputed);
+        }
+
         public void RequestPriceTemplate() => Enqueue(app =>
         {
             Document doc = app.ActiveUIDocument?.Document;
@@ -2064,6 +2199,7 @@ namespace DanCI.BOQ.Addin.Analysis
             string path = AnalysisService.ProjectFilePath(doc);
             var issues = new List<DanCI.BOQ.Core.Model.BoqIssue>();
             ProjectFile project = ProjectFileStore.Load(path, issues);
+            AnalysisService.PriceRegion = project?.PriceRegion;
             vm.SetContext(ModelExtractor.PhaseNames(doc), ModelExtractor.LoadedLinkNames(doc), project, path);
             LoadResult load = ConfigurationLoader.LoadDirectory(AnalysisService.ConfigDirectory);
             var companyIssues = new List<BoqIssue>();
@@ -2102,9 +2238,14 @@ namespace DanCI.BOQ.Addin.Analysis
             LoadResult load = ConfigurationLoader.LoadDirectory(AnalysisService.ConfigDirectory);
             AnalysisService.UsePriceLibrary(load, vm.PriceLibraryPath);
             Core.Pricing.Currency currency = vm.ProjectEstimate?.Currency ?? load.Configuration?.Settings?.Currency ?? Core.Pricing.Currency.USD;
-            string info = string.IsNullOrEmpty(vm.PriceLibraryPath)
-                ? "Prix lus dans la bibliothèque de l'installation (config\\prix_unitaires.json). À l'enregistrement, vos prix sont écrits dans une bibliothèque PROPRE AU PROJET, à côté du fichier projet : l'installation n'est pas modifiée."
-                : "Bibliothèque du projet : " + vm.PriceLibraryPath + ". Les prix saisis y sont enregistrés (copie de sauvegarde .bak).";
+            bool sharedActive = string.IsNullOrEmpty(vm.PriceLibraryPath) && AnalysisService.SharedState?.IsAvailable == true;
+            string info = !string.IsNullOrEmpty(vm.PriceLibraryPath)
+                ? "Bibliothèque du projet : " + vm.PriceLibraryPath + ". Les prix saisis y sont enregistrés (copie de sauvegarde .bak)."
+                : sharedActive
+                ? "Prix lus dans la bibliothèque de l'ENTREPRISE" + (string.IsNullOrEmpty(AnalysisService.PriceRegion) ? string.Empty : " (région " + AnalysisService.PriceRegion + ")") +
+                  ". À l'enregistrement, vos prix sont écrits dans une bibliothèque PROPRE AU PROJET : la bibliothèque de l'entreprise n'est jamais modifiée par une saisie."
+                : "Prix lus dans la bibliothèque de l'installation (config\\prix_unitaires.json). À l'enregistrement, vos prix sont écrits dans une bibliothèque PROPRE AU PROJET, à côté du fichier projet : l'installation n'est pas modifiée.";
+            RefreshSharedLibrary(vm);
             // Comme le BPU : articles et variantes (famille / type / materiau) REELLEMENT dans le modele analyse.
             BoqResult boq = last?.Boq != null && lastDocument != null && lastDocument.IsValidObject ? last.Boq : null;
             vm.Settings.SetPrices(Core.Pricing.PriceEditor.RowsFromModel(boq, load.Configuration?.Mapping, load.Configuration?.Prices, currency), info);
@@ -2139,6 +2280,12 @@ namespace DanCI.BOQ.Addin.Analysis
                 }
                 // Bibliotheque de l'installation : jamais modifiee ; on cree celle du projet.
                 string target = vm.PriceLibraryPath;
+                string sharedFile = Core.Pricing.SharedPriceLibrary.LoadSettings().Path;
+                if (!string.IsNullOrEmpty(target) && !string.IsNullOrEmpty(sharedFile) &&
+                    string.Equals(Path.GetFullPath(target), Path.GetFullPath(sharedFile), StringComparison.OrdinalIgnoreCase))
+                {
+                    target = null; // jamais d'ecriture directe dans la bibliotheque de l'entreprise : copie propre au projet
+                }
                 if (string.IsNullOrEmpty(target))
                 {
                     string stem = Path.GetFileName(projectPath);

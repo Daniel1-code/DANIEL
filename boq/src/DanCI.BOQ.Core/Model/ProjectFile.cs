@@ -33,6 +33,9 @@ namespace DanCI.BOQ.Core.Model
         /// </summary>
         [JsonPropertyName("bibliothequePrix")] public string PriceLibrary { get; set; }
 
+        /// <summary>Region du projet : coefficient applique aux prix de la bibliotheque de l'entreprise (vide = aucun).</summary>
+        [JsonPropertyName("regionPrix")] public string PriceRegion { get; set; }
+
         /// <summary>Identite du projet (page de garde, devis). Champ vide : valeur de Revit.</summary>
         [JsonPropertyName("identite")] public ProjectDetails Details { get; set; }
 

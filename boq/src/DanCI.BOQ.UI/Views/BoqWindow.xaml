@@ -501,7 +501,7 @@
                            ToolTip="{Binding PriceLibraryPath}"/>
                 <Button Content="Choisir…" Command="{Binding ChoosePriceLibraryCommand}"
                         ToolTip="Bibliothèque de prix du projet (par client, par ville) : fichier .json, ou classeur .xlsx à importer."/>
-                <Button Content="Installation" Command="{Binding ResetPriceLibraryCommand}" ToolTip="Revenir à la bibliothèque de l'installation."/>
+                <Button Content="Installation" Command="{Binding ResetPriceLibraryCommand}" ToolTip="Revenir à la bibliothèque commune : celle de l'entreprise si ce poste en a une, sinon celle de l'installation."/>
                 <Button Content="Saisir les prix…" Command="{Binding ShowSettingsCommand}" Tag="amber"
                         ToolTip="Ouvre l'onglet « Paramètres du projet » : prix unitaires, TVA, majorations, identité, page de garde."/>
                 <Button Content="Modèle Excel des prix…" Command="{Binding PriceTemplateCommand}"
@@ -2702,6 +2702,60 @@
                         <TabItem Header="Prix unitaires">
                             <DockPanel Margin="6">
                                 <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <!-- Bibliotheque de prix de l'entreprise (partagee) -->
+                                    <Border Margin="0,0,0,8" CornerRadius="10" Padding="12,8" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1" Background="{DynamicResource Fx.Chic.Card}"
+                                            DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                    <Button Content="Choisir…" Command="{Binding ChooseSharedCommand}" ToolTip="Fichier .json de la bibliothèque de l'entreprise, sur un dossier partagé (réseau, Autodesk Docs, OneDrive…)."/>
+                                                    <Button Content="Créer…" Command="{Binding CreateSharedCommand}" Margin="4,0,0,0"
+                                                            ToolTip="Crée la bibliothèque de l'entreprise à partir des prix en vigueur sur ce poste ; vous en devenez le gestionnaire."/>
+                                                    <Button Content="Retirer" Command="{Binding RemoveSharedCommand}" Margin="4,0,0,0" ToolTip="Ce poste n'utilise plus la bibliothèque de l'entreprise."/>
+                                                </StackPanel>
+                                                <StackPanel>
+                                                    <TextBlock Text="BIBLIOTHÈQUE DE L'ENTREPRISE" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}"/>
+                                                    <TextBlock Text="{Binding SharedLibraryInfo}" Foreground="{DynamicResource Fx.Chic.Text}" TextWrapping="Wrap" ToolTip="{Binding SharedLibraryPath}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <StackPanel Visibility="{Binding HasSharedLibrary, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="{Binding SharedRoleText}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                                <WrapPanel Margin="0,6,0,0">
+                                                    <TextBlock Text="Région du projet :" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource Fx.Chic.Text}"/>
+                                                    <ComboBox Width="200" ItemsSource="{Binding RegionChoices}" SelectedItem="{Binding PriceRegion}" IsEnabled="{Binding HasRegions}"
+                                                              ToolTip="Le coefficient de la région (défini dans la bibliothèque de l'entreprise) s'applique à ses prix pour ce projet."/>
+                                                    <TextBlock Text="Note de publication :" VerticalAlignment="Center" Margin="18,0,6,0" Foreground="{DynamicResource Fx.Chic.Text}"/>
+                                                    <TextBox Width="220" Text="{Binding PublishNote, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanPublishPrices}"
+                                                             ToolTip="Facultatif : raison de la mise à jour (ex. « prix ciment janvier »), inscrite au journal de la bibliothèque."/>
+                                                    <Button Content="Publier les prix du projet" Command="{Binding PublishPricesCommand}" Tag="primary" Margin="6,0,0,0"
+                                                            ToolTip="Gestionnaires : ajoute à la bibliothèque de l'entreprise les prix nouveaux ou modifiés de ce projet (version + 1, sauvegarde, journal)."/>
+                                                </WrapPanel>
+                                                <Expander Margin="0,6,0,0" Foreground="{DynamicResource Fx.Chic.Text}">
+                                                    <Expander.Header>
+                                                        <TextBlock Text="{Binding PriceGapsSummary}" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                                    </Expander.Header>
+                                                    <ItemsControl ItemsSource="{Binding PriceGaps}" Margin="0,4,0,0" MaxHeight="180">
+                                                        <ItemsControl.Template>
+                                                            <ControlTemplate TargetType="ItemsControl"><ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer></ControlTemplate>
+                                                        </ItemsControl.Template>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <DockPanel Margin="0,1">
+                                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Percent}" Width="70" TextAlignment="Right" FontWeight="SemiBold" Foreground="{Binding Color, Converter={StaticResource Ink}}"/>
+                                                                    <TextBlock DockPanel.Dock="Right" Width="200" TextAlignment="Right" Foreground="{DynamicResource Fx.Chic.Sub}">
+                                                                        <Run Text="projet "/><Run Text="{Binding Project, Mode=OneWay}"/><Run Text="  ·  entreprise "/><Run Text="{Binding Company, Mode=OneWay}"/>
+                                                                    </TextBlock>
+                                                                    <TextBlock TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Fx.Chic.Text}">
+                                                                        <Run Text="{Binding Code, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  "/><Run Text="{Binding Designation, Mode=OneWay}"/>
+                                                                    </TextBlock>
+                                                                </DockPanel>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </Expander>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
                                     <TextBlock Text="{Binding PriceLibraryInfo}" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap"/>
                                     <WrapPanel Margin="0,6,0,0">
                                         <TextBlock Text="Rechercher :" VerticalAlignment="Center" Margin="0,0,6,0"/>

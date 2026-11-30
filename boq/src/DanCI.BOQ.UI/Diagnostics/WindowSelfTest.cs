@@ -310,6 +310,9 @@ namespace DanCI.BOQ.UI.Diagnostics
             public void RequestPriceLibrary(string path) { }
             public void RequestSaveSettings(ProjectFile project, IReadOnlyList<DanCI.BOQ.Core.Pricing.PriceEdit> prices, PartyInfo company) { }
             public void RequestPriceTemplate() { }
+            public void RequestSharedLibrary(string path, bool create) { }
+            public void RequestPriceRegion(string region) { }
+            public void RequestPublishPrices(string note) { }
             public void RequestValidationTemplate() { }
             public void RequestManualComparison(string filledTemplatePath) { }
             public void RequestRunComparison(string rawCsvA, string rawCsvB) { }
