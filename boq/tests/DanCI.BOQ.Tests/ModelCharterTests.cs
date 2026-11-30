@@ -110,5 +110,16 @@ namespace DanCI.BOQ.Tests
                 File.Delete(xlsx);
             }
         }
+    
+
+        [Fact]
+        public void Fiche_commerciale_recto_verso()
+        {
+            ExportContext ctx = ExportTests.Context();
+            byte[] pdf = DanCI.BOQ.Export.Pdf.BrochurePdf.Generate(DanCI.BOQ.Export.Pdf.DashboardBoard.Svg(ctx));
+            Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
+            string keep = Environment.GetEnvironmentVariable("DANCI_KEEP_BROCHURE");
+            if (!string.IsNullOrEmpty(keep)) File.WriteAllBytes(keep, pdf);
+        }
     }
 }
