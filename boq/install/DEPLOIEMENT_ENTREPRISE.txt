@@ -1,0 +1,56 @@
+﻿DanCI — MÉTRÉ & BOQ — DÉPLOIEMENT EN ENTREPRISE (service informatique)
+======================================================================
+
+1. INSTALLATION POUR TOUS LES UTILISATEURS D'UN POSTE (administrateur)
+
+   Décompresser le paquet ETAPE1 de la version de Revit du poste, puis, dans une invite
+   PowerShell lancée EN ADMINISTRATEUR :
+
+     powershell -ExecutionPolicy Bypass -File .\Installer.ps1 -TousUtilisateurs -Silencieux ^
+        -Licence "\\serveur\danci\licence.danci-licence" ^
+        -BibliothequeEntreprise "\\serveur\prix\bibliotheque_prix_entreprise.json"
+
+   - L'extension est copiée dans C:\ProgramData\Autodesk\Revit\Addins\<année>\ : tous les
+     comptes du poste la reçoivent (Revit charge ce dossier pour chaque utilisateur).
+   - -Silencieux : aucune question (un retour à une version plus ancienne est refusé).
+   - -Licence : la licence est copiée dans C:\ProgramData\DanCI\BOQ\ (tous les utilisateurs).
+   - -BibliothequeEntreprise : chaque utilisateur lit les prix de ce fichier partagé
+     (il garde une copie locale pour travailler hors réseau).
+   - Les composants PDF (ETAPE2, ETAPE3) placés à côté du paquet sont installés aussi.
+   - Code de retour 0 si tout est en place ; le journal s'affiche dans la console.
+
+   Une seule installation par poste : si un utilisateur avait installé DanCI lui-même, sa
+   copie est retirée pour le compte qui lance l'installation ; pour les autres comptes,
+   lancer Desinstaller.cmd sous leur session (sinon Revit chargerait l'extension deux fois).
+
+2. MISE À JOUR : même commande avec le nouveau paquet. Désinstallation (administrateur) :
+
+     powershell -ExecutionPolicy Bypass -File .\Installer.ps1 -Uninstall
+
+3. DÉPLOIEMENT À DISTANCE (Intune, SCCM / Configuration Manager, stratégie de groupe)
+   - Copier le dossier décompressé du paquet sur un partage ou dans le paquet de déploiement.
+   - Commande d'installation : celle du point 1 (contexte système / administrateur).
+   - Détection : présence de C:\ProgramData\Autodesk\Revit\Addins\<année>\DanCI.BOQ\DanCI.BOQ.Addin.dll
+     et sa version de fichier (= numéro de version de DanCI).
+   - Revit doit être fermé pendant l'installation.
+
+4. SIGNATURE NUMÉRIQUE
+   Les DLL de DanCI peuvent être signées par l'éditeur (certificat de signature de code).
+   L'installateur affiche l'état de la signature. Extension non signée : au premier
+   démarrage, Revit demande s'il faut la charger (« Toujours charger »). Avec une
+   signature reconnue, l'éditeur est identifié et la question peut ne plus être posée.
+   Certificat interne à l'entreprise : le déployer dans « Éditeurs approuvés » et
+   « Autorités de certification racines de confiance » des postes (stratégie de groupe).
+
+5. LICENCE
+   - Licence « entreprise » : un seul fichier pour tous les postes de l'entreprise.
+   - Licence « poste » : liée au code du poste (DanCI > Paramètres du projet > Licence).
+   - Sans licence valide, rien n'est bloqué : les exports portent la mention
+     « version d'évaluation ». Essai de 30 jours au premier lancement.
+
+6. DONNÉES DE DanCI SUR LE POSTE
+   - %AppData%\DanCI\BOQ\ : réglages de l'utilisateur (interface, fiche entreprise,
+     licence installée par l'utilisateur, copie locale de la bibliothèque de prix, journal).
+   - C:\ProgramData\DanCI\BOQ\ : licence et bibliothèque de prix déployées pour tous.
+   - Les données de chaque projet sont à côté du fichier Revit (<projet>.danciboq.json).
+   - DanCI n'envoie rien sur Internet.

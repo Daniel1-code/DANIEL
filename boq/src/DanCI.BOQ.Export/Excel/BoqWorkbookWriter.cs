@@ -1667,6 +1667,7 @@ namespace DanCI.BOQ.Export.Excel
             ws.PageSetup.Header.Left.AddText(ctx.Company.DisplayShort + " — " + ctx.ProjectTitle);
             ws.PageSetup.Header.Right.AddText("Indice " + (string.IsNullOrWhiteSpace(ctx.Project?.Revision) ? "—" : ctx.Project.Revision));
             ws.PageSetup.Footer.Left.AddText(ws.Name);
+            if (!string.IsNullOrEmpty(ctx.LicenseNotice)) ws.PageSetup.Footer.Center.AddText(ctx.LicenseNotice);
             ws.PageSetup.Footer.Right.AddText("Page ");
             ws.PageSetup.Footer.Right.AddText(XLHFPredefinedText.PageNumber);
             ws.PageSetup.Footer.Right.AddText(" / ");

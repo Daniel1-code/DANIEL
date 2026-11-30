@@ -20,21 +20,37 @@
       - controle le resultat (version reellement en place, composants PDF).
 
 .PARAMETER Uninstall
-    Desinstalle l'extension pour l'annee du paquet.
+    Desinstalle l'extension pour l'annee du paquet (pour l'utilisateur et, en administrateur, pour tous).
 
 .PARAMETER NoPrompt
     Aucune question (installation automatisee) : un retour en arriere de version est refuse.
+    Alias : -Silencieux.
+
+.PARAMETER TousUtilisateurs
+    Deploiement par le service informatique (administrateur) : installe dans
+    %ProgramData%\Autodesk\Revit\Addins\<annee> pour TOUS les utilisateurs du poste.
+
+.PARAMETER Licence
+    Fichier .danci-licence a installer (tous utilisateurs : %ProgramData%\DanCI\BOQ ; sinon %AppData%\DanCI\BOQ).
+
+.PARAMETER BibliothequeEntreprise
+    Chemin de la bibliotheque de prix partagee de l'entreprise (dossier reseau...), configure pour le poste.
 
 .EXAMPLE
     Double-cliquer sur Installer.cmd
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\Installer.ps1 -Uninstall
+.EXAMPLE
+    powershell -ExecutionPolicy Bypass -File .\Installer.ps1 -TousUtilisateurs -Silencieux -Licence \\serveur\danci\licence.danci-licence -BibliothequeEntreprise \\serveur\prix\bibliotheque.json
 #>
 [CmdletBinding()]
 param(
     [string]$Source,
     [switch]$Uninstall,
-    [switch]$NoPrompt
+    [Alias('Silencieux')][switch]$NoPrompt,
+    [switch]$TousUtilisateurs,
+    [string]$Licence,
+    [string]$BibliothequeEntreprise
 )
 
 $ErrorActionPreference = 'Stop'
@@ -128,19 +144,47 @@ if (-not $Uninstall -and $revitYears.Count -gt 0 -and ($revitYears -notcontains 
     if (-not (Confirm-Step "Installer quand meme pour Revit $year ?")) { throw "Installation annulee : mauvaise version de Revit." }
 }
 
-$addinsRoot  = Join-Path -Path $appData -ChildPath "Autodesk\Revit\Addins\$year"
+# Emplacements : utilisateur courant (defaut) ou tous les utilisateurs du poste (administrateur).
+$userRoot    = Join-Path -Path $appData -ChildPath "Autodesk\Revit\Addins\$year"
+$machineRoot = Join-Path -Path $env:ProgramData -ChildPath "Autodesk\Revit\Addins\$year"
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if ($TousUtilisateurs -and -not $isAdmin) {
+    throw "L'option -TousUtilisateurs demande les droits administrateur : lancez PowerShell en tant qu'administrateur."
+}
+$addinsRoot  = if ($TousUtilisateurs) { $machineRoot } else { $userRoot }
 $manifestDst = Join-Path $addinsRoot 'DanCI.BOQ.addin'
 $payloadDst  = Join-Path $addinsRoot 'DanCI.BOQ'
+$dataRoot    = if ($TousUtilisateurs) { Join-Path $env:ProgramData 'DanCI\BOQ' } else { Join-Path $appData 'DanCI\BOQ' }
 
 if (Get-Process -Name 'Revit' -ErrorAction SilentlyContinue) {
     throw "Revit est ouvert : fermez Revit (toutes les versions) puis relancez l'installeur."
 }
 
 if ($Uninstall) {
-    if (Test-Path $manifestDst) { Remove-Item $manifestDst -Force }
-    if (Test-Path $payloadDst)  { Remove-Item $payloadDst -Recurse -Force }
-    Write-Host "DanCI - Metre & BOQ desinstalle de Revit $year." -ForegroundColor Green
+    foreach ($root in @($userRoot, $machineRoot)) {
+        $m = Join-Path $root 'DanCI.BOQ.addin'; $p = Join-Path $root 'DanCI.BOQ'
+        if (-not ((Test-Path $m) -or (Test-Path $p))) { continue }
+        if ($root -eq $machineRoot -and -not $isAdmin) {
+            Write-Host "Installation pour tous les utilisateurs trouvee ($root) : relancez en administrateur pour la retirer." -ForegroundColor Yellow
+            continue
+        }
+        if (Test-Path $m) { Remove-Item $m -Force }
+        if (Test-Path $p) { Remove-Item $p -Recurse -Force }
+        Write-Host "DanCI - Metre & BOQ desinstalle de Revit $year ($root)." -ForegroundColor Green
+    }
     return
+}
+
+# Une seule installation par poste : Revit chargerait deux fois l'extension (erreur au demarrage).
+if ($TousUtilisateurs) {
+    if (Test-Path (Join-Path $userRoot 'DanCI.BOQ.addin')) {
+        Remove-Item (Join-Path $userRoot 'DanCI.BOQ.addin') -Force
+        if (Test-Path (Join-Path $userRoot 'DanCI.BOQ')) { Remove-Item (Join-Path $userRoot 'DanCI.BOQ') -Recurse -Force }
+        Write-Host "Ancienne installation de l'utilisateur courant retiree (remplacee par celle de tous les utilisateurs)." -ForegroundColor Yellow
+    }
+    Write-Host "Autres comptes du poste : s'ils avaient installe DanCI eux-memes, lancez Desinstaller.cmd sous leur compte." -ForegroundColor Yellow
+} elseif (Test-Path (Join-Path $machineRoot 'DanCI.BOQ.addin')) {
+    throw "DanCI est deja installe pour TOUS les utilisateurs de ce poste ($machineRoot) par le service informatique : la mise a jour se fait de la meme facon (option -TousUtilisateurs, en administrateur)."
 }
 
 if (-not (Test-Path (Join-Path $payloadSrc 'DanCI.BOQ.Addin.dll'))) {
@@ -253,9 +297,37 @@ if (-not $env:DANCI_BOQ_CHILD) {
         $dir = Expand-ToTemp $other
         $script = Get-ChildItem -LiteralPath $dir -Recurse -File -Filter 'Installer.ps1' | Select-Object -First 1
         $env:DANCI_BOQ_CHILD = '1'
-        try { & $script.FullName -Source $script.DirectoryName -NoPrompt:$NoPrompt } finally { Remove-Item Env:\DANCI_BOQ_CHILD -ErrorAction SilentlyContinue }
+        try { & $script.FullName -Source $script.DirectoryName -NoPrompt:$NoPrompt -TousUtilisateurs:$TousUtilisateurs } finally { Remove-Item Env:\DANCI_BOQ_CHILD -ErrorAction SilentlyContinue }
         Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
     }
+}
+
+# Licence et bibliotheque de prix de l'entreprise (deploiement).
+if ($Licence) {
+    if (-not (Test-Path -LiteralPath $Licence)) { throw "Fichier de licence introuvable : $Licence" }
+    New-Item -ItemType Directory -Path $dataRoot -Force | Out-Null
+    Copy-Item -LiteralPath $Licence (Join-Path $dataRoot 'licence.danci-licence') -Force
+    Write-Host "Licence installee : $(Join-Path $dataRoot 'licence.danci-licence') (verifiee par DanCI au demarrage)." -ForegroundColor Green
+}
+if ($BibliothequeEntreprise) {
+    New-Item -ItemType Directory -Path $dataRoot -Force | Out-Null
+    $json = '{ "chemin": ' + (ConvertTo-Json $BibliothequeEntreprise) + ' }'
+    [IO.File]::WriteAllText((Join-Path $dataRoot 'bibliotheque_entreprise.json'), $json, (New-Object Text.UTF8Encoding $false))
+    if (-not (Test-Path -LiteralPath $BibliothequeEntreprise)) {
+        Write-Host "Bibliotheque de l'entreprise configuree, mais introuvable depuis ce compte pour l'instant : $BibliothequeEntreprise" -ForegroundColor Yellow
+    } else {
+        Write-Host "Bibliotheque de prix de l'entreprise configuree : $BibliothequeEntreprise" -ForegroundColor Green
+    }
+}
+
+# Signature numerique de l'extension (editeur verifie par Windows).
+$sig = Get-AuthenticodeSignature -LiteralPath (Join-Path $payloadDst 'DanCI.BOQ.Addin.dll')
+if ($sig.Status -eq 'Valid') {
+    Write-Host ("Signature numerique : valide (" + $sig.SignerCertificate.Subject + ").") -ForegroundColor Green
+} elseif ($sig.SignerCertificate) {
+    Write-Host ("Signature numerique : presente mais non reconnue sur ce poste (" + $sig.Status + ") : certificat interne a approuver par le service informatique.") -ForegroundColor Yellow
+} else {
+    Write-Host "Signature numerique : extension non signee (Revit demandera s'il faut la charger)." -ForegroundColor Yellow
 }
 
 Write-Host "Demarrez Revit $year : onglet DanCI > panneau Metre & BOQ > A propos."

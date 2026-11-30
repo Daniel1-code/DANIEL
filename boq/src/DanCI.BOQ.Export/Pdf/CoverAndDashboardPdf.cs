@@ -161,6 +161,11 @@ namespace DanCI.BOQ.Export.Pdf
 
                 page.Footer().PaddingHorizontal(48).PaddingBottom(14).Column(foot =>
                 {
+                    if (!string.IsNullOrEmpty(ctx.LicenseNotice))
+                    {
+                        foot.Item().PaddingBottom(6).Background("#FCE4EC").CornerRadius(4).Padding(4).AlignCenter()
+                            .Text(Clean(ctx.LicenseNotice)).FontSize(8).SemiBold().FontColor("#B4233F");
+                    }
                     // Coordonnees et mentions legales de notre entreprise.
                     PartyInfo co = ctx.Company;
                     string coords = PartyInfo.JoinPublic("  ·  ", co.Name, co.AddressLine, co.ContactLine, co.LegalLine);

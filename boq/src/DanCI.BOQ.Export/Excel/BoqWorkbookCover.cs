@@ -50,6 +50,12 @@ namespace DanCI.BOQ.Export.Excel
                 ws.Range(1, 1, 120, 8).Style.Fill.SetBackgroundColor(t.Page);
             }
             ProjectInfo p = ctx.Project ?? new ProjectInfo();
+            if (!string.IsNullOrEmpty(ctx.LicenseNotice))
+            {
+                ws.Range(1, 2, 1, 7).Merge().Value = ctx.LicenseNotice;
+                ws.Range(1, 2, 1, 7).Style.Font.SetBold().Font.SetFontColor(XLColor.FromHtml("#B4233F")).Fill.SetBackgroundColor(XLColor.FromHtml("#FCE4EC"))
+                    .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+            }
             int r = 2;
 
             string imported = ctx.Cover?.ImportedPage;

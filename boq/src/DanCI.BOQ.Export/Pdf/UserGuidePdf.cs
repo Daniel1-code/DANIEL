@@ -860,6 +860,22 @@ namespace DanCI.BOQ.Export.Pdf
                     "Autotest : vérifie toute l'installation en une minute et crée un fichier de support à envoyer.",
                     "À propos : version installée et emplacement des fichiers.");
                 P(col, "Désinstaller : Revit fermé, double-cliquez sur Desinstaller.cmd dans le dossier de l'ETAPE1.");
+                H2(col, "Licence");
+                Bullets(col,
+                    "Au premier lancement : 30 jours d'essai, toutes fonctions comprises.",
+                    "Sans licence valide (essai, puis après l'essai), rien n'est bloqué : les exports PDF et Excel portent seulement la mention « version d'évaluation », " +
+                    "et un badge le rappelle en haut de la fenêtre.",
+                    "Installer une licence : Paramètres du projet > Licence > « Installer une licence… », puis choisir le fichier .danci-licence reçu. " +
+                    "Il est vérifié (signature de l'éditeur, date de fin, poste) avant d'être installé.",
+                    "Licence « entreprise » : un seul fichier pour tous les postes de l'entreprise. Licence « poste » : liée au code du poste, affiché dans le même onglet (bouton « Copier »).",
+                    "Un fichier de licence modifié, même d'un caractère, est refusé.");
+                H2(col, "Déploiement par le service informatique");
+                Bullets(col,
+                    "Installation pour tous les utilisateurs d'un poste (administrateur) : Installer.ps1 -TousUtilisateurs -Silencieux, " +
+                    "avec -Licence (fichier .danci-licence) et -BibliothequeEntreprise (bibliothèque de prix partagée). Détails : DEPLOIEMENT_ENTREPRISE.txt dans le paquet.",
+                    "Une seule installation par poste : l'installateur retire la copie personnelle du compte qui lance l'installation et refuse une copie personnelle si l'extension est déjà installée pour tous.",
+                    "L'installateur affiche l'état de la signature numérique des fichiers : signée et reconnue, signée par un certificat interne à approuver, ou non signée " +
+                    "(Revit demande alors s'il faut charger l'extension).");
             };
             // 3 ------------------------------------------------------------------------------------------------
             yield return col =>

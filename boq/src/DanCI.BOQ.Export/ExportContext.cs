@@ -11,6 +11,9 @@ namespace DanCI.BOQ.Export
     public sealed class ExportContext
     {
         public ProjectInfo Project { get; set; } = new ProjectInfo();
+
+        /// <summary>Mention « version d'evaluation » (pas de licence valide) ; null = licence valide, rien n'est ajoute.</summary>
+        public string LicenseNotice { get; set; }
         public BoqResult Boq { get; set; }
         public AuditReport Audit { get; set; }
         public BoqConfiguration Configuration { get; set; }

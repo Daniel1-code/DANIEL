@@ -60,6 +60,9 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Guide utilisateur PDF illustre avec les vraies captures des onglets (PNG par ecran).</summary>
         void RequestUserGuide(System.Collections.Generic.IReadOnlyDictionary<string, byte[]> captures);
 
+        /// <summary>Installe un fichier de licence (.danci-licence) pour l'utilisateur.</summary>
+        void RequestInstallLicense(string path);
+
         /// <summary>Charte de modelisation DanCI (PDF), avec le controle de la derniere analyse ; l'ouvre.</summary>
         void RequestCharter();
 

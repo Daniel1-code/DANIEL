@@ -305,6 +305,7 @@ namespace DanCI.BOQ.Addin.Analysis
             DanCI.BOQ.Core.Model.ProjectInfo identity = null, CoverSettings cover = null,
             DanCI.BOQ.Core.Planning.ProjectSchedule schedule = null) => new DanCI.BOQ.Export.ExportContext
             {
+                LicenseNotice = AddinLicense.Current.ExportNotice,
                 Schedule = schedule,
                 PlanOverrides = LoadPlanOverrides(doc),
                 SiteProgress = LoadProjectFile(doc)?.Progress,

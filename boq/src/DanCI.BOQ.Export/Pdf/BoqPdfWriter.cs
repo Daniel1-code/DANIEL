@@ -749,9 +749,13 @@ namespace DanCI.BOQ.Export.Pdf
 
                 page.Footer().Row(row =>
                 {
-                    row.RelativeItem().Text(Clean(ProductInfo.Name + " " + ProductInfo.ApplicationVersion + " — généré le " +
+                    row.RelativeItem().Column(fc =>
+                    {
+                        if (!string.IsNullOrEmpty(ctx.LicenseNotice)) fc.Item().Text(Clean(ctx.LicenseNotice)).FontSize(7).SemiBold().FontColor("#B4233F");
+                        fc.Item().Text(Clean(ProductInfo.Name + " " + ProductInfo.ApplicationVersion + " — généré le " +
                                                   ctx.GeneratedAt.ToString("dd/MM/yyyy HH:mm", Fr) + " — empreinte du métré " +
                                                   DanCI.BOQ.Core.Validation.QuantityFingerprint.Short(ctx.Fingerprint))).FontSize(7).FontColor(MutedInk);
+                    });
                     row.AutoItem().Background(Blue).CornerRadius(7).PaddingVertical(1.5f).PaddingHorizontal(8).Text(t =>
                     {
                         t.DefaultTextStyle(x => x.FontSize(7).FontColor(Colors.White).SemiBold());

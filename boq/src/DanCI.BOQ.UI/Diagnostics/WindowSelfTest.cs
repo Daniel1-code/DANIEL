@@ -306,6 +306,7 @@ namespace DanCI.BOQ.UI.Diagnostics
             public void RequestSaveProject(ProjectFile project) { }
             public void RequestUserGuide(System.Collections.Generic.IReadOnlyDictionary<string, byte[]> captures) { }
             public void RequestCharter() { }
+            public void RequestInstallLicense(string path) { }
             public void RequestWriteParameters() { }
             public void RequestPriceLibrary(string path) { }
             public void RequestSaveSettings(ProjectFile project, IReadOnlyList<DanCI.BOQ.Core.Pricing.PriceEdit> prices, PartyInfo company) { }

@@ -3550,6 +3550,25 @@ Dans Paramètres du projet > Prix unitaires > Bibliothèque de l'entreprise, l'�
 
 Chaque enregistrement crée une sauvegarde datée, passe la version à +1 et ajoute une ligne au journal. Le journal des 15 dernières modifications est visible de tous.
 
+## 4 duodenonagies-quadraginta-duo. Licence, installation entreprise et signature de code (0.104.0)
+
+**Licence.** Une licence est un fichier « .danci-licence » signé par l'éditeur (RSA 3072 bits, SHA-256). Seule la clé publique est intégrée à l'extension. La clé privée et l'outil « DanCI-Licences » (projet tools/DanCI.LicenseTool) restent chez l'éditeur, hors du dépôt.
+- **Types :** entreprise (tous les postes), poste (liée au code du poste) et évaluation (avec date de fin).
+- **Essai :** 30 jours au premier lancement.
+- **Sans licence valide, rien n'est bloqué :** les exports portent la mention « version d'évaluation » (page de garde et pied de page du PDF, page de garde et pied d'impression de l'Excel) et un badge s'affiche dans la fenêtre.
+- **Installation :** sous-onglet Paramètres du projet > Licence, avec l'état de la licence, le bouton « Installer une licence… » et le code du poste.
+- **Refus :** une licence modifiée, expirée ou attribuée à un autre poste est refusée.
+
+**Installation entreprise.** Options d'Installer.ps1 :
+- -TousUtilisateurs (administrateur, dans %ProgramData%\Autodesk\Revit\Addins) ;
+- -Silencieux ;
+- -Licence ;
+- -BibliothequeEntreprise (réglage du poste, lu à défaut du réglage de l'utilisateur).
+
+L'installateur garantit une seule installation par poste et affiche l'état de la signature numérique. La désinstallation couvre les deux emplacements. La notice DEPLOIEMENT_ENTREPRISE.txt (Intune, SCCM, stratégie de groupe) est jointe au paquet.
+
+**Signature de code.** tools/signature/Signer-DanCI.ps1 signe et vérifie toutes les DLL DanCI.* (signtool, SHA-256, horodatage), avec un certificat .pfx, un certificat du magasin Windows (jeton USB) ou un certificat interne auto-signé. Le certificat reconnu publiquement s'achète auprès d'une autorité de certification ; il n'est pas fourni.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

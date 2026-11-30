@@ -57,8 +57,13 @@ namespace DanCI.BOQ.Core.Pricing
         public static string SettingsPath => System.IO.Path.Combine(Folder, SettingsFileName);
         public static string CachePath => System.IO.Path.Combine(Folder, CacheFileName);
 
+        /// <summary>Reglage commun a tous les utilisateurs du poste (pose par l'installateur, option -BibliothequeEntreprise).</summary>
+        public static string MachineSettingsPath => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "DanCI", "BOQ", SettingsFileName);
+
+        /// <summary>Reglage de l'utilisateur ; a defaut, celui du poste (tous utilisateurs).</summary>
         public static SharedLibrarySettings LoadSettings(string path = null)
         {
+            if (path == null && !File.Exists(SettingsPath) && File.Exists(MachineSettingsPath)) path = MachineSettingsPath;
             path = path ?? SettingsPath;
             try
             {

@@ -1718,6 +1718,35 @@ namespace DanCI.BOQ.Addin.Analysis
             }
         });
 
+        private static void ShowLicense(BoqWindowViewModel vm)
+        {
+            Core.Licensing.LicenseStatus l = AddinLicense.Current;
+            vm.SetLicense(l.Title, l.Detail, l.Color, AddinLicense.MachineCode, l.IsEvaluation);
+        }
+
+        public void RequestInstallLicense(string path) => Enqueue(app =>
+        {
+            if (window == null || string.IsNullOrEmpty(path)) return;
+            try
+            {
+                Core.Licensing.LicenseStatus s = Core.Licensing.LicenseManager.Install(path, AddinLicense.MachineCode, DateTime.Today);
+                if (s.State != Core.Licensing.LicenseState.Licensed)
+                {
+                    SetStatus("Licence NON installée : " + s.Title + " — " + s.Detail);
+                    return;
+                }
+                AddinLicense.Refresh();
+                ShowLicense(window.ViewModel);
+                BoqLog.Info("Licence installée : " + s.License?.Id + " (" + s.License?.Licensee + ").");
+                SetStatus("Licence installée : " + s.Title + ". Les prochains exports ne portent plus la mention « version d'évaluation ».");
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Installation de la licence.", ex);
+                SetStatus("Licence NON installée : " + ex.Message);
+            }
+        });
+
         /// <summary>Charte de modelisation : document PDF, avec le controle de la maquette de la derniere analyse.</summary>
         public void RequestCharter() => Enqueue(app =>
         {
@@ -2224,6 +2253,7 @@ namespace DanCI.BOQ.Addin.Analysis
             var issues = new List<DanCI.BOQ.Core.Model.BoqIssue>();
             ProjectFile project = ProjectFileStore.Load(path, issues);
             AnalysisService.PriceRegion = project?.PriceRegion;
+            ShowLicense(vm);
             vm.SetContext(ModelExtractor.PhaseNames(doc), ModelExtractor.LoadedLinkNames(doc), project, path);
             LoadResult load = ConfigurationLoader.LoadDirectory(AnalysisService.ConfigDirectory);
             var companyIssues = new List<BoqIssue>();
