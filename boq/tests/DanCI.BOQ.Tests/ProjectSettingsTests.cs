@@ -322,7 +322,7 @@ namespace DanCI.BOQ.Tests
         {
             ExportContext ctx = ExportTests.Context();
             List<DanCI.BOQ.Core.Preview.SheetPreview> sheets = DanCI.BOQ.Export.Preview.WorkbookPreview.Build(ctx);
-            Assert.Equal(new[] { "Page de garde", "Synthèse visuelle", "Tableau interactif", "Tableau de bord", "Note de méthode", "BOQ", "Récapitulatif", "Hypothèses à valider", "Contrôles de vraisemblance", "Recoupement avec Revit", "Bordereau des prix (BPU)", "BOQ descriptif", "Temps unitaires", "Sous-détail des prix", "Matériaux", "BOQ par niveau", "Planning", "Détail du métré", "Audit", "Hypothèses", "Exclus" },
+            Assert.Equal(new[] { "Page de garde", "Synthèse visuelle", "Tableau interactif", "Tableau de bord", "Note de méthode", "BOQ", "Récapitulatif", "Hypothèses à valider", "Contrôles de vraisemblance", "Contrôle de la maquette", "Recoupement avec Revit", "Bordereau des prix (BPU)", "BOQ descriptif", "Temps unitaires", "Sous-détail des prix", "Matériaux", "BOQ par niveau", "Planning", "Détail du métré", "Audit", "Hypothèses", "Exclus" },
                 sheets.Select(s => s.Name).ToArray());
             // Le TTC calcule par la formule Excel apparait dans l'apercu de la feuille BOQ.
             string ttc = ctx.Boq.TotalIncludingVat.ToString("#,##0.00", System.Globalization.CultureInfo.InvariantCulture);

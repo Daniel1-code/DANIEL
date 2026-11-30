@@ -766,6 +766,7 @@ namespace DanCI.BOQ.Export.Pdf
                 if (ctx.HasTracking) TrackingPdf.Page(container, ctx);
                 if (ctx.HasSituation) SituationPdf.Page(container, ctx);
                 CoverAndDashboardPdf.MaterialsPage(container, ctx);
+                CharterPdf.Page(container, ctx); // controle de la maquette selon la charte
             });
         }
 

@@ -3505,6 +3505,20 @@ Le nouvel onglet « Situations de travaux » transforme l'avancement du Suivi de
   - Excel : feuille « Situation de travaux ». Les cumuls % et les clauses y sont modifiables (cellules jaunes) ; le décompte se recalcule par formules.
 - **Correction :** depuis l'ajout de l'onglet Suivi, les liens du tableau de bord vers « Paramètres du projet » ouvraient le Suivi. Ils ouvrent de nouveau les Paramètres.
 
+## 4 duodenonagies-novemtricies. Charte de modélisation et contrôle de la maquette (0.101.0)
+
+**La charte.** Elle fixe 14 exigences pour que la maquette Revit donne un métré juste : niveaux, cotes des niveaux, matériaux, pas d'éléments génériques, classe de béton, armatures ou ratio, profilés, ossature en catégories structurelles, pièces placées et fermées, murs à hauteur liée, pas de doublons, quantités classées, liens chargés, part mesurée.
+
+Chaque exigence dit ce qu'il faut, pourquoi, et comment corriger dans Revit. Elle a aussi un poids dans la note. Le document « Charte de modélisation DanCI » (PDF) est fourni avec l'extension ; la fenêtre peut aussi le générer avec le contrôle de la maquette.
+
+**Le contrôle.** À chaque analyse, la maquette est notée sur 100 en haut de l'onglet Audit :
+- **Lecture de la note :** conforme = tout le poids, à vérifier = la moitié, à corriger = rien.
+- **Verdict :** prête (85 et plus), à vérifier (60 à 84), à reprendre (moins de 60).
+- **Liste des exigences :** les points à corriger viennent en tête. Le bouton « Sélectionner » montre les éléments dans Revit.
+- **Exports :** page « Contrôle de la maquette » dans le PDF du devis, feuille du même nom dans l'Excel.
+
+Le contrôle s'appuie sur le métré et l'audit existants : il ne change ni les quantités ni le devis.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

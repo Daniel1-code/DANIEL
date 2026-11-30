@@ -1078,8 +1078,49 @@
                     <StackPanel>
                         <TextBlock Text="Audit du modèle" Style="{StaticResource Chic.Title}"/>
                         <Border Style="{StaticResource Chic.Rule}"/>
-                        <TextBlock Text="Erreurs à corriger et avertissements à vérifier avant de remettre le devis. Double-clic : les éléments concernés dans Revit." Style="{StaticResource Chic.Subtitle}"/>
+                        <TextBlock Text="La maquette notée selon la charte de modélisation, puis les erreurs à corriger et avertissements à vérifier avant de remettre le devis. Double-clic : les éléments concernés dans Revit." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
+                </Border>
+                <!-- Controle de la maquette selon la charte de modelisation DanCI -->
+                <Border DockPanel.Dock="Top" Margin="4,0,4,8" CornerRadius="10" Padding="14,10" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1"
+                        Background="{DynamicResource Fx.Chic.Panel}">
+                    <Expander IsExpanded="True" Foreground="{DynamicResource Fx.Chic.Text}">
+                        <Expander.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="CONTRÔLE DE LA MAQUETTE" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                <TextBlock Text="{Binding ModelCheckScore}" FontFamily="Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <Border Width="160" Height="8" CornerRadius="4" Background="{DynamicResource Fx.Chic.Track}" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <Border Width="{Binding ModelCheckBar}" HorizontalAlignment="Left" CornerRadius="4" Background="{Binding ModelCheckColor}"/>
+                                </Border>
+                                <TextBlock Text="{Binding ModelCheckVerdict}" FontWeight="SemiBold" Foreground="{Binding ModelCheckColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <TextBlock Text="{Binding ModelCheckSummary}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                <Button Content="Charte de modélisation (PDF)" Command="{Binding OpenCharterCommand}" VerticalAlignment="Center"
+                                        ToolTip="Ouvre la charte : ce que la maquette doit contenir pour un métré juste, pourquoi, comment corriger dans Revit — avec le contrôle de votre maquette."/>
+                            </StackPanel>
+                        </Expander.Header>
+                        <ScrollViewer MaxHeight="230" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
+                            <ItemsControl ItemsSource="{Binding CharterChecks}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Fx.Line}" Padding="2,3" ToolTip="{Binding Tooltip}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Content="Sélectionner" MinWidth="0" Padding="8,1" Margin="8,0,0,0"
+                                                        Command="{Binding DataContext.SelectCharterCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                        IsEnabled="{Binding CanSelect}" ToolTip="Sélectionne et zoome dans Revit les éléments concernés."/>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Weight}" Foreground="{DynamicResource Fx.Chic.Note}" FontSize="10" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                                <Border DockPanel.Dock="Left" Width="88" CornerRadius="8" Padding="6,1" Margin="0,0,10,0" Background="{Binding StatusColor}" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding StatusLabel}" Foreground="#FF070D1A" FontWeight="SemiBold" FontSize="11" HorizontalAlignment="Center"/>
+                                                </Border>
+                                                <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Fx.Chic.Text}">
+                                                    <Run Text="{Binding Number, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Note}"/><Run Text=". "/><Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="   —   "/><Run Text="{Binding Measure, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                                </TextBlock>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Expander>
                 </Border>
                 <DataGrid x:Name="AuditGrid" ItemsSource="{Binding FindingsView}" AutoGenerateColumns="False" IsReadOnly="True"
                           HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single">

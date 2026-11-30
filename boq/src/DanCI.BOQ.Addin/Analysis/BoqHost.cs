@@ -1718,6 +1718,34 @@ namespace DanCI.BOQ.Addin.Analysis
             }
         });
 
+        /// <summary>Charte de modelisation : document PDF, avec le controle de la maquette de la derniere analyse.</summary>
+        public void RequestCharter() => Enqueue(app =>
+        {
+            string missing = DanCI.BOQ.Export.BoqExporter.MissingPdfComponents();
+            if (missing != null)
+            {
+                SetStatus("Charte non créée : " + missing);
+                return;
+            }
+            try
+            {
+                DanCI.BOQ.Core.Audit.ModelCheckReport check = last?.Quantities != null && last.Quantities.Count > 0
+                    ? DanCI.BOQ.Core.Audit.ModelCharter.Check(last.Quantities, last.Audit, last.LevelElevations) : null;
+                byte[] pdf = DanCI.BOQ.Export.Pdf.CharterPdf.Generate(check, window?.ViewModel.ProjectIdentity?.Name ?? last?.DocumentTitle);
+                string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "DanCI", "BOQ");
+                Directory.CreateDirectory(folder);
+                string path = Path.Combine(folder, "Charte_de_modelisation_DanCI.pdf");
+                File.WriteAllBytes(path, pdf);
+                SetStatus("Charte de modélisation créée" + (check != null ? " avec le contrôle de la maquette (" + check.Score + " / 100)" : string.Empty) + " : " + path);
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Charte de modélisation.", ex);
+                SetStatus("Charte non créée : " + ex.Message);
+            }
+        });
+
         public void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode) => Enqueue(app =>
         {
             UIDocument uidoc = app.ActiveUIDocument;

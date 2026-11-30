@@ -2035,6 +2035,7 @@ namespace DanCI.BOQ.UI.ViewModels
                 Findings.Add(new FindingRow(f));
             }
             SelectedLine = null;
+            LoadModelCheck(result);
             LoadLayers(result.Layers);
             Settings.SetVrdTypes(result.Boq);
             LoadInventory(result);

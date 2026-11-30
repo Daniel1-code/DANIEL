@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DanCI.BOQ.Core;
+using DanCI.BOQ.Core.Audit;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -982,6 +983,20 @@ namespace DanCI.BOQ.Export.Pdf
                     new[] { "MATERIAU_PAR_DEFAUT", "Matériau non renseigné : classe du béton inconnue. Renseignez le matériau." },
                     new[] { "LIEN_DECHARGE / LIEN_IMBRIQUE", "Lien déchargé ou lien dans un lien : non métré. Rechargez ou liez directement." },
                     new[] { "PHASE_ABSENTE_DU_LIEN", "Le lien n'a pas la phase choisie : toutes ses phases sont comptées." });
+                H2(col, "Contrôle de la maquette selon la charte de modélisation");
+                P(col, "En haut de l'onglet Audit, DanCI note la maquette sur 100 selon la charte de modélisation : " + ModelCharter.Rules.Count +
+                       " exigences (niveaux, cotes, matériaux, éléments génériques, classe de béton, armatures, profilés, ossature structurelle, pièces, " +
+                       "hauteur des murs, doublons, quantités classées, liens chargés, part mesurée).");
+                Bullets(col,
+                    "Conforme (vert) = tout le poids de l'exigence ; à vérifier (jaune) = la moitié ; à corriger (rose) = rien. 85 et plus : maquette prête pour le métré ; " +
+                    "de 60 à 84 : métré possible, points à vérifier ; moins de 60 : maquette à reprendre avant le métré.",
+                    "Les points à corriger sont en tête de liste ; « Sélectionner » montre dans Revit les éléments concernés ; le survol d'une ligne rappelle l'exigence et la correction dans Revit.",
+                    "« Charte de modélisation (PDF) » ouvre le document complet : chaque exigence, pourquoi elle compte, comment la corriger dans Revit, et le contrôle de votre maquette. " +
+                    "Donnez-le aux modeleurs avant le début du projet.",
+                    "Le PDF du devis ajoute la page « Contrôle de la maquette » et l'Excel la feuille du même nom.");
+                Note(col, "Avant chaque métré",
+                    "Analysez, lisez la note, corrigez les points roses dans Revit, puis relancez Analyser. Le contrôle ne vérifie pas la conception ni les dimensions : " +
+                    "il dit si DanCI peut lire la maquette correctement.", Blue);
                 H2(col, "Exclus");
                 P(col, "L'onglet Exclus liste les éléments non métrés et la raison (catégorie hors catalogue, option de conception secondaire, autre phase, hors portée…). " +
                        "Un élément important dans cette liste signale un oubli du catalogue ou une maquette à corriger.");

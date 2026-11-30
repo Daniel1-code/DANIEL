@@ -91,6 +91,12 @@ namespace DanCI.BOQ.Export
 
         private DanCI.BOQ.Core.Planning.TrackingReport tracking;
 
+        /// <summary>Controle de la maquette selon la charte de modelisation DanCI ; null sans quantites.</summary>
+        public DanCI.BOQ.Core.Audit.ModelCheckReport ModelCheck => Quantities == null || Quantities.Count == 0 ? null : modelCheck ?? (modelCheck =
+            DanCI.BOQ.Core.Audit.ModelCharter.Check(Quantities, Audit, LevelElevations));
+
+        private DanCI.BOQ.Core.Audit.ModelCheckReport modelCheck;
+
         /// <summary>Situations de travaux du projet (clauses, historique, corrections) ; null = aucune.</summary>
         public DanCI.BOQ.Core.Planning.SituationData Situations { get; set; }
 

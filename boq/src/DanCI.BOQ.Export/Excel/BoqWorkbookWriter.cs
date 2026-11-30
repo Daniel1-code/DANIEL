@@ -71,7 +71,7 @@ namespace DanCI.BOQ.Export.Excel
                 if (name == PlanningSheetName) return "#FF7A59";
                 if (name == TrackingSheetName) return "#3DDC84";
                 if (name == SituationSheetName) return "#5CC8FF";
-                if (name == AssumptionsSheetName || name == ChecksSheetName || name == CrossCheckSheetName || name == MethodSheetName) return "#FFC24D";
+                if (name == AssumptionsSheetName || name == ChecksSheetName || name == ModelCheckSheetName || name == CrossCheckSheetName || name == MethodSheetName) return "#FFC24D";
                 return "#8FA6C8";
             }
             foreach (IXLWorksheet ws in wb.Worksheets)
@@ -102,6 +102,7 @@ namespace DanCI.BOQ.Export.Excel
             Recap(wb.AddWorksheet("Récapitulatif"), ctx, map);
             AssumptionsSheet(wb.AddWorksheet(AssumptionsSheetName), ctx);
             ChecksSheet(wb.AddWorksheet(ChecksSheetName), ctx);
+            if (ctx.ModelCheck != null) ModelCheckSheet(wb.AddWorksheet(ModelCheckSheetName), ctx);
             CrossCheckSheet(wb.AddWorksheet(CrossCheckSheetName), ctx);
             BpuSheet(wb.AddWorksheet(BpuSheetName), ctx);
             DescriptiveSheet(wb.AddWorksheet(DescriptiveSheetName), ctx);
