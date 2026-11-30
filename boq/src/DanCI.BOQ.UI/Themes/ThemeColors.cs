@@ -131,6 +131,53 @@ namespace DanCI.BOQ.UI.Themes
             rd["Fx.Ink.Violet"] = Brush(ink.Violet);
             rd["Fx.Ink.Blue"] = Brush(ink.Blue);
             rd["Fx.Unclassified"] = Brush(ink.Unclassified);
+            rd["Fx.Border"] = Brush(s.Line);
+            WriteChic(rd, light: !darkOnly && IsClassic);
+        }
+
+        /// <summary>
+        /// Habillage « chic » des onglets (bandeaux, cartes, en-tetes de niveau, textes) : nuit en style
+        /// futuriste, clair (blanc, bleu tres pale, texte fonce) en style classique.
+        /// </summary>
+        private static void WriteChic(ResourceDictionary rd, bool light)
+        {
+            rd["Fx.Chic.Hero"] = light ? Gradient(new Point(0, 0), new Point(1, 1), "#FFFFFFFF", "#FFEAF2FB", "#FFFFFFFF")
+                                       : Gradient(new Point(0, 0), new Point(1, 1), "#FF0B1730", "#FF102446", "#FF0B1730");
+            rd["Fx.Chic.Panel"] = light ? Gradient(new Point(0, 0), new Point(0, 1), "#FFFFFFFF", "#FFF1F6FB")
+                                        : Gradient(new Point(0, 0), new Point(0, 1), "#FF152948", "#FF0D1A31");
+            rd["Fx.Chic.Card"] = light ? Gradient(new Point(0, 0), new Point(0, 1), "#FFF8FBFF", "#FFE9F0F8")
+                                       : Gradient(new Point(0, 0), new Point(0, 1), "#FF1A2E50", "#FF0E1B33");
+            rd["Fx.Chic.Level"] = light ? Gradient(new Point(0, 0), new Point(1, 0), "#FFD3E4F8", "#FFE8F1FB", "#FFF7FAFD")
+                                        : Gradient(new Point(0, 0), new Point(1, 0), "#FF1B3560", "#FF0E1D38", "#FF0B1730");
+            rd["Fx.Chic.Group"] = light ? Gradient(new Point(0, 0), new Point(1, 0), "#FFECF2FA", "#FFF9FBFD")
+                                        : Gradient(new Point(0, 0), new Point(1, 0), "#FF162B4C", "#FF0F1E38");
+            rd["Fx.Chic.Title"] = Brush(light ? "#12305A" : "#F2F6FF");
+            rd["Fx.Chic.Text"] = Brush(light ? "#1B2633" : "#E6EDF8");
+            rd["Fx.Chic.Sub"] = Brush(light ? "#56677C" : "#8FA6C8");
+            rd["Fx.Chic.Note"] = Brush(light ? "#7A8899" : "#6F82A6");
+            rd["Fx.Chic.Label"] = Brush(light ? "#0A7891" : "#6FD3E6");
+            rd["Fx.Chic.Accent"] = Brush(light ? "#0B5F8A" : "#BFEFFF");
+            rd["Fx.Chic.LevelText"] = Brush(light ? "#0D2A52" : "#EAF6FF");
+            rd["Fx.Chic.Track"] = Brush(light ? "#DCE4EE" : "#1E2B45");
+            rd["Fx.Chic.Overlay"] = Brush(light ? "#F4F7FB" : "#0F1C35");
+            rd["Fx.Chic.Chip"] = Brush(light ? "#FFFFFF" : "#14223F");
+            rd["Fx.Chic.Bad"] = Brush(light ? "#FBE1E5" : "#4A1F2A");
+            rd["Fx.Chic.Good"] = Brush(light ? "#DFF4E4" : "#1F4A2A");
+            rd["Fx.Chic.ChipOn"] = Brush(light ? "#D3E8FB" : "#1F4170");
+            var edge = new SolidColorBrush(light ? System.Windows.Media.Color.FromArgb(0x55, 0x0A, 0x78, 0x91) : System.Windows.Media.Color.FromArgb(0x2A, 0x00, 0xE5, 0xFF));
+            edge.Freeze();
+            rd["Fx.Chic.Edge"] = edge;
+        }
+
+        private static LinearGradientBrush Gradient(Point start, Point end, params string[] stops)
+        {
+            var g = new LinearGradientBrush { StartPoint = start, EndPoint = end };
+            for (int i = 0; i < stops.Length; i++)
+            {
+                g.GradientStops.Add(new GradientStop(Color(stops[i]), stops.Length == 1 ? 0 : (double)i / (stops.Length - 1)));
+            }
+            g.Freeze();
+            return g;
         }
     }
 

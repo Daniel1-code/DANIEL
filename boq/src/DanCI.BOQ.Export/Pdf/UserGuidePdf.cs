@@ -1287,7 +1287,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                     new[] { "Réglages du métré", "Chapitre 7." },
                     new[] { "Échéancier", "Planning financier des situations de travaux." },
                     new[] { "Page de garde", "Image, titre, mentions." },
-                    new[] { "Interface", "Thème et affichage de la fenêtre." });
+                    new[] { "Interface", "Thème de la fenêtre : futuriste (sombre) ou classique (clair). En classique, tous les onglets passent en clair (bandeaux, cartes, en-têtes de niveau, textes) ; seuls le tableau de bord, le panneau Diagramme et le Studio 4D restent sombres." });
                 P(col, "Cliquez sur Enregistrer les paramètres du projet : ils sont gardés dans le fichier du projet (à côté du fichier Revit) et repris à chaque ouverture. " +
                        "Revenir aux réglages de l'installation annule les réglages propres au projet.");
             };

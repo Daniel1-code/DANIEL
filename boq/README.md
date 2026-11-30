@@ -3482,6 +3482,17 @@ Dans l'onglet Suivi de chantier, le diagramme « Fait / reste à faire » est ag
 
 Si la fenêtre est étroite, il se réduit sans être coupé.
 
+## 4 duodenonagies-septetricies. Thème clair respecté dans tous les onglets (0.99.0)
+
+En style classique (interface claire), certains onglets gardaient un fond bleu nuit. C'était le cas du BOQ descriptif, du planning et du suivi.
+
+Leurs couleurs étaient écrites « en dur ». Elles suivent maintenant le thème choisi :
+- **Éléments concernés :** bandeaux de titre, cartes d'indicateurs, en-têtes de niveau et de lot, textes, barres et filtres.
+- **En classique :** fond blanc ou bleu très pâle, texte foncé.
+- **En futuriste :** inchangé.
+
+Seuls le tableau de bord, le panneau Diagramme et le Studio 4D restent volontairement sombres.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

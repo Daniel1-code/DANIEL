@@ -209,16 +209,10 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type GroupItem}">
                         <Border Margin="0,8,0,0" BorderThickness="3,0,0,0" BorderBrush="#FF00E5FF" CornerRadius="0,6,6,0">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#FF1B3560" Offset="0"/>
-                                    <GradientStop Color="#FF0E1D38" Offset="0.6"/>
-                                    <GradientStop Color="#FF0B1730" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
+                            <Border.Background><DynamicResource ResourceKey="Fx.Chic.Level"/></Border.Background>
                             <Expander IsExpanded="True" BorderThickness="0" Background="Transparent">
                                 <Expander.Header>
-                                    <TextBlock Text="{Binding Name}" FontFamily="Segoe UI Semilight" FontSize="14" Foreground="#FFEAF6FF" Margin="2,5"/>
+                                    <TextBlock Text="{Binding Name}" FontFamily="Segoe UI Semilight" FontSize="14" Foreground="{DynamicResource Fx.Chic.LevelText}" Margin="2,5"/>
                                 </Expander.Header>
                                 <ItemsPresenter/>
                             </Expander>
@@ -232,12 +226,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type GroupItem}">
                         <Border BorderThickness="3,0,0,0" BorderBrush="{Binding Name, Converter={StaticResource LotColor}}" Margin="0,3,0,0" CornerRadius="0,5,5,0">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#FF162B4C" Offset="0"/>
-                                    <GradientStop Color="#FF0F1E38" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
+                            <Border.Background><DynamicResource ResourceKey="Fx.Chic.Group"/></Border.Background>
                             <Expander IsExpanded="True" BorderThickness="0" Background="Transparent">
                                 <Expander.Header>
                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{Binding Name, Converter={StaticResource LotColor}}" Margin="2,3"/>
@@ -272,18 +261,10 @@
             <Setter Property="Margin" Value="4,4,4,8"/>
             <Setter Property="Padding" Value="16,10,16,10"/>
             <Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="BorderBrush" Value="#2A00E5FF"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="TextElement.Foreground" Value="#FFE6EDF8"/>
-            <Setter Property="Background">
-                <Setter.Value>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#FF0B1730" Offset="0"/>
-                        <GradientStop Color="#FF102446" Offset="0.55"/>
-                        <GradientStop Color="#FF0B1730" Offset="1"/>
-                    </LinearGradientBrush>
-                </Setter.Value>
-            </Setter>
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Fx.Chic.Text}"/>
+            <Setter Property="Background" Value="{DynamicResource Fx.Chic.Hero}"/>
             <Setter Property="Effect">
                 <Setter.Value><DropShadowEffect Color="#FF000814" BlurRadius="14" ShadowDepth="2" Opacity="0.4"/></Setter.Value>
             </Setter>
@@ -291,28 +272,21 @@
         <Style x:Key="Chic.Title" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="Segoe UI Light"/>
             <Setter Property="FontSize" Value="24"/>
-            <Setter Property="Foreground" Value="#FFF2F6FF"/>
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Title}"/>
         </Style>
         <Style x:Key="Chic.Subtitle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontStyle" Value="Italic"/>
-            <Setter Property="Foreground" Value="#FF8FA6C8"/>
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Sub}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
         <!-- Panneau « chic » : carte en degrade, coins arrondis, ombre douce -->
         <Style x:Key="Chic.Panel" TargetType="Border">
             <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="Padding" Value="12"/>
-            <Setter Property="BorderBrush" Value="#2A00E5FF"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Background">
-                <Setter.Value>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#FF152948" Offset="0"/>
-                        <GradientStop Color="#FF0D1A31" Offset="1"/>
-                    </LinearGradientBrush>
-                </Setter.Value>
-            </Setter>
+            <Setter Property="Background" Value="{DynamicResource Fx.Chic.Panel}"/>
             <Setter Property="Effect">
                 <Setter.Value><DropShadowEffect Color="#FF000814" BlurRadius="12" ShadowDepth="2" Opacity="0.4"/></Setter.Value>
             </Setter>
@@ -572,13 +546,7 @@
                 <DockPanel x:Name="DashboardRoot" Background="{DynamicResource Fx.Night}" TextElement.Foreground="{DynamicResource Fx.Text}">
                 <!-- Barre de commande : bascule tableau interactif / planche du PDF -->
                 <Border DockPanel.Dock="Top" BorderBrush="#5500E5FF" BorderThickness="0,0,0,1" Padding="14,7">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                            <GradientStop Color="#FF0B1730" Offset="0"/>
-                            <GradientStop Color="#FF102446" Offset="0.55"/>
-                            <GradientStop Color="#FF0B1730" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
+                    <Border.Background><DynamicResource ResourceKey="Fx.Chic.Hero"/></Border.Background>
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="{Binding BoardToggleLabel}" Command="{Binding ToggleBoardCommand}" Tag="violet"
                                 ToolTip="Basculer entre le tableau de bord interactif et la planche dessinée (identique au PDF / Excel)."/>
@@ -660,11 +628,11 @@
                         <StackPanel DataContext="{Binding Dashboard}">
                             <DockPanel Margin="0,0,0,10">
                                 <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
-                                    <TextBlock Text="NOTE DE SANTÉ" Foreground="#FF8FA6C8" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                    <TextBlock Text="NOTE DE SANTÉ" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Right"/>
                                     <TextBlock Text="{Binding ScoreText}" Foreground="{Binding ScoreColor}" FontFamily="Segoe UI Light" FontSize="34" HorizontalAlignment="Right">
                                         <TextBlock.Effect><DropShadowEffect Color="#FF00E5FF" BlurRadius="14" ShadowDepth="0" Opacity="0.6"/></TextBlock.Effect>
                                     </TextBlock>
-                                    <Border Height="5" Width="180" Background="#FF1E2B45" CornerRadius="2.5" HorizontalAlignment="Right">
+                                    <Border Height="5" Width="180" Background="{DynamicResource Fx.Chic.Track}" CornerRadius="2.5" HorizontalAlignment="Right">
                                         <Border Height="5" Width="{Binding ScoreAngleWidth}" Background="{Binding ScoreColor}" CornerRadius="2.5" HorizontalAlignment="Left"/>
                                     </Border>
                                 </StackPanel>
@@ -685,20 +653,15 @@
                                                 Command="{Binding DataContext.DashboardNavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
                                                 ToolTip="{Binding Hint, TargetNullValue='Cliquer pour ouvrir le détail'}">
                                         <Border Padding="12,10" BorderBrush="{Binding Accent}" BorderThickness="0,2,0,0" CornerRadius="10">
-                                            <Border.Background>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                    <GradientStop Color="#FF1A2E50" Offset="0"/>
-                                                    <GradientStop Color="#FF0E1B33" Offset="1"/>
-                                                </LinearGradientBrush>
-                                            </Border.Background>
+                                            <Border.Background><DynamicResource ResourceKey="Fx.Chic.Card"/></Border.Background>
                                             <Border.Effect><DropShadowEffect Color="{Binding Accent}" BlurRadius="14" ShadowDepth="0" Opacity="0.22"/></Border.Effect>
                                             <StackPanel>
                                                 <DockPanel>
                                                     <TextBlock DockPanel.Dock="Right" Text="›" Foreground="{Binding Accent}" FontSize="14" Margin="0,-4,0,0"/>
-                                                    <TextBlock Text="{Binding Label}" Foreground="#FF8FA6C8" FontSize="10" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10" FontWeight="SemiBold"/>
                                                 </DockPanel>
                                                 <TextBlock Text="{Binding Value}" Foreground="{Binding Color}" FontFamily="Segoe UI Light" FontSize="23" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
-                                                <Border Height="4" Width="180" HorizontalAlignment="Left" Background="#FF1E2B45" CornerRadius="2" Margin="0,4,0,3"
+                                                <Border Height="4" Width="180" HorizontalAlignment="Left" Background="{DynamicResource Fx.Chic.Track}" CornerRadius="2" Margin="0,4,0,3"
                                                         Visibility="{Binding HasGauge, Converter={StaticResource BoolToVis}}">
                                                     <Border Height="4" Width="{Binding GaugeWidth}" HorizontalAlignment="Left" Background="{Binding Color}" CornerRadius="2"/>
                                                 </Border>
@@ -1554,14 +1517,7 @@
                     <DockPanel.Resources>
                         <!-- Carte d'indicateur du bandeau -->
                         <Style x:Key="PlanCard" TargetType="Border">
-                            <Setter Property="Background">
-                                <Setter.Value>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                        <GradientStop Color="#FF1A2E50" Offset="0"/>
-                                        <GradientStop Color="#FF0E1B33" Offset="1"/>
-                                    </LinearGradientBrush>
-                                </Setter.Value>
-                            </Setter>
+                            <Setter Property="Background" Value="{DynamicResource Fx.Chic.Card}"/>
                             <Setter Property="BorderThickness" Value="0,2,0,0"/>
                             <Setter Property="CornerRadius" Value="8"/>
                             <Setter Property="Padding" Value="14,7,16,8"/>
@@ -1576,35 +1532,28 @@
                         <Style x:Key="PlanCardCaption" TargetType="TextBlock">
                             <Setter Property="FontSize" Value="9.5"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
-                            <Setter Property="Foreground" Value="#FF8FA6C8"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Sub}"/>
                         </Style>
                         <Style x:Key="PlanCardValue" TargetType="TextBlock">
                             <Setter Property="FontFamily" Value="Segoe UI Light"/>
                             <Setter Property="FontSize" Value="20"/>
-                            <Setter Property="Foreground" Value="#FFF2F6FF"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Title}"/>
                             <Setter Property="Margin" Value="0,1,0,0"/>
                         </Style>
                         <!-- Groupe de commandes de la barre d'outils -->
                         <Style x:Key="PlanGroup" TargetType="Border">
-                            <Setter Property="Background">
-                                <Setter.Value>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                        <GradientStop Color="#FF15274A" Offset="0"/>
-                                        <GradientStop Color="#FF101E39" Offset="1"/>
-                                    </LinearGradientBrush>
-                                </Setter.Value>
-                            </Setter>
+                            <Setter Property="Background" Value="{DynamicResource Fx.Chic.Card}"/>
                             <Setter Property="BorderBrush" Value="#33FFFFFF"/>
                             <Setter Property="BorderThickness" Value="1"/>
                             <Setter Property="CornerRadius" Value="8"/>
-                            <Setter Property="TextElement.Foreground" Value="#FFE6EDF8"/>
+                            <Setter Property="TextElement.Foreground" Value="{DynamicResource Fx.Chic.Text}"/>
                             <Setter Property="Padding" Value="10,4,10,6"/>
                             <Setter Property="Margin" Value="0,0,8,6"/>
                         </Style>
                         <Style x:Key="PlanGroupCaption" TargetType="TextBlock">
                             <Setter Property="FontSize" Value="9"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
-                            <Setter Property="Foreground" Value="#FF6FD3E6"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Label}"/>
                             <Setter Property="Margin" Value="0,0,0,5"/>
                         </Style>
                         <!-- Cases du Gantt (duree, debut, fin, % reel) : discretes, soulignees, encadrees a la saisie -->
@@ -1637,19 +1586,13 @@
                             </Setter>
                         </Style>
                     </DockPanel.Resources>
-                    <Border DockPanel.Dock="Top" Margin="4,4,4,8" CornerRadius="10" Padding="14,12,14,6" BorderBrush="#2A00E5FF" BorderThickness="1">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#FF0B1730" Offset="0"/>
-                            <GradientStop Color="#FF102446" Offset="0.55"/>
-                            <GradientStop Color="#FF0B1730" Offset="1"/>
-                        </LinearGradientBrush>
-                    </Border.Background>
+                    <Border DockPanel.Dock="Top" Margin="4,4,4,8" CornerRadius="10" Padding="14,12,14,6" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1">
+                    <Border.Background><DynamicResource ResourceKey="Fx.Chic.Hero"/></Border.Background>
                     <StackPanel>
                         <!-- 1. Titre et indicateurs -->
                         <DockPanel Margin="0,0,0,8">
                             <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,16,0">
-                                <TextBlock Text="Planning des travaux" FontFamily="Segoe UI Light" FontSize="26" Foreground="#FFF2F6FF"/>
+                                <TextBlock Text="Planning des travaux" FontFamily="Segoe UI Light" FontSize="26" Foreground="{DynamicResource Fx.Chic.Title}"/>
                                 <Border Height="2" Width="150" HorizontalAlignment="Left" Margin="1,3,0,3" CornerRadius="1">
                                     <Border.Background>
                                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
@@ -1659,7 +1602,7 @@
                                         </LinearGradientBrush>
                                     </Border.Background>
                                 </Border>
-                                <TextBlock Text="du niveau bas vers le niveau haut" FontSize="11" FontStyle="Italic" Foreground="#FF8FA6C8"/>
+                                <TextBlock Text="du niveau bas vers le niveau haut" FontSize="11" FontStyle="Italic" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                             </StackPanel>
                             <WrapPanel VerticalAlignment="Center">
                                 <Border Style="{StaticResource PlanCard}" BorderBrush="#FF3DDC84">
@@ -1671,13 +1614,13 @@
                                 <Border Style="{StaticResource PlanCard}" BorderBrush="#FFFFC24D">
                                     <StackPanel>
                                         <TextBlock Text="DURÉE" Style="{StaticResource PlanCardCaption}"/><TextBlock Text="{Binding PlanDaysText}" Style="{StaticResource PlanCardValue}"/>
-                                        <TextBlock Text="{Binding PlanCalendarText}" FontSize="9.5" Foreground="#FF8FA6C8"/>
+                                        <TextBlock Text="{Binding PlanCalendarText}" FontSize="9.5" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource PlanCard}" BorderBrush="#FF9A7BFF">
                                     <StackPanel>
                                         <TextBlock Text="TÂCHES" Style="{StaticResource PlanCardCaption}"/><TextBlock Text="{Binding PlanTasksText}" Style="{StaticResource PlanCardValue}"/>
-                                        <TextBlock Text="{Binding PlanSubTasksText}" FontSize="9.5" Foreground="#FF8FA6C8"/>
+                                        <TextBlock Text="{Binding PlanSubTasksText}" FontSize="9.5" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource PlanCard}" BorderBrush="#FFFF4D6D">
@@ -1694,13 +1637,13 @@
                                 <StackPanel>
                                     <TextBlock Text="AFFICHAGE" Style="{StaticResource PlanGroupCaption}"/>
                                     <StackPanel Orientation="Horizontal">
-                                        <CheckBox Content="Niveau par niveau" IsChecked="{Binding PlanningByLevel}" VerticalAlignment="Center" Foreground="#FFE6EDF8"
+                                        <CheckBox Content="Niveau par niveau" IsChecked="{Binding PlanningByLevel}" VerticalAlignment="Center" Foreground="{DynamicResource Fx.Chic.Text}"
                                                   ToolTip="Niveau par niveau : chaque niveau, du plus bas au plus haut, avec toutes ses tâches, ses dates de début et de fin, sa durée et son montant. Décoché : par phase de chantier."/>
-                                        <CheckBox Content="Sous-tâches" IsChecked="{Binding ShowSubTasks}" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="#FFE6EDF8"
+                                        <CheckBox Content="Sous-tâches" IsChecked="{Binding ShowSubTasks}" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{DynamicResource Fx.Chic.Text}"
                                                   ToolTip="Sous chaque tâche, ses ouvrages (coffrage, ferraillage, béton, enduit, carrelage…) dans l'ordre du chantier."/>
-                                        <CheckBox Content="Liens" IsChecked="{Binding ShowGanttLinks}" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="#FFE6EDF8"
+                                        <CheckBox Content="Liens" IsChecked="{Binding ShowGanttLinks}" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{DynamicResource Fx.Chic.Text}"
                                                   ToolTip="Flèches de précédence (rouges sur le chemin critique)."/>
-                                        <CheckBox Content="Critique seulement" IsChecked="{Binding GanttCriticalOnly}" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="#FFE6EDF8"
+                                        <CheckBox Content="Critique seulement" IsChecked="{Binding GanttCriticalOnly}" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{DynamicResource Fx.Chic.Text}"
                                                   ToolTip="Ne montrer que les tâches du chemin critique."/>
                                     </StackPanel>
                                 </StackPanel>
@@ -1709,9 +1652,9 @@
                                 <StackPanel>
                                     <TextBlock Text="FILTRER" Style="{StaticResource PlanGroupCaption}"/>
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Niveau" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#FF8FA6C8"/>
+                                        <TextBlock Text="Niveau" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                         <ComboBox Width="150" ItemsSource="{Binding GanttLevelChoices}" SelectedItem="{Binding GanttLevelFilter}" ToolTip="Ne montrer qu'un niveau"/>
-                                        <TextBlock Text="Lot" VerticalAlignment="Center" Margin="10,0,5,0" Foreground="#FF8FA6C8"/>
+                                        <TextBlock Text="Lot" VerticalAlignment="Center" Margin="10,0,5,0" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                         <ComboBox Width="220" ItemsSource="{Binding GanttLotChoices}" SelectedItem="{Binding GanttLotFilter}" ToolTip="Ne montrer qu'un lot"/>
                                     </StackPanel>
                                 </StackPanel>
@@ -1720,9 +1663,9 @@
                                 <StackPanel>
                                     <TextBlock Text="ÉCHELLE ET DATE" Style="{StaticResource PlanGroupCaption}"/>
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Zoom" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="#FF8FA6C8"/>
+                                        <TextBlock Text="Zoom" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                         <Slider Width="100" Minimum="1.5" Maximum="20" Value="{Binding GanttPxPerDay, Mode=TwoWay, Delay=250}" VerticalAlignment="Center"/>
-                                        <TextBlock Text="Date" VerticalAlignment="Center" Margin="12,0,5,0" Foreground="#FF8FA6C8"/>
+                                        <TextBlock Text="Date" VerticalAlignment="Center" Margin="12,0,5,0" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                         <Slider Width="200" Minimum="0" Maximum="{Binding WorkPlan.TotalDays}" Value="{Binding PlanCursorDay, Mode=TwoWay}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"/>
                                         <TextBlock Text="{Binding CursorDateText}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Green}" VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="80"/>
                                     </StackPanel>
@@ -1761,7 +1704,7 @@
                         </Border>
                         <!-- 4. Equipes et mode d'emploi : replies, a ouvrir au besoin -->
                         <WrapPanel>
-                            <Expander Header="Équipes par lot" Margin="0,0,16,0" Foreground="#FFE6EDF8"
+                            <Expander Header="Équipes par lot" Margin="0,0,16,0" Foreground="{DynamicResource Fx.Chic.Text}"
                                       ToolTip="Nombre d'équipes par lot : plus d'équipes = tâche plus courte. Tout le planning se recalcule.">
                                 <ItemsControl ItemsSource="{Binding CrewRows}" Margin="4,4,0,2">
                                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -1769,18 +1712,18 @@
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" Margin="0,2,14,2" ToolTip="{Binding Label}">
                                                 <Border Width="8" Height="14" CornerRadius="2" Background="{Binding Color}" Margin="0,0,4,0" VerticalAlignment="Center"/>
-                                                <TextBlock Text="{Binding Lot}" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="#FFE6EDF8"/>
+                                                <TextBlock Text="{Binding Lot}" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="{DynamicResource Fx.Chic.Text}"/>
                                                 <ComboBox Width="52" ItemsSource="{x:Static vm:CrewRow.Choices}" SelectedItem="{Binding Crews}"/>
                                             </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </Expander>
-                            <Expander Header="ⓘ Mode d'emploi du Gantt" Foreground="#FFE6EDF8">
+                            <Expander Header="ⓘ Mode d'emploi du Gantt" Foreground="{DynamicResource Fx.Chic.Text}">
                                 <StackPanel Margin="4,4,0,2" MaxWidth="1100">
-                                    <TextBlock Foreground="#FF8FA6C8" FontSize="11" TextWrapping="Wrap"
+                                    <TextBlock Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap"
                                                Text="Modifiez une durée dans la colonne « Durée » (vide = durée calculée), tapez une date de début ou de fin pour l'imposer, glissez une barre pour décaler une tâche, saisissez l'avancement réel en %. Tout le planning se recalcule, s'enregistre dans le projet et passe dans le PDF, l'Excel et la simulation 4D. Double-clic ou clic sur une barre : ses éléments dans Revit. Durées de départ : quantités ÷ rendements (config\planning.json). Bordure rouge : chemin critique ; trait gris sous la barre : référence figée."/>
-                                    <TextBlock Text="{Binding PlanNotes}" Foreground="#FF8FA6C8" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
+                                    <TextBlock Text="{Binding PlanNotes}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
                                                Visibility="{Binding HasPlanNotes, Converter={StaticResource BoolToVis}}"/>
                                 </StackPanel>
                             </Expander>
@@ -1792,8 +1735,8 @@
                             <!-- Echelle de temps -->
                             <StackPanel Orientation="Horizontal">
                                 <Border Width="616" BorderBrush="#5500E5FF" BorderThickness="0,0,0,1">
-                                    <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF1A2E50" Offset="0"/><GradientStop Color="#FF0F1C35" Offset="1"/></LinearGradientBrush></Border.Background>
-                                    <Grid Margin="8,0,6,0" TextElement.Foreground="#FF8FA6C8" TextElement.FontSize="10.5">
+                                    <Border.Background><DynamicResource ResourceKey="Fx.Chic.Card"/></Border.Background>
+                                    <Grid Margin="8,0,6,0" TextElement.Foreground="{DynamicResource Fx.Chic.Sub}" TextElement.FontSize="10.5">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/><ColumnDefinition Width="50"/><ColumnDefinition Width="72"/><ColumnDefinition Width="72"/><ColumnDefinition Width="64"/><ColumnDefinition Width="56"/>
                                         </Grid.ColumnDefinitions>
@@ -1806,7 +1749,7 @@
                                     </Grid>
                                 </Border>
                                 <Canvas Width="{Binding GanttWidth}" Height="44">
-                                    <Canvas.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF1A2E50" Offset="0"/><GradientStop Color="#FF0F1C35" Offset="1"/></LinearGradientBrush></Canvas.Background>
+                                    <Canvas.Background><DynamicResource ResourceKey="Fx.Chic.Card"/></Canvas.Background>
                                     <ItemsControl ItemsSource="{Binding GanttMonths}">
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemContainerStyle>
@@ -1815,7 +1758,7 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <Border Width="{Binding Width}" Height="22" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1,0,0,1">
-                                                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" FontSize="11.5" Foreground="#FFBFEFFF" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource Fx.Chic.Accent}" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                                 </Border>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -1843,14 +1786,8 @@
                                         <Grid Height="26" x:Name="RowRoot" Background="Transparent">
                                             <!-- En-tete de niveau / de phase : bandeau plein, filet cyan a gauche -->
                                             <Border Visibility="{Binding IsHeader, Converter={StaticResource BoolToVis}}" BorderBrush="#FF00E5FF" BorderThickness="3,0,0,0" Margin="0,2,0,0" CornerRadius="0,4,4,0">
-                                                <Border.Background>
-                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                        <GradientStop Color="#FF1B3560" Offset="0"/>
-                                                        <GradientStop Color="#CC132748" Offset="0.45"/>
-                                                        <GradientStop Color="#00132748" Offset="1"/>
-                                                    </LinearGradientBrush>
-                                                </Border.Background>
-                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="12" Foreground="#FFEAF6FF" VerticalAlignment="Center" Margin="10,0" TextTrimming="CharacterEllipsis"/>
+                                                <Border.Background><DynamicResource ResourceKey="Fx.Chic.Level"/></Border.Background>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource Fx.Chic.LevelText}" VerticalAlignment="Center" Margin="10,0" TextTrimming="CharacterEllipsis"/>
                                             </Border>
                                             <!-- Filet discret sous chaque tache -->
                                             <Border BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,0,0,1" Opacity="0.45" IsHitTestVisible="False"
@@ -2052,8 +1989,8 @@
             <TabItem Header="Suivi de chantier" Tag="#FF3DDC84">
                 <DockPanel>
                     <!-- Bandeau compact : commandes, indicateurs et diagramme sur deux lignes ; le tableau garde la place. -->
-                    <Border DockPanel.Dock="Top" Margin="4,4,4,6" CornerRadius="10" Padding="14,8,14,8" BorderBrush="#2A00E5FF" BorderThickness="1">
-                        <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF152948" Offset="0"/><GradientStop Color="#FF0D1A31" Offset="1"/></LinearGradientBrush></Border.Background>
+                    <Border DockPanel.Dock="Top" Margin="4,4,4,6" CornerRadius="10" Padding="14,8,14,8" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1">
+                        <Border.Background><DynamicResource ResourceKey="Fx.Chic.Panel"/></Border.Background>
                         <StackPanel>
                             <DockPanel>
                                 <ToggleButton DockPanel.Dock="Right" IsChecked="{Binding TrackingShowSummary}" Padding="10,3" VerticalAlignment="Center"
@@ -2061,7 +1998,7 @@
                                     <ToggleButton.Style>
                                         <Style TargetType="ToggleButton">
                                             <Setter Property="Content" Value="ⓘ  Légende et explications ▾"/>
-                                            <Setter Property="Foreground" Value="#FFBFEFFF"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Accent}"/>
                                             <Setter Property="Template">
                                                 <Setter.Value>
                                                     <ControlTemplate TargetType="ToggleButton">
@@ -2081,9 +2018,9 @@
                                     </ToggleButton.Style>
                                 </ToggleButton>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="Suivi de chantier" FontFamily="Segoe UI Light" FontSize="21" Foreground="#FFF2F6FF" VerticalAlignment="Center" Margin="0,0,18,0"
+                                    <TextBlock Text="Suivi de chantier" FontFamily="Segoe UI Light" FontSize="21" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center" Margin="0,0,18,0"
                                                ToolTip="Pour chaque tâche du planning, dites ce qui est réalisé sur le chantier : 0 %, 25 %, 50 %, 100 %… DanCI analyse le reste : réalisé, en cours, en retard ou pas encore fait, et le montre sur la maquette 3D et dans le diagramme de Revit."/>
-                                    <TextBlock Text="DATE D'ÉTAT" FontSize="9" FontWeight="SemiBold" Foreground="#FF6FD3E6" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock Text="DATE D'ÉTAT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                     <DatePicker SelectedDate="{Binding TrackingDate, Mode=TwoWay}" Width="130" VerticalAlignment="Center"
                                                 ToolTip="Date du relevé de chantier : l'avancement prévu et les retards sont calculés à cette date."/>
                                     <Button Content="Vue 3D du suivi" Command="{Binding TrackingViewCommand}" Tag="primary" Margin="12,0,0,0" VerticalAlignment="Center"
@@ -2098,14 +2035,14 @@
                                     <Style TargetType="TextBlock" x:Key="KpiLabel">
                                         <Setter Property="FontSize" Value="9"/>
                                         <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="Foreground" Value="#FF8FA6C8"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Sub}"/>
                                     </Style>
                                     <Style TargetType="TextBlock" x:Key="KpiValue">
                                         <Setter Property="FontSize" Value="14"/>
-                                        <Setter Property="Foreground" Value="#FFF2F6FF"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Title}"/>
                                     </Style>
                                 </WrapPanel.Resources>
-                                <Border BorderThickness="2,0,0,0" BorderBrush="#FF8FA6C8" Padding="8,0,16,0" Margin="0,0,0,6">
+                                <Border BorderThickness="2,0,0,0" BorderBrush="{DynamicResource Fx.Chic.Sub}" Padding="8,0,16,0" Margin="0,0,0,6">
                                     <StackPanel><TextBlock Text="PRÉVU À LA DATE" Style="{StaticResource KpiLabel}"/><TextBlock Text="{Binding TrackingPlannedText}" Style="{StaticResource KpiValue}"/></StackPanel>
                                 </Border>
                                 <Border BorderThickness="2,0,0,0" BorderBrush="#FF3DDC84" Padding="8,0,16,0" Margin="0,0,0,6">
@@ -2125,11 +2062,11 @@
                             <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,4,0,2">
                                 <StackPanel ToolTip="Le trait blanc marque ce qui devait être fait à la date d'état : si le vert le dépasse, le chantier est en avance ; s'il s'arrête avant, il est en retard.">
                                     <DockPanel Width="1000">
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding TrackingPlannedMarkerText}" Foreground="#FFE6EDF8" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Bottom"/>
-                                        <TextBlock Text="{Binding TrackingDoneHeadline}" FontFamily="Segoe UI Light" FontSize="22" Foreground="#FFF2F6FF" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding TrackingPlannedMarkerText}" Foreground="{DynamicResource Fx.Chic.Text}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Bottom"/>
+                                        <TextBlock Text="{Binding TrackingDoneHeadline}" FontFamily="Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" TextTrimming="CharacterEllipsis"/>
                                     </DockPanel>
                                     <Grid Width="1000" HorizontalAlignment="Left" Margin="0,6,0,0">
-                                        <Border Height="34" CornerRadius="17" Background="#FF1E2B45"/>
+                                        <Border Height="34" CornerRadius="17" Background="{DynamicResource Fx.Chic.Track}"/>
                                         <Border Height="34" CornerRadius="17" ClipToBounds="True">
                                             <Border.OpacityMask>
                                                 <VisualBrush>
@@ -2158,7 +2095,7 @@
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal" Margin="0,0,22,0" ToolTip="{Binding Tooltip}">
                                                     <Border Width="14" Height="14" CornerRadius="3" Background="{Binding Color}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                                    <TextBlock Foreground="#FFE6EDF8" FontSize="13">
+                                                    <TextBlock Foreground="{DynamicResource Fx.Chic.Text}" FontSize="13">
                                                         <Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  "/><Run Text="{Binding Percent, Mode=OneWay}"/>
                                                     </TextBlock>
                                                 </StackPanel>
@@ -2170,16 +2107,16 @@
                         </StackPanel>
                     </Border>
                     <!-- Legende et explications : repliees par defaut -->
-                    <Border DockPanel.Dock="Top" Margin="4,0,4,6" CornerRadius="10" Padding="14,8" Background="#FF0F1C35" BorderBrush="#22FFFFFF" BorderThickness="1"
+                    <Border DockPanel.Dock="Top" Margin="4,0,4,6" CornerRadius="10" Padding="14,8" Background="{DynamicResource Fx.Chic.Overlay}" BorderBrush="#22FFFFFF" BorderThickness="1"
                             Visibility="{Binding TrackingShowSummary, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
                             <WrapPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FF2EBD6B" Margin="0,0,5,0"/><TextBlock Text="Réalisé" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FF3C8DF0" Margin="0,0,5,0"/><TextBlock Text="Réalisé en avance" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FFFFC21A" Margin="0,0,5,0"/><TextBlock Text="En cours" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FFF0306E" Margin="0,0,5,0"/><TextBlock Text="En retard" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FF9AA8BF" Margin="0,0,5,0"/><TextBlock Text="Pas encore fait" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FF8B1E3F" Margin="0,0,5,0"/><TextBlock Text="Non réalisé (fin du projet)" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FF2EBD6B" Margin="0,0,5,0"/><TextBlock Text="Réalisé" Foreground="{DynamicResource Fx.Chic.Text}" FontSize="11"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FF3C8DF0" Margin="0,0,5,0"/><TextBlock Text="Réalisé en avance" Foreground="{DynamicResource Fx.Chic.Text}" FontSize="11"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FFFFC21A" Margin="0,0,5,0"/><TextBlock Text="En cours" Foreground="{DynamicResource Fx.Chic.Text}" FontSize="11"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FFF0306E" Margin="0,0,5,0"/><TextBlock Text="En retard" Foreground="{DynamicResource Fx.Chic.Text}" FontSize="11"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FF9AA8BF" Margin="0,0,5,0"/><TextBlock Text="Pas encore fait" Foreground="{DynamicResource Fx.Chic.Text}" FontSize="11"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FF8B1E3F" Margin="0,0,5,0"/><TextBlock Text="Non réalisé (fin du projet)" Foreground="{DynamicResource Fx.Chic.Text}" FontSize="11"/></StackPanel>
                             </WrapPanel>
                             <ItemsControl ItemsSource="{Binding TrackingSegments}" Margin="0,6,0,0">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -2187,7 +2124,7 @@
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" Margin="0,0,16,2" ToolTip="{Binding Tooltip}">
                                             <Border Width="12" Height="12" CornerRadius="3" Background="{Binding Color}" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                                            <TextBlock Foreground="#FFE6EDF8" FontSize="11">
+                                            <TextBlock Foreground="{DynamicResource Fx.Chic.Text}" FontSize="11">
                                                 <Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  "/><Run Text="{Binding Percent, Mode=OneWay}"/>
                                             </TextBlock>
                                         </StackPanel>
@@ -2195,9 +2132,9 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <TextBlock Text="Pour chaque tâche, saisissez le % réalisé (ou cliquez 0 / 25 / 50 / 75 / 100). Le trait blanc du diagramme marque ce qui devait être fait à la date d'état : si le vert le dépasse, le chantier est en avance ; s'il s'arrête avant, il est en retard (le rose montre ce qui reste à rattraper)."
-                                       Foreground="#FF8FA6C8" FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                            <TextBlock Text="{Binding TrackingSummary}" Foreground="#FF8FA6C8" FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                            <TextBlock Text="{Binding TrackingNotes}" Foreground="#FF6F82A6" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                       Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            <TextBlock Text="{Binding TrackingSummary}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            <TextBlock Text="{Binding TrackingNotes}" Foreground="{DynamicResource Fx.Chic.Note}" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
                         </StackPanel>
                     </Border>
                     <!-- Filtres rapides : n'afficher que les taches a consulter -->
@@ -2210,16 +2147,16 @@
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="RadioButton">
-                                            <Border x:Name="Chip" CornerRadius="12" Padding="12,3" BorderThickness="1" BorderBrush="#33FFFFFF" Background="#FF14223F">
+                                            <Border x:Name="Chip" CornerRadius="12" Padding="12,3" BorderThickness="1" BorderBrush="#33FFFFFF" Background="{DynamicResource Fx.Chic.Chip}">
                                                 <StackPanel Orientation="Horizontal">
                                                     <Border Width="9" Height="9" CornerRadius="4.5" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                                    <TextBlock x:Name="Txt" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Foreground="#FFBFCBE0" FontSize="11.5"/>
+                                                    <TextBlock x:Name="Txt" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5"/>
                                                 </StackPanel>
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chip" Property="BorderBrush" Value="#8800E5FF"/></Trigger>
                                                 <Trigger Property="IsChecked" Value="True">
-                                                    <Setter TargetName="Chip" Property="Background" Value="#FF1F4170"/>
+                                                    <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Fx.Chic.ChipOn}"/>
                                                     <Setter TargetName="Chip" Property="BorderBrush" Value="#FF00E5FF"/>
                                                     <Setter TargetName="Txt" Property="Foreground" Value="#FFFFFFFF"/>
                                                     <Setter TargetName="Txt" Property="FontWeight" Value="SemiBold"/>
@@ -2230,13 +2167,13 @@
                                 </Setter>
                             </Style>
                         </WrapPanel.Resources>
-                        <TextBlock Text="AFFICHER" FontSize="9" FontWeight="SemiBold" Foreground="#FF6FD3E6" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="AFFICHER" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                         <RadioButton Content="{Binding TrackingCountAll}" IsChecked="{Binding TrackingFilterAll}" Tag="#FF8FA6C8"/>
                         <RadioButton Content="{Binding TrackingCountLate}" IsChecked="{Binding TrackingFilterLate}" Tag="#FFF0306E"/>
                         <RadioButton Content="{Binding TrackingCountRunning}" IsChecked="{Binding TrackingFilterRunning}" Tag="#FFFFC21A"/>
                         <RadioButton Content="{Binding TrackingCountUpcoming}" IsChecked="{Binding TrackingFilterUpcoming}" Tag="#FF9AA8BF"/>
                         <RadioButton Content="{Binding TrackingCountDone}" IsChecked="{Binding TrackingFilterDone}" Tag="#FF2EBD6B"/>
-                        <TextBlock Text="   ·   double-clic sur une tâche : ses éléments dans Revit" Foreground="#FF6F82A6" FontSize="11" VerticalAlignment="Center"/>
+                        <TextBlock Text="   ·   double-clic sur une tâche : ses éléments dans Revit" Foreground="{DynamicResource Fx.Chic.Note}" FontSize="11" VerticalAlignment="Center"/>
                     </WrapPanel>
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -2283,10 +2220,10 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel VerticalAlignment="Center">
-                                                <Border Height="5" Width="120" Background="#FF1E2B45" CornerRadius="2.5" HorizontalAlignment="Left">
-                                                    <Border Height="5" Width="{Binding PlannedBar}" Background="#FF8FA6C8" CornerRadius="2.5" HorizontalAlignment="Left"/>
+                                                <Border Height="5" Width="120" Background="{DynamicResource Fx.Chic.Track}" CornerRadius="2.5" HorizontalAlignment="Left">
+                                                    <Border Height="5" Width="{Binding PlannedBar}" Background="{DynamicResource Fx.Chic.Sub}" CornerRadius="2.5" HorizontalAlignment="Left"/>
                                                 </Border>
-                                                <Border Height="5" Width="120" Background="#FF1E2B45" CornerRadius="2.5" HorizontalAlignment="Left" Margin="0,3,0,0">
+                                                <Border Height="5" Width="120" Background="{DynamicResource Fx.Chic.Track}" CornerRadius="2.5" HorizontalAlignment="Left" Margin="0,3,0,0">
                                                     <Border Height="5" Width="{Binding ActualBar}" Background="{Binding StateColor}" CornerRadius="2.5" HorizontalAlignment="Left"/>
                                                 </Border>
                                             </StackPanel>
@@ -2327,10 +2264,10 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <StackPanel VerticalAlignment="Center" ToolTip="Barre claire : avancement prévu à la date d'état · barre verte : avancement réel (valeur acquise)">
-                                                        <Border Height="5" Width="120" Background="#FF1E2B45" CornerRadius="2.5" HorizontalAlignment="Left">
-                                                            <Border Height="5" Width="{Binding PlannedBar}" Background="#FF8FA6C8" CornerRadius="2.5" HorizontalAlignment="Left"/>
+                                                        <Border Height="5" Width="120" Background="{DynamicResource Fx.Chic.Track}" CornerRadius="2.5" HorizontalAlignment="Left">
+                                                            <Border Height="5" Width="{Binding PlannedBar}" Background="{DynamicResource Fx.Chic.Sub}" CornerRadius="2.5" HorizontalAlignment="Left"/>
                                                         </Border>
-                                                        <Border Height="5" Width="120" Background="#FF1E2B45" CornerRadius="2.5" HorizontalAlignment="Left" Margin="0,3,0,0">
+                                                        <Border Height="5" Width="120" Background="{DynamicResource Fx.Chic.Track}" CornerRadius="2.5" HorizontalAlignment="Left" Margin="0,3,0,0">
                                                             <Border Height="5" Width="{Binding ActualBar}" Background="#FF3DDC84" CornerRadius="2.5" HorizontalAlignment="Left"/>
                                                         </Border>
                                                     </StackPanel>
@@ -2624,7 +2561,7 @@
                                                 <Style TargetType="DataGridCell">
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding HasNoPrice}" Value="True">
-                                                            <Setter Property="Background" Value="#FF4A1F2A"/>
+                                                            <Setter Property="Background" Value="{DynamicResource Fx.Chic.Bad}"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -2878,7 +2815,7 @@
                                                 </Border.Style>
                                                 <StackPanel>
                                                     <TextBlock Text="FUTURISTE" Foreground="#FF00E5FF" FontWeight="Bold"/>
-                                                    <TextBlock Text="sombre, couleurs vives" Foreground="#FF8AA4C8" FontSize="11"/>
+                                                    <TextBlock Text="sombre, couleurs vives" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11"/>
                                                     <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                                         <Border Width="40" Height="6" CornerRadius="3" Background="#FF00E5FF" Margin="0,0,4,0"/>
                                                         <Border Width="26" Height="6" CornerRadius="3" Background="#FF21E6A1" Margin="0,0,4,0"/>
@@ -2935,7 +2872,7 @@
                                     <WrapPanel Margin="0,10,0,0" IsEnabled="{Binding IsFuturistic}">
                                         <TextBlock Text="Couleur personnalisée :" VerticalAlignment="Center" Width="160" FontWeight="SemiBold"/>
                                         <TextBox Width="110" Text="{Binding Background, UpdateSourceTrigger=PropertyChanged}" ToolTip="Format #RRGGBB, ex. #0A1F3D. Les teintes trop claires sont refusées (texte illisible)."/>
-                                        <Border Width="46" Height="24" CornerRadius="4" Margin="8,0,8,0" Background="{Binding SampleBrush}" BorderBrush="#FF8AA4C8" BorderThickness="1"/>
+                                        <Border Width="46" Height="24" CornerRadius="4" Margin="8,0,8,0" Background="{Binding SampleBrush}" BorderBrush="{DynamicResource Fx.Chic.Sub}" BorderThickness="1"/>
                                         <Button Content="Essayer" Command="{Binding PreviewCommand}"/>
                                         <Button Content="Enregistrer" Command="{Binding SaveCommand}" Tag="primary"/>
                                         <Button Content="Rétablir la nuit (défaut)" Command="{Binding ResetCommand}"/>
@@ -2995,10 +2932,10 @@
                                     <Style TargetType="DataGridCell">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding HasNoPrice}" Value="True">
-                                                <Setter Property="Background" Value="#FF4A1F2A"/>
+                                                <Setter Property="Background" Value="{DynamicResource Fx.Chic.Bad}"/>
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding IsChanged}" Value="True">
-                                                <Setter Property="Background" Value="#FF1F4A2A"/>
+                                                <Setter Property="Background" Value="{DynamicResource Fx.Chic.Good}"/>
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding IsEditable}" Value="False">
                                                 <Setter Property="IsEnabled" Value="False"/>
