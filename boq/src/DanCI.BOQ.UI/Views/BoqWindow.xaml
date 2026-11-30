@@ -2051,121 +2051,121 @@
             <!-- Parametres du projet -->
             <TabItem Header="Suivi de chantier" Tag="#FF3DDC84">
                 <DockPanel>
-                    <Border Style="{StaticResource Chic.Hero}">
-                        <StackPanel>
-                            <TextBlock Text="Suivi de chantier" Style="{StaticResource Chic.Title}"/>
-                            <Border Style="{StaticResource Chic.Rule}"/>
-                            <TextBlock Style="{StaticResource Chic.Subtitle}"
-                                       Text="Pour chaque tâche du planning, dites ce qui est réalisé sur le chantier : 0 %, 10 %, 50 %, 100 %… DanCI analyse le reste : ce qui est réalisé, en cours, en retard ou pas encore fait (et, à la fin du projet, ce qui n'a pas été réalisé), le montre sur la maquette 3D et dans le diagramme de Revit."/>
-                            <!-- Commandes -->
-                            <WrapPanel Margin="0,10,0,0" TextElement.Foreground="#FFE6EDF8">
-                                <Border CornerRadius="8" BorderBrush="#33FFFFFF" BorderThickness="1" Padding="10,4,10,6" Margin="0,0,8,6">
-                                    <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF1A2E50" Offset="0"/><GradientStop Color="#FF0E1B33" Offset="1"/></LinearGradientBrush></Border.Background>
-                                    <StackPanel>
-                                        <TextBlock Text="DATE D'ÉTAT" FontSize="9" FontWeight="SemiBold" Foreground="#FF6FD3E6" Margin="0,0,0,5"/>
-                                        <DatePicker SelectedDate="{Binding TrackingDate, Mode=TwoWay}" Width="150" ToolTip="Date du relevé de chantier : l'avancement prévu et les retards sont calculés à cette date."/>
-                                    </StackPanel>
-                                </Border>
-                                <Border CornerRadius="8" BorderBrush="#33FFFFFF" BorderThickness="1" Padding="10,4,10,6" Margin="0,0,8,6">
-                                    <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF1A2E50" Offset="0"/><GradientStop Color="#FF0E1B33" Offset="1"/></LinearGradientBrush></Border.Background>
-                                    <StackPanel>
-                                        <TextBlock Text="VOIR SUR LA MAQUETTE" FontSize="9" FontWeight="SemiBold" Foreground="#FF6FD3E6" Margin="0,0,0,5"/>
-                                        <StackPanel Orientation="Horizontal">
-                                            <Button Content="Vue 3D du suivi" Command="{Binding TrackingViewCommand}" Tag="primary"
-                                                    ToolTip="Crée ou met à jour la vue 3D « DanCI — Suivi de chantier » : chaque élément coloré selon son état (après confirmation)."/>
-                                            <Button Content="Sélectionner les retards" Command="{Binding SelectLateCommand}" Margin="6,0,0,0"
-                                                    ToolTip="Sélectionne dans Revit les éléments des tâches en retard (ou non réalisées à la fin du projet)."/>
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Border>
-                            </WrapPanel>
-                            <!-- Indicateurs -->
-                            <WrapPanel Margin="0,4,0,0">
-                            <Border CornerRadius="8" BorderThickness="0,2,0,0" BorderBrush="#FF8FA6C8" Padding="12,6,14,7" Margin="0,0,10,6" MinWidth="130">
-                                <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF1A2E50" Offset="0"/><GradientStop Color="#FF0E1B33" Offset="1"/></LinearGradientBrush></Border.Background>
-                                <StackPanel>
-                                    <TextBlock Text="PRÉVU À LA DATE" FontSize="9.5" FontWeight="SemiBold" Foreground="#FF8FA6C8"/>
-                                    <TextBlock Text="{Binding TrackingPlannedText}" FontFamily="Segoe UI Light" FontSize="17" Foreground="#FFF2F6FF"/>
-                                </StackPanel>
-                            </Border>
-                            <Border CornerRadius="8" BorderThickness="0,2,0,0" BorderBrush="#FF3DDC84" Padding="12,6,14,7" Margin="0,0,10,6" MinWidth="130">
-                                <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF1A2E50" Offset="0"/><GradientStop Color="#FF0E1B33" Offset="1"/></LinearGradientBrush></Border.Background>
-                                <StackPanel>
-                                    <TextBlock Text="RÉALISÉ" FontSize="9.5" FontWeight="SemiBold" Foreground="#FF8FA6C8"/>
-                                    <TextBlock Text="{Binding TrackingEarnedText}" FontFamily="Segoe UI Light" FontSize="17" Foreground="#FFF2F6FF"/>
-                                </StackPanel>
-                            </Border>
-                            <Border CornerRadius="8" BorderThickness="0,2,0,0" BorderBrush="#FFFF4D6D" Padding="12,6,14,7" Margin="0,0,10,6" MinWidth="130">
-                                <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF1A2E50" Offset="0"/><GradientStop Color="#FF0E1B33" Offset="1"/></LinearGradientBrush></Border.Background>
-                                <StackPanel>
-                                    <TextBlock Text="ÉCART" FontSize="9.5" FontWeight="SemiBold" Foreground="#FF8FA6C8"/>
-                                    <TextBlock Text="{Binding TrackingVarianceText}" FontFamily="Segoe UI Light" FontSize="17" Foreground="#FFF2F6FF"/>
-                                </StackPanel>
-                            </Border>
-                            <Border CornerRadius="8" BorderThickness="0,2,0,0" BorderBrush="#FFF0306E" Padding="12,6,14,7" Margin="0,0,10,6" MinWidth="130">
-                                <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF1A2E50" Offset="0"/><GradientStop Color="#FF0E1B33" Offset="1"/></LinearGradientBrush></Border.Background>
-                                <StackPanel>
-                                    <TextBlock Text="TÂCHES EN RETARD" FontSize="9.5" FontWeight="SemiBold" Foreground="#FF8FA6C8"/>
-                                    <TextBlock Text="{Binding TrackingLateText}" FontFamily="Segoe UI Light" FontSize="17" Foreground="#FFF2F6FF"/>
-                                </StackPanel>
-                            </Border>
-                            <Border CornerRadius="8" BorderThickness="0,2,0,0" BorderBrush="#FF9A7BFF" Padding="12,6,14,7" Margin="0,0,10,6" MinWidth="130">
-                                <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF1A2E50" Offset="0"/><GradientStop Color="#FF0E1B33" Offset="1"/></LinearGradientBrush></Border.Background>
-                                <StackPanel>
-                                    <TextBlock Text="FIN PRÉVISIONNELLE" FontSize="9.5" FontWeight="SemiBold" Foreground="#FF8FA6C8"/>
-                                    <TextBlock Text="{Binding TrackingForecastText}" FontFamily="Segoe UI Light" FontSize="17" Foreground="#FFF2F6FF"/>
-                                </StackPanel>
-                            </Border>
-                            </WrapPanel>
-                            <WrapPanel Margin="0,4,0,0">
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FF2EBD6B" Margin="0,0,5,0"/><TextBlock Text="Réalisé" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FF3C8DF0" Margin="0,0,5,0"/><TextBlock Text="Réalisé en avance" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FFFFC21A" Margin="0,0,5,0"/><TextBlock Text="En cours" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FFF0306E" Margin="0,0,5,0"/><TextBlock Text="En retard" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FF9AA8BF" Margin="0,0,5,0"/><TextBlock Text="Pas encore fait" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FF8B1E3F" Margin="0,0,5,0"/><TextBlock Text="Non réalisé (fin du projet)" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
-                            </WrapPanel>
-                            <TextBlock Text="{Binding TrackingSummary}" Foreground="#FF8FA6C8" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                        </StackPanel>
-                    </Border>
-                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding TrackingNotes}" Foreground="{DynamicResource Fx.Muted}" FontSize="11" TextWrapping="Wrap" Margin="6,6,6,4"/>
-                    <!-- Petit diagramme : ce qui est fait / ce qui reste a faire -->
-                    <Border DockPanel.Dock="Top" Margin="4,0,4,8" CornerRadius="10" Padding="14,10" BorderBrush="#2A00E5FF" BorderThickness="1">
+                    <!-- Bandeau compact : commandes, indicateurs et diagramme sur deux lignes ; le tableau garde la place. -->
+                    <Border DockPanel.Dock="Top" Margin="4,4,4,6" CornerRadius="10" Padding="14,8,14,8" BorderBrush="#2A00E5FF" BorderThickness="1">
                         <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF152948" Offset="0"/><GradientStop Color="#FF0D1A31" Offset="1"/></LinearGradientBrush></Border.Background>
                         <StackPanel>
                             <DockPanel>
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding TrackingPlannedMarkerText}" Foreground="#FFE6EDF8" FontSize="11" VerticalAlignment="Bottom"/>
-                                <StackPanel>
-                                    <TextBlock Text="FAIT / RESTE À FAIRE" FontSize="9.5" FontWeight="SemiBold" Foreground="#FF6FD3E6"/>
-                                    <TextBlock Text="{Binding TrackingDoneHeadline}" FontFamily="Segoe UI Light" FontSize="18" Foreground="#FFF2F6FF"/>
+                                <ToggleButton DockPanel.Dock="Right" IsChecked="{Binding TrackingShowSummary}" Padding="10,3" VerticalAlignment="Center"
+                                              ToolTip="Affiche ou masque la légende, les explications et le détail du calcul.">
+                                    <ToggleButton.Style>
+                                        <Style TargetType="ToggleButton">
+                                            <Setter Property="Content" Value="ⓘ  Légende et explications ▾"/>
+                                            <Setter Property="Foreground" Value="#FFBFEFFF"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ToggleButton">
+                                                        <Border x:Name="B" CornerRadius="12" BorderBrush="#5500E5FF" BorderThickness="1" Background="#14000000" Padding="{TemplateBinding Padding}">
+                                                            <ContentPresenter/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#2200E5FF"/></Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsChecked" Value="True"><Setter Property="Content" Value="ⓘ  Masquer la légende ▴"/></Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ToggleButton.Style>
+                                </ToggleButton>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Suivi de chantier" FontFamily="Segoe UI Light" FontSize="21" Foreground="#FFF2F6FF" VerticalAlignment="Center" Margin="0,0,18,0"
+                                               ToolTip="Pour chaque tâche du planning, dites ce qui est réalisé sur le chantier : 0 %, 25 %, 50 %, 100 %… DanCI analyse le reste : réalisé, en cours, en retard ou pas encore fait, et le montre sur la maquette 3D et dans le diagramme de Revit."/>
+                                    <TextBlock Text="DATE D'ÉTAT" FontSize="9" FontWeight="SemiBold" Foreground="#FF6FD3E6" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <DatePicker SelectedDate="{Binding TrackingDate, Mode=TwoWay}" Width="130" VerticalAlignment="Center"
+                                                ToolTip="Date du relevé de chantier : l'avancement prévu et les retards sont calculés à cette date."/>
+                                    <Button Content="Vue 3D du suivi" Command="{Binding TrackingViewCommand}" Tag="primary" Margin="12,0,0,0" VerticalAlignment="Center"
+                                            ToolTip="Crée ou met à jour la vue 3D « DanCI — Suivi de chantier » : chaque élément coloré selon son état (après confirmation)."/>
+                                    <Button Content="Sélectionner les retards" Command="{Binding SelectLateCommand}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                            ToolTip="Sélectionne dans Revit les éléments des tâches en retard (ou non réalisées à la fin du projet)."/>
                                 </StackPanel>
                             </DockPanel>
-                            <Grid Width="720" HorizontalAlignment="Left" Margin="0,8,0,0">
-                                <Border Height="22" CornerRadius="11" Background="#FF1E2B45"/>
-                                <Border Height="22" CornerRadius="11" ClipToBounds="True">
-                                    <Border.OpacityMask>
-                                        <VisualBrush>
-                                            <VisualBrush.Visual><Border Width="720" Height="22" CornerRadius="11" Background="Black"/></VisualBrush.Visual>
-                                        </VisualBrush>
-                                    </Border.OpacityMask>
-                                    <ItemsControl ItemsSource="{Binding TrackingSegments}">
-                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Width="{Binding Width}" Height="22" Background="{Binding Color}" ToolTip="{Binding Tooltip}">
-                                                    <TextBlock Text="{Binding Percent}" Foreground="#FF070D1A" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                               TextTrimming="CharacterEllipsis"/>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                            <!-- Indicateurs en ligne + diagramme fait / reste a faire -->
+                            <WrapPanel Margin="0,8,0,0">
+                                <WrapPanel.Resources>
+                                    <Style TargetType="TextBlock" x:Key="KpiLabel">
+                                        <Setter Property="FontSize" Value="9"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                        <Setter Property="Foreground" Value="#FF8FA6C8"/>
+                                    </Style>
+                                    <Style TargetType="TextBlock" x:Key="KpiValue">
+                                        <Setter Property="FontSize" Value="14"/>
+                                        <Setter Property="Foreground" Value="#FFF2F6FF"/>
+                                    </Style>
+                                </WrapPanel.Resources>
+                                <Border BorderThickness="2,0,0,0" BorderBrush="#FF8FA6C8" Padding="8,0,16,0" Margin="0,0,0,6">
+                                    <StackPanel><TextBlock Text="PRÉVU À LA DATE" Style="{StaticResource KpiLabel}"/><TextBlock Text="{Binding TrackingPlannedText}" Style="{StaticResource KpiValue}"/></StackPanel>
                                 </Border>
-                                <!-- trait « prevu a la date » -->
-                                <Canvas IsHitTestVisible="False">
-                                    <Rectangle Canvas.Left="{Binding TrackingPlannedMarker}" Canvas.Top="-4" Width="2.5" Height="30" Fill="#FFFFFFFF" Margin="-1,0,0,0"/>
-                                </Canvas>
-                            </Grid>
-                            <ItemsControl ItemsSource="{Binding TrackingSegments}" Margin="0,8,0,0">
+                                <Border BorderThickness="2,0,0,0" BorderBrush="#FF3DDC84" Padding="8,0,16,0" Margin="0,0,0,6">
+                                    <StackPanel><TextBlock Text="RÉALISÉ" Style="{StaticResource KpiLabel}"/><TextBlock Text="{Binding TrackingEarnedText}" Style="{StaticResource KpiValue}"/></StackPanel>
+                                </Border>
+                                <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,16,0" Margin="0,0,0,6">
+                                    <StackPanel><TextBlock Text="ÉCART" Style="{StaticResource KpiLabel}"/><TextBlock Text="{Binding TrackingVarianceText}" Style="{StaticResource KpiValue}"/></StackPanel>
+                                </Border>
+                                <Border BorderThickness="2,0,0,0" BorderBrush="#FFF0306E" Padding="8,0,16,0" Margin="0,0,0,6">
+                                    <StackPanel><TextBlock Text="TÂCHES EN RETARD" Style="{StaticResource KpiLabel}"/><TextBlock Text="{Binding TrackingLateText}" Style="{StaticResource KpiValue}"/></StackPanel>
+                                </Border>
+                                <Border BorderThickness="2,0,0,0" BorderBrush="#FF9A7BFF" Padding="8,0,22,0" Margin="0,0,0,6">
+                                    <StackPanel><TextBlock Text="FIN PRÉVISIONNELLE" Style="{StaticResource KpiLabel}"/><TextBlock Text="{Binding TrackingForecastText}" Style="{StaticResource KpiValue}"/></StackPanel>
+                                </Border>
+                                <StackPanel Margin="0,0,0,6" ToolTip="Le trait blanc marque ce qui devait être fait à la date d'état : si le vert le dépasse, le chantier est en avance ; s'il s'arrête avant, il est en retard.">
+                                    <DockPanel Width="460">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding TrackingPlannedMarkerText}" Foreground="#FFE6EDF8" FontSize="10"/>
+                                        <TextBlock Text="{Binding TrackingDoneHeadline}" Foreground="#FFF2F6FF" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                    </DockPanel>
+                                    <Grid Width="460" HorizontalAlignment="Left" Margin="0,3,0,0">
+                                        <Border Height="14" CornerRadius="7" Background="#FF1E2B45"/>
+                                        <Border Height="14" CornerRadius="7" ClipToBounds="True">
+                                            <Border.OpacityMask>
+                                                <VisualBrush>
+                                                    <VisualBrush.Visual><Border Width="460" Height="14" CornerRadius="7" Background="Black"/></VisualBrush.Visual>
+                                                </VisualBrush>
+                                            </Border.OpacityMask>
+                                            <ItemsControl ItemsSource="{Binding TrackingSegments}">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Width="{Binding Width}" Height="14" Background="{Binding Color}" ToolTip="{Binding Tooltip}">
+                                                            <TextBlock Text="{Binding Percent}" Foreground="#FF070D1A" FontSize="9" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                       TextTrimming="CharacterEllipsis"/>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Border>
+                                        <Canvas IsHitTestVisible="False">
+                                            <Rectangle Canvas.Left="{Binding TrackingPlannedMarker}" Canvas.Top="-3" Width="2.5" Height="20" Fill="#FFFFFFFF" Margin="-1,0,0,0"/>
+                                        </Canvas>
+                                    </Grid>
+                                </StackPanel>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                    <!-- Legende et explications : repliees par defaut -->
+                    <Border DockPanel.Dock="Top" Margin="4,0,4,6" CornerRadius="10" Padding="14,8" Background="#FF0F1C35" BorderBrush="#22FFFFFF" BorderThickness="1"
+                            Visibility="{Binding TrackingShowSummary, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <WrapPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FF2EBD6B" Margin="0,0,5,0"/><TextBlock Text="Réalisé" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FF3C8DF0" Margin="0,0,5,0"/><TextBlock Text="Réalisé en avance" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FFFFC21A" Margin="0,0,5,0"/><TextBlock Text="En cours" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FFF0306E" Margin="0,0,5,0"/><TextBlock Text="En retard" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FF9AA8BF" Margin="0,0,5,0"/><TextBlock Text="Pas encore fait" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,14,0"><Border Width="12" Height="12" CornerRadius="3" Background="#FF8B1E3F" Margin="0,0,5,0"/><TextBlock Text="Non réalisé (fin du projet)" Foreground="#FFE6EDF8" FontSize="11"/></StackPanel>
+                            </WrapPanel>
+                            <ItemsControl ItemsSource="{Binding TrackingSegments}" Margin="0,6,0,0">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -2178,9 +2178,50 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <TextBlock Text="Le trait blanc marque ce qui devait être fait à la date d'état : si le vert le dépasse, le chantier est en avance ; s'il s'arrête avant, il est en retard (le rose montre ce qui reste à rattraper)." Foreground="#FF8FA6C8" FontSize="10.5" Margin="0,2,0,0"/>
+                            <TextBlock Text="Pour chaque tâche, saisissez le % réalisé (ou cliquez 0 / 25 / 50 / 75 / 100). Le trait blanc du diagramme marque ce qui devait être fait à la date d'état : si le vert le dépasse, le chantier est en avance ; s'il s'arrête avant, il est en retard (le rose montre ce qui reste à rattraper)."
+                                       Foreground="#FF8FA6C8" FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            <TextBlock Text="{Binding TrackingSummary}" Foreground="#FF8FA6C8" FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            <TextBlock Text="{Binding TrackingNotes}" Foreground="#FF6F82A6" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
                         </StackPanel>
                     </Border>
+                    <!-- Filtres rapides : n'afficher que les taches a consulter -->
+                    <WrapPanel DockPanel.Dock="Top" Margin="6,0,4,6">
+                        <WrapPanel.Resources>
+                            <Style TargetType="RadioButton">
+                                <Setter Property="GroupName" Value="TrackingFilter"/>
+                                <Setter Property="Margin" Value="0,0,6,0"/>
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="RadioButton">
+                                            <Border x:Name="Chip" CornerRadius="12" Padding="12,3" BorderThickness="1" BorderBrush="#33FFFFFF" Background="#FF14223F">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Border Width="9" Height="9" CornerRadius="4.5" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="Txt" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Foreground="#FFBFCBE0" FontSize="11.5"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chip" Property="BorderBrush" Value="#8800E5FF"/></Trigger>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter TargetName="Chip" Property="Background" Value="#FF1F4170"/>
+                                                    <Setter TargetName="Chip" Property="BorderBrush" Value="#FF00E5FF"/>
+                                                    <Setter TargetName="Txt" Property="Foreground" Value="#FFFFFFFF"/>
+                                                    <Setter TargetName="Txt" Property="FontWeight" Value="SemiBold"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </WrapPanel.Resources>
+                        <TextBlock Text="AFFICHER" FontSize="9" FontWeight="SemiBold" Foreground="#FF6FD3E6" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <RadioButton Content="{Binding TrackingCountAll}" IsChecked="{Binding TrackingFilterAll}" Tag="#FF8FA6C8"/>
+                        <RadioButton Content="{Binding TrackingCountLate}" IsChecked="{Binding TrackingFilterLate}" Tag="#FFF0306E"/>
+                        <RadioButton Content="{Binding TrackingCountRunning}" IsChecked="{Binding TrackingFilterRunning}" Tag="#FFFFC21A"/>
+                        <RadioButton Content="{Binding TrackingCountUpcoming}" IsChecked="{Binding TrackingFilterUpcoming}" Tag="#FF9AA8BF"/>
+                        <RadioButton Content="{Binding TrackingCountDone}" IsChecked="{Binding TrackingFilterDone}" Tag="#FF2EBD6B"/>
+                        <TextBlock Text="   ·   double-clic sur une tâche : ses éléments dans Revit" Foreground="#FF6F82A6" FontSize="11" VerticalAlignment="Center"/>
+                    </WrapPanel>
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <!-- Suivi simple : chaque tache du planning, on dit le % realise -->

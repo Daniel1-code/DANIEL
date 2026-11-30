@@ -169,7 +169,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public ObservableCollection<TrackingTaskRow> TrackingTasks { get; } = new ObservableCollection<TrackingTaskRow>();
         /// <summary>Diagramme « fait / reste a faire » (part du montant du projet).</summary>
         public ObservableCollection<TrackingSegment> TrackingSegments { get; } = new ObservableCollection<TrackingSegment>();
-        public const double TrackingBarWidth = 720;
+        public const double TrackingBarWidth = 460;
         public double TrackingBarTotal => TrackingBarWidth;
         /// <summary>Position du trait « prevu a la date » sur le diagramme.</summary>
         public double TrackingPlannedMarker { get; private set; }
@@ -177,6 +177,54 @@ namespace DanCI.BOQ.UI.ViewModels
         public string TrackingDoneHeadline { get; private set; } = string.Empty;
         public ICollectionView TrackingTasksView { get; private set; }
         private TrackingTaskRow selectedTrackingTask;
+
+        // ------------------------------------------------ consultation : filtres rapides et resume repliable
+        private string trackingFilter = "all";
+        private bool trackingShowSummary;
+
+        /// <summary>Vrai : le resume detaille (legende, explications, notes) est deplie.</summary>
+        public bool TrackingShowSummary
+        {
+            get => trackingShowSummary;
+            set => Set(ref trackingShowSummary, value);
+        }
+
+        public bool TrackingFilterAll { get => trackingFilter == "all"; set { if (value) SetTrackingFilter("all"); } }
+        public bool TrackingFilterLate { get => trackingFilter == "late"; set { if (value) SetTrackingFilter("late"); } }
+        public bool TrackingFilterRunning { get => trackingFilter == "running"; set { if (value) SetTrackingFilter("running"); } }
+        public bool TrackingFilterUpcoming { get => trackingFilter == "upcoming"; set { if (value) SetTrackingFilter("upcoming"); } }
+        public bool TrackingFilterDone { get => trackingFilter == "done"; set { if (value) SetTrackingFilter("done"); } }
+
+        public string TrackingCountAll => "Toutes  " + TrackingTasks.Count;
+        public string TrackingCountLate => "En retard  " + TrackingTasks.Count(t => IsLate(t.State));
+        public string TrackingCountRunning => "En cours  " + TrackingTasks.Count(t => t.State == TrackingState.InProgress);
+        public string TrackingCountUpcoming => "Pas encore fait  " + TrackingTasks.Count(t => t.State == TrackingState.Upcoming);
+        public string TrackingCountDone => "Réalisé  " + TrackingTasks.Count(t => IsDone(t.State));
+
+        private static bool IsLate(TrackingState s) => s == TrackingState.Late || s == TrackingState.NotDone;
+        private static bool IsDone(TrackingState s) => s == TrackingState.Done || s == TrackingState.DoneAhead;
+
+        private void SetTrackingFilter(string f)
+        {
+            if (trackingFilter == f) return;
+            trackingFilter = f;
+            foreach (string n in new[] { nameof(TrackingFilterAll), nameof(TrackingFilterLate), nameof(TrackingFilterRunning), nameof(TrackingFilterUpcoming), nameof(TrackingFilterDone) })
+                Raise(n);
+            TrackingTasksView?.Refresh();
+        }
+
+        private bool TrackingTaskVisible(object o)
+        {
+            if (!(o is TrackingTaskRow r)) return true;
+            switch (trackingFilter)
+            {
+                case "late": return IsLate(r.State);
+                case "running": return r.State == TrackingState.InProgress;
+                case "upcoming": return r.State == TrackingState.Upcoming;
+                case "done": return IsDone(r.State);
+                default: return true;
+            }
+        }
         private ICommand showTaskCommand;
 
         public TrackingTaskRow SelectedTrackingTask
@@ -430,6 +478,7 @@ namespace DanCI.BOQ.UI.ViewModels
             {
                 TrackingTasksView = CollectionViewSource.GetDefaultView(TrackingTasks);
                 TrackingTasksView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(TrackingTaskRow.Level)));
+                TrackingTasksView.Filter = TrackingTaskVisible;
                 Raise(nameof(TrackingTasksView));
             }
             TrackingTasks.Clear();
@@ -465,7 +514,8 @@ namespace DanCI.BOQ.UI.ViewModels
             foreach (TrackingRow r in Tracking.Tasks)
                 TrackingRows.Add(new TrackingRowView(TrackingRowView.SectionTasks, r, WorkPlan.Tasks.Where(t => t.Id == r.Key).ToList()));
             foreach (string n in new[] { nameof(Tracking), nameof(TrackingBudgetText), nameof(TrackingPlannedText), nameof(TrackingEarnedText), nameof(TrackingSpiText),
-                                         nameof(TrackingVarianceText), nameof(TrackingCostText), nameof(TrackingForecastText), nameof(TrackingLateText), nameof(TrackingPlannedMarker), nameof(TrackingPlannedMarkerText), nameof(TrackingDoneHeadline), nameof(TrackingSummary), nameof(TrackingNotes), nameof(TrackingLegend) })
+                                         nameof(TrackingVarianceText), nameof(TrackingCostText), nameof(TrackingForecastText), nameof(TrackingLateText), nameof(TrackingPlannedMarker), nameof(TrackingPlannedMarkerText), nameof(TrackingDoneHeadline), nameof(TrackingSummary), nameof(TrackingNotes), nameof(TrackingLegend),
+                                         nameof(TrackingCountAll), nameof(TrackingCountLate), nameof(TrackingCountRunning), nameof(TrackingCountUpcoming), nameof(TrackingCountDone) })
                 Raise(n);
         }
     }

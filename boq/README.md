@@ -3466,6 +3466,13 @@ La planche « Dynamique du devis » n'est plus une simple image.
 
 À droite, un tableau de données filtrable donne, par niveau, lot et article : la quantité, le PU et le montant (formule). La feuille « Synthèse visuelle » porte des liens vers chaque partie.
 
+## 4 duodenonagies-quinquetricies. Suivi : interface plus aérée, filtres rapides (0.97.0)
+
+L'onglet Suivi de chantier laisse la place au tableau des tâches :
+- **Bandeau compact :** date d'état, boutons « Vue 3D du suivi » et « Sélectionner les retards », indicateurs (prévu, réalisé, écart, retards, fin prévisionnelle) et diagramme « Fait / reste à faire » tiennent sur deux lignes.
+- **Légende et explications repliées :** le bouton « ⓘ Légende et explications » les déplie (couleurs des états, détail du diagramme, notes de calcul).
+- **Filtres « Afficher » :** Toutes, En retard, En cours, Pas encore fait, Réalisé, avec le nombre de tâches de chacun. Le tableau ne garde que les tâches choisies, toujours groupées par niveau.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
