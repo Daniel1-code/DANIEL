@@ -313,6 +313,8 @@ namespace DanCI.BOQ.UI.Diagnostics
             public void RequestSharedLibrary(string path, bool create) { }
             public void RequestPriceRegion(string region) { }
             public void RequestPublishPrices(string note) { }
+            public void RequestSaveSharedAdministration(string name, System.Collections.Generic.IReadOnlyList<string> managers,
+                System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string, decimal>> regions) { }
             public void RequestValidationTemplate() { }
             public void RequestManualComparison(string filledTemplatePath) { }
             public void RequestRunComparison(string rawCsvA, string rawCsvB) { }

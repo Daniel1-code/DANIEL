@@ -23,8 +23,78 @@ namespace DanCI.BOQ.UI.ViewModels
         public string Color => Math.Abs(Gap.Gap) >= 0.15m ? "#FFF0306E" : Math.Abs(Gap.Gap) >= 0.05m ? "#FFFFC21A" : "#FF8FA6C8";
     }
 
+    /// <summary>Gestionnaire de la bibliotheque (compte Windows).</summary>
+    public sealed class ManagerRow : ObservableObject
+    {
+        private string name;
+        public string Name { get => name; set => Set(ref name, value); }
+    }
+
+    /// <summary>Region et son coefficient (saisie libre, controlee a l'enregistrement).</summary>
+    public sealed class RegionRow : ObservableObject
+    {
+        private string name, coefficient = "1";
+        public string Name { get => name; set => Set(ref name, value); }
+        public string Coefficient { get => coefficient; set => Set(ref coefficient, value); }
+    }
+
     public partial class BoqWindowViewModel
     {
+        private bool isSharedManager;
+        private string sharedLibraryName, newManager;
+        private ManagerRow selectedManager;
+        private RegionRow selectedRegion;
+        private ICommand addManagerCommand, removeManagerCommand, addRegionCommand, removeRegionCommand, saveAdminCommand;
+
+        public ObservableCollection<ManagerRow> SharedManagers { get; } = new ObservableCollection<ManagerRow>();
+        public ObservableCollection<RegionRow> SharedRegions { get; } = new ObservableCollection<RegionRow>();
+        public ObservableCollection<string> SharedJournal { get; } = new ObservableCollection<string>();
+        public bool IsSharedManager { get => isSharedManager; private set => Set(ref isSharedManager, value); }
+        public string SharedLibraryName { get => sharedLibraryName; set => Set(ref sharedLibraryName, value); }
+        public string NewManager { get => newManager; set => Set(ref newManager, value); }
+        public ManagerRow SelectedManager { get => selectedManager; set => Set(ref selectedManager, value); }
+        public RegionRow SelectedRegion { get => selectedRegion; set => Set(ref selectedRegion, value); }
+        public string CurrentUser => Environment.UserName;
+
+        public ICommand AddManagerCommand => addManagerCommand ?? (addManagerCommand = new RelayCommand(_ =>
+        {
+            string n = (NewManager ?? string.Empty).Trim();
+            if (n.Length == 0 || SharedManagers.Any(m => string.Equals(m.Name, n, StringComparison.OrdinalIgnoreCase))) return;
+            SharedManagers.Add(new ManagerRow { Name = n });
+            NewManager = string.Empty;
+        }));
+
+        public ICommand RemoveManagerCommand => removeManagerCommand ?? (removeManagerCommand = new RelayCommand(
+            p => { if (p is ManagerRow m) SharedManagers.Remove(m); }, p => p is ManagerRow));
+
+        public ICommand AddRegionCommand => addRegionCommand ?? (addRegionCommand = new RelayCommand(_ =>
+        {
+            var r = new RegionRow { Name = "Nouvelle région", Coefficient = "1" };
+            SharedRegions.Add(r);
+            SelectedRegion = r;
+        }));
+
+        public ICommand RemoveRegionCommand => removeRegionCommand ?? (removeRegionCommand = new RelayCommand(
+            p => { if (p is RegionRow r) SharedRegions.Remove(r); }, p => p is RegionRow));
+
+        /// <summary>Enregistre nom, gestionnaires et regions dans la bibliotheque partagee (controle par l'hote).</summary>
+        public ICommand SaveAdminCommand => saveAdminCommand ?? (saveAdminCommand = new RelayCommand(_ =>
+        {
+            var fr = CultureInfo.GetCultureInfo("fr-FR");
+            var regions = new List<KeyValuePair<string, decimal>>();
+            foreach (RegionRow r in SharedRegions)
+            {
+                string t = (r.Coefficient ?? string.Empty).Trim().Replace('.', ',');
+                if (!decimal.TryParse(t, NumberStyles.Number, fr, out decimal k))
+                {
+                    Status = "Coefficient illisible pour la région « " + r.Name + " » : « " + r.Coefficient + " » (ex. 1,12).";
+                    return;
+                }
+                regions.Add(new KeyValuePair<string, decimal>(r.Name, k));
+            }
+            Status = "Enregistrement de l'administration de la bibliothèque de l'entreprise…";
+            host.RequestSaveSharedAdministration(SharedLibraryName, SharedManagers.Select(m => m.Name).ToList(), regions);
+        }, _ => !IsBusy && IsSharedManager));
         private string sharedLibraryPath, sharedLibraryInfo = "Aucune bibliothèque de l'entreprise configurée sur ce poste.", priceRegion, publishNote;
         private bool canPublishPrices;
         private ICommand chooseSharedCommand, createSharedCommand, removeSharedCommand, publishPricesCommand;
@@ -107,6 +177,16 @@ namespace DanCI.BOQ.UI.ViewModels
             RegionChoices.Add(NoRegion);
             foreach (string r in (state?.Library?.Regions?.Keys ?? Enumerable.Empty<string>()).OrderBy(r => r, StringComparer.CurrentCulture))
                 RegionChoices.Add(r);
+            IsSharedManager = isManager && state?.FromCache == false;
+            SharedLibraryName = state?.Library?.Name;
+            SharedManagers.Clear();
+            foreach (string m in state?.Library?.Managers ?? new List<string>()) SharedManagers.Add(new ManagerRow { Name = m });
+            SharedRegions.Clear();
+            var fr = CultureInfo.GetCultureInfo("fr-FR");
+            foreach (var kv in (state?.Library?.Regions ?? new Dictionary<string, decimal>()).OrderBy(kv => kv.Key, StringComparer.CurrentCulture))
+                SharedRegions.Add(new RegionRow { Name = kv.Key, Coefficient = kv.Value.ToString("0.###", fr) });
+            SharedJournal.Clear();
+            foreach (string line in (state?.Library?.Log ?? new List<string>()).Take(15)) SharedJournal.Add(line);
             PriceGaps.Clear();
             var list = (gaps ?? Enumerable.Empty<PriceGap>()).ToList();
             foreach (PriceGap g in list.Take(50)) PriceGaps.Add(new PriceGapRow(g));

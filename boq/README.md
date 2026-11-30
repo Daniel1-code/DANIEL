@@ -3535,6 +3535,21 @@ Une seule bibliothèque de prix sert à tous les postes. C'est un fichier JSON p
 
 **Mise en place :** dans Paramètres du projet > Prix unitaires > Bibliothèque de l'entreprise, avec les boutons « Créer… », « Choisir… » et « Retirer ». Un poste sans bibliothèque d'entreprise fonctionne comme avant.
 
+## 4 duodenonagies-quadraginta-unum. Administration de la bibliothèque de l'entreprise (0.103.0)
+
+Dans Paramètres du projet > Prix unitaires > Bibliothèque de l'entreprise, l'écran « Administration de la bibliothèque » n'est visible que des gestionnaires. Il permet de :
+- **renommer** la bibliothèque ;
+- **gérer les gestionnaires :** ajouter ou retirer des comptes Windows ;
+- **gérer les régions :** ajouter, renommer ou retirer des régions et leurs coefficients.
+
+**Contrôles à l'enregistrement :**
+- au moins un gestionnaire ;
+- un gestionnaire ne peut pas se retirer lui-même ;
+- les régions sont nommées, sans doublon, avec un coefficient de 0,5 à 3 ;
+- l'enregistrement est refusé si la bibliothèque a été modifiée entre-temps.
+
+Chaque enregistrement crée une sauvegarde datée, passe la version à +1 et ajoute une ligne au journal. Le journal des 15 dernières modifications est visible de tous.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

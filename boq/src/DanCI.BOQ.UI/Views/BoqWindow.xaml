@@ -2753,6 +2753,64 @@
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
                                                 </Expander>
+                                                <!-- Journal des publications (tous) -->
+                                                <Expander Margin="0,4,0,0" Foreground="{DynamicResource Fx.Chic.Text}" Header="Journal de la bibliothèque (dernières modifications)">
+                                                    <ItemsControl ItemsSource="{Binding SharedJournal}" Margin="0,4,0,0">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate><TextBlock Text="{Binding}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="0,1"/></DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </Expander>
+                                                <!-- Administration : gestionnaires seulement -->
+                                                <Expander Margin="0,4,0,0" Foreground="{DynamicResource Fx.Chic.Text}" Visibility="{Binding IsSharedManager, Converter={StaticResource BoolToVis}}">
+                                                    <Expander.Header>
+                                                        <TextBlock Text="Administration de la bibliothèque (gestionnaires) : nom, gestionnaires, régions" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Accent}"/>
+                                                    </Expander.Header>
+                                                    <Grid Margin="0,6,0,0">
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                                        <WrapPanel Grid.ColumnSpan="3" Margin="0,0,0,8">
+                                                            <TextBlock Text="Nom de la bibliothèque :" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource Fx.Chic.Text}"/>
+                                                            <TextBox Width="320" Text="{Binding SharedLibraryName, UpdateSourceTrigger=PropertyChanged}"/>
+                                                        </WrapPanel>
+                                                        <!-- Gestionnaires -->
+                                                        <StackPanel Grid.Row="1" Grid.Column="0">
+                                                            <TextBlock Text="GESTIONNAIRES (comptes Windows autorisés à publier)" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}"/>
+                                                            <ListBox x:Name="ManagersList" ItemsSource="{Binding SharedManagers}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedManager}" Height="110" Margin="0,4,0,4"/>
+                                                            <WrapPanel>
+                                                                <TextBox Width="160" Text="{Binding NewManager, UpdateSourceTrigger=PropertyChanged}" ToolTip="Nom du compte Windows (sans le domaine), ex. jmukendi."/>
+                                                                <Button Content="Ajouter" Command="{Binding AddManagerCommand}" Margin="4,0,0,0"/>
+                                                                <Button Content="Retirer" Command="{Binding RemoveManagerCommand}" CommandParameter="{Binding SelectedManager}" Margin="4,0,0,0"/>
+                                                            </WrapPanel>
+                                                            <TextBlock Foreground="{DynamicResource Fx.Chic.Note}" FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0">
+                                                                <Run Text="Votre compte : "/><Run Text="{Binding CurrentUser, Mode=OneWay}" FontWeight="SemiBold"/><Run Text=". Vous ne pouvez pas vous retirer vous-même : un autre gestionnaire doit le faire."/>
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                        <!-- Regions -->
+                                                        <StackPanel Grid.Row="1" Grid.Column="2">
+                                                            <TextBlock Text="RÉGIONS ET COEFFICIENTS (appliqués aux prix de l'entreprise)" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}"/>
+                                                            <DataGrid ItemsSource="{Binding SharedRegions}" SelectedItem="{Binding SelectedRegion}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                                                                      HeadersVisibility="Column" Height="110" Margin="0,4,0,4">
+                                                                <DataGrid.Columns>
+                                                                    <DataGridTextColumn Header="Région" Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" Width="*"/>
+                                                                    <DataGridTextColumn Header="Coefficient" Binding="{Binding Coefficient, UpdateSourceTrigger=LostFocus}" Width="90"/>
+                                                                </DataGrid.Columns>
+                                                            </DataGrid>
+                                                            <WrapPanel>
+                                                                <Button Content="Ajouter une région" Command="{Binding AddRegionCommand}"/>
+                                                                <Button Content="Retirer" Command="{Binding RemoveRegionCommand}" CommandParameter="{Binding SelectedRegion}" Margin="4,0,0,0"/>
+                                                            </WrapPanel>
+                                                            <TextBlock Text="Coefficient 1 = prix de base ; 1,12 = +12 % ; de 0,5 à 3. La région de référence (souvent la ville du siège) reste à 1."
+                                                                       Foreground="{DynamicResource Fx.Chic.Note}" FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                                        </StackPanel>
+                                                        <DockPanel Grid.Row="2" Grid.ColumnSpan="3" Margin="0,8,0,0">
+                                                            <Button DockPanel.Dock="Right" Content="Enregistrer l'administration" Command="{Binding SaveAdminCommand}" Tag="primary"
+                                                                    ToolTip="Écrit nom, gestionnaires et régions dans la bibliothèque partagée : sauvegarde datée, version + 1, journal. Refusé si quelqu'un l'a modifiée entre-temps."/>
+                                                            <TextBlock Text="Les modifications ne sont écrites qu'au clic sur « Enregistrer l'administration ». Tous les postes les reçoivent à leur prochaine lecture de la bibliothèque."
+                                                                       Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                                        </DockPanel>
+                                                    </Grid>
+                                                </Expander>
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>

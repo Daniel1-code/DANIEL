@@ -1068,7 +1068,10 @@ namespace DanCI.BOQ.Export.Pdf
                        "Ordre des prix : bibliothèque du projet (si elle existe) > bibliothèque de l'entreprise > bibliothèque de l'installation.");
                 Steps(col,
                     "Le gestionnaire des prix : Paramètres du projet > Prix unitaires > Bibliothèque de l'entreprise > « Créer… », dans le dossier partagé. " +
-                    "Elle part des prix en vigueur sur son poste ; il en devient le gestionnaire (liste « gestionnaires » du fichier, à compléter si besoin, ainsi que les coefficients « regions »).",
+                    "Elle part des prix en vigueur sur son poste ; il en devient le gestionnaire.",
+                    "Toujours dans ce panneau, « Administration de la bibliothèque » (visible des seuls gestionnaires) : renommer la bibliothèque, ajouter ou retirer des gestionnaires " +
+                    "(comptes Windows), créer les régions et leurs coefficients (1 = prix de base, 1,12 = +12 %, de 0,5 à 3), puis « Enregistrer l'administration ». " +
+                    "Un gestionnaire ne peut pas se retirer lui-même ; chaque enregistrement est sauvegardé et inscrit au journal, consultable par tous.",
                     "Chaque poste : « Choisir… » le même fichier. DanCI en garde une copie locale : hors réseau, la dernière copie est utilisée et signalée (date affichée).",
                     "Chaque projet : choisissez sa région ; le coefficient de la région s'applique aux prix de l'entreprise.",
                     "Les prix modifiés dans un projet sont enregistrés dans la bibliothèque DU PROJET : la bibliothèque de l'entreprise n'est jamais modifiée par une saisie. " +

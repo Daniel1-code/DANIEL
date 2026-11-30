@@ -89,6 +89,10 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Publie les prix du projet dans la bibliotheque de l'entreprise (gestionnaires seulement).</summary>
         void RequestPublishPrices(string note);
 
+        /// <summary>Administration de la bibliotheque de l'entreprise (nom, gestionnaires, regions) : gestionnaires seulement.</summary>
+        void RequestSaveSharedAdministration(string name, System.Collections.Generic.IReadOnlyList<string> managers,
+            System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string, decimal>> regions);
+
         /// <summary>Compare la derniere analyse a une revision enregistree (instantane JSON) ; classeur des ecarts.</summary>
         void RequestRevisionComparison(string snapshotPath);
 

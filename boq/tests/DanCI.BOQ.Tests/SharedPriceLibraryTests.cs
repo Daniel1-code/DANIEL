@@ -84,6 +84,36 @@ namespace DanCI.BOQ.Tests
         }
 
         [Fact]
+        public void Administration_gestionnaires_et_regions_controlee()
+        {
+            string shared = Path.Combine(dir, "admin.json");
+            PriceLibraryStore.Save(shared, Company());
+            var now = new DateTime(2026, 12, 2, 9, 0, 0);
+            var regions = new List<KeyValuePair<string, decimal>> { new KeyValuePair<string, decimal>("Kinshasa", 1m), new KeyValuePair<string, decimal>("Goma", 1.18m) };
+            var managers = new List<string> { "Daniel", "jmukendi" };
+
+            Assert.Contains("n'est pas gestionnaire", SharedPriceLibrary.SaveAdministration(shared, null, managers, regions, "Paul", 3, now));
+            Assert.Contains("entre-temps", SharedPriceLibrary.SaveAdministration(shared, null, managers, regions, "Daniel", 1, now));
+            Assert.Contains("au moins un", SharedPriceLibrary.SaveAdministration(shared, null, new string[0], regions, "Daniel", 3, now));
+            Assert.Contains("vous retirer", SharedPriceLibrary.SaveAdministration(shared, null, new[] { "jmukendi" }, regions, "Daniel", 3, now));
+            Assert.Contains("hors limites", SharedPriceLibrary.SaveAdministration(shared, null, managers,
+                new[] { new KeyValuePair<string, decimal>("Goma", 7m) }, "Daniel", 3, now));
+            Assert.Contains("en double", SharedPriceLibrary.SaveAdministration(shared, null, managers,
+                new[] { new KeyValuePair<string, decimal>("Goma", 1.1m), new KeyValuePair<string, decimal>("goma", 1.2m) }, "Daniel", 3, now));
+
+            Assert.Null(SharedPriceLibrary.SaveAdministration(shared, "Prix DanCI 2027", managers, regions, "DOMAINE\\daniel", 3, now));
+            PriceLibrary after = PriceLibraryStore.Load(shared, new List<BoqIssue>());
+            Assert.Equal(4, after.Version);
+            Assert.Equal("Prix DanCI 2027", after.Name);
+            Assert.Equal(2, after.Managers.Count);
+            Assert.Equal(1.18m, after.Regions["Goma"]);
+            Assert.False(after.Regions.ContainsKey("Lubumbashi"));
+            Assert.Contains("administration", after.Log[0]);
+            Assert.True(SharedPriceLibrary.CanPublish(after, "jmukendi"));
+            Assert.Contains("aucune modification", SharedPriceLibrary.SaveAdministration(shared, "Prix DanCI 2027", managers, regions, "daniel", 4, now));
+        }
+
+        [Fact]
         public void Ecarts_entre_projet_et_entreprise()
         {
             PriceLibrary company = Company();

@@ -199,6 +199,59 @@ namespace DanCI.BOQ.Core.Pricing
             return null;
         }
 
+        /// <summary>
+        /// Administration (nom, gestionnaires, regions) par un gestionnaire, sur la version lue. Refus : liste de
+        /// gestionnaires vide, auteur qui se retire lui-meme, region sans nom ou en double, coefficient hors 0,5 - 3.
+        /// Sauvegarde datee, version + 1, journal. Renvoie null si c'est fait, sinon la raison du refus.
+        /// </summary>
+        public static string SaveAdministration(string sharedPath, string name, IEnumerable<string> managers, IEnumerable<KeyValuePair<string, decimal>> regions,
+            string user, int expectedVersion, DateTime now)
+        {
+            if (string.IsNullOrWhiteSpace(sharedPath) || !File.Exists(sharedPath)) return "bibliothèque de l'entreprise introuvable : " + sharedPath;
+            var issues = new List<BoqIssue>();
+            PriceLibrary current = PriceLibraryStore.Load(sharedPath, issues);
+            if (current == null) return "bibliothèque de l'entreprise illisible : " + (issues.FirstOrDefault()?.Message ?? sharedPath);
+            if (!CanPublish(current, user)) return "le compte « " + user + " » n'est pas gestionnaire de la bibliothèque de l'entreprise.";
+            if (current.Version != expectedVersion)
+                return "la bibliothèque a été modifiée entre-temps (version " + current.Version + ", par " + (current.UpdatedBy ?? "?") + ") : rechargez-la.";
+            var m = (managers ?? Enumerable.Empty<string>()).Select(x => (x ?? string.Empty).Trim()).Where(x => x.Length > 0)
+                    .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (m.Count == 0) return "il faut au moins un gestionnaire.";
+            if (!m.Any(x => string.Equals(Short(x), Short(user), StringComparison.OrdinalIgnoreCase)))
+                return "vous ne pouvez pas vous retirer vous-même de la liste : demandez à un autre gestionnaire de le faire.";
+            var r = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in regions ?? Enumerable.Empty<KeyValuePair<string, decimal>>())
+            {
+                string key = (kv.Key ?? string.Empty).Trim();
+                if (key.Length == 0) return "une région n'a pas de nom.";
+                if (r.ContainsKey(key)) return "la région « " + key + " » est en double.";
+                if (kv.Value < 0.5m || kv.Value > 3m) return "coefficient de « " + key + " » hors limites (0,5 à 3) : " + kv.Value.ToString("0.###", Fr) + ".";
+                r[key] = kv.Value;
+            }
+            var changes = new List<string>();
+            if (!string.IsNullOrWhiteSpace(name) && name.Trim() != current.Name) { changes.Add("nom"); current.Name = name.Trim(); }
+            var before = (current.Managers ?? new List<string>()).Select(Short).OrderBy(x => x, StringComparer.OrdinalIgnoreCase);
+            if (!before.SequenceEqual(m.Select(Short).OrderBy(x => x, StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase)) changes.Add("gestionnaires : " + string.Join(", ", m));
+            var oldRegions = current.Regions ?? new Dictionary<string, decimal>();
+            if (oldRegions.Count != r.Count || r.Any(kv => !oldRegions.Any(o => string.Equals(o.Key, kv.Key, StringComparison.OrdinalIgnoreCase) && o.Value == kv.Value)))
+                changes.Add("régions : " + (r.Count == 0 ? "aucune" : string.Join(", ", r.Select(kv => kv.Key + " × " + kv.Value.ToString("0.###", Fr)))));
+            if (changes.Count == 0) return "aucune modification à enregistrer.";
+            current.Managers = m;
+            current.Regions = r;
+            File.Copy(sharedPath, sharedPath + "." + now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".bak", overwrite: true);
+            current.Version++;
+            current.UpdatedAt = now;
+            current.UpdatedBy = Short(user);
+            current.Log = current.Log ?? new List<string>();
+            current.Log.Insert(0, now.ToString("dd/MM/yyyy HH:mm", Fr) + " · v" + current.Version + " · " + current.UpdatedBy + " · administration — " + string.Join(" ; ", changes));
+            if (current.Log.Count > 200) current.Log.RemoveRange(200, current.Log.Count - 200);
+            string temp = sharedPath + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(current, BoqJson.Options), new UTF8Encoding(false));
+            File.Copy(temp, sharedPath, overwrite: true);
+            File.Delete(temp);
+            return null;
+        }
+
         /// <summary>Prix du projet qui different de ceux de l'entreprise (meme cle, meme devise), du plus grand ecart au plus petit.</summary>
         public static List<PriceGap> Compare(PriceLibrary project, PriceLibrary company, decimal tolerance = 0.005m)
         {

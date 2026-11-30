@@ -2145,6 +2145,30 @@ namespace DanCI.BOQ.Addin.Analysis
             }
         });
 
+        public void RequestSaveSharedAdministration(string name, IReadOnlyList<string> managers, IReadOnlyList<KeyValuePair<string, decimal>> regions) => Enqueue(app =>
+        {
+            if (window == null) return;
+            BoqWindowViewModel vm = window.ViewModel;
+            string shared = Core.Pricing.SharedPriceLibrary.LoadSettings().Path;
+            try
+            {
+                string refused = Core.Pricing.SharedPriceLibrary.SaveAdministration(shared, name, managers, regions, Environment.UserName, sharedVersionSeen, DateTime.Now);
+                if (refused != null)
+                {
+                    SetStatus("Administration NON enregistrée : " + refused);
+                    return;
+                }
+                RefreshPriceRows(vm);
+                SetStatus("Bibliothèque de l'entreprise mise à jour (version " + sharedVersionSeen + ") : nom, gestionnaires et régions.");
+                RecomputePrices(vm); // un coefficient de region a pu changer
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Administration de la bibliothèque de l'entreprise.", ex);
+                SetStatus("Administration NON enregistrée : " + ex.Message);
+            }
+        });
+
         /// <summary>Recalcule le BOQ avec les prix en vigueur (apres un changement de bibliotheque ou de region).</summary>
         private void RecomputePrices(BoqWindowViewModel vm)
         {
