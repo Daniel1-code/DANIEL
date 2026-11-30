@@ -1021,6 +1021,20 @@ namespace DanCI.BOQ.Export.Pdf
                     "Générer le gabarit de métré manuel, puis Comparer au gabarit rempli… : compare le métré de l'extension à un métré fait à la main (objectif : moins de 2 % d'écart sur le béton et l'acier).",
                     "Comparer deux métrés bruts (CSV)… : vérifie que deux analyses (par exemple Revit 2026 et 2027) donnent le même résultat.",
                     "Enregistrer une révision maintenant : fige l'indice du devis (A, B, C…). Chaque export en enregistre une. Comparer la dernière analyse à cette révision : montre ce qui a changé.");
+                H2(col, "Rôles et circuit de validation du devis");
+                P(col, "En tête de l'onglet Validation : trois étapes, dans l'ordre, chacune visée par une personne de son rôle.");
+                Steps(col,
+                    "Métré — le métreur atteste les quantités (« Viser cette étape »).",
+                    "Prix — l'économiste atteste les prix unitaires, majorations et TVA.",
+                    "Validation du devis — le responsable valide : le devis est « bon pour envoi ».");
+                Bullets(col,
+                    "Chaque visa enregistre le compte Windows, la date, l'indice, le total TTC, l'empreinte du métré et celle des prix. " +
+                    "Si les quantités ou les prix changent ensuite, le visa devient « périmé » (jaune) et l'étape est à refaire : un devis modifié n'est jamais présenté comme validé.",
+                    "« Demander une correction » renvoie une étape à son auteur ; le commentaire est obligatoire et inscrit au journal.",
+                    "Équipe du projet : comptes des métreurs, économistes et responsables. Un rôle laissé vide est ouvert à tous ; une fois l'équipe enregistrée, seuls les responsables la modifient. " +
+                    "Règle des quatre yeux (cochée par défaut) : le responsable ne valide pas un devis dont il a visé le métré ou les prix.",
+                    "Exports : le PDF porte « Devis VALIDÉ par … » ou « PROJET DE DEVIS — non validé » (page de garde, page des signatures, avec les visas datés) ; " +
+                    "l'Excel ajoute la feuille « Circuit de validation » avec le journal complet. Sans circuit utilisé, rien ne change.");
             };
             // 7 ------------------------------------------------------------------------------------------------
             yield return col =>

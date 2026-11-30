@@ -161,6 +161,13 @@ namespace DanCI.BOQ.Export.Pdf
 
                 page.Footer().PaddingHorizontal(48).PaddingBottom(14).Column(foot =>
                 {
+                    var approvalNotice = ctx.ApprovalState?.ExportNotice;
+                    if (approvalNotice != null)
+                    {
+                        bool ok = ctx.ApprovalState.IsApproved;
+                        foot.Item().PaddingBottom(6).Background(ok ? "#E3F6EA" : "#FFF4D6").CornerRadius(4).Padding(4).AlignCenter()
+                            .Text(Clean(approvalNotice)).FontSize(8).SemiBold().FontColor(ok ? "#1E7A44" : "#8A5A00");
+                    }
                     if (!string.IsNullOrEmpty(ctx.LicenseNotice))
                     {
                         foot.Item().PaddingBottom(6).Background("#FCE4EC").CornerRadius(4).Padding(4).AlignCenter()

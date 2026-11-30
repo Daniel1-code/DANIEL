@@ -1217,11 +1217,77 @@
                     <StackPanel>
                         <TextBlock Text="Validation du métré" Style="{StaticResource Chic.Title}"/>
                         <Border Style="{StaticResource Chic.Rule}"/>
-                        <TextBlock Text="Comparaison au métré manuel, entre deux analyses et entre révisions du devis." Style="{StaticResource Chic.Subtitle}"/>
+                        <TextBlock Text="Circuit de validation (métreur, économiste, responsable), puis comparaison au métré manuel, entre deux analyses et entre révisions du devis." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
                 </Border>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="12" MaxWidth="900" HorizontalAlignment="Left">
+                    <StackPanel Margin="12" MaxWidth="1100" HorizontalAlignment="Left">
+                        <!-- 0. Circuit de validation du devis : roles et visas -->
+                        <Border CornerRadius="10" Padding="14,10" Margin="0,0,0,16" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1" Background="{DynamicResource Fx.Chic.Card}">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11">
+                                        <Run Text="Vous : "/><Run Text="{Binding ApprovalUser, Mode=OneWay}" FontWeight="SemiBold"/>
+                                    </TextBlock>
+                                    <TextBlock Text="CIRCUIT DE VALIDATION DU DEVIS" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <TextBlock Text="{Binding ApprovalSummary}" FontFamily="Segoe UI Light" FontSize="19" Foreground="{Binding ApprovalColor, Converter={StaticResource Ink}}" TextWrapping="Wrap" Margin="0,4,0,6"/>
+                                <ItemsControl ItemsSource="{Binding ApprovalSteps}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderThickness="3,0,0,0" BorderBrush="{Binding Color}" Padding="10,6" Margin="0,0,0,6" Background="{DynamicResource Fx.Chic.Overlay}" CornerRadius="0,6,6,0">
+                                                <DockPanel>
+                                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Button Content="Viser cette étape" Tag="primary"
+                                                                Command="{Binding DataContext.ApproveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                                ToolTip="Atteste cette étape pour le devis ACTUEL (empreintes du métré et des prix enregistrées). Toute modification ultérieure rendra le visa « périmé »."/>
+                                                        <Button Content="Demander une correction" Margin="6,0,0,0"
+                                                                Command="{Binding DataContext.RejectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                                ToolTip="Renvoie l'étape à son auteur : le commentaire ci-dessous est obligatoire et inscrit au journal."/>
+                                                    </StackPanel>
+                                                    <Border DockPanel.Dock="Left" Width="140" CornerRadius="8" Padding="6,1" Margin="0,0,10,0" Background="{Binding Color}" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding StatusLabel}" Foreground="#FF070D1A" FontWeight="SemiBold" FontSize="11" HorizontalAlignment="Center"/>
+                                                    </Border>
+                                                    <StackPanel>
+                                                        <TextBlock Foreground="{DynamicResource Fx.Chic.Text}">
+                                                            <Run Text="{Binding Number, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Note}"/><Run Text=". "/><Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="   "/><Run Text="{Binding Role, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11"/>
+                                                        </TextBlock>
+                                                        <TextBlock Text="{Binding Text}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <DockPanel Margin="0,2,0,0">
+                                    <TextBlock Text="Commentaire :" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource Fx.Chic.Text}"/>
+                                    <TextBox Text="{Binding ApprovalComment, UpdateSourceTrigger=PropertyChanged}" ToolTip="Facultatif pour un visa, obligatoire pour une demande de correction. Inscrit au journal."/>
+                                </DockPanel>
+                                <Expander Margin="0,8,0,0" Header="Journal des visas (qui, quand, quel devis)" Foreground="{DynamicResource Fx.Chic.Text}">
+                                    <ItemsControl ItemsSource="{Binding ApprovalJournal}" Margin="0,4,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate><TextBlock Text="{Binding}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="0,1"/></DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Expander>
+                                <Expander Margin="0,4,0,0" Header="Équipe du projet : rôles (comptes Windows)" Foreground="{DynamicResource Fx.Chic.Text}">
+                                    <Grid Margin="0,6,0,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                                        <TextBlock Text="Métreurs :" VerticalAlignment="Center" Foreground="{DynamicResource Fx.Chic.Text}"/>
+                                        <TextBox Grid.Column="1" Text="{Binding TeamPreparers, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" ToolTip="Comptes séparés par des virgules, ex. pmbuyi, akabila"/>
+                                        <TextBlock Grid.Row="1" Text="Économistes :" VerticalAlignment="Center" Foreground="{DynamicResource Fx.Chic.Text}"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding TeamEconomists, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                        <TextBlock Grid.Row="2" Text="Responsables :" VerticalAlignment="Center" Foreground="{DynamicResource Fx.Chic.Text}"/>
+                                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding TeamApprovers, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                        <CheckBox Grid.Row="3" Grid.Column="1" Content="Règle des quatre yeux : le responsable ne valide pas un devis dont il a visé le métré ou les prix" IsChecked="{Binding TeamFourEyes}" Margin="0,4" Foreground="{DynamicResource Fx.Chic.Text}"/>
+                                        <Button Grid.Row="4" Grid.Column="1" HorizontalAlignment="Left" Content="Enregistrer l'équipe" Command="{Binding SaveTeamCommand}" Margin="0,4,0,0"/>
+                                        <TextBlock Grid.Row="5" Grid.Column="1" TextWrapping="Wrap" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Note}" Margin="0,4,0,0"
+                                                   Text="Rôle laissé vide : l'étape est ouverte à tous (tout reste tracé au journal). Une fois l'équipe enregistrée, seuls les responsables peuvent la modifier."/>
+                                    </Grid>
+                                </Expander>
+                            </StackPanel>
+                        </Border>
                         <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Ink.Cyan}" Text="Validation du métré (protocole VALIDATION.md)"/>
                         <TextBlock Margin="0,4,0,12" TextWrapping="Wrap"><Run Text="Empreinte du métré de la dernière analyse : "/><Run Text="{Binding Fingerprint, Mode=OneWay}" FontWeight="Bold"/><Run Text=" — deux analyses du même modèle (Revit 2026 et 2027) doivent donner la même."/></TextBlock>
 

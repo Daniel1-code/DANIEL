@@ -12,6 +12,13 @@ namespace DanCI.BOQ.Export
     {
         public ProjectInfo Project { get; set; } = new ProjectInfo();
 
+        /// <summary>Roles et journal des visas du projet ; null = circuit de validation non utilise.</summary>
+        public DanCI.BOQ.Core.Validation.ApprovalData Approval { get; set; }
+
+        /// <summary>Etat du circuit pour ce devis (empreintes du metre et des prix) ; null si non utilise.</summary>
+        public DanCI.BOQ.Core.Validation.ApprovalState ApprovalState => Approval == null || Approval.IsEmpty || Boq == null ? null
+            : DanCI.BOQ.Core.Validation.ApprovalWorkflow.Evaluate(Approval, Fingerprint, DanCI.BOQ.Core.Validation.ApprovalWorkflow.PriceHash(Boq));
+
         /// <summary>Mention « version d'evaluation » (pas de licence valide) ; null = licence valide, rien n'est ajoute.</summary>
         public string LicenseNotice { get; set; }
         public BoqResult Boq { get; set; }

@@ -65,6 +65,9 @@ namespace DanCI.BOQ.Core.Model
         /// <summary>Situations de travaux : clauses du marche, situations enregistrees, corrections en cours.</summary>
         [JsonPropertyName("situations")] public DanCI.BOQ.Core.Planning.SituationData Situations { get; set; }
 
+        /// <summary>Roles du projet et circuit de validation (journal des visas).</summary>
+        [JsonPropertyName("validation")] public DanCI.BOQ.Core.Validation.ApprovalData Approval { get; set; }
+
         [JsonPropertyName("modifieLe")] public DateTime? SavedAt { get; set; }
 
         /// <summary>Chemin absolu de la bibliotheque de prix, ou null.</summary>

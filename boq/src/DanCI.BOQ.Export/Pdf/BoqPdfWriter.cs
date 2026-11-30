@@ -733,10 +733,29 @@ namespace DanCI.BOQ.Export.Pdf
                             "tout écart signale un devis modifié ou un modèle changé.")).FontSize(7).FontColor(Colors.Grey.Darken2);
                     });
 
+                    var approval = ctx.ApprovalState;
+                    if (approval?.ExportNotice != null)
+                    {
+                        col.Item().PaddingTop(12).Background(approval.IsApproved ? "#E3F6EA" : "#FFF4D6").CornerRadius(4).Padding(5)
+                           .Text(Clean(approval.ExportNotice)).FontSize(8.5f).SemiBold().FontColor(approval.IsApproved ? "#1E7A44" : "#8A5A00");
+                    }
                     col.Item().PaddingTop(16).Row(row =>
                     {
                         row.Spacing(10);
-                        foreach (string who in new[] { "Établi par" + (string.IsNullOrWhiteSpace(ctx.Project?.Author) ? " (" + Clean(ctx.Company.DisplayShort) + ")" : " : " + Clean(ctx.Project.Author)), "Vérifié par" + (string.IsNullOrWhiteSpace(ctx.Project?.CheckedBy) ? string.Empty : " : " + Clean(ctx.Project.CheckedBy)), "Lu et approuvé — Maître d'ouvrage" })
+                        if (approval != null && approval.IsUsed)
+                        {
+                            // Visas du circuit de validation (date et compte), en plus des cases de signature manuscrite.
+                            foreach (var st in approval.Steps)
+                            {
+                                row.RelativeItem().Border(0.5f).Height(70).Padding(4).Column(c =>
+                                {
+                                    c.Item().Text(DanCI.BOQ.Core.Validation.ApprovalWorkflow.StepName(st.Step) + " (" + DanCI.BOQ.Core.Validation.ApprovalWorkflow.RoleName(st.Step) + ")").Bold();
+                                    c.Item().Text(Clean(st.Text)).FontSize(7.5f).FontColor(st.Status == DanCI.BOQ.Core.Validation.StepStatus.Done ? "#1E7A44" : "#8A5A00");
+                                    c.Item().Text("Signature :").FontSize(7).FontColor(Colors.Grey.Darken1);
+                                });
+                            }
+                        }
+                        foreach (string who in (approval != null && approval.IsUsed) ? new[] { "Lu et approuvé — Maître d'ouvrage" } : new[] { "Établi par" + (string.IsNullOrWhiteSpace(ctx.Project?.Author) ? " (" + Clean(ctx.Company.DisplayShort) + ")" : " : " + Clean(ctx.Project.Author)), "Vérifié par" + (string.IsNullOrWhiteSpace(ctx.Project?.CheckedBy) ? string.Empty : " : " + Clean(ctx.Project.CheckedBy)), "Lu et approuvé — Maître d'ouvrage" })
                         {
                             row.RelativeItem().Border(0.5f).Height(70).Padding(4).Column(c =>
                             {

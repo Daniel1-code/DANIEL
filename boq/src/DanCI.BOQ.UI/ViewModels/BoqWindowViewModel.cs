@@ -480,6 +480,8 @@ namespace DanCI.BOQ.UI.ViewModels
             savedPlanning = project?.Planning ?? new DanCI.BOQ.Core.Planning.PlanOverrides();
             savedProgress = project?.Progress ?? new DanCI.BOQ.Core.Planning.SiteProgressData();
             savedSituations = project?.Situations ?? new DanCI.BOQ.Core.Planning.SituationData();
+            savedApproval = project?.Approval ?? new DanCI.BOQ.Core.Validation.ApprovalData();
+            RefreshApproval();
             trackingDate = savedProgress.StatusDate ?? DateTime.Today;
             Raise(nameof(TrackingDate));
             savedSubDetail = project?.SubDetail;
@@ -654,6 +656,7 @@ namespace DanCI.BOQ.UI.ViewModels
             Planning = savedPlanning == null || savedPlanning.IsEmpty ? null : savedPlanning,
             SubDetail = savedSubDetail,
             Situations = savedSituations == null || savedSituations.IsEmpty ? null : savedSituations,
+            Approval = savedApproval == null || savedApproval.IsEmpty ? null : savedApproval,
             Progress = savedProgress == null || (savedProgress.Elements.Count == 0 && savedProgress.ActualCosts.Count == 0 && savedProgress.StatusDate == null) ? null : savedProgress
         };
 
@@ -2038,6 +2041,7 @@ namespace DanCI.BOQ.UI.ViewModels
             }
             SelectedLine = null;
             LoadModelCheck(result);
+            RefreshApproval();
             LoadLayers(result.Layers);
             Settings.SetVrdTypes(result.Boq);
             LoadInventory(result);

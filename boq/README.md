@@ -3569,6 +3569,19 @@ L'installateur garantit une seule installation par poste et affiche l'état de l
 
 **Signature de code.** tools/signature/Signer-DanCI.ps1 signe et vérifie toutes les DLL DanCI.* (signtool, SHA-256, horodatage), avec un certificat .pfx, un certificat du magasin Windows (jeton USB) ou un certificat interne auto-signé. Le certificat reconnu publiquement s'achète auprès d'une autorité de certification ; il n'est pas fourni.
 
+## 4 duodenonagies-quadraginta-tres. Rôles et circuit de validation du devis (0.105.0)
+
+En tête de l'onglet Validation, le devis passe par trois étapes : métré (métreur), prix (économiste) et validation (responsable).
+- **Visa :** il enregistre le compte Windows, la date, l'indice, les totaux, l'empreinte du métré et celle des prix (prix unitaires, majorations et TVA, sans les quantités).
+- **Péremption :** si les quantités ou les prix changent, les visas concernés deviennent « périmés » et le devis n'est plus « validé ».
+- **Ordre imposé :** une étape ne se vise que si la précédente est visée sur le devis actuel. « Demander une correction » exige un commentaire.
+- **Équipe du projet :** les comptes par rôle sont enregistrés dans le fichier projet. Un rôle vide est ouvert à tous. Seuls les responsables modifient l'équipe. La règle des quatre yeux est cochée par défaut.
+- **Journal :** il est complet et n'est jamais effacé.
+- **Exports :**
+  - PDF : mention « Devis VALIDÉ par … » ou « PROJET DE DEVIS — non validé » sur la page de garde et la page des signatures, avec les visas datés.
+  - Excel : feuille « Circuit de validation ».
+  - Sans circuit utilisé, les exports sont inchangés.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
