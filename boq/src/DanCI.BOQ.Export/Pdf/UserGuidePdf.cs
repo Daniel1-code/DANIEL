@@ -927,6 +927,17 @@ namespace DanCI.BOQ.Export.Pdf
                     "Liens RVT : cochez les maquettes liées à inclure (structure, MEP…).",
                     "Cliquez sur Analyser. Une barre de progression s'affiche ; l'analyse dure de quelques secondes à quelques minutes selon la taille du projet.",
                     "Lisez le tableau de bord, puis l'onglet Audit : corrigez la maquette si nécessaire et relancez Analyser.");
+                H2(col, "Métrer une maquette IFC (ArchiCAD, Tekla, Allplan…)");
+                P(col, "Le bouton « Analyser un IFC… » métre un fichier IFC (IFC2x3 ou IFC4) sans l'ouvrir dans Revit. DanCI lit les éléments, leurs niveaux, leurs matériaux " +
+                       "et les QUANTITÉS DE BASE exportées par le logiciel (volumes, surfaces, longueurs, masses), puis calcule le BOQ avec les prix et paramètres du projet ouvert.");
+                Bullets(col,
+                    "À l'export IFC, cochez les quantités de base : ArchiCAD « Quantités de base IFC », Tekla « Base quantities », Revit « Exporter les quantités de base ». " +
+                    "Un élément sans quantité exportée n'est jamais inventé : il est signalé dans l'onglet Audit (IFC_SANS_QUANTITES).",
+                    "Les éléments IFC prennent les mêmes catégories et natures qu'une maquette Revit (murs, dalles, poteaux, poutres, fondations, portes, fenêtres, revêtements, réseaux…) : " +
+                    "catalogue, prix, BOQ par niveau, planning, contrôle de la maquette et exports s'appliquent sans changement.",
+                    "Béton reconnu par le nom du matériau (motifs de extraction.json) ; acier par le matériau (S235, S355, acier…). Coffrages déduits des surfaces exportées : marqués « estimés ».",
+                    "Exporter crée les fichiers à côté du fichier IFC. La sélection et les vues 3D colorées dans Revit ne s'appliquent pas à un IFC.",
+                    "Autre possibilité : lier l'IFC dans Revit (Insérer > Lier IFC) puis le cocher dans « Liens RVT » : DanCI le métre alors par sa géométrie, comme un lien Revit.");
                 H2(col, "Ce que fait l'analyse");
                 Bullets(col,
                     "Dosage : TOUT le béton armé est dosé à 350 kg/m³ de ciment (fondations, poteaux, poutres, dalles, voiles, escaliers…), quelle que soit la classe inscrite dans le matériau (materiaux.json).",

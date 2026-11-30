@@ -32,6 +32,8 @@ namespace DanCI.BOQ.Addin.Analysis
         private BoqWindow window;
         private AnalysisOutcome last;
         private Document lastDocument;
+        /// <summary>Fichier IFC de la derniere analyse (null : derniere analyse = maquette Revit).</summary>
+        private string lastIfcPath;
 
         private BoqHost()
         {
@@ -1912,15 +1914,26 @@ namespace DanCI.BOQ.Addin.Analysis
         /// </summary>
         private void Preview(UIApplication app)
         {
-            if (last?.Boq == null || lastDocument == null || !lastDocument.IsValidObject || window == null)
+            bool ifc = last?.Boq != null && lastIfcPath != null && lastDocument == null;
+            if (window == null || last?.Boq == null || (!ifc && (lastDocument == null || !lastDocument.IsValidObject)))
             {
                 SetStatus("Aperçu impossible : lancez d'abord une analyse.");
                 return;
             }
-            DanCI.BOQ.Export.ExportContext ctx = AnalysisService.BuildExportContext(lastDocument, last, window.ViewModel.ProjectIdentity, window.ViewModel.ProjectCover, window.ViewModel.ProjectSchedule);
-            ctx.RevisionHistory = RevisionHistory();
-            try { ctx.DesignImages = DesignCapture.Cached(lastDocument); } // apercu fidele a l'export (images gardees 15 min)
-            catch (Exception ex) { BoqLog.Warn("Aperçu : images de la conception non produites : " + ex.Message); }
+            DanCI.BOQ.Export.ExportContext ctx;
+            if (ifc)
+            {
+                DanCI.BOQ.Core.Model.ProjectInfo id = window.ViewModel.ProjectIdentity ?? new DanCI.BOQ.Core.Model.ProjectInfo();
+                id.Name = last.DocumentTitle;
+                ctx = AnalysisService.BuildIfcExportContext(last, id, window.ViewModel.ProjectCover, window.ViewModel.ProjectSchedule);
+            }
+            else
+            {
+                ctx = AnalysisService.BuildExportContext(lastDocument, last, window.ViewModel.ProjectIdentity, window.ViewModel.ProjectCover, window.ViewModel.ProjectSchedule);
+                ctx.RevisionHistory = RevisionHistory();
+                try { ctx.DesignImages = DesignCapture.Cached(lastDocument); } // apercu fidele a l'export (images gardees 15 min)
+                catch (Exception ex) { BoqLog.Warn("Aperçu : images de la conception non produites : " + ex.Message); }
+            }
             IReadOnlyList<byte[]> pages = null;
             string pdfProblem = DanCI.BOQ.Export.BoqExporter.MissingPdfComponents();
             System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
@@ -2612,6 +2625,7 @@ namespace DanCI.BOQ.Addin.Analysis
             {
                 last = outcome;
                 lastDocument = uidoc.Document;
+                lastIfcPath = null;
             }
             window?.ViewModel.SetLevels(AnalysisService.LevelNames(uidoc.Document));
             ShowOutcome(outcome);
@@ -2663,8 +2677,48 @@ namespace DanCI.BOQ.Addin.Analysis
             SetStatus(references.Count + " élément(s) sélectionné(s) dans Revit" + (missing > 0 ? " (" + missing + " introuvable(s))." : "."));
         }
 
+        /// <summary>Metre d'un fichier IFC (aucune modification du modele Revit).</summary>
+        public void RequestAnalyzeIfc(string path) => Enqueue(app =>
+        {
+            if (window == null || string.IsNullOrEmpty(path)) return;
+            BoqWindowViewModel vm = window.ViewModel;
+            AnalysisOutcome outcome;
+            try
+            {
+                outcome = AnalysisService.RunIfc(path, vm.CurrentManualLines(), vm.PriceLibraryPath, vm.ProjectEstimate);
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Analyse IFC.", ex);
+                vm.IsBusy = false;
+                SetStatus("Fichier IFC illisible : " + ex.Message);
+                return;
+            }
+            if (outcome.Boq != null || outcome.Audit != null)
+            {
+                last = outcome;
+                lastDocument = null;   // la selection et la vue 3D colorée ne s'appliquent pas a un IFC
+                lastIfcPath = path;
+            }
+            vm.SetLevels(outcome.LevelElevations.OrderBy(kv => kv.Value).Select(kv => kv.Key));
+            ShowOutcome(outcome);
+            SetStatus("IFC analysé : " + outcome.ScopeDescription + ". Prix et paramètres : ceux du projet ouvert. Exporter crée les fichiers à côté de l'IFC.");
+        });
+
         private void Export(UIApplication app)
         {
+            if (last != null && lastIfcPath != null && lastDocument == null)
+            {
+                if (last.Boq == null) { SetStatus("Rien à exporter : le BOQ n'a pas été calculé (voir l'onglet Audit)."); return; }
+                DanCI.BOQ.Core.Model.ProjectInfo id = window?.ViewModel.ProjectIdentity ?? new DanCI.BOQ.Core.Model.ProjectInfo();
+                id.Name = last.DocumentTitle;
+                DanCI.BOQ.Export.ExportResult ifcResult = AnalysisService.ExportIfc(lastIfcPath, last, id, window?.ViewModel.ProjectCover, window?.ViewModel.ProjectSchedule);
+                if (ifcResult.Files.Count == 0) { SetStatus("Export en échec : " + string.Join(" | ", ifcResult.Errors)); return; }
+                string ifcFolder = Path.GetDirectoryName(ifcResult.Files[0]);
+                SetStatus(ifcResult.Files.Count + " fichier(s) écrit(s) depuis l'IFC dans " + ifcFolder + (ifcResult.Errors.Count > 0 ? " — PARTIEL : " + string.Join(" | ", ifcResult.Errors) : string.Empty));
+                Process.Start(new ProcessStartInfo(ifcFolder) { UseShellExecute = true });
+                return;
+            }
             if (last == null || lastDocument == null || !lastDocument.IsValidObject)
             {
                 SetStatus("Rien à exporter : lancez d'abord une analyse.");

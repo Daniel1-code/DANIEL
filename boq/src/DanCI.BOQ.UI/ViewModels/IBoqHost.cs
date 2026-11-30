@@ -60,6 +60,9 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Guide utilisateur PDF illustre avec les vraies captures des onglets (PNG par ecran).</summary>
         void RequestUserGuide(System.Collections.Generic.IReadOnlyDictionary<string, byte[]> captures);
 
+        /// <summary>Metre d'un fichier IFC (quantites de base), avec les prix et parametres du projet ouvert.</summary>
+        void RequestAnalyzeIfc(string path);
+
         /// <summary>Installe un fichier de licence (.danci-licence) pour l'utilisateur.</summary>
         void RequestInstallLicense(string path);
 

@@ -113,6 +113,98 @@ namespace DanCI.BOQ.Addin.Analysis
             };
         }
 
+        /// <summary>
+        /// Metre d'un fichier IFC (ArchiCAD, Tekla, Allplan...) : quantites de base de l'IFC -> moteur -> audit,
+        /// avec les prix et parametres du projet ouvert dans la fenetre. Ne touche pas au modele Revit.
+        /// </summary>
+        public static AnalysisOutcome RunIfc(string path, IReadOnlyList<ManualLine> manualLines, string priceLibraryPath = null, ProjectEstimate estimate = null)
+        {
+            DateTime start = DateTime.Now;
+            LoadResult load = LoadConfiguration(priceLibraryPath, estimate);
+            ExtractionSettings extraction = load.Configuration?.Extraction ?? new ExtractionSettings();
+            BoqLog.Info("Analyse IFC : " + path);
+            DanCI.BOQ.Core.Ifc.IfcExtraction x = DanCI.BOQ.Core.Ifc.IfcQuantityExtractor.Extract(DanCI.BOQ.Core.Ifc.IfcStepReader.Load(path), extraction);
+            BoqResult boq = null;
+            string failure = null;
+            if (load.HasErrors)
+            {
+                failure = "Configuration invalide : BOQ non calculé. Voir l'onglet Audit.";
+            }
+            else
+            {
+                try { boq = new BoqEngine().Build(x.Quantities, load.Configuration, manualLines); }
+                catch (BoqConfigurationException ex) { failure = "Configuration invalide : BOQ non calculé."; load.Issues.AddRange(ex.Issues); }
+            }
+            List<BoqIssue> facts = x.Notes.Concat(boq == null ? load.Issues : load.Issues.Where(i => i.Code == "FICHIER_ABSENT" || i.Code == "JSON_INVALIDE")).ToList();
+            AuditReport audit = BoqAuditor.Run(x.Quantities, facts, boq, extraction);
+            BoqLog.Info("Analyse IFC terminée : " + x.ElementCount + " éléments, " + x.Quantities.Count + " quantités, " + x.WithoutQuantities + " sans quantités.");
+            return new AnalysisOutcome
+            {
+                DocumentTitle = string.IsNullOrWhiteSpace(x.ProjectName) ? Path.GetFileNameWithoutExtension(path) : x.ProjectName,
+                ScopeDescription = "Fichier IFC « " + Path.GetFileName(path) + " » (" + x.Schema + (string.IsNullOrWhiteSpace(x.Application) ? string.Empty : ", " + x.Application) +
+                                   ") — " + x.ElementCount + " élément(s), quantités de base de l'IFC",
+                Boq = boq,
+                Audit = audit,
+                Quantities = x.Quantities,
+                LevelElevations = x.LevelElevations,
+                ConfigurationIssues = load.Issues,
+                Configuration = load.Configuration,
+                ModelFacts = facts,
+                ManualLines = manualLines ?? new ManualLine[0],
+                Duration = DateTime.Now - start,
+                Failure = failure
+            };
+        }
+
+        /// <summary>Contexte d'export d'une analyse IFC (pas de document Revit : ni images de conception ni donnees du fichier projet Revit).</summary>
+        public static DanCI.BOQ.Export.ExportContext BuildIfcExportContext(AnalysisOutcome outcome, DanCI.BOQ.Core.Model.ProjectInfo identity,
+            CoverSettings cover, DanCI.BOQ.Core.Planning.ProjectSchedule schedule) => new DanCI.BOQ.Export.ExportContext
+            {
+                LicenseNotice = AddinLicense.Current.ExportNotice,
+                Schedule = schedule,
+                Project = identity ?? new DanCI.BOQ.Core.Model.ProjectInfo { Name = outcome.DocumentTitle },
+                Cover = cover ?? new CoverSettings(),
+                Boq = outcome.Boq,
+                Audit = outcome.Audit,
+                Configuration = outcome.Configuration,
+                Quantities = outcome.Quantities,
+                RevitTotals = outcome.RevitTotals,
+                LevelElevations = outcome.LevelElevations,
+                LevelOrder = outcome.LevelElevations.OrderBy(kv => kv.Value).Select(kv => kv.Key).ToList(),
+                DocumentTitle = outcome.DocumentTitle,
+                ScopeDescription = outcome.ScopeDescription,
+                GeneratedAt = DateTime.Now,
+                LogoPath = new[] { "logo.png", "logo.jpg" }.Select(n => Path.Combine(ConfigDirectory, n)).FirstOrDefault(File.Exists)
+            };
+
+        /// <summary>Exports d'une analyse IFC : a cote du fichier IFC s'il est inscriptible, sinon Documents\DanCI\BOQ.</summary>
+        public static DanCI.BOQ.Export.ExportResult ExportIfc(string ifcPath, AnalysisOutcome outcome, DanCI.BOQ.Core.Model.ProjectInfo identity, CoverSettings cover,
+            DanCI.BOQ.Core.Planning.ProjectSchedule schedule)
+        {
+            DanCI.BOQ.Export.ExportContext ctx = BuildIfcExportContext(outcome, identity, cover, schedule);
+            string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "DanCI", "BOQ");
+            try
+            {
+                string dir = Path.GetDirectoryName(ifcPath);
+                string probe = Path.Combine(dir, ".danci-ecriture-" + Guid.NewGuid().ToString("N"));
+                File.WriteAllText(probe, string.Empty);
+                File.Delete(probe);
+                folder = dir;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { BoqLog.Warn("Dossier de l'IFC non inscriptible : " + ex.Message); }
+            Directory.CreateDirectory(folder);
+            string stem = SafeName(Path.GetFileNameWithoutExtension(ifcPath)) + "_DanCI_IFC_" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+            DanCI.BOQ.Export.ExportResult result = DanCI.BOQ.Export.BoqExporter.ExportAll(ctx, folder, stem);
+            if (outcome.Audit != null)
+            {
+                string audit = Path.Combine(folder, stem + "_audit.csv");
+                AuditCsvWriter.WriteFile(audit, outcome.Audit, CsvFormat.ExcelFrancais);
+                result.Files.Add(audit);
+            }
+            BoqLog.Info("Export IFC : " + string.Join(" ; ", result.Files));
+            return result;
+        }
+
         /// <summary>Configuration de l'installation + bibliotheque de prix et parametres de devis du projet.</summary>
         public static LoadResult LoadConfiguration(string priceLibraryPath, ProjectEstimate estimate)
         {

@@ -3582,6 +3582,26 @@ En tête de l'onglet Validation, le devis passe par trois étapes : métré (mé
   - Excel : feuille « Circuit de validation ».
   - Sans circuit utilisé, les exports sont inchangés.
 
+## 4 duodenonagies-quadraginta-quattuor. Métré des maquettes IFC (0.106.0)
+
+Le bouton « Analyser un IFC… » métre un fichier IFC2x3 ou IFC4 (ArchiCAD, Tekla, Allplan, Revit…) sans l'ouvrir dans Revit.
+
+**Lecture du fichier :** le lecteur STEP (Core/Ifc) lit les entités, les échappements de texte (\X2\…), les unités (SI avec préfixes, ou impériales), les niveaux (IfcBuildingStorey) et les matériaux (couches, profils, constituants). Il lit aussi les quantités de base (IfcElementQuantity Qto_*) et les propriétés de quantité des logiciels (par exemple la masse dans un jeu de propriétés Tekla).
+
+**Conversion en quantités DanCI :** les éléments reçoivent les mêmes catégories et natures que l'extraction Revit :
+- **Béton :** volume, et coffrage déduit (marqué estimé).
+- **Maçonnerie :** surface.
+- **Acier :** masse.
+- **Revêtements :** sols, couverture, plafonds.
+- **Réseaux :** longueurs.
+- **Portes, fenêtres et appareils :** comptage.
+
+Le catalogue, les prix, le BOQ par niveau, le planning, l'audit, le contrôle de la maquette et les exports s'appliquent sans changement.
+
+**Ce qui n'est jamais inventé :** un élément sans quantité exportée n'est pas métré ; il est signalé dans l'audit (IFC_SANS_QUANTITES), avec le réglage d'export à cocher. Aucune géométrie n'est calculée.
+
+**Exports et aperçu :** ils fonctionnent comme pour Revit, et les fichiers sont créés à côté du fichier IFC.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
