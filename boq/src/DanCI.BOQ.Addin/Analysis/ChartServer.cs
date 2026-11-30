@@ -369,6 +369,10 @@ namespace DanCI.BOQ.Addin.Analysis
                     dirtyLayers.Clear();
                     var format = new VertexFormat(VertexFormatBits.PositionNormalColored);
                     var effect = new EffectInstance(VertexFormatBits.PositionNormalColored);
+                    // Format/effet des aretes crees ICI, pendant le rendu : en champ statique, leur creation hors
+                    // contexte graphique faisait echouer l'initialisation de toute la classe (TypeInitializationException).
+                    var lineFormat = new VertexFormat(VertexFormatBits.PositionColored);
+                    var lineEffect = new EffectInstance(VertexFormatBits.PositionColored);
                     bool transparentPass = DrawContext.IsTransparentPass();
                     foreach (LayerBuffers lb in built.Values)
                     {
@@ -390,7 +394,7 @@ namespace DanCI.BOQ.Addin.Analysis
                                 if (b != null && b.TriangleCount > 0) dirty = true;
                                 continue;
                             }
-                            DrawContext.FlushBuffer(b.Vertices, b.VertexCount, b.Indices, b.TriangleCount * 2, LineFormat, LineEffect,
+                            DrawContext.FlushBuffer(b.Vertices, b.VertexCount, b.Indices, b.TriangleCount * 2, lineFormat, lineEffect,
                                 PrimitiveType.LineList, 0, b.TriangleCount);
                         }
                     }
@@ -412,8 +416,6 @@ namespace DanCI.BOQ.Addin.Analysis
             }
         }
 
-        private static readonly VertexFormat LineFormat = new VertexFormat(VertexFormatBits.PositionColored);
-        private static readonly EffectInstance LineEffect = new EffectInstance(VertexFormatBits.PositionColored);
         private const int LinesPerBuffer = 30000;
 
         /// <summary>Tampons d'aretes (segments gris fonce), comme les aretes de la vue « ombree avec aretes ».</summary>
