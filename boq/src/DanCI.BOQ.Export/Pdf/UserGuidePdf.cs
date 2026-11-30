@@ -1172,13 +1172,14 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 H1(col, N(), Chapters[13]);
                 P(col, "Le planning et le devis disent ce qui doit être fait et combien cela coûte. Le suivi de chantier dit ce qui est réellement fait : " +
                        "vous relevez l'état du terrain directement sur les éléments de la maquette, et DanCI le compare au planifié et au budgétisé à la date d'état.");
-                H2(col, "Relever l'avancement sur la maquette");
+                H2(col, "Renseigner l'avancement : une ligne par tâche du planning");
                 Steps(col,
                     "Onglet « Suivi de chantier » : choisissez la date d'état (la date de votre visite de chantier).",
-                    "Dans Revit, sélectionnez les éléments réalisés (poteaux coulés, murs montés, portes posées…). Les éléments d'un lien se sélectionnent avec Tab.",
-                    "Cliquez « ✓ Réalisé » (ou « ◐ En cours » avec un pourcentage, 50 % par défaut). « ○ Non commencé » efface un relevé.",
-                    "Sans passer par Revit : choisissez une ligne du tableau (tâche, lot ou niveau) et utilisez les boutons « Ligne choisie » : tous ses éléments sont relevés d'un coup.",
-                    "Le relevé est enregistré dans le fichier du projet, avec la date de chaque constat ; le Gantt reprend l'avancement réel et signale les retards.");
+                    "Le tableau reprend EXACTEMENT les tâches du planning, niveau par niveau, avec leurs dates prévues et l'avancement prévu à la date d'état.",
+                    "Pour chaque tâche, dites ce qui est réalisé : tapez un pourcentage (10, 35…) ou cliquez 0, 25, 50, 75 ou « 100 ✓ ». Une case vide = rien n'est fait.",
+                    "DanCI analyse le reste : la colonne « État » dit si la tâche est réalisée, en cours, en retard (moins avancée que prévu), pas encore faite (prévue plus tard) " +
+                    "ou, à la fin du projet, non réalisée. L'écart en points compare le réalisé au prévu.",
+                    "Double-clic sur une tâche : ses éléments sont sélectionnés dans Revit. Chaque saisie est enregistrée dans le projet et reportée dans le Gantt (colonne Réel %).");
                 H2(col, "Lire la valeur acquise");
                 Table(col, new[] { "Indicateur", "Ce qu'il dit" },
                     new[] { "Budget (BAC)", "Montant HT du devis, réparti sur les tâches du planning." },
@@ -1190,7 +1191,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 H2(col, "Le diagramme du suivi dans Revit");
                 P(col, "Le panneau « Diagramme » de Revit (à côté de la vue 3D, comme pour le métré) a un mode « Suivi ». Il se met à jour à chaque relevé et montre, d'un coup d'œil, comment fonctionne le suivi :");
                 Steps(col,
-                    "En haut, cinq barres : l'état de chaque élément de la maquette à la date d'état — réalisé (vert), réalisé en avance (bleu), en cours (jaune), en retard (rose : prévu mais pas relevé), à venir (gris). Le nombre d'éléments est écrit à droite.",
+                    "En haut, une barre par état : réalisé (vert), réalisé en avance (bleu), en cours (jaune), en retard (rose), pas encore fait (gris), non réalisé à la fin du projet (bordeaux). Chaque élément de la maquette prend l'état de sa tâche ; le nombre d'éléments est écrit à droite.",
                     "Cliquez une barre : ses éléments sont isolés dans la vue active (« Afficher tout » pour revenir) ; ⊙ les sélectionne dans Revit. Exemple : cliquez « En retard » pour voir sur la maquette ce qui aurait dû être commencé.",
                     "Dessous, une barre par niveau puis par lot : sa longueur est l'avancement RÉEL ; le texte le compare au PRÉVU et donne l'écart en valeur et le SPI. Rouge = en retard, vert = dans les temps ou en avance.",
                     "La ligne du haut résume le projet : réel / prévu, écart, SPI à la date d'état.");
@@ -1200,8 +1201,8 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                     "« Sélectionner les retards » sélectionne dans Revit les éléments prévus à la date d'état mais pas commencés : on les voit, on les montre en réunion de chantier.",
                     "Le PDF et l'Excel du devis ajoutent une page et une feuille « Suivi de chantier » dès qu'un relevé existe : indicateurs, avancement par niveau et par lot, tâches en retard.");
                 Note(col, "Un suivi honnête",
-                    "Un élément relevé après la date d'état n'est pas compté. Un élément « en cours » compte pour son pourcentage (50 % par défaut). " +
-                    "Sans prix dans le devis, la valeur acquise est pondérée par le nombre d'éléments, et c'est écrit dans la note du suivi.", Blue);
+                    "Le réalisé vient uniquement de vos saisies : une tâche sans saisie compte pour 0 %. Une tâche est « en retard » quand son réalisé est inférieur au prévu " +
+                    "de plus de 5 points ; à la date de fin du planning, tout ce qui n'est pas à 100 % est « non réalisé ».", Blue);
             };
             // 14 -----------------------------------------------------------------------------------------------
             yield return col =>

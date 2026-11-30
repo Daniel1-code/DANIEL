@@ -64,6 +64,82 @@ namespace DanCI.BOQ.UI.ViewModels
     }
 
     /// <summary>
+    /// Ligne du suivi SIMPLE : une tache du planning. L'utilisateur dit le % realise (0, 10, 50, 100...) ; DanCI
+    /// en deduit l'etat (realise, en cours, en retard, pas encore fait, non realise a la fin du projet).
+    /// </summary>
+    public sealed class TrackingTaskRow : ObservableObject
+    {
+        private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+        private readonly Action<TrackingTaskRow, double?> onSet;
+        private string input;
+
+        public TrackingTaskRow(string level, PlanTask task, double plannedPercent, double? actualPercent, TrackingState state, Action<TrackingTaskRow, double?> onSet)
+        {
+            Level = level;
+            Task = task;
+            PlannedPercentValue = plannedPercent;
+            ActualPercentValue = actualPercent;
+            State = state;
+            this.onSet = onSet;
+            input = actualPercent.HasValue ? actualPercent.Value.ToString("0.#", Fr) : string.Empty;
+            SetCommand = new RelayCommand(p =>
+            {
+                string v = p as string;
+                onSet?.Invoke(this, v == "-" ? (double?)null : double.Parse(v, CultureInfo.InvariantCulture));
+            });
+        }
+
+        public string Level { get; }
+        public PlanTask Task { get; }
+        public double PlannedPercentValue { get; }
+        public double? ActualPercentValue { get; }
+        public TrackingState State { get; }
+        public ICommand SetCommand { get; }
+
+        /// <summary>Nom de la tache sans le niveau (deja dans l'en-tete du groupe).</summary>
+        public string Name
+        {
+            get
+            {
+                string n = Task.Name ?? Task.LotDesignation ?? string.Empty;
+                if (Task.Level != null && n.StartsWith(Task.Level + " · ", StringComparison.Ordinal)) n = n.Substring(Task.Level.Length + 3);
+                return n;
+            }
+        }
+        public string Lot => "Lot " + Task.Lot;
+        public string LotColor => "#FF" + (Task.Color ?? "#8FA6C8").TrimStart('#');
+        public string Dates => Task.Start.ToString("dd/MM/yy", Fr) + " → " + Task.Finish.ToString("dd/MM/yy", Fr);
+        public string Planned => PlannedPercentValue.ToString("0", Fr) + " %";
+        public double PlannedBar => Math.Max(0, Math.Min(100, PlannedPercentValue)) * 1.2;
+        public double ActualBar => Math.Max(0, Math.Min(100, ActualPercentValue ?? 0)) * 1.2;
+        public string StateLabel => TrackingReport.Label(State);
+        public string StateColor => "#FF" + TrackingReport.Color(State).TrimStart('#');
+        public string Gap
+        {
+            get
+            {
+                double d = (ActualPercentValue ?? 0) - PlannedPercentValue;
+                return Math.Abs(d) < 0.5 ? "=" : (d > 0 ? "+" : string.Empty) + d.ToString("0", Fr) + " pts";
+            }
+        }
+        public string GapColor => (ActualPercentValue ?? 0) + 5 < PlannedPercentValue ? "#FFFF4D6D" : (ActualPercentValue ?? 0) > PlannedPercentValue + 0.5 ? "#FF3DDC84" : "#FF8FA6C8";
+        public int ElementCount => Task.Elements.Count;
+
+        /// <summary>% realise saisi (vide = rien n'est fait).</summary>
+        public string Input
+        {
+            get => input;
+            set
+            {
+                if (!Set(ref input, value)) return;
+                string t = (value ?? string.Empty).Replace("%", string.Empty).Replace(',', '.').Trim();
+                if (t.Length == 0) { onSet?.Invoke(this, null); return; }
+                if (double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && v >= 0 && v <= 100) onSet?.Invoke(this, v);
+            }
+        }
+    }
+
+    /// <summary>
     /// SUIVI DE CHANTIER (onglet « Suivi ») : releve de ce qui est realise sur le terrain, par element de la
     /// maquette (selection Revit ou tache entiere), compare au planning et au budget a la date d'etat ;
     /// vue 3D coloree dans Revit.
@@ -77,6 +153,39 @@ namespace DanCI.BOQ.UI.ViewModels
         private ICommand markSelectionCommand, markRowCommand, trackingViewCommand, selectLateCommand;
 
         public ObservableCollection<TrackingRowView> TrackingRows { get; } = new ObservableCollection<TrackingRowView>();
+        /// <summary>Taches du planning a renseigner (suivi simple), groupees par niveau.</summary>
+        public ObservableCollection<TrackingTaskRow> TrackingTasks { get; } = new ObservableCollection<TrackingTaskRow>();
+        public ICollectionView TrackingTasksView { get; private set; }
+        private TrackingTaskRow selectedTrackingTask;
+        private ICommand showTaskCommand;
+
+        public TrackingTaskRow SelectedTrackingTask
+        {
+            get => selectedTrackingTask;
+            set => Set(ref selectedTrackingTask, value);
+        }
+
+        /// <summary>Double-clic sur une tache : ses elements selectionnes dans Revit.</summary>
+        public ICommand ShowTaskCommand => showTaskCommand ?? (showTaskCommand = new RelayCommand(p =>
+        {
+            var row = p as TrackingTaskRow ?? SelectedTrackingTask;
+            if (row == null || row.Task.Elements.Count == 0) { Status = "Cette tâche n'a pas d'élément dans la maquette."; return; }
+            host.RequestSelection(row.Task.Elements.Distinct().ToList());
+            Status = row.Task.Name + " : " + row.Task.Elements.Count + " élément(s) sélectionné(s) dans Revit.";
+        }));
+
+        /// <summary>% realise d'une tache : enregistre dans le planning du projet (meme donnee que la colonne Reel % du Gantt).</summary>
+        private void OnTaskProgress(TrackingTaskRow row, double? percent)
+        {
+            if (row?.Task == null) return;
+            var fr = CultureInfo.GetCultureInfo("fr-FR");
+            if (percent.HasValue) savedPlanning.Progress[row.Task.Id] = Math.Max(0, Math.Min(100, percent.Value));
+            else if (!savedPlanning.Progress.Remove(row.Task.Id)) return;
+            savedProgress.StatusDate = trackingDate;
+            string name = row.Task.Name;
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+                PlanningChanged(name + " : " + (percent.HasValue ? percent.Value.ToString("0.#", fr) + " % réalisé" : "relevé effacé") + " au " + trackingDate.ToString("dd/MM/yyyy", fr) + ".")));
+        }
         public ICollectionView TrackingView { get; private set; }
         public TrackingReport Tracking { get; private set; }
 
@@ -87,6 +196,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public string TrackingVarianceText { get; private set; } = "—";
         public string TrackingCostText { get; private set; } = "—";
         public string TrackingForecastText { get; private set; } = "—";
+        public string TrackingLateText { get; private set; } = "—";
         public string TrackingSummary { get; private set; } = "Lancez l'analyse : le suivi compare le chantier au planning et au budget calculés à partir du modèle.";
         public string TrackingNotes { get; private set; } = string.Empty;
         public string TrackingLegend { get; private set; } = string.Empty;
@@ -223,6 +333,7 @@ namespace DanCI.BOQ.UI.ViewModels
             if (WorkPlan == null || WorkPlan.Tasks.Count == 0 || outcome?.Boq == null)
             {
                 DanCI.BOQ.UI.Chart.ViewChartViewModel.Current.SetTracking(null);
+                TrackingTasks.Clear();
                 Raise(nameof(Tracking));
                 return;
             }
@@ -231,21 +342,53 @@ namespace DanCI.BOQ.UI.ViewModels
             string cur = outcome.Boq.Currency.ToString();
             TrackingRow p = Tracking.Project;
             TrackingBudgetText = p.Budget.ToString("N0", fr) + " " + cur;
-            TrackingPlannedText = p.Planned.ToString("N0", fr) + "  (" + p.PlannedPercent.ToString("0", fr) + " %)";
-            TrackingEarnedText = p.Earned.ToString("N0", fr) + "  (" + p.ActualPercent.ToString("0", fr) + " %)";
+            TrackingPlannedText = p.PlannedPercent.ToString("0", fr) + " %  ·  " + p.Planned.ToString("N0", fr) + " " + cur;
+            TrackingEarnedText = p.ActualPercent.ToString("0", fr) + " %  ·  " + p.Earned.ToString("N0", fr) + " " + cur;
+            int lateTasks = Tracking.TaskStates.Values.Count(v => v == TrackingState.Late || v == TrackingState.NotDone);
+            TrackingLateText = lateTasks + " / " + WorkPlan.Tasks.Count;
             TrackingSpiText = p.Spi.HasValue ? p.Spi.Value.ToString("0.00", fr) + (p.Spi.Value >= 0.98 ? " · dans les temps" : " · en retard") : "—";
-            TrackingVarianceText = (p.ScheduleVariance >= 0 ? "+" : string.Empty) + p.ScheduleVariance.ToString("N0", fr) + " " + cur;
+            double gapPts = p.ActualPercent - p.PlannedPercent;
+            TrackingVarianceText = (gapPts >= 0 ? "+" : string.Empty) + gapPts.ToString("0", fr) + " pts  ·  " + (p.ScheduleVariance >= 0 ? "+" : string.Empty) + p.ScheduleVariance.ToString("N0", fr) + " " + cur;
             TrackingCostText = p.Actual.HasValue
                 ? p.Actual.Value.ToString("N0", fr) + " " + cur + " · CPI " + (p.Cpi.HasValue ? p.Cpi.Value.ToString("0.00", fr) : "—") +
                   (Tracking.EstimateAtCompletion.HasValue ? " · fin estimée " + Tracking.EstimateAtCompletion.Value.ToString("N0", fr) : string.Empty)
                 : "non saisies";
             TrackingForecastText = Tracking.ForecastFinish.HasValue ? Tracking.ForecastFinish.Value.ToString("dd/MM/yyyy", fr) + " (prévue " + WorkPlan.FinishDate.ToString("dd/MM/yyyy", fr) + ")" : "—";
             var counts = Tracking.States.GroupBy(kv => kv.Value).ToDictionary(g => g.Key, g => g.Count());
-            TrackingLegend = string.Join(" · ", new[] { TrackingState.Done, TrackingState.DoneAhead, TrackingState.InProgress, TrackingState.Late, TrackingState.Upcoming }
+            TrackingLegend = string.Join(" · ", new[] { TrackingState.Done, TrackingState.DoneAhead, TrackingState.InProgress, TrackingState.Late, TrackingState.Upcoming, TrackingState.NotDone }
                 .Select(s => TrackingReport.Label(s) + " (" + (counts.TryGetValue(s, out int c) ? c : 0) + ")"));
             TrackingSummary = "Date d'état : " + trackingDate.ToString("dddd dd MMMM yyyy", fr) + " (jour " + Tracking.StatusDay + " / " + WorkPlan.TotalDays + ")  ·  " +
-                              Tracking.MarkedElements + " élément(s) relevé(s)  ·  " + TrackingLegend;
+                              Tracking.ReportedTasks + " tâche(s) renseignée(s) sur " + WorkPlan.Tasks.Count + "  ·  " + TrackingLegend;
             TrackingNotes = string.Join("  ", Tracking.Notes);
+
+            // Suivi simple : une ligne par tache du planning, niveau par niveau.
+            if (TrackingTasksView == null)
+            {
+                TrackingTasksView = CollectionViewSource.GetDefaultView(TrackingTasks);
+                TrackingTasksView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(TrackingTaskRow.Level)));
+                Raise(nameof(TrackingTasksView));
+            }
+            TrackingTasks.Clear();
+            var levelsOrdered = PlanLevels.Build(WorkPlan, outcome.LevelElevations);
+            string LevelHeader(PlanTask t)
+            {
+                string lv = PlanLevels.LevelOf(WorkPlan, t);
+                var l = levelsOrdered.FirstOrDefault(x => x.Name == lv);
+                return l == null ? "INSTALLATION ET LOTS GÉNÉRAUX" : ("NIVEAU " + l.Number + " — " + l.Label).ToUpperInvariant();
+            }
+            int LevelRank(PlanTask t)
+            {
+                string lv = PlanLevels.LevelOf(WorkPlan, t);
+                int i = levelsOrdered.FindIndex(x => x.Name == lv);
+                return i < 0 ? (t.Lot == "00" ? -1 : 999) : i;
+            }
+            foreach (PlanTask t in WorkPlan.Tasks.OrderBy(LevelRank).ThenBy(t => t.StartDay).ThenBy(t => t.Lot, StringComparer.Ordinal))
+            {
+                double planned = Tracking.TaskPlannedPercent.TryGetValue(t.Id, out double pp) ? pp : 0;
+                double? actual = savedPlanning.Progress.TryGetValue(t.Id, out double ap) ? ap : (double?)null;
+                TrackingState st = Tracking.TaskStates.TryGetValue(t.Id, out TrackingState s0) ? s0 : TrackingState.Upcoming;
+                TrackingTasks.Add(new TrackingTaskRow(LevelHeader(t), t, planned, actual, st, OnTaskProgress));
+            }
 
             foreach (TrackingRow r in Tracking.Levels)
             {
@@ -258,7 +401,7 @@ namespace DanCI.BOQ.UI.ViewModels
             foreach (TrackingRow r in Tracking.Tasks)
                 TrackingRows.Add(new TrackingRowView(TrackingRowView.SectionTasks, r, WorkPlan.Tasks.Where(t => t.Id == r.Key).ToList()));
             foreach (string n in new[] { nameof(Tracking), nameof(TrackingBudgetText), nameof(TrackingPlannedText), nameof(TrackingEarnedText), nameof(TrackingSpiText),
-                                         nameof(TrackingVarianceText), nameof(TrackingCostText), nameof(TrackingForecastText), nameof(TrackingSummary), nameof(TrackingNotes), nameof(TrackingLegend) })
+                                         nameof(TrackingVarianceText), nameof(TrackingCostText), nameof(TrackingForecastText), nameof(TrackingLateText), nameof(TrackingSummary), nameof(TrackingNotes), nameof(TrackingLegend) })
                 Raise(n);
         }
     }

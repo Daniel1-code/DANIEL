@@ -58,12 +58,16 @@ namespace DanCI.BOQ.Export.Pdf
                     });
                     // Legende des couleurs de la vue 3D.
                     var counts = r.States.GroupBy(kv => kv.Value).ToDictionary(g => g.Key, g => g.Count());
-                    col.Item().Row(row =>
+                    col.Item().Inlined(inl =>
                     {
-                        foreach (TrackingState s in new[] { TrackingState.Done, TrackingState.DoneAhead, TrackingState.InProgress, TrackingState.Late, TrackingState.Upcoming })
+                        inl.Spacing(10);
+                        foreach (TrackingState s in new[] { TrackingState.Done, TrackingState.DoneAhead, TrackingState.InProgress, TrackingState.Late, TrackingState.Upcoming, TrackingState.NotDone })
                         {
-                            row.AutoItem().AlignMiddle().Width(9).Height(9).Background(TrackingReport.Color(s)).CornerRadius(2);
-                            row.AutoItem().PaddingLeft(4).PaddingRight(12).Text(TrackingReport.Label(s) + " (" + (counts.TryGetValue(s, out int c) ? c : 0) + ")").FontSize(7.8f);
+                            inl.Item().Row(r =>
+                            {
+                                r.AutoItem().AlignMiddle().Width(9).Height(9).Background(TrackingReport.Color(s)).CornerRadius(2);
+                                r.AutoItem().PaddingLeft(4).Text(TrackingReport.Label(s) + " (" + (counts.TryGetValue(s, out int c) ? c : 0) + ")").FontSize(7.8f);
+                            });
                         }
                     });
                     Table(col, "AVANCEMENT PAR NIVEAU", r.Levels, cur);

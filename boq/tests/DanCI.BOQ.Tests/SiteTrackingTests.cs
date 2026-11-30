@@ -74,6 +74,33 @@ namespace DanCI.BOQ.Tests
         }
     
         [Fact]
+        public void Suivi_par_tache_le_pourcentage_saisi_fait_foi()
+        {
+            var (plan, boq) = Sample();
+            plan.Tasks[0].ActualPercent = 30; // saisi par l'utilisateur
+            var r = SiteTracking.Build(plan, boq, new SiteProgressData(), new DateTime(2027, 1, 8)); // prevu 50 %
+            Assert.Equal(120m, r.Project.Earned);
+            Assert.Equal(TrackingState.Late, r.TaskStates["03@RDC"]);
+            Assert.All(plan.Tasks[0].Elements, e => Assert.Equal(TrackingState.Late, r.States[e]));
+            plan.Tasks[0].ActualPercent = 100;
+            r = SiteTracking.Build(plan, boq, new SiteProgressData(), new DateTime(2027, 1, 8));
+            Assert.Equal(TrackingState.Done, r.TaskStates["03@RDC"]);
+        }
+
+        [Theory]
+        [InlineData(100, 50, true, false, TrackingState.Done)]
+        [InlineData(100, 0, false, false, TrackingState.DoneAhead)]
+        [InlineData(40, 50, true, false, TrackingState.Late)]
+        [InlineData(48, 50, true, false, TrackingState.InProgress)]
+        [InlineData(0, 0, false, false, TrackingState.Upcoming)]
+        [InlineData(0, 30, true, false, TrackingState.Late)]
+        [InlineData(80, 100, true, true, TrackingState.NotDone)]
+        public void Etat_d_une_tache(double actual, double planned, bool started, bool ended, TrackingState expected)
+        {
+            Assert.Equal(expected, TrackingReport.StateOf(actual, planned, started, ended));
+        }
+
+        [Fact]
         public void PDF_et_Excel_du_suivi_de_chantier()
         {
             var ctx = ExportTests.Context();

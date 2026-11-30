@@ -201,8 +201,8 @@ namespace DanCI.BOQ.UI.Chart
             if (tracking == null || tracking.States.Count == 0)
             {
                 TotalText = LegendText = string.Empty;
-                Status = "Suivi de chantier : ouvrez « Métré & BOQ », onglet « Suivi de chantier », choisissez la date d'état et relevez les éléments réalisés " +
-                         "(sélection dans Revit puis « Réalisé »). Le diagramme se remplit ici.";
+                Status = "Suivi de chantier : ouvrez « Métré & BOQ », onglet « Suivi de chantier », choisissez la date d'état et saisissez le % réalisé de chaque tâche " +
+                         "(0, 25, 50, 75, 100 %). Le diagramme se remplit ici.";
                 return;
             }
             int i = 1;
@@ -210,14 +210,15 @@ namespace DanCI.BOQ.UI.Chart
             int maxCount = Math.Max(1, byState.Values.Max(l => l.Count));
             string[] explain =
             {
-                "relevé réalisé sur le chantier, comme prévu (ou en retard rattrapé)",
-                "relevé réalisé alors que le planning ne le prévoyait pas encore",
-                "relevé commencé sur le chantier, pas terminé",
-                "prévu commencé à la date d'état, mais pas encore relevé sur le chantier",
-                "ni prévu ni commencé à la date d'état"
+                "tâche réalisée à 100 % sur le chantier",
+                "tâche réalisée alors que le planning ne la prévoyait pas encore",
+                "tâche commencée, dans les temps",
+                "tâche en retard : moins avancée que prévu à la date d'état",
+                "tâche pas encore faite, prévue plus tard",
+                "fin du projet : tâche qui n'a pas été réalisée à 100 %"
             };
             var states = new[] { DanCI.BOQ.Core.Planning.TrackingState.Done, DanCI.BOQ.Core.Planning.TrackingState.DoneAhead, DanCI.BOQ.Core.Planning.TrackingState.InProgress,
-                                 DanCI.BOQ.Core.Planning.TrackingState.Late, DanCI.BOQ.Core.Planning.TrackingState.Upcoming };
+                                 DanCI.BOQ.Core.Planning.TrackingState.Late, DanCI.BOQ.Core.Planning.TrackingState.Upcoming, DanCI.BOQ.Core.Planning.TrackingState.NotDone };
             for (int k = 0; k < states.Length; k++)
             {
                 var st = states[k];
@@ -269,9 +270,9 @@ namespace DanCI.BOQ.UI.Chart
             var p = tracking.Project;
             TotalText = "Au " + tracking.StatusDate.ToString("dd/MM/yyyy", Fr) + " · réel " + p.ActualPercent.ToString("0", Fr) + " % / prévu " + p.PlannedPercent.ToString("0", Fr) +
                         " % · écart " + (p.ScheduleVariance >= 0 ? "+" : string.Empty) + p.ScheduleVariance.ToString("N0", Fr) + (p.Spi.HasValue ? " · SPI " + p.Spi.Value.ToString("0.00", Fr) : string.Empty);
-            LegendText = "Comment lire : en haut, l'état de chaque élément de la maquette à la date d'état (cliquez pour le voir dans la vue). Dessous, " +
-                         "chaque niveau puis chaque lot : la barre montre l'avancement RÉEL, le texte le compare au PRÉVU ; rouge = en retard. " +
-                         "Pour relever : sélectionnez les éléments dans Revit, puis onglet « Suivi de chantier » > « Réalisé » ; le diagramme se met à jour.";
+            LegendText = "Comment lire : en haut, l'état des éléments de la maquette à la date d'état — chaque élément prend l'état de sa tâche du planning " +
+                         "(cliquez une barre pour voir ces éléments dans la vue). Dessous, chaque niveau puis chaque lot : la barre montre l'avancement RÉALISÉ, " +
+                         "le texte le compare au PRÉVU ; rouge = en retard. Pour renseigner : onglet « Suivi de chantier », saisissez le % réalisé de chaque tâche ; le diagramme se met à jour.";
             Status = "Cliquez une barre pour isoler ses éléments dans la vue active ; ⊙ pour les sélectionner. Vue colorée complète : onglet Suivi > « Vue 3D du suivi ».";
         }
 

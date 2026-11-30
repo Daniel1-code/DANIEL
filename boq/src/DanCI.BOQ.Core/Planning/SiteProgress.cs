@@ -89,7 +89,9 @@ namespace DanCI.BOQ.Core.Planning
         /// <summary>Prevu commence (ou termine) a la date d'etat mais pas commence sur le chantier.</summary>
         Late,
         /// <summary>Ni prevu ni commence a la date d'etat.</summary>
-        Upcoming
+        Upcoming,
+        /// <summary>Projet termine (date d'etat a la fin du planning ou apres) et non realise a 100 %.</summary>
+        NotDone
     }
 
     /// <summary>Ligne du suivi : une tache, un niveau, un lot ou le projet.</summary>
@@ -137,7 +139,26 @@ namespace DanCI.BOQ.Core.Planning
         public Dictionary<ElementRef, TrackingState> States { get; } = new Dictionary<ElementRef, TrackingState>();
         /// <summary>Avancement reel calcule par tache (0..100), pour les taches qui ont au moins un releve.</summary>
         public Dictionary<string, double> TaskActualPercent { get; } = new Dictionary<string, double>(StringComparer.Ordinal);
+        /// <summary>Etat de chaque tache du planning a la date d'etat.</summary>
+        public Dictionary<string, TrackingState> TaskStates { get; } = new Dictionary<string, TrackingState>(StringComparer.Ordinal);
+        /// <summary>Avancement prevu de chaque tache a la date d'etat (0..100).</summary>
+        public Dictionary<string, double> TaskPlannedPercent { get; } = new Dictionary<string, double>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Etat d'une tache : 100 % = realise (en avance si le planning ne l'avait pas commencee) ; projet termine et moins
+        /// de 100 % = non realise ; reel inferieur au prevu de plus de 5 points = en retard ; commence = en cours ; sinon pas encore fait.
+        /// </summary>
+        public static TrackingState StateOf(double actualPercent, double plannedPercent, bool plannedStarted, bool projectEnded)
+        {
+            if (actualPercent >= 99.95) return plannedStarted ? TrackingState.Done : TrackingState.DoneAhead;
+            if (projectEnded) return TrackingState.NotDone;
+            if (actualPercent + 5 < plannedPercent) return TrackingState.Late;
+            if (actualPercent > 0) return TrackingState.InProgress;
+            return TrackingState.Upcoming;
+        }
         public int MarkedElements { get; set; }
+        /// <summary>Taches dont le % realise est renseigne.</summary>
+        public int ReportedTasks { get; set; }
         /// <summary>Estimation a l'achevement (budget / CPI) ; null sans depenses reelles.</summary>
         public decimal? EstimateAtCompletion => Project.Cpi.HasValue && Project.Cpi.Value > 0 ? Project.Budget / (decimal)Project.Cpi.Value : (decimal?)null;
         // EAC = BAC / CPI, CPI mesure sur les lots dont la depense est saisie (hypothese : meme performance pour le reste).
@@ -154,6 +175,7 @@ namespace DanCI.BOQ.Core.Planning
                 case TrackingState.DoneAhead: return "#3C8DF0";
                 case TrackingState.InProgress: return "#FFC21A";
                 case TrackingState.Late: return "#F0306E";
+                case TrackingState.NotDone: return "#8B1E3F";
                 default: return "#9AA8BF";
             }
         }
@@ -165,8 +187,9 @@ namespace DanCI.BOQ.Core.Planning
                 case TrackingState.Done: return "Réalisé";
                 case TrackingState.DoneAhead: return "Réalisé en avance";
                 case TrackingState.InProgress: return "En cours";
-                case TrackingState.Late: return "En retard (prévu, non commencé)";
-                default: return "À venir";
+                case TrackingState.Late: return "En retard";
+                case TrackingState.NotDone: return "Non réalisé (fin du projet)";
+                default: return "Pas encore fait (prévu plus tard)";
             }
         }
     }
@@ -211,6 +234,7 @@ namespace DanCI.BOQ.Core.Planning
                     if (!owner.ContainsKey(r)) owner[r] = t;
 
             bool priced = value.Count > 0;
+            bool projectEnded = statusDate.Date >= plan.FinishDate.Date;
             foreach (PlanTask t in plan.Tasks)
             {
                 var row = new TrackingRow { Key = t.Id, Label = t.Name, Level = PlanLevels.LevelOf(plan, t), Lot = t.Lot };
@@ -247,10 +271,27 @@ namespace DanCI.BOQ.Core.Planning
                 {
                     row.Earned = t.Amount * (decimal)(t.ActualPercent.Value / 100.0); // tache sans element : % saisi dans le Gantt
                 }
-                if (anyMark)
+                double actualPct;
+                if (t.ActualPercent.HasValue)
                 {
-                    double pct = row.Budget > 0 ? (double)(row.Earned / row.Budget) * 100 : els.Count > 0 ? countDone / els.Count * 100 : 0;
-                    report.TaskActualPercent[t.Id] = Math.Round(pct, 1);
+                    // Suivi par TACHE (le plus simple) : le % realise saisi pour la tache fait foi.
+                    actualPct = Math.Max(0, Math.Min(100, t.ActualPercent.Value));
+                    row.Earned = t.Amount * (decimal)(actualPct / 100.0);
+                    report.TaskActualPercent[t.Id] = actualPct;
+                }
+                else
+                {
+                    actualPct = row.Budget > 0 ? (double)(row.Earned / row.Budget) * 100 : els.Count > 0 ? countDone / els.Count * 100 : 0;
+                    if (anyMark) report.TaskActualPercent[t.Id] = Math.Round(actualPct, 1);
+                }
+                double plannedPct = planned * 100;
+                report.TaskPlannedPercent[t.Id] = Math.Round(plannedPct, 1);
+                TrackingState taskState = TrackingReport.StateOf(actualPct, plannedPct, WorkPlan.StateAt(t, day - 1) != TaskState.NotStarted, projectEnded);
+                report.TaskStates[t.Id] = taskState;
+                if (t.ActualPercent.HasValue)
+                {
+                    row.ElementsDone = taskState == TrackingState.Done || taskState == TrackingState.DoneAhead ? els.Count : 0;
+                    row.ElementsInProgress = taskState == TrackingState.InProgress ? els.Count : 0;
                 }
                 report.Tasks.Add(row);
             }
@@ -260,20 +301,28 @@ namespace DanCI.BOQ.Core.Planning
             {
                 ElementRef r = kv.Key;
                 PlanTask t = kv.Value;
+                if (t.ActualPercent.HasValue)
+                {
+                    report.States[r] = report.TaskStates[t.Id]; // l'element suit l'etat de sa tache
+                    continue;
+                }
                 ElementProgressMark m = data.MarkOf(r);
                 ElementProgressState s = m != null && m.Date <= statusDate.Date ? m.Kind : ElementProgressState.NotStarted;
                 TaskState planned = WorkPlan.StateAt(t, day - 1);
                 TrackingState st;
                 if (s == ElementProgressState.Done) st = planned == TaskState.NotStarted ? TrackingState.DoneAhead : TrackingState.Done;
+                else if (projectEnded) st = TrackingState.NotDone;
                 else if (s == ElementProgressState.InProgress) st = TrackingState.InProgress;
                 else st = planned == TaskState.NotStarted ? TrackingState.Upcoming : TrackingState.Late;
                 report.States[r] = st;
             }
             report.MarkedElements = data.Elements?.Count ?? 0;
+            report.ReportedTasks = plan.Tasks.Count(t => t.ActualPercent.HasValue);
             foreach (PlanTask t in plan.Tasks)
             {
                 TrackingRow row = report.Tasks.First(x => x.Key == t.Id);
-                row.ElementsLate = t.Elements.Distinct().Count(r => owner.TryGetValue(r, out PlanTask o) && o == t && report.States[r] == TrackingState.Late);
+                row.ElementsLate = t.Elements.Distinct().Count(r => owner.TryGetValue(r, out PlanTask o) && o == t &&
+                                                                    (report.States[r] == TrackingState.Late || report.States[r] == TrackingState.NotDone));
             }
 
             // Cumuls par niveau, par lot, projet.
@@ -315,10 +364,9 @@ namespace DanCI.BOQ.Core.Planning
                 report.ForecastFinish = plan.StartDate.AddDays((plan.FinishDate - plan.StartDate).TotalDays * forecastDays / Math.Max(1, plan.TotalDays));
             }
             report.Notes.Add("Valeur planifiée = montant de chaque tâche × avancement prévu à la date d'état (planning du projet).");
-            report.Notes.Add(priced
-                ? "Valeur acquise = budget des éléments réalisés ; budget d'un élément = sa part des lignes du BOQ (quantité de l'élément / quantité de la ligne × montant)."
-                : "Aucun prix dans le devis : la valeur acquise est pondérée par le nombre d'éléments réalisés.");
-            report.Notes.Add("Élément en cours : avancement relevé, 50 % s'il n'est pas précisé. Relevé postérieur à la date d'état : non compté.");
+            report.Notes.Add("Valeur acquise = montant de chaque tâche × % réalisé saisi pour la tâche (0 % si rien n'est saisi).");
+            report.Notes.Add("État d'une tâche : 100 % = réalisé ; réalisé inférieur au prévu de plus de 5 points = en retard ; commencé = en cours ; " +
+                             "à la fin du projet, tout ce qui n'est pas à 100 % est non réalisé. Chaque élément de la maquette prend l'état de sa tâche.");
             if (report.Project.Actual == null) report.Notes.Add("Dépenses réelles non saisies : écart et indice de coût non calculés.");
             return report;
         }

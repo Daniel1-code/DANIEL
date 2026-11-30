@@ -82,11 +82,12 @@ namespace DanCI.BOQ.Export
         public DanCI.BOQ.Core.Planning.SiteProgressData SiteProgress { get; set; }
 
         /// <summary>Le suivi a-t-il des donnees (releve ou depenses) ?</summary>
-        public bool HasTracking => SiteProgress != null && (SiteProgress.Elements.Count > 0 || SiteProgress.ActualCosts.Count > 0) && WorkPlan != null && WorkPlan.Tasks.Count > 0;
+        public bool HasTracking => WorkPlan != null && WorkPlan.Tasks.Count > 0 &&
+            (WorkPlan.Tasks.Any(t => t.ActualPercent.HasValue) || (SiteProgress != null && (SiteProgress.Elements.Count > 0 || SiteProgress.ActualCosts.Count > 0)));
 
         /// <summary>Suivi a la date d'etat (valeur planifiee / acquise, retards) ; null sans suivi.</summary>
         public DanCI.BOQ.Core.Planning.TrackingReport Tracking => !HasTracking ? null : tracking ?? (tracking =
-            DanCI.BOQ.Core.Planning.SiteTracking.Build(WorkPlan, Boq, SiteProgress, SiteProgress.StatusDate ?? GeneratedAt.Date));
+            DanCI.BOQ.Core.Planning.SiteTracking.Build(WorkPlan, Boq, SiteProgress ?? new DanCI.BOQ.Core.Planning.SiteProgressData(), SiteProgress?.StatusDate ?? GeneratedAt.Date));
 
         private DanCI.BOQ.Core.Planning.TrackingReport tracking;
 

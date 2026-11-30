@@ -3417,6 +3417,29 @@ Le panneau « Diagramme » de Revit a un nouveau mode « Suivi », qui se met à
 
 Le guide (chapitre 14) décrit ce mode.
 
+## 4 duodenonagies-septemvicies. Suivi de chantier simplifié : une ligne par tâche du planning (0.94.0)
+
+**Une ligne par tâche.** L'onglet « Suivi de chantier » reprend exactement les tâches du planning, niveau par niveau. Chaque ligne donne les dates prévues et l'avancement prévu à la date d'état.
+
+**La saisie.** L'utilisateur dit le % réalisé de chaque tâche : il tape une valeur, ou clique 0, 25, 50, 75 ou « 100 ✓ ». C'est la même donnée que la colonne Réel % du Gantt, enregistrée dans le projet.
+
+**L'analyse de DanCI.** Il déduit l'état de chaque tâche :
+
+| État | Condition |
+|---|---|
+| Réalisé | 100 % |
+| Réalisé en avance | 100 % alors que la tâche n'était pas encore prévue |
+| En retard | réalisé inférieur au prévu de plus de 5 points |
+| En cours | commencée |
+| Pas encore fait | prévue plus tard |
+| Non réalisé | à la fin du projet, moins de 100 % |
+
+DanCI calcule aussi l'écart en points et en valeur, et la fin prévisionnelle. Chaque élément de la maquette prend l'état de sa tâche.
+
+**Sur la maquette.** La vue 3D du suivi et le diagramme de Revit (mode Suivi) montrent ce qui est réalisé, en cours, en retard, pas encore fait ou non réalisé. Un double-clic sur une tâche sélectionne ses éléments dans Revit.
+
+**Simplicité.** Les indicateurs principaux sont : prévu, réalisé, écart, tâches en retard, fin prévisionnelle. Le détail en valeur (valeur planifiée, valeur acquise, dépenses réelles) est replié sous le tableau.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
