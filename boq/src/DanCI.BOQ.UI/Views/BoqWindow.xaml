@@ -2088,6 +2088,58 @@
                         </StackPanel>
                     </Border>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding TrackingNotes}" Foreground="{DynamicResource Fx.Muted}" FontSize="11" TextWrapping="Wrap" Margin="6,6,6,4"/>
+                    <!-- Petit diagramme : ce qui est fait / ce qui reste a faire -->
+                    <Border DockPanel.Dock="Top" Margin="4,0,4,8" CornerRadius="10" Padding="14,10" BorderBrush="#2A00E5FF" BorderThickness="1">
+                        <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF152948" Offset="0"/><GradientStop Color="#FF0D1A31" Offset="1"/></LinearGradientBrush></Border.Background>
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding TrackingPlannedMarkerText}" Foreground="#FFE6EDF8" FontSize="11" VerticalAlignment="Bottom"/>
+                                <StackPanel>
+                                    <TextBlock Text="FAIT / RESTE À FAIRE" FontSize="9.5" FontWeight="SemiBold" Foreground="#FF6FD3E6"/>
+                                    <TextBlock Text="{Binding TrackingDoneHeadline}" FontFamily="Segoe UI Light" FontSize="18" Foreground="#FFF2F6FF"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <Grid Width="720" HorizontalAlignment="Left" Margin="0,8,0,0">
+                                <Border Height="22" CornerRadius="11" Background="#FF1E2B45"/>
+                                <Border Height="22" CornerRadius="11" ClipToBounds="True">
+                                    <Border.OpacityMask>
+                                        <VisualBrush>
+                                            <VisualBrush.Visual><Border Width="720" Height="22" CornerRadius="11" Background="Black"/></VisualBrush.Visual>
+                                        </VisualBrush>
+                                    </Border.OpacityMask>
+                                    <ItemsControl ItemsSource="{Binding TrackingSegments}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Width="{Binding Width}" Height="22" Background="{Binding Color}" ToolTip="{Binding Tooltip}">
+                                                    <TextBlock Text="{Binding Percent}" Foreground="#FF070D1A" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                                <!-- trait « prevu a la date » -->
+                                <Canvas IsHitTestVisible="False">
+                                    <Rectangle Canvas.Left="{Binding TrackingPlannedMarker}" Canvas.Top="-4" Width="2.5" Height="30" Fill="#FFFFFFFF" Margin="-1,0,0,0"/>
+                                </Canvas>
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding TrackingSegments}" Margin="0,8,0,0">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,16,2" ToolTip="{Binding Tooltip}">
+                                            <Border Width="12" Height="12" CornerRadius="3" Background="{Binding Color}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                            <TextBlock Foreground="#FFE6EDF8" FontSize="11">
+                                                <Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  "/><Run Text="{Binding Percent, Mode=OneWay}"/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="Le trait blanc marque ce qui devait être fait à la date d'état : si le vert le dépasse, le chantier est en avance ; s'il s'arrête avant, il est en retard (le rose montre ce qui reste à rattraper)." Foreground="#FF8FA6C8" FontSize="10.5" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <!-- Suivi simple : chaque tache du planning, on dit le % realise -->

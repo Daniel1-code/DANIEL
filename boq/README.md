@@ -3440,6 +3440,15 @@ DanCI calcule aussi l'écart en points et en valeur, et la fin prévisionnelle. 
 
 **Simplicité.** Les indicateurs principaux sont : prévu, réalisé, écart, tâches en retard, fin prévisionnelle. Le détail en valeur (valeur planifiée, valeur acquise, dépenses réelles) est replié sous le tableau.
 
+## 4 duodenonagies-duodetricies. Suivi : diagramme « Fait / reste à faire » (0.95.0)
+
+Au-dessus du tableau du suivi, une barre montre la part du montant du projet (à défaut, des durées) :
+- **Fait :** vert.
+- **Reste à faire :** en cours (jaune), en retard (rose), pas encore fait (gris) et non réalisé en fin de projet (bordeaux).
+- **Trait blanc :** il marque le prévu à la date d'état.
+
+Le pourcentage fait et reste à faire est affiché en titre, avec une légende chiffrée. Le guide (chapitre 14) décrit ce diagramme.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

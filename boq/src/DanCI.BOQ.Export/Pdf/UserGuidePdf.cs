@@ -1180,6 +1180,10 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                     "DanCI analyse le reste : la colonne « État » dit si la tâche est réalisée, en cours, en retard (moins avancée que prévu), pas encore faite (prévue plus tard) " +
                     "ou, à la fin du projet, non réalisée. L'écart en points compare le réalisé au prévu.",
                     "Double-clic sur une tâche : ses éléments sont sélectionnés dans Revit. Chaque saisie est enregistrée dans le projet et reportée dans le Gantt (colonne Réel %).");
+                Bullets(col,
+                    "Au-dessus du tableau, le petit diagramme « Fait / reste à faire » montre en une barre la part réalisée (vert) et ce qui reste : en cours (jaune), en retard (rose), pas encore fait (gris), non réalisé à la fin du projet (bordeaux), en part du montant du projet.",
+                    "Le trait blanc marque ce qui devait être fait à la date d'état : si le vert le dépasse, le chantier est en avance ; s'il s'arrête avant, il est en retard.",
+                    "Sur chaque ligne, deux petites barres comparent le prévu (gris) et le réalisé (couleur de l'état).");
                 H2(col, "Lire la valeur acquise");
                 Table(col, new[] { "Indicateur", "Ce qu'il dit" },
                     new[] { "Budget (BAC)", "Montant HT du devis, réparti sur les tâches du planning." },

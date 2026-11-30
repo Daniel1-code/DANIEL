@@ -63,6 +63,18 @@ namespace DanCI.BOQ.UI.ViewModels
         public const string SectionTasks = "PAR TÂCHE (niveau · lot)";
     }
 
+    /// <summary>Segment du diagramme « fait / reste a faire » de l'onglet Suivi.</summary>
+    public sealed class TrackingSegment
+    {
+        public string Label { get; set; }
+        public string Color { get; set; }
+        public double Width { get; set; }
+        public string Percent { get; set; }
+        public string Detail { get; set; }
+        public string Tooltip => Label + " : " + Percent + " — " + Detail;
+        public bool HasWidth => Width >= 1;
+    }
+
     /// <summary>
     /// Ligne du suivi SIMPLE : une tache du planning. L'utilisateur dit le % realise (0, 10, 50, 100...) ; DanCI
     /// en deduit l'etat (realise, en cours, en retard, pas encore fait, non realise a la fin du projet).
@@ -155,6 +167,14 @@ namespace DanCI.BOQ.UI.ViewModels
         public ObservableCollection<TrackingRowView> TrackingRows { get; } = new ObservableCollection<TrackingRowView>();
         /// <summary>Taches du planning a renseigner (suivi simple), groupees par niveau.</summary>
         public ObservableCollection<TrackingTaskRow> TrackingTasks { get; } = new ObservableCollection<TrackingTaskRow>();
+        /// <summary>Diagramme « fait / reste a faire » (part du montant du projet).</summary>
+        public ObservableCollection<TrackingSegment> TrackingSegments { get; } = new ObservableCollection<TrackingSegment>();
+        public const double TrackingBarWidth = 720;
+        public double TrackingBarTotal => TrackingBarWidth;
+        /// <summary>Position du trait « prevu a la date » sur le diagramme.</summary>
+        public double TrackingPlannedMarker { get; private set; }
+        public string TrackingPlannedMarkerText { get; private set; } = string.Empty;
+        public string TrackingDoneHeadline { get; private set; } = string.Empty;
         public ICollectionView TrackingTasksView { get; private set; }
         private TrackingTaskRow selectedTrackingTask;
         private ICommand showTaskCommand;
@@ -361,6 +381,50 @@ namespace DanCI.BOQ.UI.ViewModels
                               Tracking.ReportedTasks + " tâche(s) renseignée(s) sur " + WorkPlan.Tasks.Count + "  ·  " + TrackingLegend;
             TrackingNotes = string.Join("  ", Tracking.Notes);
 
+            // Diagramme « fait / reste a faire » : part de chaque etat dans le montant du projet (a defaut, dans les durees).
+            TrackingSegments.Clear();
+            {
+                bool byAmount = WorkPlan.Tasks.Sum(t => t.Amount) > 0m;
+                double Weight(PlanTask t) => byAmount ? (double)t.Amount : Math.Max(1, t.DurationDays);
+                double total = WorkPlan.Tasks.Sum(Weight);
+                double done = 0, prog = 0, late = 0, todo = 0, notDone = 0;
+                foreach (PlanTask t in WorkPlan.Tasks)
+                {
+                    double w = Weight(t);
+                    double a = (Tracking.TaskActualPercent.TryGetValue(t.Id, out double ap) ? ap : 0) / 100.0;
+                    done += w * a;
+                    double rest = w * (1 - a);
+                    switch (Tracking.TaskStates.TryGetValue(t.Id, out TrackingState st) ? st : TrackingState.Upcoming)
+                    {
+                        case TrackingState.Late: late += rest; break;
+                        case TrackingState.NotDone: notDone += rest; break;
+                        case TrackingState.InProgress: prog += rest; break;
+                        default: todo += rest; break;
+                    }
+                }
+                string unit = byAmount ? " " + cur : " j";
+                void Seg(string label, string color, double v, string detail)
+                {
+                    double share = total > 0 ? v / total : 0;
+                    TrackingSegments.Add(new TrackingSegment
+                    {
+                        Label = label, Color = color, Width = share * TrackingBarWidth, Percent = (share * 100).ToString("0", fr) + " %",
+                        Detail = detail + " (" + v.ToString("N0", fr) + unit + ")"
+                    });
+                }
+                Seg("Fait", "#FF2EBD6B", done, "ce qui est réalisé sur le chantier");
+                Seg("Reste — en cours", "#FFFFC21A", prog, "reste à faire sur les tâches commencées, dans les temps");
+                Seg("Reste — en retard", "#FFF0306E", late, "reste à faire sur les tâches en retard");
+                Seg("Pas encore fait", "#FF5F7AA0", todo, "tâches prévues plus tard, pas encore commencées");
+                if (notDone > 0) Seg("Non réalisé (fin du projet)", "#FF8B1E3F", notDone, "ce qui n'a pas été fait à la fin du projet");
+                double plannedShare = total > 0 ? WorkPlan.Tasks.Sum(t => Weight(t) * (Tracking.TaskPlannedPercent.TryGetValue(t.Id, out double pp) ? pp : 0) / 100.0) / total : 0;
+                TrackingPlannedMarker = plannedShare * TrackingBarWidth;
+                TrackingPlannedMarkerText = "prévu à la date : " + (plannedShare * 100).ToString("0", fr) + " %";
+                double doneShare = total > 0 ? done / total : 0;
+                TrackingDoneHeadline = (doneShare * 100).ToString("0", fr) + " % fait  ·  " + ((1 - doneShare) * 100).ToString("0", fr) + " % reste à faire" +
+                                       (byAmount ? "  (part du montant du projet)" : "  (part des durées)");
+            }
+
             // Suivi simple : une ligne par tache du planning, niveau par niveau.
             if (TrackingTasksView == null)
             {
@@ -401,7 +465,7 @@ namespace DanCI.BOQ.UI.ViewModels
             foreach (TrackingRow r in Tracking.Tasks)
                 TrackingRows.Add(new TrackingRowView(TrackingRowView.SectionTasks, r, WorkPlan.Tasks.Where(t => t.Id == r.Key).ToList()));
             foreach (string n in new[] { nameof(Tracking), nameof(TrackingBudgetText), nameof(TrackingPlannedText), nameof(TrackingEarnedText), nameof(TrackingSpiText),
-                                         nameof(TrackingVarianceText), nameof(TrackingCostText), nameof(TrackingForecastText), nameof(TrackingLateText), nameof(TrackingSummary), nameof(TrackingNotes), nameof(TrackingLegend) })
+                                         nameof(TrackingVarianceText), nameof(TrackingCostText), nameof(TrackingForecastText), nameof(TrackingLateText), nameof(TrackingPlannedMarker), nameof(TrackingPlannedMarkerText), nameof(TrackingDoneHeadline), nameof(TrackingSummary), nameof(TrackingNotes), nameof(TrackingLegend) })
                 Raise(n);
         }
     }
