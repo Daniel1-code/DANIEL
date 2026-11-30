@@ -764,6 +764,7 @@ namespace DanCI.BOQ.Export.Pdf
                 CoverAndDashboardPdf.SchedulePage(container, ctx);
                 GanttPages(container, ctx);
                 if (ctx.HasTracking) TrackingPdf.Page(container, ctx);
+                if (ctx.HasSituation) SituationPdf.Page(container, ctx);
                 CoverAndDashboardPdf.MaterialsPage(container, ctx);
             });
         }

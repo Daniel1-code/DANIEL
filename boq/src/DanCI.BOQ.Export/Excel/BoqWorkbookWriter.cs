@@ -70,6 +70,7 @@ namespace DanCI.BOQ.Export.Excel
                 if (name == BpuSheetName || name == SubDetailSheetName || name == UnitTimesSheetName || name == MaterialsSheetName) return "#6E56CF";
                 if (name == PlanningSheetName) return "#FF7A59";
                 if (name == TrackingSheetName) return "#3DDC84";
+                if (name == SituationSheetName) return "#5CC8FF";
                 if (name == AssumptionsSheetName || name == ChecksSheetName || name == CrossCheckSheetName || name == MethodSheetName) return "#FFC24D";
                 return "#8FA6C8";
             }
@@ -115,6 +116,10 @@ namespace DanCI.BOQ.Export.Excel
             if (ctx.HasTracking)
             {
                 TrackingSheet(wb.AddWorksheet(TrackingSheetName), ctx);
+            }
+            if (ctx.HasSituation)
+            {
+                SituationSheet(wb.AddWorksheet(SituationSheetName), ctx);
             }
             if (ctx.Inventory != null && ctx.Inventory.Count > 0)
             {

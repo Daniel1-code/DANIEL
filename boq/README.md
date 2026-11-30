@@ -3493,6 +3493,18 @@ Leurs couleurs étaient écrites « en dur ». Elles suivent maintenant le thèm
 
 Seuls le tableau de bord, le panneau Diagramme et le Studio 4D restent volontairement sombres.
 
+## 4 duodenonagies-octotricies. Situations de travaux : décomptes mensuels (0.100.0)
+
+Le nouvel onglet « Situations de travaux » transforme l'avancement du Suivi de chantier en facture de situation, à la date d'état.
+- **Articles :** chaque article du BOQ prend l'avancement des tâches qui le portent (lot × niveau), pondéré par les montants. Le cumul % est corrigeable article par article ; un crayon signale la correction.
+- **Clauses du marché :** retenue de garantie, avance de démarrage avec sa plage de remboursement, coefficient de révision K et pénalités de la période. Elles sont enregistrées dans le fichier projet.
+- **Décompte :** travaux cumulés (majorations du devis comprises), part de la période, révision, retenue, remboursement de l'avance, pénalités, TVA, déjà payé et **montant à payer TTC**.
+- **Enregistrer la situation :** la situation est figée dans le projet et déduite de la suivante. Elle reste corrigeable tant que la suivante n'existe pas.
+- **Exports :**
+  - PDF : page « Situation de travaux n° k », avec les articles par lot, le décompte et les visas.
+  - Excel : feuille « Situation de travaux ». Les cumuls % et les clauses y sont modifiables (cellules jaunes) ; le décompte se recalcule par formules.
+- **Correction :** depuis l'ajout de l'onglet Suivi, les liens du tableau de bord vers « Paramètres du projet » ouvraient le Suivi. Ils ouvrent de nouveau les Paramètres.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

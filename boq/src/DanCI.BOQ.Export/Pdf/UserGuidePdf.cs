@@ -1219,6 +1219,22 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Note(col, "Un suivi honnête",
                     "Le réalisé vient uniquement de vos saisies : une tâche sans saisie compte pour 0 %. Une tâche est « en retard » quand son réalisé est inférieur au prévu " +
                     "de plus de 5 points ; à la date de fin du planning, tout ce qui n'est pas à 100 % est « non réalisé ».", Blue);
+                H2(col, "Situations de travaux (décomptes mensuels)");
+                P(col, "L'onglet « Situations de travaux » transforme l'avancement saisi dans le Suivi en facture de situation, à la même date d'état.");
+                Steps(col,
+                    "Dans le Suivi de chantier, choisissez la date d'état (fin du mois) et saisissez le % réalisé de chaque tâche.",
+                    "Ouvrez « Situations de travaux » : chaque article du BOQ reçoit l'avancement des tâches qui le portent (lot × niveau), pondéré par les montants. " +
+                    "Vous pouvez corriger le « Cumul % » d'un article (un crayon jaune le signale) ; vider la case revient au suivi.",
+                    "Renseignez une fois les clauses du marché : retenue de garantie, avance de démarrage et sa plage de remboursement ; chaque mois, le coefficient de révision K et les pénalités.",
+                    "Lisez le décompte : travaux cumulés, période, révision, retenue, remboursement de l'avance, pénalités, TVA, déjà payé, MONTANT À PAYER TTC.",
+                    "Cliquez « Enregistrer la situation » : elle est figée et sera déduite de la suivante. Le mois suivant, changez la date d'état : la situation n° 2 se prépare toute seule.");
+                Bullets(col,
+                    "Le PDF du devis ajoute la page « Situation de travaux n° k » (articles par lot, décompte, visas de l'entreprise, du maître d'œuvre et du maître d'ouvrage).",
+                    "L'Excel ajoute la feuille « Situation de travaux » : les cellules jaunes (Cumul %, clauses) sont modifiables, quantités, montants et décompte se recalculent par formules.",
+                    "Une situation enregistrée peut être corrigée et réenregistrée tant que la suivante n'existe pas ; « Supprimer la dernière » permet de la refaire.");
+                Note(col, "Les clauses du marché prévalent",
+                    "DanCI applique des règles simples et explicites (retenue en % du cumul révisé, avance remboursée linéairement entre deux % d'exécution, révision par un coefficient K sur les travaux de la période). " +
+                    "Vérifiez qu'elles correspondent au CCAP du marché avant d'émettre la situation.", Blue);
             };
             // 14 -----------------------------------------------------------------------------------------------
             yield return col =>
@@ -1227,7 +1243,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 P(col, "Bouton Exporter Excel / PDF (Aperçu… pour voir le PDF avant). Les fichiers sont créés dans le dossier du projet, puis le dossier s'ouvre.");
                 Table(col, new[] { "Fichier", "Contenu" },
                     new[] { "<projet>_BOQ.xlsx", "Classeur complet, formules actives (voir la liste des feuilles ci-dessous)." },
-                    new[] { "<projet>_BOQ.pdf", "Devis signé : page de garde, BOQ, BPU, descriptif, temps unitaires, sous-détail, hypothèses à valider, récapitulatifs, signatures, code de vérification, Gantt." },
+                    new[] { "<projet>_BOQ.pdf", "Devis signé : page de garde, BOQ, BPU, descriptif, temps unitaires, sous-détail, hypothèses à valider, récapitulatifs, signatures, code de vérification, Gantt, suivi et situation de travaux." },
                     new[] { "<projet>_Planning_MSProject.xml", "Planning pour MS Project et Primavera P6." },
                     new[] { "CSV bruts", "Lignes du BOQ et métré élément par élément, pour d'autres outils." });
                 H2(col, "Les feuilles du classeur Excel");

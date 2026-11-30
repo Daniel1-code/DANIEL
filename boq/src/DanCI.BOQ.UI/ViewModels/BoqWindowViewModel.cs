@@ -102,7 +102,9 @@ namespace DanCI.BOQ.UI.ViewModels
         public const int LayersTab = 6;
         public const int LevelsTab = 7;
         public const int PlanningTab = 8;
-        public const int SettingsTab = 9;
+        public const int TrackingTab = 9;
+        public const int SituationsTab = 10;
+        public const int SettingsTab = 11;
 
         private int selectedTab = BoqTab;
 
@@ -477,6 +479,7 @@ namespace DanCI.BOQ.UI.ViewModels
             savedExtraction = project?.Extraction;
             savedPlanning = project?.Planning ?? new DanCI.BOQ.Core.Planning.PlanOverrides();
             savedProgress = project?.Progress ?? new DanCI.BOQ.Core.Planning.SiteProgressData();
+            savedSituations = project?.Situations ?? new DanCI.BOQ.Core.Planning.SituationData();
             trackingDate = savedProgress.StatusDate ?? DateTime.Today;
             Raise(nameof(TrackingDate));
             savedSubDetail = project?.SubDetail;
@@ -648,6 +651,7 @@ namespace DanCI.BOQ.UI.ViewModels
             Extraction = savedExtraction,
             Planning = savedPlanning == null || savedPlanning.IsEmpty ? null : savedPlanning,
             SubDetail = savedSubDetail,
+            Situations = savedSituations == null || savedSituations.IsEmpty ? null : savedSituations,
             Progress = savedProgress == null || (savedProgress.Elements.Count == 0 && savedProgress.ActualCosts.Count == 0 && savedProgress.StatusDate == null) ? null : savedProgress
         };
 

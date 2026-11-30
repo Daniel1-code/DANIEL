@@ -91,6 +91,18 @@ namespace DanCI.BOQ.Export
 
         private DanCI.BOQ.Core.Planning.TrackingReport tracking;
 
+        /// <summary>Situations de travaux du projet (clauses, historique, corrections) ; null = aucune.</summary>
+        public DanCI.BOQ.Core.Planning.SituationData Situations { get; set; }
+
+        /// <summary>Une situation est-elle a exporter ? (suivi renseigne ou situation deja enregistree)</summary>
+        public bool HasSituation => WorkPlan != null && (HasTracking || (Situations != null && Situations.History.Count > 0));
+
+        /// <summary>Situation de travaux a la date d'etat du suivi ; null sans suivi.</summary>
+        public DanCI.BOQ.Core.Planning.SituationReport Situation => !HasSituation ? null : situation ?? (situation =
+            DanCI.BOQ.Core.Planning.WorkSituations.Build(Boq, WorkPlan, Situations ?? new DanCI.BOQ.Core.Planning.SituationData(), SiteProgress?.StatusDate ?? GeneratedAt.Date));
+
+        private DanCI.BOQ.Core.Planning.SituationReport situation;
+
         /// <summary>Modifications du Gantt enregistrees dans le projet (durees, decalages, equipes).</summary>
         public DanCI.BOQ.Core.Planning.PlanOverrides PlanOverrides { get; set; }
 

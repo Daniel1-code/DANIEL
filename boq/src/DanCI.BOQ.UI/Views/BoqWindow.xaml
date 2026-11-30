@@ -2305,6 +2305,157 @@
                 </DockPanel>
             </TabItem>
 
+            <TabItem Header="Situations de travaux" Tag="#FF5CC8FF">
+                <DockPanel>
+                    <!-- Bandeau : situation, montant a payer, commandes -->
+                    <Border DockPanel.Dock="Top" Margin="4,4,4,6" CornerRadius="10" Padding="14,8,14,8" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1"
+                            Background="{DynamicResource Fx.Chic.Panel}">
+                        <StackPanel>
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="Enregistrer la situation" Command="{Binding SaveSituationCommand}" Tag="primary"
+                                            ToolTip="Fige la situation à la date d'état : elle sera déduite de la suivante. On peut la corriger et la réenregistrer tant que la suivante n'existe pas."/>
+                                    <Button Content="Retirer les corrections" Command="{Binding ResetSituationCommand}" Margin="6,0,0,0"
+                                            ToolTip="Chaque article reprend l'avancement calculé à partir du Suivi de chantier."/>
+                                    <Button Content="Supprimer la dernière" Command="{Binding DeleteSituationCommand}" Margin="6,0,0,0"
+                                            ToolTip="Supprime la dernière situation enregistrée (par exemple pour la refaire)."/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Situations de travaux" FontFamily="Segoe UI Light" FontSize="21" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center" Margin="0,0,16,0"
+                                               ToolTip="Décompte mensuel : l'avancement saisi dans le Suivi de chantier devient une facture de situation (cumul, période, retenue de garantie, avance, révision, pénalités, TVA, déjà payé)."/>
+                                    <TextBlock Text="{Binding SituationTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Accent}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <WrapPanel Margin="0,8,0,0">
+                                <Border BorderThickness="2,0,0,0" BorderBrush="#FF00E5FF" Padding="8,0,22,0" Margin="0,0,0,6">
+                                    <StackPanel>
+                                        <TextBlock Text="À PAYER TTC (CETTE SITUATION)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                        <TextBlock Text="{Binding SituationDueText}" FontFamily="Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border BorderThickness="2,0,0,0" BorderBrush="#FF3DDC84" Padding="8,0,22,0" Margin="0,0,0,6">
+                                    <StackPanel>
+                                        <TextBlock Text="CUMUL EXÉCUTÉ HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                        <TextBlock Text="{Binding SituationCumulText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border BorderThickness="2,0,0,0" BorderBrush="#FFFFC21A" Padding="8,0,22,0" Margin="0,0,0,6">
+                                    <StackPanel>
+                                        <TextBlock Text="TRAVAUX DE LA PÉRIODE HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                        <TextBlock Text="{Binding SituationPeriodText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border BorderThickness="2,0,0,0" BorderBrush="#FF9A7BFF" Padding="8,0,0,0" Margin="0,0,0,6">
+                                    <StackPanel>
+                                        <TextBlock Text="CLAUSES DU MARCHÉ" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                        <WrapPanel TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
+                                            <TextBlock Text="Retenue de garantie %" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                            <TextBox Text="{Binding SituationRetention, UpdateSourceTrigger=LostFocus}" Width="44" HorizontalContentAlignment="Right" Margin="0,2,12,2"/>
+                                            <TextBlock Text="Avance %" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                            <TextBox Text="{Binding SituationAdvance, UpdateSourceTrigger=LostFocus}" Width="40" HorizontalContentAlignment="Right" Margin="0,2,4,2"
+                                                     ToolTip="Avance de démarrage, en % du marché HT (0 = pas d'avance)."/>
+                                            <TextBlock Text="remboursée de" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                            <TextBox Text="{Binding SituationRepayStart, UpdateSourceTrigger=LostFocus}" Width="36" HorizontalContentAlignment="Right" Margin="0,2,4,2"/>
+                                            <TextBlock Text="à" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                            <TextBox Text="{Binding SituationRepayEnd, UpdateSourceTrigger=LostFocus}" Width="36" HorizontalContentAlignment="Right" Margin="0,2,4,2"/>
+                                            <TextBlock Text="% d'exécution" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                            <TextBlock Text="Révision K" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                            <TextBox Text="{Binding SituationRevision, UpdateSourceTrigger=LostFocus}" Width="50" HorizontalContentAlignment="Right" Margin="0,2,12,2"
+                                                     ToolTip="Coefficient de révision des prix de la période (1 = pas de révision ; 1,02 = +2 % sur les travaux de la période)."/>
+                                            <TextBlock Text="Pénalités de la période" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                            <TextBox Text="{Binding SituationPenalties, UpdateSourceTrigger=LostFocus}" Width="70" HorizontalContentAlignment="Right" Margin="0,2,0,2"
+                                                     ToolTip="Montant HT des pénalités à déduire sur cette situation."/>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                            </WrapPanel>
+                            <TextBlock Text="{Binding SituationStatus}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <!-- Decompte (droite) + historique -->
+                    <Border DockPanel.Dock="Right" Width="400" Margin="0,0,4,4" CornerRadius="10" Padding="12,10" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1"
+                            Background="{DynamicResource Fx.Chic.Card}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock Text="DÉCOMPTE" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}" Margin="0,0,0,6"/>
+                                <ItemsControl ItemsSource="{Binding SituationTotals}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Fx.Line}" Padding="0,4">
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Foreground="{Binding Color, Converter={StaticResource Ink}}" Margin="8,0,0,0">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsStrong}" Value="True"><Setter Property="FontWeight" Value="Bold"/></DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding Label}" TextWrapping="Wrap" Foreground="{DynamicResource Fx.Chic.Text}" FontSize="11.5"/>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="SITUATIONS ENREGISTRÉES" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}" Margin="0,14,0,6"/>
+                                <ItemsControl ItemsSource="{Binding SituationHistory}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Foreground="{DynamicResource Fx.Chic.Text}" FontSize="11.5" Margin="0,1">
+                                                <Run Text="n°"/><Run Text="{Binding Number, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  ·  "/><Run Text="{Binding Date, Mode=OneWay, StringFormat=dd/MM/yyyy}"/>
+                                                <Run Text="  ·  cumul HT "/><Run Text="{Binding CumulativeHT, Mode=OneWay, StringFormat=N2}"/><Run Text="  ·  payé TTC "/><Run Text="{Binding DueTTC, Mode=OneWay, StringFormat=N2}" FontWeight="SemiBold"/>
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding SituationNotes}" Foreground="{DynamicResource Fx.Chic.Note}" FontSize="10" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                    <!-- Articles : avancement cumule (corrigeable), quantites et montants -->
+                    <DataGrid x:Name="SituationGrid" ItemsSource="{Binding SituationLinesView}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                              HeadersVisibility="Column" SelectionMode="Single" Margin="4,0,8,4" EnableRowVirtualization="True"
+                              VirtualizingPanel.IsVirtualizingWhenGrouping="True">
+                        <DataGrid.GroupStyle>
+                            <GroupStyle ContainerStyle="{StaticResource GroupHeader}"/>
+                        </DataGrid.GroupStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Article" Binding="{Binding Code}" IsReadOnly="True" Width="70"/>
+                            <DataGridTextColumn Header="Désignation" Binding="{Binding Designation}" IsReadOnly="True" Width="3*"/>
+                            <DataGridTextColumn Header="U" Binding="{Binding Unit}" IsReadOnly="True" Width="40"/>
+                            <DataGridTextColumn Header="Qté marché" Binding="{Binding Quantity}" IsReadOnly="True" Width="80" ElementStyle="{StaticResource Number}"/>
+                            <DataGridTextColumn Header="PU" Binding="{Binding UnitPrice}" IsReadOnly="True" Width="80" ElementStyle="{StaticResource Number}"/>
+                            <DataGridTextColumn Header="Montant marché" Binding="{Binding Amount}" IsReadOnly="True" Width="100" ElementStyle="{StaticResource Number}"/>
+                            <DataGridTemplateColumn Header="Cumul %" Width="150">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ToolTip="{Binding OverrideHint}">
+                                            <TextBox Text="{Binding Input, UpdateSourceTrigger=LostFocus}" Width="46" HorizontalContentAlignment="Right" Margin="0,0,4,0"/>
+                                            <TextBlock Text="✎" Foreground="#FFFFC21A" FontWeight="Bold" Margin="0,0,4,0" VerticalAlignment="Center"
+                                                       Visibility="{Binding IsOverridden, Converter={StaticResource BoolToVis}}" ToolTip="Avancement corrigé à la main (vider la case : retour au suivi)."/>
+                                            <Border Width="90" Height="6" CornerRadius="3" Background="{DynamicResource Fx.Chic.Track}" VerticalAlignment="Center">
+                                                <Border Width="{Binding Bar}" HorizontalAlignment="Left" CornerRadius="3" Background="#FF3DDC84"/>
+                                            </Border>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Qté cumulée" Binding="{Binding CumulativeQuantity}" IsReadOnly="True" Width="85" ElementStyle="{StaticResource Number}"/>
+                            <DataGridTextColumn Header="Cumul HT" Binding="{Binding CumulativeAmount}" IsReadOnly="True" Width="100" ElementStyle="{StaticResource Number}"/>
+                            <DataGridTextColumn Header="Précédent" Binding="{Binding PreviousAmount}" IsReadOnly="True" Width="95" ElementStyle="{StaticResource Number}"/>
+                            <DataGridTemplateColumn Header="Période" Width="100" IsReadOnly="True">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding PeriodAmount}" Foreground="{Binding PeriodColor, Converter={StaticResource Ink}}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
             <TabItem Header="Paramètres du projet" Tag="#FFFF8A00">
                 <DockPanel>
                 <Border Style="{StaticResource Chic.Hero}">

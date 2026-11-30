@@ -59,6 +59,9 @@ namespace DanCI.BOQ.Core.Model
         /// <summary>Sous-detail de prix du projet (taux horaire, prix d'achat, K) ; null = celui de l'installation.</summary>
         [JsonPropertyName("sousDetail")] public DanCI.BOQ.Core.Pricing.SubDetailSettings SubDetail { get; set; }
 
+        /// <summary>Situations de travaux : clauses du marche, situations enregistrees, corrections en cours.</summary>
+        [JsonPropertyName("situations")] public DanCI.BOQ.Core.Planning.SituationData Situations { get; set; }
+
         [JsonPropertyName("modifieLe")] public DateTime? SavedAt { get; set; }
 
         /// <summary>Chemin absolu de la bibliotheque de prix, ou null.</summary>

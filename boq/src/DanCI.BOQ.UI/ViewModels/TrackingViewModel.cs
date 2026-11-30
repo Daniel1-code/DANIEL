@@ -403,6 +403,7 @@ namespace DanCI.BOQ.UI.ViewModels
                 DanCI.BOQ.UI.Chart.ViewChartViewModel.Current.SetTracking(null);
                 TrackingTasks.Clear();
                 Raise(nameof(Tracking));
+                RefreshSituation();
                 return;
             }
             Tracking = SiteTracking.Build(WorkPlan, outcome.Boq, savedProgress, trackingDate);
@@ -517,6 +518,7 @@ namespace DanCI.BOQ.UI.ViewModels
                                          nameof(TrackingVarianceText), nameof(TrackingCostText), nameof(TrackingForecastText), nameof(TrackingLateText), nameof(TrackingPlannedMarker), nameof(TrackingPlannedMarkerText), nameof(TrackingDoneHeadline), nameof(TrackingSummary), nameof(TrackingNotes), nameof(TrackingLegend),
                                          nameof(TrackingCountAll), nameof(TrackingCountLate), nameof(TrackingCountRunning), nameof(TrackingCountUpcoming), nameof(TrackingCountDone) })
                 Raise(n);
+            RefreshSituation();
         }
     }
 }
