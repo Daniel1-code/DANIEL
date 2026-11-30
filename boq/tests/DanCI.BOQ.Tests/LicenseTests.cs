@@ -114,5 +114,28 @@ namespace DanCI.BOQ.Tests
                 System.IO.File.Delete(xlsx);
             }
         }
+    
+
+        [Fact]
+        public void Guide_de_l_editeur_et_registre_des_licences()
+        {
+            string dir = Environment.GetEnvironmentVariable("DANCI_KEEP_LICENSE_DOCS") ?? System.IO.Path.Combine(System.IO.Path.GetTempPath(), "danci-lic-" + Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(dir);
+            byte[] pdf = DanCI.BOQ.Export.Pdf.LicenseHandbookPdf.Generate();
+            Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, "Guide_editeur_Licences_DanCI.pdf"), pdf);
+            string xlsx = System.IO.Path.Combine(dir, "Registre_licences_DanCI.xlsx");
+            DanCI.BOQ.Export.Excel.LicenseRegisterWorkbook.Write(xlsx);
+            using (var wb = new ClosedXML.Excel.XLWorkbook(xlsx))
+            {
+                var ws = wb.Worksheet("Licences émises");
+                Assert.Equal("Valide (sans limite)", ws.Cell(5, 10).GetString());
+                ws.Cell(6, 3).Value = "Client test";
+                ws.Cell(6, 8).Value = DateTime.Today.AddDays(10);
+                Assert.Equal("À renouveler", ws.Cell(6, 10).GetString());
+                ws.Cell(6, 8).Value = DateTime.Today.AddDays(-1);
+                Assert.Equal("Expirée", ws.Cell(6, 10).GetString());
+            }
+        }
     }
 }
