@@ -268,7 +268,8 @@ namespace DanCI.BOQ.Tests
                 Assert.Equal("Page de garde", wb.Worksheet(1).Name);
                 Assert.Equal(BoqWorkbookWriter.VisualSheetName, wb.Worksheet(2).Name);
                 Assert.Equal(1, wb.Worksheet(2).Pictures.Count);
-                Assert.Equal(BoqWorkbookWriter.DashboardSheetName, wb.Worksheet(3).Name);
+                Assert.Equal(BoqWorkbookWriter.InteractiveSheetName, wb.Worksheet(3).Name);
+                Assert.Equal(BoqWorkbookWriter.DashboardSheetName, wb.Worksheet(4).Name);
                 Assert.Equal(importedPage ? 2 : 1, wb.Worksheet(1).Pictures.Count);
             }
         }
@@ -321,7 +322,7 @@ namespace DanCI.BOQ.Tests
         {
             ExportContext ctx = ExportTests.Context();
             List<DanCI.BOQ.Core.Preview.SheetPreview> sheets = DanCI.BOQ.Export.Preview.WorkbookPreview.Build(ctx);
-            Assert.Equal(new[] { "Page de garde", "Synthèse visuelle", "Tableau de bord", "Note de méthode", "BOQ", "Récapitulatif", "Hypothèses à valider", "Contrôles de vraisemblance", "Recoupement avec Revit", "Bordereau des prix (BPU)", "BOQ descriptif", "Temps unitaires", "Sous-détail des prix", "Matériaux", "BOQ par niveau", "Planning", "Détail du métré", "Audit", "Hypothèses", "Exclus" },
+            Assert.Equal(new[] { "Page de garde", "Synthèse visuelle", "Tableau interactif", "Tableau de bord", "Note de méthode", "BOQ", "Récapitulatif", "Hypothèses à valider", "Contrôles de vraisemblance", "Recoupement avec Revit", "Bordereau des prix (BPU)", "BOQ descriptif", "Temps unitaires", "Sous-détail des prix", "Matériaux", "BOQ par niveau", "Planning", "Détail du métré", "Audit", "Hypothèses", "Exclus" },
                 sheets.Select(s => s.Name).ToArray());
             // Le TTC calcule par la formule Excel apparait dans l'apercu de la feuille BOQ.
             string ttc = ctx.Boq.TotalIncludingVat.ToString("#,##0.00", System.Globalization.CultureInfo.InvariantCulture);
@@ -366,7 +367,7 @@ namespace DanCI.BOQ.Tests
             ctx.Cover = new CoverSettings { Theme = theme };
             string path = Path.Combine(dir, "devis.xlsx");
             BoqWorkbookWriter.BoqSheetMap map = BoqWorkbookWriter.Write(ctx, path);
-            Assert.Equal(4, map.Charts.Count);
+            Assert.Equal(6, map.Charts.Count); // 4 au tableau de bord + 2 au tableau interactif
 
             using (var doc = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(path, false))
             {

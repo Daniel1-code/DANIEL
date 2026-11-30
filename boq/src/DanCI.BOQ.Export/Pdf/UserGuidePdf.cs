@@ -886,6 +886,16 @@ namespace DanCI.BOQ.Export.Pdf
                 P(col, "Premier onglet : note de santé du devis, répartition par lot, prix à saisir, voyants (problèmes à corriger), Pareto des articles qui font le devis, quantités clés. " +
                        "Chaque tuile est cliquable et mène à l'endroit à corriger.");
                 Figure(col, dashboardSvg, "Exemple : tableau de bord exporté par l'extension (projet exemple).", 300);
+                H2(col, "La planche « Dynamique du devis » est manipulable");
+                P(col, "Le bouton « ▣ Planche » affiche la même planche que le PDF, mais elle n'est pas une simple image : survolez-la, chaque zone s'éclaire et une bulle donne le chiffre exact.");
+                Bullets(col,
+                    "Clic sur une barre ou une ligne de lot : le BOQ s'ouvre filtré sur ce lot.",
+                    "Clic sur un article du Pareto (A à E) : le BOQ s'ouvre sur cet article et son détail de métré.",
+                    "Clic sur un voyant, la santé du devis ou le profil d'audit : ouvre l'endroit à corriger (prix à saisir, onglet Audit…).",
+                    "Clic sur une quantité clé, ou clic droit sur un lot ou un article : les éléments sont sélectionnés et zoomés dans Revit.");
+                P(col, "Dans Excel, la feuille « Tableau interactif » reprend la planche en version vivante : choisissez un niveau et un lot dans les deux listes déroulantes ; " +
+                       "le montant, la part du total, le nombre d'articles, les articles sans prix et les deux graphiques (montant par lot, montant par niveau) se recalculent. " +
+                       "Des liens en haut de la feuille « Synthèse visuelle » ouvrent chaque partie.");
             };
             // 4 ------------------------------------------------------------------------------------------------
             yield return col =>
@@ -1220,7 +1230,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                     new[] { "CSV bruts", "Lignes du BOQ et métré élément par élément, pour d'autres outils." });
                 H2(col, "Les feuilles du classeur Excel");
                 Table(col, new[] { "Feuille", "Contenu" },
-                    new[] { "Page de garde, Synthèse visuelle, Tableau de bord", "Présentation du devis et indicateurs." },
+                    new[] { "Page de garde, Synthèse visuelle, Tableau interactif, Tableau de bord", "Présentation du devis et indicateurs ; le tableau interactif se pilote par niveau et par lot (listes déroulantes)." },
                     new[] { "BOQ, Récapitulatif", "Le bordereau et les totaux par lot (formules)." },
                     new[] { "Hypothèses à valider", "Tout ce qui est estimé, avec colonnes de visa (chapitre 15)." },
                     new[] { "Bordereau des prix (BPU), BOQ descriptif", "Prix unitaires et descriptions." },

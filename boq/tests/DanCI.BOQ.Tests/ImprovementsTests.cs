@@ -6,6 +6,7 @@ using ClosedXML.Excel;
 using DanCI.BOQ.Core.Model;
 using DanCI.BOQ.Core.Pricing;
 using DanCI.BOQ.Export;
+using DanCI.BOQ.Export.Excel;
 using Xunit;
 
 namespace DanCI.BOQ.Tests
@@ -259,6 +260,73 @@ namespace DanCI.BOQ.Tests
             System.Xml.Linq.XDocument.Parse(svg);   // SVG bien forme
             byte[] png = DanCI.BOQ.Export.Pdf.DashboardBoard.Png(ctx, history, 0.5);
             Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, png.Take(4).ToArray());
+        }
+
+        [Fact]
+        public void Planche_manipulable_zones_cliquables_dans_la_planche()
+        {
+            ExportContext ctx = ExportTests.Context();
+            var zones = DanCI.BOQ.Export.Pdf.DashboardBoard.HitZones(ctx);
+            Assert.True(zones.Count >= 8);
+            // Chaque lot affiche est cliquable (filtre du BOQ) et selectionnable dans Revit.
+            foreach (var lot in ctx.Dashboard.Lots.Take(6))
+            {
+                Assert.Contains(zones, z => z.Action == "lot:" + lot.Code && z.CanSelect);
+            }
+            Assert.Contains(zones, z => z.Action == "prix");
+            Assert.Contains(zones, z => z.Action == "audit");
+            Assert.All(zones, z =>
+            {
+                Assert.True(z.X >= 0 && z.Y >= 0 && z.W > 0 && z.H > 0);
+                Assert.True(z.X + z.W <= DanCI.BOQ.Export.Pdf.DashboardBoard.Width + 1 && z.Y + z.H <= DanCI.BOQ.Export.Pdf.DashboardBoard.Height + 1);
+                Assert.False(string.IsNullOrWhiteSpace(z.Tooltip));
+            });
+        }
+
+        [Fact]
+        public void Classeur_tableau_interactif_listes_et_formules()
+        {
+            ExportContext ctx = ExportTests.Context();
+            string dir = Path.Combine(Path.GetTempPath(), "danci-interactif-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                string xlsx = Path.Combine(dir, "devis.xlsx");
+                BoqWorkbookWriter.Write(ctx, xlsx);
+                using (var wb = new XLWorkbook(xlsx))
+                {
+                    IXLWorksheet ws = wb.Worksheet(BoqWorkbookWriter.InteractiveSheetName);
+                    Assert.Equal("Tous les niveaux", ws.Cell("D5").GetString());
+                    Assert.Equal("Tous les lots", ws.Cell("I5").GetString());
+                    Assert.True(ws.Cell("D5").HasDataValidation);
+                    Assert.True(ws.Cell("I5").HasDataValidation);
+                    Assert.StartsWith("SUMIFS(", ws.Cell("B8").FormulaA1);
+                    // « Tous les niveaux » + « Tous les lots » = total des travaux de l'analyse.
+                    double all = ws.Cell("B8").GetDouble();
+                    Assert.Equal((double)ctx.Boq.AllLines.Sum(l => l.Amount ?? 0m), all, 0);
+                    // Choisir un lot : la selection se limite a ce lot.
+                    var lot = ctx.Boq.Lots.First(l => l.Total > 0);
+                    ws.Cell("I5").Value = lot.Code;
+                    wb.RecalculateAllFormulas();
+                    Assert.Equal((double)lot.Total, ws.Cell("B8").GetDouble(), 0);
+                    // Liens de la planche vers la feuille interactive.
+                    IXLWorksheet visual = wb.Worksheet(BoqWorkbookWriter.VisualSheetName);
+                    Assert.True(visual.Cell(1, 1).HasHyperlink);
+                }
+                // Graphiques natifs presents (ils suivent les listes de choix).
+                using (var doc = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(xlsx, false))
+                {
+                    var sheet = doc.WorkbookPart.Workbook.Sheets.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>()
+                                   .First(s => s.Name == BoqWorkbookWriter.InteractiveSheetName);
+                    var part = (DocumentFormat.OpenXml.Packaging.WorksheetPart)doc.WorkbookPart.GetPartById(sheet.Id);
+                    Assert.NotNull(part.DrawingsPart);
+                    Assert.True(part.DrawingsPart.ChartParts.Count() >= 1);
+                }
+            }
+            finally
+            {
+                try { Directory.Delete(dir, true); } catch (IOException) { }
+            }
         }
 
         [Fact]

@@ -92,6 +92,83 @@ namespace DanCI.BOQ.Export.Pdf
             return sb.ToString();
         }
 
+        /// <summary>
+        /// Zones cliquables de la planche (memes coordonnees que le dessin) : la fenetre les pose
+        /// sur l'image pour la rendre manipulable. Les zones de detail (barres, lignes) viennent
+        /// apres les panneaux : elles sont au-dessus et prennent le clic.
+        /// </summary>
+        public static List<BoardHitZone> HitZones(ExportContext ctx)
+        {
+            var z = new List<BoardHitZone>();
+            BoqDashboard d = ctx?.Dashboard;
+            if (d == null) return z;
+            void Add(double x, double y, double w, double h, string action, string tip, bool select = false) =>
+                z.Add(new BoardHitZone { X = x, Y = y, W = w, H = h, Action = action, Tooltip = tip, CanSelect = select });
+
+            // Panneaux entiers.
+            Add(30, 30, 1080, 150, "boq", "Dynamique du devis — ouvrir le BOQ");
+            Add(30, 204, 270, 436, "audit", "Voyants — ouvrir l'onglet Audit");
+            Add(30, 664, 270, 306, "prix", "Santé du devis — saisir les prix manquants");
+            Add(324, 204, 786, 266, "boq", "Répartition par lot — cliquez un lot pour filtrer le BOQ");
+            Add(1134, 30, 436, 440, "audit", "Statut du montant (mesuré / estimé / forfait) — voir ce qui est estimé");
+            Add(324, 494, 306, 476, "boq", "Quantités clés — cliquez une ligne pour voir les éléments dans Revit");
+            Add(654, 494, 306, 476, "boq", "Pareto — cliquez un article pour l'ouvrir");
+            Add(984, 494, 586, 476, "audit", "Profil d'audit — ouvrir l'onglet Audit");
+
+            // Voyants : une ligne par voyant.
+            int y = 486;
+            foreach (DashboardSignal s in d.Signals.Take(5))
+            {
+                Add(44, y - 20, 242, 28, string.IsNullOrEmpty(s.Target) ? "audit" : s.Target,
+                    s.Title + (string.IsNullOrWhiteSpace(s.Action) ? string.Empty : " — " + s.Action));
+                y += 30;
+            }
+
+            // Repartition par lot : barres et lignes du tableau.
+            var lots = d.Lots.Take(9).ToList();
+            double slot = lots.Count == 0 ? 1 : 360.0 / lots.Count;
+            for (int i = 0; i < lots.Count; i++)
+            {
+                LotShare l = lots[i];
+                Add(362 + i * slot, 230, slot, 220, "lot:" + l.Code, LotTip(l, d), true);
+            }
+            double ty = 314;
+            foreach (LotShare l in d.Lots.Take(6))
+            {
+                Add(758, ty - 17, 340, 23, "lot:" + l.Code, LotTip(l, d), true);
+                ty += 24;
+            }
+
+            // Quantites cles : une ligne par quantite.
+            double qy = 574;
+            foreach (KeyQuantity q in d.KeyQuantities.Take(6))
+            {
+                Add(338, qy - 22, 280, 44, "qty:" + q.Kind,
+                    q.Label + " : " + q.Value.ToString("N2", Fr) + " " + q.Unit.Symbol() + " (" + Pct(q.MeasuredShare) + " mesuré) — clic : voir dans Revit", true);
+                qy += 50;
+            }
+
+            // Pareto : legende (A..E) et arcs.
+            var top = d.Pareto.Take(5).ToList();
+            string[] letters = { "A", "B", "C", "D", "E" };
+            double ly = 836;
+            for (int i = 0; i < top.Count; i++)
+            {
+                double lx = 678 + (i % 3) * 92;
+                if (i == 3) ly += 20;
+                string tip = letters[i] + " · " + top[i].Code + " " + top[i].Designation + " : " + Compact(top[i].Amount) + " " + d.Currency +
+                             " (" + Pct(top[i].Share) + ", cumul " + Pct(top[i].CumulativeShare) + ")";
+                Add(lx - 8, ly - 16, 90, 20, "article:" + top[i].Code, tip, true);
+                double r = 92 - i * 16;
+                Add(748 + 20 + (double)top[i].Share * 220 - 12, 700 - r - 12, 40, 24, "article:" + top[i].Code, tip, true);
+            }
+            return z;
+        }
+
+        private static string LotTip(LotShare l, BoqDashboard d) =>
+            "Lot " + l.Code + " — " + l.Designation + " : " + Compact(l.Amount) + " " + d.Currency + " (" + Pct(l.Share) + ")" +
+            (l.LinesWithoutPrice > 0 ? ", " + l.LinesWithoutPrice + " ligne(s) sans prix" : string.Empty) + " — clic : filtrer le BOQ ; clic droit : voir dans Revit";
+
         /// <summary>La planche sans son rectangle de fond (posee sur une page qui porte deja le degrade).</summary>
         public static string WithoutBackground(string svg) =>
             svg.Replace("<rect width='" + Width + "' height='" + Height + "' fill='url(#bg)'/>", string.Empty);

@@ -596,7 +596,7 @@
                                 </Ellipse.Triggers>
                             </Ellipse>
                             <TextBlock Text="EN DIRECT — dernière analyse" Foreground="{DynamicResource Fx.Ink.Green}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <TextBlock Text="   ·   Cliquez sur une tuile, un lot, un voyant ou un article pour l'ouvrir ; ⊙ = voir dans Revit." Foreground="{DynamicResource Fx.Muted}" FontSize="11" VerticalAlignment="Center"/>
+                            <TextBlock Text="   ·   Cliquez sur une tuile, un lot, un voyant ou un article pour l'ouvrir — aussi sur la planche ; ⊙ ou clic droit = voir dans Revit." Foreground="{DynamicResource Fx.Muted}" FontSize="11" VerticalAlignment="Center"/>
                         </StackPanel>
                     </DockPanel>
                 </Border>
@@ -604,7 +604,48 @@
                 <!-- Planche dessinee (meme rendu que le PDF et Excel), sur demande. -->
                 <Border Background="{DynamicResource Fx.Night}" Visibility="{Binding ShowBoardView, Converter={StaticResource BoolToVis}}">
                     <Viewbox Stretch="Uniform" StretchDirection="Both" Margin="6">
-                        <Image Source="{Binding DashboardImage}" Width="1600" Height="1000" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <Grid Width="1600" Height="1000">
+                            <Image Source="{Binding DashboardImage}" Width="1600" Height="1000" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <!-- Zones cliquables : la planche est manipulable (clic = ouvrir, clic droit = voir dans Revit). -->
+                            <ItemsControl ItemsSource="{Binding BoardZones}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><Canvas Width="1600" Height="1000"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemContainerStyle>
+                                    <Style TargetType="ContentPresenter">
+                                        <Setter Property="Canvas.Left" Value="{Binding X}"/>
+                                        <Setter Property="Canvas.Top" Value="{Binding Y}"/>
+                                    </Style>
+                                </ItemsControl.ItemContainerStyle>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Width="{Binding W}" Height="{Binding H}" Cursor="Hand" ToolTip="{Binding Tooltip}" Focusable="False"
+                                                Command="{Binding DataContext.BoardZoneCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}">
+                                            <Button.InputBindings>
+                                                <MouseBinding MouseAction="RightClick"
+                                                              Command="{Binding DataContext.BoardZoneSelectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                              CommandParameter="{Binding}"/>
+                                            </Button.InputBindings>
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="Hit" Background="#01000000" BorderBrush="Transparent" BorderThickness="2" CornerRadius="10"/>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Hit" Property="Background" Value="#1A00E5FF"/>
+                                                            <Setter TargetName="Hit" Property="BorderBrush" Value="#B300E5FF"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsPressed" Value="True">
+                                                            <Setter TargetName="Hit" Property="Background" Value="#3300E5FF"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
                     </Viewbox>
                 </Border>
                 <!-- Tableau de bord interactif (vue par defaut) -->

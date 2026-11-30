@@ -65,7 +65,7 @@ namespace DanCI.BOQ.Export.Excel
         {
             string Tab(string name)
             {
-                if (name == "Page de garde" || name == DashboardSheetName || name.StartsWith("Synth", StringComparison.Ordinal)) return "#0B1730";
+                if (name == "Page de garde" || name == DashboardSheetName || name == InteractiveSheetName || name.StartsWith("Synth", StringComparison.Ordinal)) return "#0B1730";
                 if (name == "BOQ" || name == "Récapitulatif" || name == LevelsSheetName || name == DescriptiveSheetName) return "#00B8D4";
                 if (name == BpuSheetName || name == SubDetailSheetName || name == UnitTimesSheetName || name == MaterialsSheetName) return "#6E56CF";
                 if (name == PlanningSheetName) return "#FF7A59";
@@ -88,6 +88,8 @@ namespace DanCI.BOQ.Export.Excel
             wb.Style.Font.FontSize = 10;
             IXLWorksheet cover = wb.AddWorksheet("Page de garde");
             VisualBoard(wb, ctx);
+            // Version manipulable de la planche : listes de choix, indicateurs et graphiques vivants.
+            IXLWorksheet interactiveSheet = wb.AddWorksheet(InteractiveSheetName);
             // Tableau de bord juste apres la page de garde ; rempli apres le BOQ pour en reprendre les cellules.
             IXLWorksheet dashboardSheet = wb.AddWorksheet(DashboardSheetName);
             DesignSheet(wb, ctx); // images de la conception (vue 3D, plans), juste apres le tableau de bord
@@ -95,6 +97,7 @@ namespace DanCI.BOQ.Export.Excel
             Cover(cover, ctx);
             BoqSheetMap map = Boq(wb.AddWorksheet("BOQ"), ctx);
             DashboardSheet(dashboardSheet, ctx, map);
+            InteractiveSheet(interactiveSheet, ctx, map);
             Recap(wb.AddWorksheet("Récapitulatif"), ctx, map);
             AssumptionsSheet(wb.AddWorksheet(AssumptionsSheetName), ctx);
             ChecksSheet(wb.AddWorksheet(ChecksSheetName), ctx);
@@ -374,12 +377,31 @@ namespace DanCI.BOQ.Export.Excel
                     byte[] png = DanCI.BOQ.Export.Pdf.DashboardBoard.Png(ctx, ctx.RevisionHistory, 1.0);
                     using (var stream = new System.IO.MemoryStream(png))
                     {
-                        ws.AddPicture(stream).MoveTo(ws.Cell(1, 1), 8, 8).WithSize(1600, 1000);
+                        ws.AddPicture(stream).MoveTo(ws.Cell(3, 1), 8, 4).WithSize(1600, 1000);
                     }
+                    // Liens au-dessus de la planche : chaque panneau s'ouvre dans sa feuille manipulable.
+                    var links = new (string Label, string Sheet)[]
+                    {
+                        ("▸ TABLEAU INTERACTIF (choisir niveau / lot)", InteractiveSheetName), ("▸ Répartition par lot, Pareto, quantités", DashboardSheetName),
+                        ("▸ BOQ", "BOQ"), ("▸ Prix unitaires (BPU)", BpuSheetName), ("▸ Profil d'audit", ChecksSheetName)
+                    };
+                    int col = 1;
+                    foreach (var l in links)
+                    {
+                        int span = l.Sheet == InteractiveSheetName ? 6 : 4;
+                        IXLRange cell = ws.Range(1, col, 1, col + span - 1).Merge();
+                        cell.Value = l.Label;
+                        cell.FirstCell().SetHyperlink(new XLHyperlink("'" + l.Sheet + "'!A1"));
+                        cell.Style.Font.SetFontColor(XLColor.FromHtml(l.Sheet == InteractiveSheetName ? "#00E5FF" : "#9FB3D9")).Font.SetBold(l.Sheet == InteractiveSheetName)
+                            .Font.SetUnderline(XLFontUnderlineValues.None).Fill.SetBackgroundColor(XLColor.FromHtml("#152948"))
+                            .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+                        col += span + 1;
+                    }
+                    ws.Row(1).Height = 20;
                     ws.PageSetup.PaperSize = XLPaperSize.A4Paper;
                     ws.PageSetup.PageOrientation = XLPageOrientation.Landscape;
                     ws.PageSetup.FitToPages(1, 1);
-                    ws.PageSetup.PrintAreas.Add(1, 1, 52, 26);
+                    ws.PageSetup.PrintAreas.Add(1, 1, 54, 26);
                     return;
                 }
                 catch (Exception ex)

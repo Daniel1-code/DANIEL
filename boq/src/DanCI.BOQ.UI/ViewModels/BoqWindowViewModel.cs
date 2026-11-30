@@ -83,6 +83,8 @@ namespace DanCI.BOQ.UI.ViewModels
             DashboardSelectCommand = new RelayCommand(DashboardSelect, p => p != null && outcome?.Boq != null);
             ClearLotFilterCommand = new RelayCommand(_ => LotFilter = null, _ => !string.IsNullOrEmpty(LotFilter));
             ToggleBoardCommand = new RelayCommand(_ => ShowBoard = !ShowBoard);
+            BoardZoneCommand = new RelayCommand(p => BoardZoneClick(p as DanCI.BOQ.Core.Dashboard.BoardHitZone));
+            BoardZoneSelectCommand = new RelayCommand(p => BoardZoneSelect(p as DanCI.BOQ.Core.Dashboard.BoardHitZone));
             ShowSettingsCommand = new RelayCommand(_ => SelectedTab = SettingsTab);
             ColorizeCommand = new RelayCommand(p =>
             {
@@ -320,9 +322,81 @@ namespace DanCI.BOQ.UI.ViewModels
             Select(refs);
         }
 
-        /// <summary>Affiche la planche (PNG) rendue par l'hote ; null = repli sur le tableau de bord simple.</summary>
-        public void SetDashboardImage(byte[] png)
+        // ------------------------------------------------------------ planche manipulable
+        /// <summary>Zones cliquables posees sur la planche (coordonnees 1600 × 1000).</summary>
+        public System.Collections.ObjectModel.ObservableCollection<DanCI.BOQ.Core.Dashboard.BoardHitZone> BoardZones { get; } =
+            new System.Collections.ObjectModel.ObservableCollection<DanCI.BOQ.Core.Dashboard.BoardHitZone>();
+
+        public ICommand BoardZoneCommand { get; }
+        public ICommand BoardZoneSelectCommand { get; }
+
+        /// <summary>Clic sur la planche : ouvre l'endroit ou lire ou corriger ce qui a ete clique.</summary>
+        private void BoardZoneClick(DanCI.BOQ.Core.Dashboard.BoardHitZone zone)
         {
+            string a = zone?.Action;
+            if (string.IsNullOrEmpty(a)) return;
+            if (a.StartsWith("lot:", StringComparison.Ordinal))
+            {
+                LotFilter = a.Substring(4);
+                SelectedTab = BoqTab;
+                Status = "BOQ filtré sur le lot " + LotFilter + " (clic sur la planche). Effacez le filtre pour revoir tous les lots.";
+            }
+            else if (a.StartsWith("article:", StringComparison.Ordinal))
+            {
+                string code = a.Substring(8);
+                LotFilter = null;
+                SelectedTab = BoqTab;
+                SelectedLine = Lines.FirstOrDefault(l => l.Code == code);
+                Status = "Article " + code + " : détail du métré ci-dessous ; double-clic pour le voir dans Revit.";
+            }
+            else if (a.StartsWith("qty:", StringComparison.Ordinal))
+            {
+                BoardZoneSelect(zone);
+            }
+            else
+            {
+                Navigate(a);
+            }
+        }
+
+        /// <summary>Clic droit sur la planche : selectionne et zoome les elements correspondants dans Revit.</summary>
+        private void BoardZoneSelect(DanCI.BOQ.Core.Dashboard.BoardHitZone zone)
+        {
+            string a = zone?.Action;
+            if (string.IsNullOrEmpty(a) || !zone.CanSelect) return;
+            IEnumerable<BoqLine> lines = Lines.Select(l => l.Line);
+            List<ElementRef> refs;
+            if (a.StartsWith("lot:", StringComparison.Ordinal))
+            {
+                string code = a.Substring(4);
+                refs = lines.Where(l => l.LotCode == code).SelectMany(l => l.ElementRefs).Distinct().ToList();
+            }
+            else if (a.StartsWith("article:", StringComparison.Ordinal))
+            {
+                string code = a.Substring(8);
+                refs = lines.Where(l => l.Code == code).SelectMany(l => l.ElementRefs).Distinct().ToList();
+            }
+            else if (a.StartsWith("qty:", StringComparison.Ordinal))
+            {
+                string kind = a.Substring(4);
+                refs = lines.SelectMany(l => l.Contributions).Where(c => c.Element.Kind == kind)
+                            .Select(c => ElementRef.Of(c.Element)).Distinct().ToList();
+            }
+            else
+            {
+                return;
+            }
+            Select(refs);
+        }
+
+        /// <summary>Affiche la planche (PNG) rendue par l'hote ; null = repli sur le tableau de bord simple.</summary>
+        public void SetDashboardImage(byte[] png, IEnumerable<DanCI.BOQ.Core.Dashboard.BoardHitZone> zones = null)
+        {
+            BoardZones.Clear();
+            if (png != null && png.Length > 0 && zones != null)
+            {
+                foreach (var z in zones) BoardZones.Add(z);
+            }
             if (png == null || png.Length == 0)
             {
                 DashboardImage = null;

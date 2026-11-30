@@ -3449,6 +3449,23 @@ Au-dessus du tableau du suivi, une barre montre la part du montant du projet (à
 
 Le pourcentage fait et reste à faire est affiché en titre, avec une légende chiffrée. Le guide (chapitre 14) décrit ce diagramme.
 
+## 4 duodenonagies-quattuortricies. Tableau de bord manipulable : planche cliquable et Excel interactif (0.96.0)
+
+La planche « Dynamique du devis » n'est plus une simple image.
+
+**Dans la fenêtre**, des zones actives sont posées sur la planche ; elles s'éclairent au survol et une bulle donne le chiffre exact :
+- **Barre ou ligne de lot :** le clic ouvre le BOQ filtré sur ce lot ; le clic droit sélectionne ses éléments dans Revit.
+- **Article du Pareto :** le clic ouvre l'article dans le BOQ.
+- **Quantité clé :** le clic sélectionne les éléments dans Revit.
+- **Voyants, santé, statut, audit :** le clic ouvre l'endroit à corriger.
+
+**Dans Excel**, une nouvelle feuille « Tableau interactif » suit la Synthèse visuelle. On choisit un niveau et un lot dans deux listes déroulantes ; ces calculs suivent alors le choix :
+- le montant HT de la sélection et sa part du total ;
+- le nombre d'articles et les articles sans prix ;
+- deux graphiques natifs : montant par lot et montant par niveau.
+
+À droite, un tableau de données filtrable donne, par niveau, lot et article : la quantité, le PU et le montant (formule). La feuille « Synthèse visuelle » porte des liens vers chaque partie.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
