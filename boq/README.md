@@ -3602,6 +3602,29 @@ Le catalogue, les prix, le BOQ par niveau, le planning, l'audit, le contrôle de
 
 **Exports et aperçu :** ils fonctionnent comme pour Revit, et les fichiers sont créés à côté du fichier IFC.
 
+## 4 duodenonagies-quadraginta-quinque. Devis au format Word (0.107.0)
+
+Le bouton « Exporter Excel / PDF / Word » crée aussi **<projet>_Devis.docx**, un devis entièrement modifiable dans Word (ou LibreOffice).
+
+**Contenu :** il reprend les mêmes données que le PDF :
+- page de garde : logo, émetteur, projet, image du modèle, maître d'ouvrage, indice, date, montant TTC ;
+- note de méthode ;
+- BOQ par niveau ou par lot, avec sous-totaux ;
+- bordereau des prix unitaires, avec les prix en toutes lettres ;
+- hypothèses à valider ;
+- récapitulatifs par niveau et par lot, totaux, montant en lettres ;
+- conditions de l'offre, visas du circuit de validation et cases de signature.
+
+En-tête et pied de page : projet, indice, version, empreinte du métré et numéros de page.
+
+**Ce qui n'est jamais inventé :** un prix manquant reste « — » ou « À CHIFFRER », et l'avertissement « MINORANTS » apparaît comme dans le PDF.
+
+**Sans Word installé :** le fichier est écrit avec Open XML (bibliothèque déjà fournie avec ClosedXML). Un test vérifie qu'il respecte le schéma Office, pour que Word l'ouvre sans proposer de « réparation ».
+
+**Ce qui reste dans le PDF seulement :** le code QR, le tableau de bord, les pages de conception, le Gantt, le suivi, la situation et la charte. Le Word est fait pour être retouché, le PDF pour être signé.
+
+**Correction du Studio 4D :** le message « The type initializer for ChartServer threw an exception » venait du format des arêtes, créé hors du rendu de Revit. Il est maintenant créé pendant le rendu.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

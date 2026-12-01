@@ -87,7 +87,7 @@ namespace DanCI.BOQ.UI.Preview
             buttons.Children.Add(slider);
             if (export != null)
             {
-                var exportButton = new Button { Content = "Exporter Excel / PDF", Tag = "primary", Margin = new Thickness(16, 0, 4, 0) };
+                var exportButton = new Button { Content = "Exporter Excel / PDF / Word", Tag = "primary", Margin = new Thickness(16, 0, 4, 0) };
                 exportButton.Click += (s, e) =>
                 {
                     export();

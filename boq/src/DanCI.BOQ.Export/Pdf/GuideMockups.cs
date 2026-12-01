@@ -221,7 +221,7 @@ namespace DanCI.BOQ.Export.Pdf
             int n(int v) => numbered ? v : 0;
             y = Toolbar(s, y, new[]
             {
-                L("Portée :"), S("Modèle entier", n(1)), S("Niveaux", 0), Pr("Analyser", n(2)), B("Aperçu…", n(3)), B("Exporter Excel / PDF", n(4)),
+                L("Portée :"), S("Modèle entier", n(1)), S("Niveaux", 0), Pr("Analyser", n(2)), B("Aperçu…", n(3)), B("Exporter Excel / PDF / Word", n(4)),
                 B("Écrire les codes dans le modèle", n(5)), L("Phase métrée :"), S("Nouvelle construction", n(6)), C("Démolitions de la phase (lot séparé)", n(7)),
                 S("Liens RVT", n(8)), L("Prix :"), B("Choisir…", n(9)), B("Installation"), B("Saisir les prix…", n(10)), B("Modèle Excel des prix…"),
                 L("Vue 3D colorée :"), B("Par lot", n(11)), B("Par statut"), B("Par prix"), B("Nomenclatures BOQ", n(12)), B("Diagramme dans Revit")

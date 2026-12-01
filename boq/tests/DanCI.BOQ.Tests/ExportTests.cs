@@ -179,14 +179,15 @@ namespace DanCI.BOQ.Tests
         }
 
         [Fact]
-        public void Export_complet_cinq_fichiers()
+        public void Export_complet_six_fichiers()
         {
             string dir = Path.Combine(Path.GetTempPath(), "danci-boq-export-" + Guid.NewGuid().ToString("N"));
             try
             {
                 ExportResult r = BoqExporter.ExportAll(Context(), dir, "test");
                 Assert.Empty(r.Errors);
-                Assert.Equal(5, r.Files.Count); // Excel, PDF, planning MS Project, 2 CSV
+                Assert.Equal(6, r.Files.Count); // Excel, PDF, Word, planning MS Project, 2 CSV
+                Assert.Single(r.Files, f => f.EndsWith("_Devis.docx"));
                 Assert.Single(r.Files, f => f.EndsWith("_Planning_MSProject.xml"));
                 Assert.All(r.Files, f => Assert.True(new FileInfo(f).Length > 0, f));
                 using (var wb = new XLWorkbook(r.Files.Single(f => f.EndsWith(".xlsx"))))

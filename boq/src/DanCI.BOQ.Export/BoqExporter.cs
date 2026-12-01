@@ -18,7 +18,7 @@ namespace DanCI.BOQ.Export
         public List<string> Warnings { get; } = new List<string>();
     }
 
-    /// <summary>Excel + PDF + CSV bruts. Un format en echec n'empeche pas les autres.</summary>
+    /// <summary>Excel + PDF + Word + CSV bruts. Un format en echec n'empeche pas les autres.</summary>
     public static class BoqExporter
     {
         public static ExportResult ExportAll(ExportContext ctx, string folder, string stem)
@@ -41,6 +41,8 @@ namespace DanCI.BOQ.Export
             {
                 Try(result, basePath + "_BOQ.pdf", p => BoqPdfWriter.Write(ctx, p), "PDF");
             }
+            // Devis Word (.docx), modifiable : memes donnees que le PDF.
+            Try(result, basePath + "_Devis.docx", p => DanCI.BOQ.Export.Word.BoqWordWriter.Write(ctx, p), "Word");
             // Planning pour MS Project / Primavera P6 (XML MSPDI).
             if (ctx.WorkPlan != null && ctx.WorkPlan.Tasks.Count > 0)
                 Try(result, basePath + "_Planning_MSProject.xml", p => DanCI.BOQ.Core.Planning.MsProjectXmlWriter.WriteFile(p, ctx.WorkPlan,

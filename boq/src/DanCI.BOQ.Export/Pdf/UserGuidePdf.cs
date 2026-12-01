@@ -888,7 +888,7 @@ namespace DanCI.BOQ.Export.Pdf
                     "Portée : modèle entier, vue active, sélection ou niveaux choisis (liste Niveaux).",
                     "Analyser : lit la maquette et calcule le métré, le BOQ, le planning. La maquette n'est jamais modifiée.",
                     "Aperçu… : montre le PDF avant de l'enregistrer.",
-                    "Exporter Excel / PDF : crée tout le dossier (chapitre 14).",
+                    "Exporter Excel / PDF / Word : crée tout le dossier (chapitre 14).",
                     "Écrire les codes dans le modèle : écrit le code d'article et le lot dans chaque élément (paramètres partagés DanCI), après confirmation.",
                     "Phase métrée : la phase des travaux à chiffrer.",
                     "Démolitions de la phase : chiffre les démolitions dans un lot séparé.",
@@ -1207,7 +1207,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                     "Pendant le chantier, saisissez l'avancement réel (Réel %) à la date d'état : retards et glissements apparaissent.");
                 if (gantt != null && gantt.Count > 0) Figure(col, gantt[0], "Exemple : Gantt du PDF exporté (projet exemple).", 290);
                 Note(col, "MS Project et Primavera", "Bouton « Exporter vers MS Project / Primavera… » (onglet Planning ou Studio 4D) : choisissez où enregistrer le fichier XML " +
-                                                    "(Exporter Excel / PDF le crée aussi : <projet>_Planning_MSProject.xml). MS Project : Fichier > Ouvrir, type XML. Primavera P6 : Fichier > Importer > " +
+                                                    "(Exporter Excel / PDF / Word le crée aussi : <projet>_Planning_MSProject.xml). MS Project : Fichier > Ouvrir, type XML. Primavera P6 : Fichier > Importer > " +
                                                     "Microsoft Project XML. Calendrier, lots, tâches, liens avec délais, dates imposées, avancement, référence et jalons sont repris ; les ouvrages sont dans les notes.", Blue);
             };
             // 13 -----------------------------------------------------------------------------------------------
@@ -1313,10 +1313,11 @@ Note(col, "Disposition de l'onglet (version 0.75)",
             yield return col =>
             {
                 H1(col, N(), Chapters[14]);
-                P(col, "Bouton Exporter Excel / PDF (Aperçu… pour voir le PDF avant). Les fichiers sont créés dans le dossier du projet, puis le dossier s'ouvre.");
+                P(col, "Bouton Exporter Excel / PDF / Word (Aperçu… pour voir le PDF avant). Les fichiers sont créés dans le dossier du projet, puis le dossier s'ouvre.");
                 Table(col, new[] { "Fichier", "Contenu" },
                     new[] { "<projet>_BOQ.xlsx", "Classeur complet, formules actives (voir la liste des feuilles ci-dessous)." },
                     new[] { "<projet>_BOQ.pdf", "Devis signé : page de garde, BOQ, BPU, descriptif, temps unitaires, sous-détail, hypothèses à valider, récapitulatifs, signatures, code de vérification, Gantt, suivi et situation de travaux." },
+                    new[] { "<projet>_Devis.docx", "Devis Word modifiable : page de garde, note de méthode, BOQ, BPU, hypothèses à valider, récapitulatifs, totaux et montant en lettres, conditions de l'offre, visas et signatures." },
                     new[] { "<projet>_Planning_MSProject.xml", "Planning pour MS Project et Primavera P6." },
                     new[] { "CSV bruts", "Lignes du BOQ et métré élément par élément, pour d'autres outils." });
                 H2(col, "Les feuilles du classeur Excel");
