@@ -180,6 +180,19 @@ namespace DanCI.BOQ.Tests
         }
 
         [Fact]
+        public void Liens_d_envoi_de_la_demande()
+        {
+            string req = LicenseManager.RequestText("Bureau Kongo", "contact@kongo.cd", "7F3A-91C2-0B5E-44D8");
+            string wa = LicenseManager.WhatsAppLink(req);
+            Assert.StartsWith("https://wa.me/243971850675?text=", wa);
+            Assert.Contains(Uri.EscapeDataString("Code du PC : 7F3A-91C2-0B5E-44D8"), wa);
+            string gm = LicenseManager.GmailLink("Demande d'activation DanCI — Bureau Kongo", req);
+            Assert.StartsWith("https://mail.google.com/mail/?view=cm&fs=1&to=ridvadany%40gmail.com&su=", gm);
+            Assert.DoesNotContain(" ", gm);
+            Assert.StartsWith("mailto:ridvadany@gmail.com?subject=", LicenseManager.MailtoLink("x", req));
+        }
+
+        [Fact]
         public void Horloge_reculee_refusee()
         {
             LicenseStatus s = LicenseManager.Evaluate(null, "X", Today, Today, null, null, Today.AddDays(10));

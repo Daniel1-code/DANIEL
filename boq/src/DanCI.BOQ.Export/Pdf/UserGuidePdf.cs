@@ -864,7 +864,7 @@ namespace DanCI.BOQ.Export.Pdf
                 Bullets(col,
                     "Au premier lancement : 15 jours d'essai, toutes fonctions comprises ; les exports portent la mention « version d'évaluation ».",
                     "La fenêtre « Activer DanCI » s'affiche avant DanCI tant qu'il n'est pas activé : saisissez votre nom et votre e-mail (le code du PC s'affiche seul), " +
-                    "cliquez « Envoyer ma demande par e-mail » (ou « Copier la demande » pour WhatsApp). Pendant l'essai, « Continuer l'essai » ouvre DanCI.",
+                    "envoyez la demande avec « Envoyer avec Gmail », « Envoyer par WhatsApp » (éditeur : " + DanCI.BOQ.Core.Licensing.LicenseManager.PublisherWhatsAppDisplay + "), « Autre messagerie » ou « Copier la demande ». Pendant l'essai, « Continuer l'essai » ouvre DanCI.",
                     "À réception de la clé : collez-la entière dans la case 3, ressaisissez EXACTEMENT le même nom et le même e-mail, puis « Activer DanCI ». " +
                     "Aussi depuis Paramètres du projet > Licence > « Activer / renouveler la licence… ».",
                     "Après l'essai, DanCI ne s'ouvre qu'avec une licence activée. La licence est liée au PC (et à vos nom et e-mail) : sur un autre PC elle est refusée.",

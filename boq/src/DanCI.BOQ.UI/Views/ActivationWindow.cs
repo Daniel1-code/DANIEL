@@ -86,18 +86,27 @@ namespace DanCI.BOQ.UI.Views
             body.Children.Add(codeRow);
 
             // Etape 2 : demande
-            body.Children.Add(Step("2", "ENVOYEZ VOTRE DEMANDE", "L'éditeur vous renvoie une clé d'activation liée à votre nom, votre e-mail et ce PC."));
+            body.Children.Add(Step("2", "ENVOYEZ VOTRE DEMANDE", "Choisissez UN moyen. L'éditeur vous renvoie une clé liée à votre nom, votre e-mail et ce PC. " +
+                "Éditeur : " + LicenseManager.PublisherEmail + "  ·  WhatsApp " + LicenseManager.PublisherWhatsAppDisplay));
             var req = new WrapPanel();
-            var mail = new Button { Content = "Envoyer ma demande par e-mail", Tag = "primary", Margin = new Thickness(0, 0, 8, 0) };
-            mail.Click += (s, e) => SendRequest();
-            var copyReq = new Button { Content = "Copier la demande (WhatsApp…)", Tag = "violet" };
-            copyReq.Click += (s, e) =>
+            Button Send(string label, string tag, Action click)
+            {
+                var b = new Button { Content = label, Tag = tag, Margin = new Thickness(0, 0, 8, 6) };
+                b.Click += (s, e) => click();
+                req.Children.Add(b);
+                return b;
+            }
+            Send("Envoyer avec Gmail", "primary", () => Open(LicenseManager.GmailLink(Subject(), Request()),
+                "Gmail s'ouvre dans votre navigateur avec la demande : cliquez « Envoyer ». (Connectez-vous à Gmail si besoin.)"));
+            Send("Envoyer par WhatsApp", "green", () => Open(LicenseManager.WhatsAppLink(Request()),
+                "WhatsApp s'ouvre sur la conversation avec l'éditeur, message déjà écrit : appuyez sur Envoyer."));
+            Send("Autre messagerie (Outlook…)", null, () => Open(LicenseManager.MailtoLink(Subject(), Request()),
+                "Votre logiciel de messagerie s'ouvre avec la demande : envoyez-la."));
+            Send("Copier la demande", "violet", () =>
             {
                 if (!CheckIdentity()) return;
-                Copy(LicenseManager.RequestText(nameBox.Text, emailBox.Text, machineCode), "Demande copiée : collez-la dans WhatsApp ou un e-mail à " + LicenseManager.PublisherEmail + ".");
-            };
-            req.Children.Add(mail);
-            req.Children.Add(copyReq);
+                Copy(Request(), "Demande copiée : collez-la dans un e-mail à " + LicenseManager.PublisherEmail + " ou un WhatsApp au " + LicenseManager.PublisherWhatsAppDisplay + ".");
+            });
             body.Children.Add(req);
 
             // Etape 3 : cle
@@ -189,20 +198,23 @@ namespace DanCI.BOQ.UI.Views
             return true;
         }
 
-        private void SendRequest()
+        private string Subject() => "Demande d'activation DanCI — " + nameBox.Text.Trim();
+
+        private string Request() => LicenseManager.RequestText(nameBox.Text, emailBox.Text, machineCode);
+
+        /// <summary>Ouvre le lien (Gmail, WhatsApp, messagerie) ; a defaut, la demande est copiee.</summary>
+        private void Open(string uri, string ok)
         {
             if (!CheckIdentity()) return;
-            string text = LicenseManager.RequestText(nameBox.Text, emailBox.Text, machineCode);
             try
             {
-                string uri = "mailto:" + LicenseManager.PublisherEmail + "?subject=" + Uri.EscapeDataString("Demande d'activation DanCI — " + nameBox.Text.Trim()) +
-                             "&body=" + Uri.EscapeDataString(text);
                 Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
-                Say("Votre logiciel de messagerie s'ouvre avec la demande : envoyez-la. Sans messagerie, utilisez « Copier la demande ».", "#FF21E6A1");
+                Say(ok + " Ensuite, revenez ici pour coller la clé reçue.", "#FF21E6A1");
             }
             catch (Exception)
             {
-                Copy(text, "Aucune messagerie sur ce PC : la demande est copiée, collez-la dans un e-mail à " + LicenseManager.PublisherEmail + " ou dans WhatsApp.");
+                Copy(Request(), "Impossible d'ouvrir ce moyen sur ce PC : la demande est copiée, collez-la dans un e-mail à " + LicenseManager.PublisherEmail +
+                                " ou un WhatsApp au " + LicenseManager.PublisherWhatsAppDisplay + ".");
             }
         }
 

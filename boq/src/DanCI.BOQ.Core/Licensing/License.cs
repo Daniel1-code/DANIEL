@@ -144,6 +144,22 @@ namespace DanCI.BOQ.Core.Licensing
         public const int ClockToleranceDays = 2;
         /// <summary>Adresse a laquelle les clients envoient leur demande d'activation.</summary>
         public const string PublisherEmail = "ridvadany@gmail.com";
+        /// <summary>WhatsApp de l'editeur pour les demandes d'activation (format international).</summary>
+        public const string PublisherWhatsApp = "+243971850675";
+        public const string PublisherWhatsAppDisplay = "+243 971 850 675";
+
+        /// <summary>Lien Gmail (navigateur) avec la demande pre-remplie : pour les clients sans logiciel de messagerie.</summary>
+        public static string GmailLink(string subject, string body) =>
+            "https://mail.google.com/mail/?view=cm&fs=1&to=" + Uri.EscapeDataString(PublisherEmail) +
+            "&su=" + Uri.EscapeDataString(subject ?? string.Empty) + "&body=" + Uri.EscapeDataString(body ?? string.Empty);
+
+        /// <summary>Lien WhatsApp (application ou WhatsApp Web) vers l'editeur, message pre-rempli.</summary>
+        public static string WhatsAppLink(string text) =>
+            "https://wa.me/" + new string(PublisherWhatsApp.Where(char.IsDigit).ToArray()) + "?text=" + Uri.EscapeDataString(text ?? string.Empty);
+
+        /// <summary>Lien de messagerie installee (Outlook, Courrier...).</summary>
+        public static string MailtoLink(string subject, string body) =>
+            "mailto:" + PublisherEmail + "?subject=" + Uri.EscapeDataString(subject ?? string.Empty) + "&body=" + Uri.EscapeDataString(body ?? string.Empty);
         public const string KeyPrefix = "DANCI-CLE:";
         public const string FileExtension = ".danci-licence";
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");

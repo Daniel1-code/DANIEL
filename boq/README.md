@@ -3780,6 +3780,16 @@ L'ancien `essai.json` en clair est lu aussi.
 
 **Limite :** un formatage complet du PC, ou l'effacement de toutes les marques par quelqu'un qui les connaît, permet de repartir de zéro.
 
+## 4 duodenonagies-quinquaginta-tres. Envoi de la demande par Gmail ou WhatsApp (0.112.2)
+
+Dans « Activer DanCI », l'étape 2 propose quatre moyens d'envoi :
+- **Envoyer avec Gmail :** Gmail s'ouvre dans le navigateur, avec le destinataire, l'objet et la demande déjà remplis. C'est utile pour les clients sans logiciel de messagerie.
+- **Envoyer par WhatsApp :** `wa.me` ouvre WhatsApp sur le numéro de l'éditeur (+243 971 850 675), avec le message déjà écrit.
+- **Autre messagerie :** un lien mailto ouvre Outlook ou Courrier.
+- **Copier la demande.**
+
+Si un moyen ne s'ouvre pas, la demande est copiée automatiquement. Les liens sont vérifiés par un test.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

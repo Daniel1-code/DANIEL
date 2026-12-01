@@ -97,9 +97,11 @@ namespace DanCI.BOQ.Export.Pdf
                         Steps(col,
                             "Il installe DanCI (ETAPE1 de sa version de Revit), puis ouvre Revit et clique sur Métré & BOQ.",
                             "La fenêtre « Activer DanCI » s'ouvre. Il saisit son NOM (ou celui de son entreprise) et son E-MAIL. Le code de son PC s'affiche tout seul.",
-                            "Il clique « Envoyer ma demande par e-mail » (sa messagerie s'ouvre avec la demande déjà écrite) ou « Copier la demande » pour WhatsApp.",
+                            "Il choisit UN moyen d'envoi : « Envoyer avec Gmail » (Gmail s'ouvre dans le navigateur, demande déjà écrite, vers " + DanCI.BOQ.Core.Licensing.LicenseManager.PublisherEmail + "), " +
+                            "« Envoyer par WhatsApp » (WhatsApp s'ouvre sur votre numéro " + DanCI.BOQ.Core.Licensing.LicenseManager.PublisherWhatsAppDisplay + ", message déjà écrit), " +
+                            "« Autre messagerie » (Outlook…) ou « Copier la demande ». Il n'a plus qu'à appuyer sur Envoyer.",
                             "Pendant l'essai, il peut cliquer « Continuer l'essai » et travailler en attendant votre clé.");
-                        P(col, "Vous recevez un texte de ce genre :");
+                        P(col, "Vous recevez la demande dans Gmail (objet « Demande d'activation DanCI — nom du client ») ou dans WhatsApp. Astuce Gmail : créez un filtre sur cet objet (libellé « Licences DanCI », marquer comme important) et activez les notifications sur votre téléphone. Le texte reçu ressemble à ceci :");
                         Code(col, "DEMANDE D'ACTIVATION — DanCI Métré & BOQ\nNom : Bureau Kongo Construction\nE-mail : contact@kongo-construction.cd\nCode du PC : 7F3A-91C2-0B5E-44D8\nVersion : " + ProductInfo.ApplicationVersion + "\nDate : 02/12/2026");
                         H2(col, "Chez vous : encaisser, puis créer la clé (1 minute)");
                         Steps(col,

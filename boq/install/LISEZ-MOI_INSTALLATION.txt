@@ -1,10 +1,10 @@
-﻿DanCI — MÉTRÉ & BOQ — INSTALLATION (version 0.112.1)
+﻿DanCI — MÉTRÉ & BOQ — INSTALLATION (version 0.112.2)
 ==================================================
 
 1. Télécharger dans le MÊME dossier (par exemple Téléchargements), sans les ouvrir :
 
-  ETAPE1_Extension_DanCI-BOQ_0.112.1_Revit2026.zip   <- votre version de Revit
-  ETAPE1_Extension_DanCI-BOQ_0.112.1_Revit2027.zip   <- seulement si vous avez aussi Revit 2027
+  ETAPE1_Extension_DanCI-BOQ_0.112.2_Revit2026.zip   <- votre version de Revit
+  ETAPE1_Extension_DanCI-BOQ_0.112.2_Revit2027.zip   <- seulement si vous avez aussi Revit 2027
   ETAPE2_Composants-PDF_partie1.zip                  <- une seule fois (déjà installés : inutile)
   ETAPE3_Composants-PDF_partie2.zip                  <- une seule fois
 
@@ -16,7 +16,7 @@
        avant de revenir à une version plus ancienne ;
      - installe les composants PDF (ETAPE2 et ETAPE3) trouvés dans le dossier,
        et le paquet de l'autre version de Revit s'il est téléchargé ;
-     - contrôle le résultat : message vert « version 0.112.1 en place » et
+     - contrôle le résultat : message vert « version 0.112.2 en place » et
        « Composants PDF COMPLETS ».
 
 3. Ouvrir Revit (si possible avec un projet ouvert) : onglet DanCI > panneau Métré & BOQ.
@@ -34,7 +34,8 @@ En cas de message d'erreur : faire une capture de la fenêtre et l'envoyer.
 Désinstaller : Desinstaller.cmd (dans le dossier de l'ETAPE1).
 
 Licence : 15 jours d'essai au premier lancement. La fenêtre « Activer DanCI » s'affiche :
-saisissez votre nom et votre e-mail, envoyez la demande, puis collez la clé reçue (même nom,
+saisissez votre nom et votre e-mail, envoyez la demande (Gmail, WhatsApp +243 971 850 675,
+messagerie ou copier), puis collez la clé reçue (même nom,
 même e-mail). Après l'essai, DanCI ne s'ouvre qu'avec une licence activée sur ce PC.
 Service informatique (installation pour tous les utilisateurs, licence, bibliothèque de prix,
 déploiement à distance) : voir DEPLOIEMENT_ENTREPRISE.txt.
