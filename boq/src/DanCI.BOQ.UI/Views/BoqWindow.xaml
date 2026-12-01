@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:DanCI.BOQ.UI.ViewModels"
         xmlns:th="clr-namespace:DanCI.BOQ.UI.Themes"
+        xmlns:core="clr-namespace:DanCI.BOQ.Core;assembly=DanCI.BOQ.Core"
         Title="DanCI — Métré &amp; BOQ" Width="1280" Height="800" MinWidth="900" MinHeight="560"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontSize="12"
         Background="{DynamicResource Fx.Night}" Foreground="{DynamicResource Fx.Text}">
@@ -559,7 +560,32 @@
                 <DropShadowEffect Color="#FF000814" BlurRadius="12" ShadowDepth="2" Opacity="0.5"/>
             </Border.Effect>
             <DockPanel>
-                <Border DockPanel.Dock="Bottom" Height="2.5" CornerRadius="0,0,10,10" Background="{StaticResource Fx.RibbonGlow}"/>
+                <!-- Filet lumineux, parcouru lentement par un reflet (finition de l'en-tete). -->
+                <Grid DockPanel.Dock="Bottom" Height="2.5" ClipToBounds="True">
+                    <Border CornerRadius="0,0,10,10" Background="{StaticResource Fx.RibbonGlow}"/>
+                    <Rectangle Width="260" HorizontalAlignment="Left" IsHitTestVisible="False">
+                        <Rectangle.Fill>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#00FFFFFF" Offset="0"/>
+                                <GradientStop Color="#E6FFFFFF" Offset="0.5"/>
+                                <GradientStop Color="#00FFFFFF" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Rectangle.Fill>
+                        <Rectangle.RenderTransform>
+                            <TranslateTransform x:Name="GlowSweep" X="-300"/>
+                        </Rectangle.RenderTransform>
+                        <Rectangle.Triggers>
+                            <EventTrigger RoutedEvent="Loaded">
+                                <BeginStoryboard>
+                                    <Storyboard RepeatBehavior="Forever">
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                                         From="-300" To="2600" Duration="0:0:4.5" BeginTime="0:0:2"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                        </Rectangle.Triggers>
+                    </Rectangle>
+                </Grid>
                 <DockPanel Margin="16,9,12,9">
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                         <!-- Marque : tuile degradee cyan / violet, batiment a etages. -->
@@ -661,31 +687,31 @@
                 <WrapPanel>
                     <Border Style="{StaticResource Fx.TotalTile}">
                         <StackPanel>
-                            <TextBlock Text="TOTAL TRAVAUX HT" Style="{StaticResource Fx.TileLabel}"/>
+                            <StackPanel Orientation="Horizontal"><Path Width="10" Height="10" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource Fx.Chic.Sub}" Data="{x:Static vm:NavIcons.Boq}"/><TextBlock Text="TOTAL TRAVAUX HT" Style="{StaticResource Fx.TileLabel}"/></StackPanel>
                             <TextBlock Text="{Binding WorksTotal, Mode=OneWay}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Ink.Blue}"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Fx.TotalTile}">
                         <StackPanel>
-                            <TextBlock Text="MAJORATIONS" Style="{StaticResource Fx.TileLabel}"/>
+                            <StackPanel Orientation="Horizontal"><Path Width="10" Height="10" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource Fx.Chic.Sub}" Data="{x:Static vm:NavIcons.Lumpsum}"/><TextBlock Text="MAJORATIONS" Style="{StaticResource Fx.TileLabel}"/></StackPanel>
                             <TextBlock Text="{Binding Markups}" FontSize="12" Foreground="{DynamicResource Fx.Ink.Violet}" TextWrapping="Wrap" MaxWidth="360"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Fx.TotalTile}">
                         <StackPanel>
-                            <TextBlock Text="TOTAL HT" Style="{StaticResource Fx.TileLabel}"/>
+                            <StackPanel Orientation="Horizontal"><Path Width="10" Height="10" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource Fx.Chic.Sub}" Data="{x:Static vm:NavIcons.Prices}"/><TextBlock Text="TOTAL HT" Style="{StaticResource Fx.TileLabel}"/></StackPanel>
                             <TextBlock Text="{Binding TotalExcludingVat, Mode=OneWay}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Ink.Strong}"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Fx.TotalTile}">
                         <StackPanel>
-                            <TextBlock Text="TVA" Style="{StaticResource Fx.TileLabel}"/>
+                            <StackPanel Orientation="Horizontal"><Path Width="10" Height="10" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource Fx.Chic.Sub}" Data="{x:Static vm:NavIcons.SubDetail}"/><TextBlock Text="TVA" Style="{StaticResource Fx.TileLabel}"/></StackPanel>
                             <TextBlock Text="{Binding Vat}" FontSize="12" Foreground="{DynamicResource Fx.Ink.Amber}"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Fx.TotalTile}" Background="{DynamicResource Fx.Chic.Good}" BorderBrush="{DynamicResource Fx.Ink.Green}" Padding="16,5">
                         <StackPanel>
-                            <TextBlock Text="TOTAL TTC" Style="{StaticResource Fx.TileLabel}" Foreground="{DynamicResource Fx.Ink.Green}"/>
+                            <StackPanel Orientation="Horizontal"><Path Width="10" Height="10" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource Fx.Ink.Green}" Data="{x:Static vm:NavIcons.Validation}"/><TextBlock Text="TOTAL TTC" Style="{StaticResource Fx.TileLabel}" Foreground="{DynamicResource Fx.Ink.Green}"/></StackPanel>
                             <TextBlock Text="{Binding TotalIncludingVat, Mode=OneWay}" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Green}"/>
                         </StackPanel>
                     </Border>
@@ -957,6 +983,13 @@
                                         ToolTip="Crée le guide utilisateur en PDF, illustré par les vraies captures des pages de cette fenêtre sur votre projet (analysez d'abord). La fenêtre fait défiler ses pages pendant quelques secondes."/>
                             </StackPanel>
                         </Border>
+                        <!-- Signature -->
+                        <StackPanel Margin="4,16,0,4" HorizontalAlignment="Center">
+                            <TextBlock HorizontalAlignment="Center" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Note}">
+                                <Run Text="DanCI " FontWeight="Bold"/><Run Text="{x:Static core:ProductInfo.ApplicationVersion}"/>
+                            </TextBlock>
+                            <TextBlock Text="Dan Consult Intelligence" HorizontalAlignment="Center" FontSize="10" Foreground="{DynamicResource Fx.Chic.Note}"/>
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </Border>

@@ -3799,6 +3799,13 @@ Le kit personnel de l'éditeur (hors dépôt) contient :
 - sa licence ;
 - `Activer_ma_licence_editeur.cmd`, qui la copie dans `%AppData%\DanCI\BOQ`.
 
+## 4 duodenonagies-quinquaginta-quinque. Finitions visuelles (0.113.0)
+
+- **Barres de défilement fines** dans toutes les fenêtres de DanCI : rail discret, curseur arrondi qui s'éclaire en cyan au survol et pendant le glissement. Elles sont définies dans le thème et valent pour le style clair comme pour le sombre.
+- **Reflet lumineux** qui parcourt lentement le filet dégradé de l'en-tête, toutes les quelques secondes.
+- **Icônes sur les tuiles de totaux :** travaux HT, majorations, total HT, TVA, et TTC en vert.
+- **Signature** discrète en bas de la navigation : « DanCI version · Dan Consult Intelligence ».
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
