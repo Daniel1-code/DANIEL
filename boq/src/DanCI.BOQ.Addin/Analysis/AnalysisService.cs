@@ -161,7 +161,7 @@ namespace DanCI.BOQ.Addin.Analysis
             CoverSettings cover, DanCI.BOQ.Core.Planning.ProjectSchedule schedule) => new DanCI.BOQ.Export.ExportContext
             {
                 LicenseNotice = AddinLicense.Current.ExportNotice,
-                LicensedTo = AddinLicense.Current.IsEvaluation ? null : AddinLicense.Current.License?.Licensee,
+                LicensedTo = AddinLicense.Current.ExportLicensee,
                 Schedule = schedule,
                 Project = identity ?? new DanCI.BOQ.Core.Model.ProjectInfo { Name = outcome.DocumentTitle },
                 Cover = cover ?? new CoverSettings(),
@@ -399,7 +399,7 @@ namespace DanCI.BOQ.Addin.Analysis
             DanCI.BOQ.Core.Planning.ProjectSchedule schedule = null) => new DanCI.BOQ.Export.ExportContext
             {
                 LicenseNotice = AddinLicense.Current.ExportNotice,
-                LicensedTo = AddinLicense.Current.IsEvaluation ? null : AddinLicense.Current.License?.Licensee,
+                LicensedTo = AddinLicense.Current.ExportLicensee,
                 Schedule = schedule,
                 PlanOverrides = LoadPlanOverrides(doc),
                 SiteProgress = LoadProjectFile(doc)?.Progress,

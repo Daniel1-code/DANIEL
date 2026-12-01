@@ -193,6 +193,20 @@ namespace DanCI.BOQ.Tests
         }
 
         [Fact]
+        public void Licence_de_l_editeur_sans_aucune_mention()
+        {
+            var (priv, pub) = Keys();
+            string text = Issue(priv, l => { l.Id = "DANCI-EDITEUR-0001"; l.Licensee = "DanCI — Daniel AMISI RIDVAN"; l.Expires = null; });
+            LicenseStatus s = LicenseManager.Evaluate(text, "N'IMPORTE-QUEL-PC", Today, Today.AddDays(-400), pub, null, null);
+            Assert.Equal(LicenseState.Licensed, s.State);
+            Assert.False(s.IsBlocked);
+            Assert.Null(s.ExportNotice);
+            Assert.Null(s.ExportLicensee);
+            Assert.Null(s.Reminder);
+            Assert.Equal("Bureau Test", LicenseManager.Evaluate(Issue(priv), "X", Today, Today, pub).ExportLicensee);
+        }
+
+        [Fact]
         public void Horloge_reculee_refusee()
         {
             LicenseStatus s = LicenseManager.Evaluate(null, "X", Today, Today, null, null, Today.AddDays(10));

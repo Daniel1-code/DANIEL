@@ -109,6 +109,12 @@ namespace DanCI.BOQ.Core.Licensing
         public int DaysLeft { get; set; }
         public string Title { get; set; }
         public string Detail { get; set; }
+        /// <summary>Licence de l'editeur lui-meme (n° DANCI-EDITEUR-…) : aucune mention de licence sur ses documents.</summary>
+        public bool IsPublisher => License?.Id != null && License.Id.StartsWith("DANCI-EDITEUR", StringComparison.OrdinalIgnoreCase) && !IsEvaluation;
+
+        /// <summary>Titulaire a imprimer en pied de page des exports ; null pendant l'essai et pour l'editeur.</summary>
+        public string ExportLicensee => IsEvaluation || IsPublisher ? null : License?.Licensee;
+
         /// <summary>Vrai : les exports portent la mention « version d'evaluation ».</summary>
         public bool IsEvaluation => State != LicenseState.Licensed && State != LicenseState.Grace;
 

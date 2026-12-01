@@ -3790,6 +3790,15 @@ Dans « Activer DanCI », l'étape 2 propose quatre moyens d'envoi :
 
 Si un moyen ne s'ouvre pas, la demande est copiée automatiquement. Les liens sont vérifiés par un test.
 
+## 4 duodenonagies-quinquaginta-quattuor. Licence de l'éditeur sans mention (0.112.3)
+
+Avec la licence de l'éditeur (n° `DANCI-EDITEUR-…`), DanCI s'ouvre directement : pas d'essai, pas de fenêtre d'activation, pas de mention « version d'évaluation ». Le pied de page « licence : … » n'est plus imprimé sur ses propres documents.
+
+Le kit personnel de l'éditeur (hors dépôt) contient :
+- les paquets ETAPE1 à ETAPE3 ;
+- sa licence ;
+- `Activer_ma_licence_editeur.cmd`, qui la copie dans `%AppData%\DanCI\BOQ`.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
