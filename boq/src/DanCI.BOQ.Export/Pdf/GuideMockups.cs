@@ -209,6 +209,30 @@ namespace DanCI.BOQ.Export.Pdf
             ("5  CHANTIER", new[] { "Suivi de chantier", "Situations de travaux" })
         };
 
+        /// <summary>Icone et couleur d'une page de la navigation (memes traces que la fenetre).</summary>
+        private static (string Icon, string Color) PageIcon(string page)
+        {
+            string p = page.Split(' ')[0];
+            switch (p)
+            {
+                case "Tableau": return (DanCI.BOQ.Core.Model.UiIcons.Dashboard, "#00E5FF");
+                case "Audit": return (DanCI.BOQ.Core.Model.UiIcons.Audit, "#FFC233");
+                case "Matériaux": return (DanCI.BOQ.Core.Model.UiIcons.Materials, "#2DD4BF");
+                case "Exclus": return (DanCI.BOQ.Core.Model.UiIcons.Excluded, "#FF5CA8");
+                case "BOQ": return page == "BOQ descriptif" ? (DanCI.BOQ.Core.Model.UiIcons.Descriptive, "#9AD0FF") : (DanCI.BOQ.Core.Model.UiIcons.Boq, "#21E6A1");
+                case "Par": return (DanCI.BOQ.Core.Model.UiIcons.Levels, "#A3E635");
+                case "Forfaits": return (DanCI.BOQ.Core.Model.UiIcons.Lumpsum, "#B388FF");
+                case "Bordereau": return (DanCI.BOQ.Core.Model.UiIcons.Prices, "#FFD54F");
+                case "Sous-détail": return (DanCI.BOQ.Core.Model.UiIcons.SubDetail, "#8BE28B");
+                case "Temps": return (DanCI.BOQ.Core.Model.UiIcons.Times, "#FFB86B");
+                case "Validation": return (DanCI.BOQ.Core.Model.UiIcons.Validation, "#4DA3FF");
+                case "Planning": return (DanCI.BOQ.Core.Model.UiIcons.Planning, "#FF7A59");
+                case "Suivi": return (DanCI.BOQ.Core.Model.UiIcons.Tracking, "#3DDC84");
+                case "Situations": return (DanCI.BOQ.Core.Model.UiIcons.Situations, "#5CC8FF");
+                default: return (DanCI.BOQ.Core.Model.UiIcons.Settings, "#FF8A00");
+            }
+        }
+
         /// <summary>Bandeau de marque de la fenetre : DanCI, projet, actions principales.</summary>
         private static double BrandBar(Svg s, double y, bool numbered)
         {
@@ -238,10 +262,12 @@ namespace DanCI.BOQ.Export.Pdf
         private static double Breadcrumb(Svg s, double x, double y, double w, string page)
         {
             s.Rect(x, y, w, 24, "#13233C", Line, 4);
-            s.Rect(x + 6, y + 5, 3, 14, Cyan, null, 1.5);
+            var (icon, color) = PageIcon(page);
+            s.Sb.Append("<rect x='" + F(x + 5) + "' y='" + F(y + 3) + "' width='18' height='18' rx='5' fill='" + color + "'/>");
+            s.Sb.Append("<path transform='translate(" + F(x + 8) + "," + F(y + 6) + ") scale(0.5)' d='" + icon + "' fill='#0B1730'/>");
             string group = PageGroups.TryGetValue(page, out string g) ? g : string.Empty;
-            s.Text(x + 16, y + 16, group, 8.5, "#6FD3E6", true);
-            s.Text(x + 26 + TextW(group, 8.5) * 1.12, y + 16.5, "›  " + page, 11, Ink, true);
+            s.Text(x + 30, y + 16, group, 8.5, "#6FD3E6", true);
+            s.Text(x + 40 + TextW(group, 8.5) * 1.12, y + 16.5, "›  " + page, 11, Ink, true);
             return y + 28;
         }
 
@@ -279,14 +305,17 @@ namespace DanCI.BOQ.Export.Pdf
                 foreach (string page in pages)
                 {
                     bool on = page == "Tableau de bord";
+                    var (icon, color) = PageIcon(page);
                     if (on)
                     {
-                        s.Rect(10, ny + 1, side - 12, 15, "#1F4170", null, 4);
-                        s.Rect(10, ny + 3.5, 3, 10, Cyan, null, 1.5);
+                        s.Rect(10, ny + 0.5, side - 12, 16, "#1F4170", null, 4);
+                        s.Rect(10, ny + 3.5, 3, 10, color, null, 1.5);
                     }
-                    s.Sb.Append("<circle cx='22' cy='" + F(ny + 8.5) + "' r='2.6' fill='" + (on ? Cyan : "#4D6A8F") + "'/>");
-                    s.Text(30, ny + 12, page, 9, on ? "white" : Ink, on);
-                    ny += 15;
+                    // Tuile d'icone : teinte de la page, pleine sur la page affichee (comme dans la fenetre).
+                    s.Sb.Append("<rect x='16' y='" + F(ny + 1.5) + "' width='14' height='14' rx='4' fill='" + color + "' fill-opacity='" + (on ? "1" : "0.18") + "'/>");
+                    s.Sb.Append("<path transform='translate(18," + F(ny + 3.5) + ") scale(0.4167)' d='" + icon + "' fill='" + (on ? "#0B1730" : color) + "'/>");
+                    s.Text(36, ny + 12, page, 9, on ? "white" : Ink, on);
+                    ny += 17;
                 }
             }
             s.Badge(side - 4, top + 34, 14);

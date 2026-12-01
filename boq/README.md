@@ -3660,6 +3660,35 @@ Il fonctionne aussi après une analyse IFC : le fichier est alors créé à côt
 
 L'export complet (Excel, PDF, Word, planning, CSV) reste sur le bouton vert, et son message cite maintenant le devis Word.
 
+## 4 duodenonagies-quadraginta-octo. Icônes de l'interface (0.109.0)
+
+Chaque page de la navigation a son **icône vectorielle**, dans une tuile à la couleur de la page. La tuile est discrète au repos, s'éclaire au survol, puis devient pleine, avec une ombre et une icône sombre, sur la page affichée.
+
+Voici les icônes :
+- Tableau de bord : tuiles.
+- Audit : bouclier coché.
+- Matériaux : couches.
+- Exclus : sens interdit.
+- BOQ : liste.
+- Par niveau : bâtiment à étages.
+- BOQ descriptif : document.
+- Forfaits : étiquette.
+- BPU : billet.
+- Sous-détail : camembert.
+- Temps unitaires : horloge.
+- Validation : sceau coché.
+- Planning : barres de Gantt.
+- Suivi : casque de chantier.
+- Situations : reçu.
+- Paramètres : réglages.
+
+**Ailleurs dans la fenêtre :**
+- **Fil d'Ariane :** l'icône de la page en tuile pleine.
+- **Boutons principaux :** Analyser (lecture), Analyser un IFC (cube), Aperçu (œil), Devis Word (document), Exporter (téléchargement).
+- **Cartes « Bibliothèque de prix » et « Dans Revit » :** une icône devant leur titre.
+
+**Une seule source pour les tracés :** `Core/Model/UiIcons.cs` (grille 24 × 24, remplissage non nul). La fenêtre WPF les lit, ainsi que les illustrations du guide (SVG). Aucune image ni police d'icônes n'est ajoutée au paquet.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

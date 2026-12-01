@@ -448,25 +448,41 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
                         <Grid>
-                            <Border x:Name="bg" CornerRadius="7" Background="Transparent" Padding="12,7,8,7">
+                            <Border x:Name="bg" CornerRadius="8" Background="Transparent" Padding="7,4,8,4">
                                 <DockPanel>
-                                    <Ellipse x:Name="dot" DockPanel.Dock="Left" Width="8" Height="8" Margin="0,0,10,0" VerticalAlignment="Center" Opacity="0.65"
-                                             Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
+                                    <!-- Tuile d'icone : teinte de la page, pleine quand la page est affichee. -->
+                                    <Grid DockPanel.Dock="Left" Width="28" Height="28" Margin="0,0,10,0">
+                                        <Border x:Name="tile" CornerRadius="8" Opacity="0.16"
+                                                Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
+                                        <Border x:Name="tileEdge" CornerRadius="8" BorderThickness="1" Opacity="0.35"
+                                                BorderBrush="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
+                                        <Path x:Name="ico" Width="15" Height="15" Stretch="Uniform"
+                                              Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"
+                                              Data="{Binding Path=(vm:NavIcons.Icon), RelativeSource={RelativeSource TemplatedParent}}"/>
+                                    </Grid>
                                     <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="False"/>
                                 </DockPanel>
                             </Border>
-                            <Border x:Name="bar" Width="3.5" HorizontalAlignment="Left" CornerRadius="2" Margin="0,7,0,7" Opacity="0"
+                            <Border x:Name="bar" Width="3.5" HorizontalAlignment="Left" CornerRadius="2" Margin="0,8,0,8" Opacity="0"
                                     Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bg" Property="Background" Value="{DynamicResource Fx.Chic.Chip}"/>
-                                <Setter TargetName="dot" Property="Opacity" Value="1"/>
+                                <Setter TargetName="tile" Property="Opacity" Value="0.3"/>
+                                <Setter TargetName="tileEdge" Property="Opacity" Value="0.7"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="bg" Property="Background" Value="{DynamicResource Fx.Chic.ChipOn}"/>
                                 <Setter TargetName="bar" Property="Opacity" Value="1"/>
-                                <Setter TargetName="dot" Property="Opacity" Value="1"/>
+                                <Setter TargetName="tile" Property="Opacity" Value="1"/>
+                                <Setter TargetName="tileEdge" Property="Opacity" Value="0"/>
+                                <Setter TargetName="ico" Property="Fill" Value="#FF0B1730"/>
+                                <Setter TargetName="tile" Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="#FF000814" BlurRadius="8" ShadowDepth="1.5" Opacity="0.45"/>
+                                    </Setter.Value>
+                                </Setter>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                                 <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Title}"/>
                             </Trigger>
@@ -562,16 +578,16 @@
                         </Border>
                     </StackPanel>
                     <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Button Content="▶  Analyser" Command="{Binding AnalyzeCommand}" Margin="4,0,4,0" FontWeight="SemiBold" Tag="primary" MinWidth="104"
-                                ToolTip="Métrer la maquette Revit ouverte selon le périmètre choisi ci-dessous."/>
-                        <Button Content="Analyser un IFC…" Command="{Binding AnalyzeIfcCommand}" Margin="0,0,4,0"
-                                ToolTip="Métrer une maquette IFC (ArchiCAD, Tekla, Allplan, Revit…) sans l'ouvrir dans Revit : DanCI lit ses quantités de base, puis calcule le BOQ avec les prix et paramètres du projet ouvert. Exporter crée les fichiers à côté de l'IFC."/>
-                        <Button Content="Aperçu…" Command="{Binding PreviewCommand}" Tag="violet" Margin="0,0,4,0"
-                                ToolTip="Voir le PDF page par page et le classeur Excel feuille par feuille AVANT d'écrire les fichiers."/>
-                        <Button Content="Devis Word" Command="{Binding ExportWordCommand}" Tag="word" Margin="0,0,4,0"
-                                ToolTip="Crée seulement le devis Word (.docx), modifiable, et l'ouvre aussitôt dans Word. Même contenu que le PDF : page de garde, note de méthode, BOQ, BPU, hypothèses, récapitulatifs, totaux, visas."/>
-                        <Button Content="Exporter Excel / PDF / Word" Command="{Binding ExportCommand}" Tag="green" FontWeight="SemiBold"
-                                ToolTip="Classeur Excel (page de garde, BOQ à formules vivantes, récapitulatif, détail du métré, audit, hypothèses), PDF prêt à signer, devis Word modifiable, planning MS Project et CSV bruts."/>
+                        <Button Command="{Binding AnalyzeCommand}" Margin="4,0,4,0" FontWeight="SemiBold" Tag="primary" MinWidth="104"
+                                ToolTip="Métrer la maquette Revit ouverte selon le périmètre choisi ci-dessous."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="11" Height="11" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Play}"/><TextBlock Text="Analyser" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
+                        <Button Command="{Binding AnalyzeIfcCommand}" Margin="0,0,4,0"
+                                ToolTip="Métrer une maquette IFC (ArchiCAD, Tekla, Allplan, Revit…) sans l'ouvrir dans Revit : DanCI lit ses quantités de base, puis calcule le BOQ avec les prix et paramètres du projet ouvert. Exporter crée les fichiers à côté de l'IFC."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Cube}"/><TextBlock Text="Analyser un IFC…" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
+                        <Button Command="{Binding PreviewCommand}" Tag="violet" Margin="0,0,4,0"
+                                ToolTip="Voir le PDF page par page et le classeur Excel feuille par feuille AVANT d'écrire les fichiers."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Eye}"/><TextBlock Text="Aperçu…" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
+                        <Button Command="{Binding ExportWordCommand}" Tag="word" Margin="0,0,4,0"
+                                ToolTip="Crée seulement le devis Word (.docx), modifiable, et l'ouvre aussitôt dans Word. Même contenu que le PDF : page de garde, note de méthode, BOQ, BPU, hypothèses, récapitulatifs, totaux, visas."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Descriptive}"/><TextBlock Text="Devis Word" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
+                        <Button Command="{Binding ExportCommand}" Tag="green" FontWeight="SemiBold"
+                                ToolTip="Classeur Excel (page de garde, BOQ à formules vivantes, récapitulatif, détail du métré, audit, hypothèses), PDF prêt à signer, devis Word modifiable, planning MS Project et CSV bruts."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Download}"/><TextBlock Text="Exporter Excel / PDF / Word" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
                     </WrapPanel>
                     <Border/>
                 </DockPanel>
@@ -677,70 +693,70 @@
                         <StackPanel Style="{StaticResource Fx.NavGroup}">
                             <TextBlock Text="PILOTAGE" Style="{StaticResource Fx.NavStepText}" Margin="2,0,0,0"/>
                         </StackPanel>
-                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FF00E5FF" Content="Tableau de bord"
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Dashboard}" Tag="#FF00E5FF" Content="Tableau de bord"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=0}"/>
 
                         <StackPanel Style="{StaticResource Fx.NavGroup}">
                             <Border Style="{StaticResource Fx.NavStep}"><TextBlock Text="1" Style="{StaticResource Fx.NavStepText}"/></Border>
                             <TextBlock Text="MAQUETTE" Style="{StaticResource Fx.NavStepText}"/>
                         </StackPanel>
-                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FFFFC233" Content="{Binding AuditHeader}"
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Audit}" Tag="#FFFFC233" Content="{Binding AuditHeader}"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=2}"/>
-                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FF2DD4BF" Content="{Binding MaterialsHeader}"
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Materials}" Tag="#FF2DD4BF" Content="{Binding MaterialsHeader}"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=6}"/>
-                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FFFF5CA8" Content="{Binding ExcludedHeader}"
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Excluded}" Tag="#FFFF5CA8" Content="{Binding ExcludedHeader}"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=5}"/>
 
                         <StackPanel Style="{StaticResource Fx.NavGroup}">
                             <Border Style="{StaticResource Fx.NavStep}"><TextBlock Text="2" Style="{StaticResource Fx.NavStepText}"/></Border>
                             <TextBlock Text="MÉTRÉ" Style="{StaticResource Fx.NavStepText}"/>
                         </StackPanel>
-                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FF21E6A1" Content="BOQ — bordereau des quantités"
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Boq}" Tag="#FF21E6A1" Content="BOQ (quantités)"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=1}"/>
-                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FFA3E635" Content="{Binding LevelsHeader}"
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Levels}" Tag="#FFA3E635" Content="{Binding LevelsHeader}"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=7}"/>
-                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FF9AD0FF" Content="BOQ descriptif"
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Descriptive}" Tag="#FF9AD0FF" Content="BOQ descriptif"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=13}"/>
-                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FFB388FF" Content="Forfaits"
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Lumpsum}" Tag="#FFB388FF" Content="Forfaits"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=3}"/>
 
                         <StackPanel Style="{StaticResource Fx.NavGroup}">
                             <Border Style="{StaticResource Fx.NavStep}"><TextBlock Text="3" Style="{StaticResource Fx.NavStepText}"/></Border>
                             <TextBlock Text="PRIX &amp; DEVIS" Style="{StaticResource Fx.NavStepText}"/>
                         </StackPanel>
-                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FFFFD54F" Content="Bordereau des prix (BPU)"
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Prices}" Tag="#FFFFD54F" Content="Bordereau des prix (BPU)"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=12}"/>
-                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FF8BE28B" Content="Sous-détail des prix"
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.SubDetail}" Tag="#FF8BE28B" Content="Sous-détail des prix"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=15}"/>
-                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FFFFB86B" Content="Temps unitaires"
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Times}" Tag="#FFFFB86B" Content="Temps unitaires"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=14}"/>
-                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FF4DA3FF" Content="Validation et visas"
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Validation}" Tag="#FF4DA3FF" Content="Validation et visas"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=4}"/>
 
                         <StackPanel Style="{StaticResource Fx.NavGroup}">
                             <Border Style="{StaticResource Fx.NavStep}"><TextBlock Text="4" Style="{StaticResource Fx.NavStepText}"/></Border>
                             <TextBlock Text="PLANNING" Style="{StaticResource Fx.NavStepText}"/>
                         </StackPanel>
-                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FFFF7A59" Content="{Binding PlanningHeader}"
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Planning}" Tag="#FFFF7A59" Content="{Binding PlanningHeader}"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=8}"/>
 
                         <StackPanel Style="{StaticResource Fx.NavGroup}">
                             <Border Style="{StaticResource Fx.NavStep}"><TextBlock Text="5" Style="{StaticResource Fx.NavStepText}"/></Border>
                             <TextBlock Text="CHANTIER" Style="{StaticResource Fx.NavStepText}"/>
                         </StackPanel>
-                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FF3DDC84" Content="Suivi de chantier"
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Tracking}" Tag="#FF3DDC84" Content="Suivi de chantier"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=9}"/>
-                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FF5CC8FF" Content="Situations de travaux"
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Situations}" Tag="#FF5CC8FF" Content="Situations de travaux"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=10}"/>
 
                         <Border Height="1" Background="{DynamicResource Fx.Line}" Margin="4,14,4,8"/>
-                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FFFF8A00" Content="⚙  Paramètres du projet"
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Settings}" Tag="#FFFF8A00" Content="Paramètres du projet"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=11}"/>
 
                         <!-- Bibliotheque de prix du projet -->
                         <Border Style="{StaticResource Fx.SideCard}">
                             <StackPanel>
-                                <TextBlock Text="BIBLIOTHÈQUE DE PRIX" Style="{StaticResource Fx.NavStepText}" HorizontalAlignment="Left"/>
+                                <StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" Fill="{DynamicResource Fx.Ink.Amber}" Data="{x:Static vm:NavIcons.Prices}"/><TextBlock Text="BIBLIOTHÈQUE DE PRIX" Style="{StaticResource Fx.NavStepText}"/></StackPanel>
                                 <TextBlock Text="{Binding PriceLibraryLabel}" Margin="0,4,0,2" TextTrimming="CharacterEllipsis" ToolTip="{Binding PriceLibraryPath}"
                                            Foreground="{DynamicResource Fx.Chic.Text}"/>
                                 <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,3,0,0" Content="Saisir les prix…" Command="{Binding ShowSettingsCommand}" Tag="amber"
@@ -759,7 +775,7 @@
                         <!-- Outils dans Revit -->
                         <Border Style="{StaticResource Fx.SideCard}">
                             <StackPanel>
-                                <TextBlock Text="DANS REVIT" Style="{StaticResource Fx.NavStepText}" HorizontalAlignment="Left"/>
+                                <StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" Fill="{DynamicResource Fx.Ink.Orange}" Data="{x:Static vm:NavIcons.Cube}"/><TextBlock Text="DANS REVIT" Style="{StaticResource Fx.NavStepText}"/></StackPanel>
                                 <TextBlock Text="Vue 3D colorée :" Margin="0,4,0,0" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11"/>
                                 <UniformGrid Columns="3">
                                     <Button Content="Lot" Command="{Binding ColorizeCommand}" CommandParameter="lot" Tag="orange" Margin="0,3,3,0" MinWidth="0"
@@ -787,7 +803,14 @@
             <DockPanel Grid.Column="1" Margin="8,0,0,0">
                 <Border DockPanel.Dock="Top" Background="{DynamicResource Fx.Chic.Hero}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="8" Padding="12,6" Margin="0,0,0,6">
                     <DockPanel>
-                        <Border DockPanel.Dock="Left" Width="4" CornerRadius="2" Background="{Binding PageAccent}" Margin="0,1,12,1"/>
+                        <Grid DockPanel.Dock="Left" Width="30" Height="30" Margin="0,0,12,0">
+                            <Border CornerRadius="8" Background="{Binding PageAccent}">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#FF000814" BlurRadius="8" ShadowDepth="1.5" Opacity="0.4"/>
+                                </Border.Effect>
+                            </Border>
+                            <Path Width="16" Height="16" Stretch="Uniform" Fill="#FF0B1730" Data="{Binding PageIcon}"/>
+                        </Grid>
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
                             <TextBlock Text="{Binding PageGroup}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/>
                             <TextBlock Text="›" Margin="8,0,8,0" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center"/>

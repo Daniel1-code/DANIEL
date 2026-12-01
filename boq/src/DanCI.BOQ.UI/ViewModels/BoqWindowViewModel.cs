@@ -120,6 +120,7 @@ namespace DanCI.BOQ.UI.ViewModels
                     Raise(nameof(PageTitle));
                     Raise(nameof(PageHint));
                     Raise(nameof(PageAccent));
+                    Raise(nameof(PageIcon));
                 }
             }
         }
@@ -155,6 +156,15 @@ namespace DanCI.BOQ.UI.ViewModels
         public string PageTitle => Page.Title;
         public string PageHint => Page.Hint;
         public string PageAccent => Page.Accent;
+
+        private static readonly System.Windows.Media.Geometry[] PageIcons =
+        {
+            NavIcons.Dashboard, NavIcons.Boq, NavIcons.Audit, NavIcons.Lumpsum, NavIcons.Validation, NavIcons.Excluded, NavIcons.Materials, NavIcons.Levels,
+            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail
+        };
+
+        /// <summary>Icone de la page affichee (fil d'Ariane), la meme que dans la navigation.</summary>
+        public System.Windows.Media.Geometry PageIcon => selectedTab >= 0 && selectedTab < PageIcons.Length ? PageIcons[selectedTab] : NavIcons.Dashboard;
 
         public SettingsViewModel Settings { get; } = new SettingsViewModel();
 
