@@ -437,6 +437,7 @@
           les index des onglets ne changent pas.
         -->
         <vm:TabIndexConverter x:Key="TabIs"/>
+        <vm:StepConverter x:Key="Step"/>
         <Style x:Key="Fx.NavItem" TargetType="RadioButton">
             <Setter Property="GroupName" Value="DanciNav"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -561,10 +562,25 @@
                 <Border DockPanel.Dock="Bottom" Height="2.5" CornerRadius="0,0,10,10" Background="{StaticResource Fx.RibbonGlow}"/>
                 <DockPanel Margin="16,9,12,9">
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Marque : tuile degradee cyan / violet, batiment a etages. -->
+                        <Grid Width="40" Height="40" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <Border CornerRadius="11">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#FF00E5FF" Offset="0"/>
+                                        <GradientStop Color="#FF7C5CFF" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#FF00E5FF" BlurRadius="16" ShadowDepth="0" Opacity="0.45"/>
+                                </Border.Effect>
+                            </Border>
+                            <Path Width="20" Height="20" Stretch="Uniform" Fill="#FF0B1730" Data="{x:Static vm:NavIcons.Levels}"/>
+                        </Grid>
                         <TextBlock Text="DanCI" FontSize="26" FontWeight="Light" Foreground="White" VerticalAlignment="Center"/>
                         <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="MÉTRÉ &amp; BOQ" FontSize="11" FontWeight="Bold" Foreground="#FF6FD3E6"/>
-                            <TextBlock Text="Dan Consult Intelligente" FontSize="10.5" Foreground="#FF9FB4D6"/>
+                            <TextBlock Text="Dan Consult Intelligence" FontSize="10.5" Foreground="#FF9FB4D6"/>
                         </StackPanel>
                         <Border Width="1" Background="#33FFFFFF" Margin="18,2,18,2"/>
                         <StackPanel VerticalAlignment="Center" MaxWidth="380">
@@ -597,6 +613,7 @@
         <!-- PERIMETRE DE L'ANALYSE : ce qui est metre (portee, niveaux, phase, liens). -->
         <Border DockPanel.Dock="Top" Background="{DynamicResource Fx.Chic.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="8" Padding="12,5" Margin="0,0,0,6">
             <WrapPanel>
+                <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{DynamicResource Fx.Chic.Label}" Data="{x:Static vm:NavIcons.Target}"/>
                 <TextBlock Text="PÉRIMÈTRE" VerticalAlignment="Center" Margin="0,0,14,0" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}"/>
                 <TextBlock Text="Portée :" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold"/>
                 <ComboBox Width="160" ItemsSource="{Binding ScopeOptions}" SelectedItem="{Binding SelectedScope}" DisplayMemberPath="Label" VerticalAlignment="Center"/>
@@ -697,7 +714,36 @@
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=0}"/>
 
                         <StackPanel Style="{StaticResource Fx.NavGroup}">
-                            <Border Style="{StaticResource Fx.NavStep}"><TextBlock Text="1" Style="{StaticResource Fx.NavStepText}"/></Border>
+                            <Border>
+                                <Border.Style>
+                                    <Style TargetType="Border" BasedOn="{StaticResource Fx.NavStep}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=1:is}" Value="True">
+                                                <Setter Property="BorderBrush" Value="#FF00E5FF"/>
+                                                <Setter Property="Background">
+                                                    <Setter.Value>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="#FF00E5FF" Offset="0"/>
+                                                            <GradientStop Color="#FF7C5CFF" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="1">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Fx.NavStepText}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=1:is}" Value="True">
+                                                    <Setter Property="Foreground" Value="#FF0B1730"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Border>
                             <TextBlock Text="MAQUETTE" Style="{StaticResource Fx.NavStepText}"/>
                         </StackPanel>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Audit}" Tag="#FFFFC233" Content="{Binding AuditHeader}"
@@ -708,7 +754,36 @@
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=5}"/>
 
                         <StackPanel Style="{StaticResource Fx.NavGroup}">
-                            <Border Style="{StaticResource Fx.NavStep}"><TextBlock Text="2" Style="{StaticResource Fx.NavStepText}"/></Border>
+                            <Border>
+                                <Border.Style>
+                                    <Style TargetType="Border" BasedOn="{StaticResource Fx.NavStep}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=2:is}" Value="True">
+                                                <Setter Property="BorderBrush" Value="#FF00E5FF"/>
+                                                <Setter Property="Background">
+                                                    <Setter.Value>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="#FF00E5FF" Offset="0"/>
+                                                            <GradientStop Color="#FF7C5CFF" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="2">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Fx.NavStepText}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=2:is}" Value="True">
+                                                    <Setter Property="Foreground" Value="#FF0B1730"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Border>
                             <TextBlock Text="MÉTRÉ" Style="{StaticResource Fx.NavStepText}"/>
                         </StackPanel>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Boq}" Tag="#FF21E6A1" Content="BOQ (quantités)"
@@ -721,7 +796,36 @@
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=3}"/>
 
                         <StackPanel Style="{StaticResource Fx.NavGroup}">
-                            <Border Style="{StaticResource Fx.NavStep}"><TextBlock Text="3" Style="{StaticResource Fx.NavStepText}"/></Border>
+                            <Border>
+                                <Border.Style>
+                                    <Style TargetType="Border" BasedOn="{StaticResource Fx.NavStep}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=3:is}" Value="True">
+                                                <Setter Property="BorderBrush" Value="#FF00E5FF"/>
+                                                <Setter Property="Background">
+                                                    <Setter.Value>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="#FF00E5FF" Offset="0"/>
+                                                            <GradientStop Color="#FF7C5CFF" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="3">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Fx.NavStepText}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=3:is}" Value="True">
+                                                    <Setter Property="Foreground" Value="#FF0B1730"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Border>
                             <TextBlock Text="PRIX &amp; DEVIS" Style="{StaticResource Fx.NavStepText}"/>
                         </StackPanel>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Prices}" Tag="#FFFFD54F" Content="Bordereau des prix (BPU)"
@@ -734,14 +838,72 @@
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=4}"/>
 
                         <StackPanel Style="{StaticResource Fx.NavGroup}">
-                            <Border Style="{StaticResource Fx.NavStep}"><TextBlock Text="4" Style="{StaticResource Fx.NavStepText}"/></Border>
+                            <Border>
+                                <Border.Style>
+                                    <Style TargetType="Border" BasedOn="{StaticResource Fx.NavStep}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=4:is}" Value="True">
+                                                <Setter Property="BorderBrush" Value="#FF00E5FF"/>
+                                                <Setter Property="Background">
+                                                    <Setter.Value>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="#FF00E5FF" Offset="0"/>
+                                                            <GradientStop Color="#FF7C5CFF" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="4">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Fx.NavStepText}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=4:is}" Value="True">
+                                                    <Setter Property="Foreground" Value="#FF0B1730"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Border>
                             <TextBlock Text="PLANNING" Style="{StaticResource Fx.NavStepText}"/>
                         </StackPanel>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Planning}" Tag="#FFFF7A59" Content="{Binding PlanningHeader}"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=8}"/>
 
                         <StackPanel Style="{StaticResource Fx.NavGroup}">
-                            <Border Style="{StaticResource Fx.NavStep}"><TextBlock Text="5" Style="{StaticResource Fx.NavStepText}"/></Border>
+                            <Border>
+                                <Border.Style>
+                                    <Style TargetType="Border" BasedOn="{StaticResource Fx.NavStep}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=5:is}" Value="True">
+                                                <Setter Property="BorderBrush" Value="#FF00E5FF"/>
+                                                <Setter Property="Background">
+                                                    <Setter.Value>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                            <GradientStop Color="#FF00E5FF" Offset="0"/>
+                                                            <GradientStop Color="#FF7C5CFF" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="5">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Fx.NavStepText}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=5:is}" Value="True">
+                                                    <Setter Property="Foreground" Value="#FF0B1730"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Border>
                             <TextBlock Text="CHANTIER" Style="{StaticResource Fx.NavStepText}"/>
                         </StackPanel>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Tracking}" Tag="#FF3DDC84" Content="Suivi de chantier"
@@ -815,6 +977,25 @@
                             <TextBlock Text="{Binding PageGroup}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/>
                             <TextBlock Text="›" Margin="8,0,8,0" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center"/>
                             <TextBlock Text="{Binding PageTitle}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,2,0"
+                                    Visibility="{Binding HasPageStep, Converter={StaticResource BoolToVis}}" ToolTip="Où vous en êtes dans le travail : maquette, métré, prix et devis, planning, chantier.">
+                            <TextBlock Text="{Binding PageStepText}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <Border Height="8" CornerRadius="4" Margin="0,0,4,0" Background="{Binding PageAccent}"
+                                    Width="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=1:width}"
+                                    Opacity="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=1:opacity}"/>
+                            <Border Height="8" CornerRadius="4" Margin="0,0,4,0" Background="{Binding PageAccent}"
+                                    Width="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=2:width}"
+                                    Opacity="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=2:opacity}"/>
+                            <Border Height="8" CornerRadius="4" Margin="0,0,4,0" Background="{Binding PageAccent}"
+                                    Width="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=3:width}"
+                                    Opacity="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=3:opacity}"/>
+                            <Border Height="8" CornerRadius="4" Margin="0,0,4,0" Background="{Binding PageAccent}"
+                                    Width="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=4:width}"
+                                    Opacity="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=4:opacity}"/>
+                            <Border Height="8" CornerRadius="4" Margin="0,0,4,0" Background="{Binding PageAccent}"
+                                    Width="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=5:width}"
+                                    Opacity="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=5:opacity}"/>
                         </StackPanel>
                         <TextBlock Text="{Binding PageHint}" Margin="18,0,0,0" FontSize="11.5" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" ToolTip="{Binding PageHint}"/>

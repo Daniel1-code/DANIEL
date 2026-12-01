@@ -412,7 +412,7 @@ namespace DanCI.BOQ.Tests
 
         private static PartyInfo Company(string logo = null) => new PartyInfo
         {
-            ShortName = "DanCI", Name = "Dan Consult Intelligente", Activity = "Bureau d'études", Address = "Av. de la Justice 12", City = "Kinshasa",
+            ShortName = "DanCI", Name = "Dan Consult Intelligence", Activity = "Bureau d'études", Address = "Av. de la Justice 12", City = "Kinshasa",
             Country = "RDC", Phone = "+243 000 000 000", Email = "contact@exemple.cd", Rccm = "CD/KIN/RCCM/00-B-0000", IdNat = "01-000-N00000X",
             Nif = "A0000000X", Bank = "Banque exemple — compte 0000", Contact = "Ingénieur responsable", ContactRole = "Ingénieur civil", Logo = logo
         };
@@ -440,7 +440,7 @@ namespace DanCI.BOQ.Tests
                 new PartyInfo { Name = "Société Cliente SARL", City = "Lubumbashi" }, Company());
             Assert.Equal("Société Cliente SARL", p.Client);
             Assert.Equal("Lubumbashi", p.ClientParty.City);
-            Assert.Equal("DanCI — Dan Consult Intelligente", p.Engineer);
+            Assert.Equal("DanCI — Dan Consult Intelligence", p.Engineer);
             Assert.Equal("Ingénieur responsable, Ingénieur civil", p.Author);
 
             ProjectInfo q = ProjectIdentity.Build(revit, new ProjectDetails { Client = "Client saisi", Author = "Moi" }, new PartyInfo(), null);

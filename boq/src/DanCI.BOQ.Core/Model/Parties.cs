@@ -89,7 +89,7 @@ namespace DanCI.BOQ.Core.Model
         public static PartyInfo Default() => new PartyInfo
         {
             ShortName = "DanCI",
-            Name = "Dan Consult Intelligente",
+            Name = "Dan Consult Intelligence",
             Activity = "Bureau d'études",
             City = "Kinshasa",
             Country = "RDC",

@@ -10,6 +10,7 @@ namespace DanCI.BOQ.UI.ViewModels
     /// </summary>
     public static class NavIcons
     {
+        public static readonly Geometry Target = Make(UiIcons.Target);
         public static readonly Geometry Dashboard = Make(UiIcons.Dashboard);
         public static readonly Geometry Audit = Make(UiIcons.Audit);
         public static readonly Geometry Materials = Make(UiIcons.Materials);

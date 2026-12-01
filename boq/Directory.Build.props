@@ -58,11 +58,11 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
 
-    <Company>DanCI (Dan Consult Intelligente)</Company>
+    <Company>DanCI (Dan Consult Intelligence)</Company>
     <Authors>AMISI RIDVAN DANIEL</Authors>
     <Product>DanCI - Metre &amp; BOQ</Product>
     <Copyright>DanCI, Kinshasa (RDC)</Copyright>
-    <Version>0.109.0</Version>
+    <Version>0.110.0</Version>
   </PropertyGroup>
 
   <!-- Version de Revit visee, lisible a l'execution (commande A propos, journal). -->

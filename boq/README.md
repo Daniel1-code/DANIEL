@@ -3,7 +3,7 @@
 Extension Revit qui produit un **bordereau des quantités (BOQ) / devis quantitatif et
 estimatif** traçable jusqu'aux `ElementId`, à partir d'une maquette Revit.
 
-- Éditeur : DanCI (Dan Consult Intelligente), Kinshasa, RDC — AMISI RIDVAN DANIEL.
+- Éditeur : DanCI (Dan Consult Intelligence), Kinshasa, RDC — AMISI RIDVAN DANIEL.
 - Cibles : **Revit 2025, 2026, 2027**. Une base de code, un build par version.
 - Ruban : panneau **« Métré & BOQ »** dans l'onglet **« DanCI »** (partagé avec les autres
   extensions DanCI).
@@ -3640,7 +3640,7 @@ La bande de 16 onglets sur deux rangées est remplacée par une **navigation à 
 | Projet | Paramètres du projet |
 
 **Autour des pages :**
-- **En-tête :** bandeau de marque (DanCI, Métré & BOQ, Dan Consult Intelligente), projet, état et licence, avec les quatre actions principales (Analyser, Analyser un IFC…, Aperçu…, Exporter Excel / PDF / Word).
+- **En-tête :** bandeau de marque (DanCI, Métré & BOQ, Dan Consult Intelligence), projet, état et licence, avec les quatre actions principales (Analyser, Analyser un IFC…, Aperçu…, Exporter Excel / PDF / Word).
 - **Barre « Périmètre » :** tout ce qui définit l'analyse (portée, niveaux, phase, démolitions, liens RVT) sur une seule ligne.
 - **Colonne de gauche :** sous la navigation, deux cartes. « Bibliothèque de prix » regroupe Saisir, Choisir, Installation et le modèle Excel. « Dans Revit » regroupe la vue 3D colorée, le diagramme, les nomenclatures, l'écriture des codes et le guide illustré.
 - **Fil d'Ariane au-dessus de chaque page :** étape, nom de la page, et une phrase qui dit à quoi elle sert.
@@ -3688,6 +3688,25 @@ Voici les icônes :
 - **Cartes « Bibliothèque de prix » et « Dans Revit » :** une icône devant leur titre.
 
 **Une seule source pour les tracés :** `Core/Model/UiIcons.cs` (grille 24 × 24, remplissage non nul). La fenêtre WPF les lit, ainsi que les illustrations du guide (SVG). Aucune image ni police d'icônes n'est ajoutée au paquet.
+
+## 4 duodenonagies-quadraginta-novem. Nom corrigé, marque et progression (0.110.0)
+
+**Nom corrigé :** l'éditeur est **Dan Consult Intelligence**, et non « Intelligente ». La correction porte sur :
+- la fenêtre ;
+- la fiche Entreprise par défaut ;
+- les manifestes Revit ;
+- les propriétés du paquet ;
+- le guide.
+
+Si une fiche « Notre entreprise » a déjà été enregistrée avec l'ancien libellé, corrigez-la dans Paramètres du projet > Notre entreprise.
+
+**En-tête :** une tuile de marque, en dégradé cyan / violet avec un léger halo, montre un bâtiment à étages devant « DanCI ».
+
+**Progression du travail :**
+- **Fil d'Ariane :** il affiche « ÉTAPE n SUR 5 » et cinq pastilles à la couleur de la page. Les étapes atteintes sont pleines et l'étape en cours est allongée.
+- **Navigation :** la pastille numérotée de l'étape en cours s'allume en dégradé.
+
+**Barre « Périmètre » :** une icône de cible est ajoutée devant le libellé.
 
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 

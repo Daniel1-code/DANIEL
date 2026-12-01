@@ -20,6 +20,6 @@
     <AddInId>8A7F9F5D-CFA9-45CC-92AA-C6878FD2C2D0</AddInId>
     <FullClassName>DanCI.BOQ.Addin.BoqApplication</FullClassName>
     <VendorId>DANCI</VendorId>
-    <VendorDescription>DanCI (Dan Consult Intelligente), Kinshasa - Metre et bordereau des quantites</VendorDescription>
+    <VendorDescription>DanCI (Dan Consult Intelligence), Kinshasa - Metre et bordereau des quantites</VendorDescription>
   </AddIn>
 </RevitAddIns>

@@ -121,6 +121,9 @@ namespace DanCI.BOQ.UI.ViewModels
                     Raise(nameof(PageHint));
                     Raise(nameof(PageAccent));
                     Raise(nameof(PageIcon));
+                    Raise(nameof(PageStep));
+                    Raise(nameof(HasPageStep));
+                    Raise(nameof(PageStepText));
                 }
             }
         }
@@ -162,6 +165,15 @@ namespace DanCI.BOQ.UI.ViewModels
             NavIcons.Dashboard, NavIcons.Boq, NavIcons.Audit, NavIcons.Lumpsum, NavIcons.Validation, NavIcons.Excluded, NavIcons.Materials, NavIcons.Levels,
             NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail
         };
+
+        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3 };
+
+        /// <summary>Etape du travail de la page affichee : 1 maquette ... 5 chantier ; 0 pour le pilotage et le projet.</summary>
+        public int PageStep => selectedTab >= 0 && selectedTab < PageSteps.Length ? PageSteps[selectedTab] : 0;
+
+        public bool HasPageStep => PageStep > 0;
+
+        public string PageStepText => PageStep > 0 ? "ÉTAPE " + PageStep + " SUR 5" : string.Empty;
 
         /// <summary>Icone de la page affichee (fil d'Ariane), la meme que dans la navigation.</summary>
         public System.Windows.Media.Geometry PageIcon => selectedTab >= 0 && selectedTab < PageIcons.Length ? PageIcons[selectedTab] : NavIcons.Dashboard;

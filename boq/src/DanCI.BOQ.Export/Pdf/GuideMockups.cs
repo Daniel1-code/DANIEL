@@ -239,11 +239,15 @@ namespace DanCI.BOQ.Export.Pdf
             int n(int v) => numbered ? v : 0;
             s.Rect(0, y, W, 40, "#14295A", null, 0);
             s.Rect(0, y + 38, W, 2, Cyan, null, 0);
-            s.Text(12, y + 26, "DanCI", 19, "white");
-            s.Text(70, y + 18, "MÉTRÉ & BOQ", 8.5, "#6FD3E6", true);
-            s.Text(70, y + 30, "Dan Consult Intelligente", 8, "#9FB4D6");
-            s.Text(184, y + 18, "Immeuble R+3 Gombe", 8.5, "#D6E4F7");
-            s.Text(184, y + 30, "Analyse : 134 lignes", 8, "#8FA6C8");
+            // Marque : tuile degradee et batiment a etages.
+            s.Sb.Append("<defs><linearGradient id='mk' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#00E5FF'/><stop offset='1' stop-color='#7C5CFF'/></linearGradient></defs>");
+            s.Sb.Append("<rect x='10' y='" + F(y + 7) + "' width='26' height='26' rx='7' fill='url(#mk)'/>");
+            s.Sb.Append("<path transform='translate(16," + F(y + 13) + ") scale(0.5833)' d='" + DanCI.BOQ.Core.Model.UiIcons.Levels + "' fill='#0B1730'/>");
+            s.Text(42, y + 26, "DanCI", 19, "white");
+            s.Text(100, y + 18, "MÉTRÉ & BOQ", 8.5, "#6FD3E6", true);
+            s.Text(100, y + 30, "Dan Consult Intelligence", 8, "#9FB4D6");
+            s.Text(218, y + 18, "Immeuble R+3 Gombe", 8.5, "#D6E4F7");
+            s.Text(218, y + 30, "Analyse : 134 lignes", 8, "#8FA6C8");
             double x = W - 10;
             foreach (var (t, kind, c) in new[] { ("Exporter Excel / PDF / Word", 'g', 4), ("Aperçu…", 'v', 3), ("IFC…", 'b', 0), ("Analyser", 'p', 2) })
             {
@@ -268,6 +272,19 @@ namespace DanCI.BOQ.Export.Pdf
             string group = PageGroups.TryGetValue(page, out string g) ? g : string.Empty;
             s.Text(x + 30, y + 16, group, 8.5, "#6FD3E6", true);
             s.Text(x + 40 + TextW(group, 8.5) * 1.12, y + 16.5, "›  " + page, 11, Ink, true);
+            // Progression : etape n sur 5 (pastille allongee sur l'etape en cours).
+            if (group.StartsWith("ÉTAPE ", StringComparison.Ordinal) && int.TryParse(group.Substring(6, 1), out int step))
+            {
+                double dx = x + w - 8;
+                for (int n = 5; n >= 1; n--)
+                {
+                    double dw = n == step ? 16 : 6;
+                    dx -= dw;
+                    s.Sb.Append("<rect x='" + F(dx) + "' y='" + F(y + 9) + "' width='" + F(dw) + "' height='6' rx='3' fill='" + color + "' fill-opacity='" + (n <= step ? "1" : "0.25") + "'/>");
+                    dx -= 3;
+                }
+                s.Text(dx - 4, y + 15.5, "ÉTAPE " + step + " SUR 5", 7.5, Muted, true, "end");
+            }
             return y + 28;
         }
 

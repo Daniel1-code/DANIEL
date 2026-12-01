@@ -6,6 +6,7 @@ namespace DanCI.BOQ.Core.Model
     /// </summary>
     public static class UiIcons
     {
+        public const string Target = "M12,2 A10,10 0 0 1 12,22 A10,10 0 0 1 12,2 Z M12,4.5 A7.5,7.5 0 0 0 12,19.5 A7.5,7.5 0 0 0 12,4.5 Z M12,7.5 A4.5,4.5 0 0 1 12,16.5 A4.5,4.5 0 0 1 12,7.5 Z M12,10 A2,2 0 0 0 12,14 A2,2 0 0 0 12,10 Z";
         public const string Dashboard = "M3,3 H10.5 V10.5 H3 Z M13.5,3 H21 V8 H13.5 Z M13.5,11 H21 V21 H13.5 Z M3,13.5 H10.5 V21 H3 Z";
         public const string Audit = "M12,2 L20,5 V11 C20,16 16.5,20 12,22 C7.5,20 4,16 4,11 V5 Z M10.6,15.6 L16.6,9.6 L15.2,8.2 L10.6,12.8 L8.4,10.6 L7,12 Z";
         public const string Materials = "M12,2 L22,7 L12,12 L2,7 Z M2,12 L4.2,10.9 L12,14.8 L19.8,10.9 L22,12 L12,17 Z M2,17 L4.2,15.9 L12,19.8 L19.8,15.9 L22,17 L12,22 Z";
