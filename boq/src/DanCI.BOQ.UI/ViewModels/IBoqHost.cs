@@ -69,6 +69,9 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Installe un fichier de licence (.danci-licence) pour l'utilisateur.</summary>
         void RequestInstallLicense(string path);
 
+        /// <summary>Fenetre « Activer DanCI » (nom, e-mail, code du PC, cle).</summary>
+        void RequestActivation();
+
         /// <summary>Charte de modelisation DanCI (PDF), avec le controle de la derniere analyse ; l'ouvre.</summary>
         void RequestCharter();
 

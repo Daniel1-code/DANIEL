@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using DanCI.BOQ.Core.Licensing;
@@ -6,7 +6,7 @@ using Xunit;
 
 namespace DanCI.BOQ.Tests
 {
-    /// <summary>Licences : signature, falsification, expiration, poste, essai ; jamais de blocage, seulement la mention.</summary>
+    /// <summary>Licences : signature, falsification, expiration, poste, essai de 15 jours puis blocage, activation nominative, grace, horloge.</summary>
     public class LicenseTests
     {
         private static (string priv, string pub) Keys()
@@ -61,15 +61,119 @@ namespace DanCI.BOQ.Tests
         }
 
         [Fact]
-        public void Essai_de_trente_jours_jamais_bloquant()
+        public void Essai_de_quinze_jours_puis_blocage()
         {
             LicenseStatus day5 = LicenseManager.Evaluate(null, "X", Today, Today.AddDays(-5));
             Assert.Equal(LicenseState.Trial, day5.State);
-            Assert.Equal(25, day5.DaysLeft);
-            Assert.Contains("25 jour", day5.ExportNotice);
-            LicenseStatus after = LicenseManager.Evaluate(null, "X", Today, Today.AddDays(-45));
+            Assert.Equal(10, day5.DaysLeft);
+            Assert.False(day5.IsBlocked);
+            Assert.Contains("10 jour", day5.ExportNotice);
+            LicenseStatus after = LicenseManager.Evaluate(null, "X", Today, Today.AddDays(-20));
             Assert.Equal(LicenseState.TrialExpired, after.State);
-            Assert.Contains("utilisable", after.Detail);
+            Assert.True(after.IsBlocked);
+            Assert.Contains("intacts", after.Detail);
+        }
+
+        private static LicenseInfo V2(Action<LicenseInfo> edit = null)
+        {
+            var l = new LicenseInfo
+            {
+                Format = 2, Id = "DANCI-V2", Licensee = "Bureau Kongo", Email = "contact@kongo.cd", Type = LicenseTypes.Workstation,
+                MachineCodes = new List<string> { "AAAA-BBBB-CCCC-DDDD", "1111-2222-3333-4444" }, IssuedAt = new DateTime(2027, 1, 1), Expires = new DateTime(2027, 12, 31)
+            };
+            edit?.Invoke(l);
+            return l;
+        }
+
+        [Fact]
+        public void Activation_nom_email_et_poste()
+        {
+            var (priv, pub) = Keys();
+            LicenseInfo l = V2();
+            LicenseManager.Sign(l, priv);
+            string key = LicenseManager.EncodeKey(l);
+            Assert.StartsWith(LicenseManager.KeyPrefix, key);
+            string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "danci-act-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                // Nom ou e-mail differents : refuse ; majuscules et espaces en trop : acceptes.
+                Assert.Equal(LicenseState.IdentityMismatch, LicenseManager.Activate(key, "Bureau Congo", "contact@kongo.cd", "AAAA-BBBB-CCCC-DDDD", Today, folder, pub).State);
+                Assert.Equal(LicenseState.IdentityMismatch, LicenseManager.Activate(key, "Bureau Kongo", "autre@kongo.cd", "AAAA-BBBB-CCCC-DDDD", Today, folder, pub).State);
+                // Autre PC : refuse ; deuxieme PC de la meme licence : accepte.
+                Assert.Equal(LicenseState.WrongMachine, LicenseManager.Activate(key, "Bureau Kongo", "contact@kongo.cd", "9999-9999-9999-9999", Today, folder, pub).State);
+                LicenseStatus ok = LicenseManager.Activate(key, "  bureau   KONGO ", "Contact@Kongo.cd", "1111222233334444", Today, folder, pub);
+                Assert.Equal(LicenseState.Licensed, ok.State);
+                Assert.False(ok.IsBlocked);
+                Assert.Contains("2 postes", ok.Detail);
+                // La licence et l'identite enregistrees redonnent le meme etat a l'ouverture suivante.
+                string saved = System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "licence" + LicenseManager.FileExtension));
+                LicenseIdentity id = LicenseManager.ReadIdentity(System.IO.Path.Combine(folder, "activation.json"));
+                Assert.Equal(LicenseState.Licensed, LicenseManager.Evaluate(saved, "1111-2222-3333-4444", Today, Today, pub, id).State);
+                Assert.Equal(LicenseState.IdentityMismatch, LicenseManager.Evaluate(saved, "1111-2222-3333-4444", Today, Today.AddDays(-30), pub, null).State);
+                Assert.True(LicenseManager.Evaluate(saved, "1111-2222-3333-4444", Today, Today.AddDays(-30), pub, null).IsBlocked);
+                // Cle falsifiee (nom change dans la cle) : refusee.
+                LicenseInfo forged = LicenseManager.Parse(LicenseManager.DecodeKey(key));
+                forged.Licensee = "Pirate SARL";
+                Assert.Equal(LicenseState.Invalid, LicenseManager.Activate(LicenseManager.EncodeKey(forged), "Pirate SARL", "contact@kongo.cd", "AAAA-BBBB-CCCC-DDDD", Today, folder, pub).State);
+            }
+            finally { if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder, true); }
+        }
+
+        [Fact]
+        public void Rappel_grace_expiration_et_a_vie()
+        {
+            var (priv, pub) = Keys();
+            var id = new LicenseIdentity { Name = "Bureau Kongo", Email = "contact@kongo.cd" };
+            string Text(DateTime? end) { LicenseInfo l = V2(x => x.Expires = end); LicenseManager.Sign(l, priv); return LicenseManager.Serialize(l); }
+            LicenseStatus soon = LicenseManager.Evaluate(Text(Today.AddDays(20)), "AAAA-BBBB-CCCC-DDDD", Today, Today, pub, id);
+            Assert.Equal(LicenseState.Licensed, soon.State);
+            Assert.Contains("20 jour", soon.Reminder);
+            Assert.Null(LicenseManager.Evaluate(Text(Today.AddDays(90)), "AAAA-BBBB-CCCC-DDDD", Today, Today, pub, id).Reminder);
+            LicenseStatus grace = LicenseManager.Evaluate(Text(Today.AddDays(-3)), "AAAA-BBBB-CCCC-DDDD", Today, Today, pub, id);
+            Assert.Equal(LicenseState.Grace, grace.State);
+            Assert.False(grace.IsBlocked);
+            Assert.Null(grace.ExportNotice);
+            Assert.Equal(4, grace.DaysLeft);
+            LicenseStatus over = LicenseManager.Evaluate(Text(Today.AddDays(-8)), "AAAA-BBBB-CCCC-DDDD", Today, Today, pub, id);
+            Assert.Equal(LicenseState.Expired, over.State);
+            Assert.True(over.IsBlocked);
+            LicenseStatus life = LicenseManager.Evaluate(Text(null), "AAAA-BBBB-CCCC-DDDD", Today, Today, pub, id);
+            Assert.Equal(LicenseState.Licensed, life.State);
+            Assert.Contains("à vie", life.Detail);
+        }
+
+        /// <summary>Cle creee par DanCI-Licences avec la vraie cle privee (seulement si DANCI_EDITOR_KEY_TEST est defini).</summary>
+        [Fact]
+        public void Cle_reelle_de_l_editeur_activee_avec_la_cle_publique_integree()
+        {
+            string path = Environment.GetEnvironmentVariable("DANCI_EDITOR_KEY_TEST");
+            if (string.IsNullOrEmpty(path)) return;
+            string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "danci-real-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                LicenseStatus s = LicenseManager.Activate(System.IO.File.ReadAllText(path), "Bureau Kongo Construction", "contact@kongo.cd", "1111-2222-3333-4444", new DateTime(2027, 1, 15), folder);
+                Assert.Equal(LicenseState.Licensed, s.State);
+                Assert.Equal(LicenseState.WrongMachine, LicenseManager.Activate(System.IO.File.ReadAllText(path), "Bureau Kongo Construction", "contact@kongo.cd", "AAAA-0000-0000-0000", new DateTime(2027, 1, 15), folder).State);
+            }
+            finally { if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder, true); }
+        }
+
+        [Fact]
+        public void Horloge_reculee_refusee()
+        {
+            LicenseStatus s = LicenseManager.Evaluate(null, "X", Today, Today, null, null, Today.AddDays(10));
+            Assert.Equal(LicenseState.ClockBack, s.State);
+            Assert.True(s.IsBlocked);
+            // Tolerance de 2 jours (fuseaux, correction de l'heure).
+            Assert.Equal(LicenseState.Trial, LicenseManager.Evaluate(null, "X", Today, Today, null, null, Today.AddDays(2)).State);
+            string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "danci-essai-" + Guid.NewGuid().ToString("N") + ".json");
+            try
+            {
+                LicenseManager.TouchLastSeen(Today, path);
+                LicenseManager.TouchLastSeen(Today.AddDays(-5), path); // jamais en arriere
+                Assert.Equal(Today, LicenseManager.LastSeen(path));
+            }
+            finally { System.IO.File.Delete(path); }
         }
 
         [Fact]

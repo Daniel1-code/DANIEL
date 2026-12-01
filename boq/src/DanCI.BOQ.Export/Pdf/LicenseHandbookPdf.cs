@@ -39,7 +39,7 @@ namespace DanCI.BOQ.Export.Pdf
                         col.Item().PaddingTop(10).Text("Les licences").FontSize(40).Light().FontColor("#F2F6FF");
                         col.Item().Text("de DanCI — Métré & BOQ").FontSize(26).Light().FontColor("#BFEFFF");
                         col.Item().Height(26);
-                        col.Item().Width(340).Text("Comment elles fonctionnent, comment les créer, les envoyer, les renouveler — et les fiches pour enregistrer chaque licence émise et chaque activation.")
+                        col.Item().Width(340).Text("Activation nominative liée au PC, sans Internet : toutes les procédures pas à pas — vendre, activer, renouveler, transférer, corriger — et les fiches à remplir.")
                             .FontSize(11.5f).Light().Italic().FontColor("#C9D6EA");
                         col.Item().PaddingTop(40).Width(340).Background("#16294A").CornerRadius(10).Padding(14).Column(c =>
                         {
@@ -58,103 +58,141 @@ namespace DanCI.BOQ.Export.Pdf
                     page.Content().Column(col =>
                     {
                         col.Spacing(7);
-                        H1(col, "1. Le principe : une paire de clés");
-                        P(col, "Une licence DanCI est un petit fichier texte « .danci-licence ». Il contient le nom du titulaire, le type de licence, la date de fin, " +
-                               "éventuellement les codes des postes autorisés, et une SIGNATURE. Cette signature est calculée avec votre clé privée.");
-                        Table(col, new[] { "Clé", "Où elle se trouve", "À quoi elle sert" },
-                            new[] { "Clé PRIVÉE", "Uniquement chez vous (fichier DanCI_cle_privee_licences.pem)", "SIGNER les licences. Seul celui qui la possède peut en créer." },
-                            new[] { "Clé publique", "Dans l'extension DanCI installée chez chaque client", "VÉRIFIER qu'une licence a bien été signée par vous. Elle ne permet pas d'en créer." });
-                        P(col, "Si quelqu'un modifie un seul caractère d'une licence (date de fin, nom, nombre de postes), la signature ne correspond plus : DanCI refuse le fichier. " +
-                               "Personne ne peut fabriquer ni prolonger une licence sans votre clé privée.");
-                        Note(col, "Votre clé privée est le point critique",
-                            "Copiée, elle permet à n'importe qui de fabriquer des licences DanCI. Perdue, elle ne permet plus d'en créer : il faudrait une nouvelle clé et une nouvelle version de DanCI. " +
-                            "Gardez-en deux copies sûres (clé USB au coffre, gestionnaire de mots de passe). Jamais sur un dossier partagé, dans un courriel, sur GitHub ou dans un nuage public.", Warn);
+                        // ------------------------------------------------------------ 1
+                        H1(col, "1. Le système en une page");
+                        P(col, "Depuis la version 0.112.0, DanCI fonctionne avec une licence NOMINATIVE et LIÉE AU PC, activée sans Internet. " +
+                               "Le client vous envoie une demande ; vous lui renvoyez une clé ; il la colle dans DanCI avec le même nom et le même e-mail. C'est tout.");
+                        Flow(col);
+                        Table(col, new[] { "Règle", "Ce qui se passe" },
+                            new[] { "Essai gratuit", "15 jours, toutes les fonctions. Les exports (PDF, Excel, Word) portent la mention « version d'évaluation »." },
+                            new[] { "Après l'essai", "DanCI ne s'ouvre plus : seule la fenêtre « Activer DanCI » s'affiche. Les fichiers projet du client restent intacts." },
+                            new[] { "Nom + e-mail", "Écrits dans la clé. À l'activation, le client doit les ressaisir à l'identique (majuscules et espaces en trop ignorés). Sinon : refus." },
+                            new[] { "PC", "La clé contient le ou les codes PC autorisés. Sur un autre PC : refus." },
+                            new[] { "Durée", "Annuelle (date de fin) ou à vie. Rappel dans DanCI 30 jours avant la fin, puis 7 jours de grâce où tout fonctionne encore. Ensuite : blocage." },
+                            new[] { "Horloge", "Si quelqu'un recule la date du PC de plus de 2 jours pour tricher, DanCI refuse de s'ouvrir tant que la date n'est pas remise." },
+                            new[] { "Sans Internet", "Rien n'est envoyé nulle part. La clé est signée par votre clé privée : personne d'autre ne peut en fabriquer une valable." });
+                        Note(col, "Pourquoi une licence ANNUELLE par défaut",
+                            "Sans Internet, une clé déjà donnée ne peut pas être désactivée à distance. La date de fin est donc votre seule protection : " +
+                            "un client qui ne paie plus, ou un PC volé, s'arrête au plus tard à la fin de l'année de licence. Réservez « à vie » à des cas choisis.", Cyan);
 
+                        col.Item().PageBreak();
+                        // ------------------------------------------------------------ 2
+                        H1(col, "2. Votre dossier d'éditeur (à garder chez vous)");
+                        Table(col, new[] { "Élément", "Rôle", "Où le garder" },
+                            new[] { "DanCI_cle_privee_licences.pem", "Votre CLÉ PRIVÉE : elle signe les clés. Sans elle, impossible de créer une licence.", "Dossier privé + 2 copies (clé USB au coffre, gestionnaire de mots de passe)" },
+                            new[] { "DanCI-Licences.exe", "Votre outil : il lit la demande du client, crée la clé, tient le registre.", "Même dossier que la clé privée" },
+                            new[] { "Registre_licences_DanCI.csv", "Créé et complété AUTOMATIQUEMENT par l'outil à chaque clé (date, n°, nom, e-mail, PC, fin).", "Même dossier ; à ouvrir avec Excel" },
+                            new[] { "Cles_emises\\", "Une copie texte de chaque clé envoyée (pour la renvoyer si le client l'a perdue).", "Même dossier" },
+                            new[] { "Registre_licences_DanCI.xlsx", "Votre registre de suivi (statut Valide / À renouveler / Expirée calculé tout seul).", "Même dossier" });
+                        Note(col, "Règle d'or",
+                            "La clé privée ne quitte JAMAIS votre dossier : jamais par e-mail, WhatsApp, clé USB prêtée, nuage public, GitHub. " +
+                            "Volée, elle permettrait à n'importe qui de fabriquer des licences DanCI. Perdue, vous ne pourriez plus en créer.", Warn);
                         H2(col, "Fiche 1 — Conservation de la clé privée");
-                        Form(col,
-                            "Emplacement de la copie n° 1 :", "Emplacement de la copie n° 2 :", "Date de mise à l'abri :",
-                            "Personne(s) informée(s) en cas d'indisponibilité :", "Vérification annuelle (date / visa) :");
-
-                        H1(col, "2. Votre dossier d'éditeur");
-                        Table(col, new[] { "Fichier", "Rôle" },
-                            new[] { "DanCI-Licences.exe", "L'outil qui crée et vérifie les licences (Windows, aucune installation)." },
-                            new[] { "DanCI_cle_privee_licences.pem", "Votre clé privée : elle doit être dans le MÊME dossier que l'outil au moment de créer une licence." },
-                            new[] { "Licence_DanCI_editeur.danci-licence", "Votre propre licence (entreprise, sans limite) : à installer sur vos ordinateurs." },
-                            new[] { "LISEZ-MOI_EDITEUR.txt", "Le rappel court de la procédure." });
+                        Form(col, "Emplacement de la copie n° 1 :", "Emplacement de la copie n° 2 :", "Date de mise à l'abri :", "Vérification annuelle (date / visa) :");
 
                         col.Item().PageBreak();
-                        H1(col, "3. Les trois types de licence");
-                        Table(col, new[] { "Type", "Pour qui", "Ce que DanCI contrôle" },
-                            new[] { "entreprise", "Tous les postes d'une société", "Le titulaire et la date de fin. Le nombre de postes est inscrit pour mémoire (contrat) mais n'est PAS compté." },
-                            new[] { "poste", "Des ordinateurs précis", "La licence liste les codes des postes autorisés : sur un autre ordinateur, elle est refusée." },
-                            new[] { "evaluation", "Un essai prolongé nominatif", "Une date de fin, obligatoire." });
-                        P(col, "Le code d'un poste s'affiche chez le client dans DanCI > Paramètres du projet > Licence (par exemple 7F3A-91C2-0B5E-44D8), avec un bouton « Copier ». " +
-                               "Il est calculé à partir de l'identifiant interne de Windows et du nom de l'ordinateur : il change si Windows est réinstallé ou si l'ordinateur est renommé.");
-                        H1(col, "4. Créer et envoyer une licence, pas à pas");
+                        // ------------------------------------------------------------ 3
+                        H1(col, "3. Procédure A — Nouvelle vente (1 PC)");
+                        H2(col, "Chez le client (vous pouvez le guider par téléphone)");
                         Steps(col,
-                            "Le client vous demande une licence : remplissez la fiche 2 (page suivante : nom exact de l'entreprise, type, nombre de postes ou codes des postes, date de fin).",
-                            "Placez DanCI-Licences.exe et votre clé privée dans le même dossier, puis double-cliquez sur DanCI-Licences.exe.",
-                            "Répondez aux questions : titulaire, contact (facultatif), type (entreprise, poste ou evaluation), nombre de postes ou codes des postes, date de fin AAAA-MM-JJ (vide = sans limite).",
-                            "L'outil crée le fichier, par exemple « Licence_DanCI_Entreprise_X.danci-licence », et affiche son numéro (DANCI-AAAAMMJJ-XXXXXX).",
-                            "Notez la licence dans le registre (fiche 4, ou le classeur Excel du registre) : numéro, titulaire, type, fin, facture.",
-                            "Envoyez le fichier au client par courriel, avec la consigne du point 5. Retirez la clé privée de l'ordinateur si ce n'est pas son lieu de conservation.");
-                        P(col, "En ligne de commande (pour un service informatique ou un script) :");
-                        Code(col, "DanCI-Licences.exe creer --titulaire \"Entreprise X\" --type entreprise --postes 5 --fin 2027-12-31");
-                        Code(col, "DanCI-Licences.exe creer --titulaire \"Entreprise Y\" --type poste --code-poste 7F3A-91C2-0B5E-44D8 --fin 2027-12-31");
-                        Code(col, "DanCI-Licences.exe verifier \"Licence_DanCI_Entreprise_X.danci-licence\"");
-
-                        col.Item().PageBreak();
-                        H2(col, "Fiche 2 — Demande de licence (une fiche par client)");
-                        Form(col,
-                            "Entreprise (nom exact, tel qu'il apparaîtra) :", "Contact (nom, courriel, téléphone) :", "Type (entourer) :   entreprise   /   poste   /   evaluation",
-                            "Nombre de postes prévus au contrat :", "Codes des postes (licence « poste ») :", "", "Date de fin (AAAA-MM-JJ, ou « sans limite ») :",
-                            "Prix / n° de devis / n° de facture :", "Numéro de licence émis (DANCI-…) :", "Créée le :                         Envoyée le :                         par :");
-                        H1(col, "5. Ce que vit le client");
+                            "Il installe DanCI (ETAPE1 de sa version de Revit), puis ouvre Revit et clique sur Métré & BOQ.",
+                            "La fenêtre « Activer DanCI » s'ouvre. Il saisit son NOM (ou celui de son entreprise) et son E-MAIL. Le code de son PC s'affiche tout seul.",
+                            "Il clique « Envoyer ma demande par e-mail » (sa messagerie s'ouvre avec la demande déjà écrite) ou « Copier la demande » pour WhatsApp.",
+                            "Pendant l'essai, il peut cliquer « Continuer l'essai » et travailler en attendant votre clé.");
+                        P(col, "Vous recevez un texte de ce genre :");
+                        Code(col, "DEMANDE D'ACTIVATION — DanCI Métré & BOQ\nNom : Bureau Kongo Construction\nE-mail : contact@kongo-construction.cd\nCode du PC : 7F3A-91C2-0B5E-44D8\nVersion : " + ProductInfo.ApplicationVersion + "\nDate : 02/12/2026");
+                        H2(col, "Chez vous : encaisser, puis créer la clé (1 minute)");
                         Steps(col,
-                            "Il installe DanCI : au premier lancement commence un ESSAI DE 30 JOURS, toutes fonctions comprises.",
-                            "Pendant l'essai, un badge « Période d'essai — N jour(s) restant(s) » s'affiche en haut de la fenêtre, et les PDF et Excel portent la mention « Version d'évaluation de DanCI » " +
-                            "(page de garde, pied de page du devis, pied d'impression des feuilles Excel).",
-                            "Il reçoit votre fichier et va dans Paramètres du projet > Licence > « Installer une licence… », puis choisit le fichier.",
-                            "DanCI vérifie la signature, la date de fin et, pour une licence « poste », le code du poste. Si tout est bon : « Licence valide — Entreprise X, jusqu'au … ». " +
-                            "Le badge disparaît et les nouveaux exports ne portent plus la mention.",
-                            "À la date de fin : « Licence expirée ». La mention revient sur les exports jusqu'à l'installation d'une nouvelle licence.");
-                        Note(col, "Rien n'est jamais bloqué",
-                            "Sans licence valide, DanCI fonctionne entièrement : seuls les exports portent la mention d'évaluation. Un client n'est jamais coincé la veille d'une remise d'offre ; " +
-                            "mais un devis « version d'évaluation » n'est pas présentable à un maître d'ouvrage — c'est ce qui incite à acheter.", Cyan);
+                            "Vérifiez le paiement (facture, reçu) AVANT de créer la clé.",
+                            "Double-cliquez DanCI-Licences.exe (dans votre dossier d'éditeur, à côté de la clé privée).",
+                            "Choisissez « 1 — Nouvelle licence ».",
+                            "Collez la demande COMPLÈTE du client, puis appuyez deux fois sur Entrée : l'outil lit tout seul le nom, l'e-mail et le code du PC. Vérifiez-les à l'écran.",
+                            "Durée : tapez 1 (annuelle : fin dans un an), 2 (à vie) ou 3 (date précise, ex. 2027-06-30).",
+                            "L'outil affiche la CLÉ, la copie dans le presse-papiers, l'enregistre dans Cles_emises\\ et ajoute une ligne au registre.",
+                            "Envoyez la clé au client par e-mail ou WhatsApp (collez-la telle quelle, sans rien changer).");
+                        P(col, "Exemple de clé (forme seulement — chaque clé est différente) :");
+                        Code(col, "DANCI-CLE:\neyJwcm9kdWl0IjoiRGFuQ0kg4oCUIE3DqXRyw6kgJiBCT1EiLCJudW1lcm8iOiJE\nQU5DSS0yMDI2MTIwMi1BMUIyQzMiLCJ0aXR1bGFpcmUiOiJCdXJlYXUgS29uZ28g\n… (plusieurs lignes) …");
+                        H2(col, "Chez le client : activer");
+                        Steps(col,
+                            "Il rouvre « Activer DanCI » (au lancement, ou Paramètres du projet > Licence > « Activer / renouveler la licence… »).",
+                            "Il ressaisit EXACTEMENT le même nom et le même e-mail que dans sa demande.",
+                            "Il colle la clé entière dans la case 3 et clique « Activer DanCI ».",
+                            "Message « DanCI activé » : la licence est installée, DanCI s'ouvre, la mention « version d'évaluation » disparaît des exports et son nom apparaît en pied de page.");
+                        H2(col, "Fiche 2 — Vente et activation (une fiche par client)");
+                        Form(col, "Client (nom exact, tel que dans la clé) :", "E-mail exact :", "Code(s) PC :", "Durée : annuelle / à vie / jusqu'au …", "Montant et n° de facture :",
+                            "Clé envoyée le (par e-mail / WhatsApp) :", "Activation confirmée par le client le :");
 
                         col.Item().PageBreak();
-                        H2(col, "Fiche 3 — Activation chez le client (à remplir avec lui, ou d'après sa confirmation)");
-                        Form(col, "Client / n° de licence :", "Installée le :                         par (nom chez le client) :",
-                            "Message affiché dans DanCI (recopier) :", "Postes concernés (nom de l'ordinateur — code du poste) :", "", "",
-                            "Problème rencontré et solution :", "Activation vérifiée par (vous) :                         Date :");
+                        // ------------------------------------------------------------ 4
+                        H1(col, "4. Procédure B — Licence entreprise (plusieurs PC)");
+                        Steps(col,
+                            "Chaque PC de l'entreprise affiche son propre code dans « Activer DanCI » : demandez au client la liste des codes (une demande par PC, ou une liste).",
+                            "Utilisez le même NOM et le même E-MAIL pour tous les PC (ex. « Bureau Kongo Construction » / contact@…) : tous les utilisateurs les saisiront.",
+                            "Dans DanCI-Licences, choisissez « 1 — Nouvelle licence », collez une demande, puis ajoutez les autres codes quand l'outil demande « Autres codes PC ».",
+                            "UNE SEULE clé est créée : elle marche sur tous les PC listés, et sur aucun autre. Envoyez-la au client, qui l'active sur chaque PC.");
+                        Note(col, "Ajouter un PC plus tard", "Créez une nouvelle clé avec TOUS les codes (anciens + nouveau), même nom, même e-mail, même date de fin. Le client la colle sur le nouveau PC (les autres gardent l'ancienne clé, toujours valable).", Cyan);
 
-                        H1(col, "6. Renouveler, remplacer, corriger");
-                        Bullets(col,
-                            "Renouvellement : créez une NOUVELLE licence avec la nouvelle date ; le client l'installe (elle remplace l'ancienne). Notez-la dans le registre.",
-                            "Ordinateur remplacé (licence « poste ») : demandez le code du nouveau poste et émettez une nouvelle licence avec ce code.",
-                            "Faute dans le nom ou la date : on ne corrige pas un fichier signé — on en crée un nouveau.",
-                            "Client qui ne paie plus : ne renouvelez pas. À la date de fin, ses exports reprennent la mention d'évaluation.");
-                        H1(col, "7. Déploiement par le service informatique d'un client");
-                        Bullets(col,
-                            "Une licence installée depuis la fenêtre est rangée dans le profil Windows de l'utilisateur (%AppData%\\DanCI\\BOQ\\).",
-                            "Pour tous les utilisateurs d'un poste, l'installateur la dépose dans C:\\ProgramData\\DanCI\\BOQ\\ (option -Licence). DanCI regarde d'abord celle de l'utilisateur, puis celle du poste.",
-                            "Avec une licence « entreprise », le même fichier est déployé sur tous les postes en une seule commande (fichier DEPLOIEMENT_ENTREPRISE.txt du paquet).");
+                        // ------------------------------------------------------------ 5
+                        H1(col, "5. Procédure C — Renouvellement annuel");
+                        Steps(col,
+                            "30 jours avant la fin, DanCI affiche chez le client « Votre licence se termine dans N jour(s) ». Votre registre Excel passe la ligne en « À renouveler » : relancez le client.",
+                            "Après paiement : DanCI-Licences > « 2 — Renouvellement ». Collez l'ancienne clé du client (ou sa nouvelle demande) : nom, e-mail et codes PC sont repris.",
+                            "Choisissez la nouvelle durée (1 = un an de plus à partir de la fin actuelle si elle n'est pas dépassée). Envoyez la nouvelle clé.",
+                            "Le client la colle via Paramètres du projet > Licence > « Activer / renouveler la licence… » (même nom, même e-mail).");
+                        P(col, "Si le client tarde : après la date de fin, il a 7 jours de grâce (tout fonctionne, avec un message d'alerte). Ensuite DanCI ne s'ouvre plus jusqu'à l'activation de la nouvelle clé ; ses fichiers ne sont jamais perdus.");
 
                         col.Item().PageBreak();
-                        H1(col, "8. Ce qui n'est pas protégé (à connaître)");
-                        Bullets(col,
-                            "L'essai de 30 jours est mémorisé dans un petit fichier du profil Windows : un utilisateur averti qui le supprime relance l'essai — mais ses exports gardent la mention d'évaluation.",
-                            "La licence « entreprise » ne compte pas les postes : une entreprise pourrait l'installer sur plus de postes que prévu. Seule une activation en ligne (serveur qui compte les installations) l'empêcherait ; elle n'existe pas aujourd'hui, et DanCI ne communique pas avec Internet.",
-                            "La mention d'évaluation n'empêche pas l'usage interne de l'outil : c'est un choix volontaire pour ne jamais bloquer un client.",
-                            "Tout repose sur la confidentialité de votre clé privée (point 1).");
+                        // ------------------------------------------------------------ 6
+                        H1(col, "6. Procédure D — Changement de PC (transfert)");
+                        Steps(col,
+                            "Le client installe DanCI sur le nouveau PC et vous envoie la nouvelle demande (nouveau code PC).",
+                            "DanCI-Licences > « 3 — Transfert vers un autre PC » : collez la nouvelle demande ; indiquez l'ancien code PC et le n° de l'ancienne licence (pour le registre).",
+                            "Gardez la MÊME date de fin que l'ancienne licence (l'outil la propose) : un transfert ne prolonge pas.",
+                            "Envoyez la clé. Le registre note « transfert de … » : vous savez qu'une ancienne clé existe encore sur l'ancien PC jusqu'à sa date de fin.");
+                        Note(col, "Limite à connaître", "Sans Internet, l'ancienne clé ne peut pas être désactivée sur l'ancien PC : elle continue jusqu'à sa date de fin. C'est pour cela qu'une licence annuelle protège mieux qu'une licence à vie. Fixez votre politique (ex. 1 transfert gratuit par an, ancien PC déclaré hors service).", Warn);
 
-                        H1(col, "9. Questions fréquentes des clients");
-                        Table(col, new[] { "Le client dit…", "Réponse" },
-                            new[] { "« Licence invalide »", "Le fichier a été modifié (ouvert et réenregistré dans un traitement de texte ?) : renvoyez le fichier d'origine en pièce jointe." },
-                            new[] { "« Licence d'un autre poste »", "Licence « poste » : il faut le code de CET ordinateur (Paramètres du projet > Licence > Copier), puis une nouvelle licence." },
-                            new[] { "« Licence expirée »", "La date de fin est passée : émettez une licence de renouvellement." },
-                            new[] { "« La mention est encore sur mon PDF »", "Le PDF a été créé avant l'installation de la licence : exportez de nouveau." },
-                            new[] { "« Je change d'ordinateur »", "Licence entreprise : installer le même fichier. Licence poste : nouveau code, nouvelle licence." });
+                        // ------------------------------------------------------------ 7
+                        H1(col, "7. Procédure E — Le client s'est trompé (nom ou e-mail)");
+                        Bullets(col,
+                            "Message « Nom ou e-mail incorrect » : il n'a pas ressaisi exactement le nom ou l'e-mail de sa demande. Demandez-lui de recopier ceux de son e-mail de demande (les majuscules et les espaces en trop ne comptent pas, mais les fautes, les accents et les lettres oui).",
+                            "S'il a fait une faute DANS sa demande (ex. e-mail mal écrit) et veut la corriger : refaites la clé avec le bon nom ou e-mail (procédure « 1 — Nouvelle licence », même date de fin), notez « correction » dans le registre.",
+                            "Conseil à donner au client : copier-coller son nom et son e-mail depuis sa demande, plutôt que les retaper.");
+
+                        // ------------------------------------------------------------ 8
+                        H1(col, "8. Procédure F — Essai prolongé ou démonstration");
+                        P(col, "Pour un prospect qui a besoin de plus de 15 jours : créez une vraie clé (procédure A) avec la durée 3 et une date proche (ex. 30 jours). Elle s'arrête seule à cette date, puis 7 jours de grâce. Notez « démonstration » dans le registre.");
+
+                        col.Item().PageBreak();
+                        // ------------------------------------------------------------ 9
+                        H1(col, "9. Messages affichés chez le client et que faire");
+                        Table(col, new[] { "Message dans DanCI", "Cause", "Que faire" },
+                            new[] { "Période d'essai — N jour(s) restant(s)", "Essai en cours", "Rien ; « Continuer l'essai » ouvre DanCI. Vendre avant la fin." },
+                            new[] { "Période d'essai terminée", "15 jours écoulés, pas de licence", "Procédure A." },
+                            new[] { "Nom ou e-mail incorrect", "Saisie différente de la clé", "Procédure E." },
+                            new[] { "Licence d'un autre PC", "Clé faite pour un autre code PC", "Vérifier le code du PC ; procédure D (transfert) ou B (ajout d'un PC)." },
+                            new[] { "Licence invalide / Clé illisible", "Clé incomplète ou modifiée en la copiant", "Renvoyer la clé (copie dans Cles_emises\\) ; la coller entière, de « DANCI-CLE: » à la dernière ligne." },
+                            new[] { "Votre licence se termine dans N jour(s)", "Moins de 30 jours avant la fin", "Procédure C." },
+                            new[] { "Licence terminée — délai de grâce", "Fin dépassée de 1 à 7 jours", "Procédure C, rapidement." },
+                            new[] { "Licence expirée", "Fin dépassée de plus de 7 jours", "Procédure C ; DanCI rouvre dès l'activation." },
+                            new[] { "Date du poste incorrecte", "Horloge du PC reculée", "Remettre la date et l'heure de Windows à l'heure exacte (réglage automatique), relancer Revit." });
+
+                        // ------------------------------------------------------------ 10
+                        H1(col, "10. Le registre et le suivi");
+                        Bullets(col,
+                            "Chaque clé créée ajoute une ligne à Registre_licences_DanCI.csv : date, n° de licence, nom, e-mail, type, nombre de PC, codes PC, fin, opération (nouvelle, renouvellement, transfert, correction), remarque.",
+                            "Une fois par mois : ouvrez le CSV avec Excel, copiez les nouvelles lignes dans Registre_licences_DanCI.xlsx (feuille « Licences émises ») : le statut Valide / À renouveler / Expirée se calcule seul.",
+                            "Relancez chaque ligne « À renouveler » (30 jours avant la fin).",
+                            "Sauvegardez le dossier d'éditeur après chaque vente (copie sur la clé USB de secours).");
+
+                        // ------------------------------------------------------------ 11
+                        H1(col, "11. Ce que la protection fait, et ne fait pas");
+                        Bullets(col,
+                            "Elle EMPÊCHE : de fabriquer une clé sans votre clé privée ; de modifier une clé (nom, PC, date) ; d'utiliser une clé sur un autre PC ; de continuer après l'essai ou la fin ; de reculer l'horloge pour tricher.",
+                            "Elle NE PEUT PAS, sans Internet : désactiver à distance une clé déjà donnée (d'où la licence annuelle) ; savoir combien de fois une clé a été utilisée.",
+                            "Comme tout logiciel installé chez le client, un informaticien très motivé pourrait modifier le programme lui-même. Pour des bureaux d'études et entreprises de BTP, cette protection est largement suffisante ; une activation en ligne pourra être ajoutée plus tard.");
+                        Note(col, "Déploiement par le service informatique d'un client",
+                            "Pour éviter l'activation PC par PC : faites une licence entreprise (procédure B), puis le service informatique copie sur chaque PC, dans C:\\ProgramData\\DanCI\\BOQ, " +
+                            "le fichier licence.danci-licence (créé par l'outil) et un fichier activation.json contenant { \"nom\": \"…\", \"email\": \"…\" } identiques à la licence.", Cyan);
                     });
                     Footer(page);
                 });
@@ -290,6 +328,32 @@ namespace DanCI.BOQ.Export.Pdf
                     string bg = k++ % 2 == 1 ? "#F6F9FD" : "#FFFFFF";
                     foreach (string cell in row)
                         t.Cell().Background(bg).BorderBottom(0.4f).BorderColor("#E3EAF3").PaddingVertical(4).PaddingHorizontal(5).Text(cell).FontSize(8.8f);
+                }
+            });
+        }
+
+        /// <summary>Circuit de l'activation : client, demande, editeur, cle, client.</summary>
+        private static void Flow(ColumnDescriptor col)
+        {
+            string[][] boxes =
+            {
+                new[] { "1  CLIENT", "nom + e-mail ; le code du PC s'affiche" },
+                new[] { "2  DEMANDE", "e-mail ou WhatsApp vers vous" },
+                new[] { "3  VOUS", "DanCI-Licences crée la clé (1 min)" },
+                new[] { "4  CLÉ", "renvoyée au client" },
+                new[] { "5  ACTIVÉ", "même nom + e-mail, DanCI s'ouvre" }
+            };
+            col.Item().PaddingVertical(4).Row(r =>
+            {
+                for (int i = 0; i < boxes.Length; i++)
+                {
+                    string[] b = boxes[i];
+                    r.RelativeItem().Background(i == 2 ? Blue : Soft).CornerRadius(6).Padding(6).Column(c =>
+                    {
+                        c.Item().Text(b[0]).SemiBold().FontSize(8.5f).FontColor(i == 2 ? Colors.White : Blue);
+                        c.Item().Text(b[1]).FontSize(7.8f).FontColor(i == 2 ? "#D6E4F7" : Muted);
+                    });
+                    if (i < boxes.Length - 1) r.ConstantItem(14).AlignMiddle().AlignCenter().Text("›").FontSize(14).FontColor(Cyan);
                 }
             });
         }

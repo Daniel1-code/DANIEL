@@ -21,6 +21,9 @@ namespace DanCI.BOQ.Export
 
         /// <summary>Mention « version d'evaluation » (pas de licence valide) ; null = licence valide, rien n'est ajoute.</summary>
         public string LicenseNotice { get; set; }
+
+        /// <summary>Titulaire de la licence (pied de page « Licence : … ») ; null pendant l'essai.</summary>
+        public string LicensedTo { get; set; }
         public BoqResult Boq { get; set; }
         public AuditReport Audit { get; set; }
         public BoqConfiguration Configuration { get; set; }

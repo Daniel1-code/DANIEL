@@ -182,9 +182,9 @@ namespace DanCI.BOQ.Export.Pdf
                             r.RelativeItem().Column(x =>
                             {
                                 x.Item().Text("Licence").FontSize(12).SemiBold().FontColor(Blue);
-                                Bullet(x, "Essai gratuit de 30 jours, toutes fonctions comprises.");
-                                Bullet(x, "Licence entreprise (tous les postes) ou par poste.");
-                                Bullet(x, "Rien n'est bloqué en cas d'oubli de renouvellement.");
+                                Bullet(x, "Essai gratuit de 15 jours, toutes fonctions comprises.");
+                                Bullet(x, "Licence par PC ou entreprise (plusieurs PC), annuelle ou à vie.");
+                                Bullet(x, "Activation sans Internet ; rappel avant la fin et 7 jours de grâce.");
                                 Bullet(x, "Tarifs : sur devis, selon le nombre de postes et la durée.");
                             });
                         });

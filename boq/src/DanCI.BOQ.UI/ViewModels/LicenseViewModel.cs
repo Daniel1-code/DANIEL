@@ -7,7 +7,10 @@ namespace DanCI.BOQ.UI.ViewModels
     {
         private string licenseTitle = "Licence : vérification…", licenseDetail = string.Empty, licenseColor = "#FF8FA6C8", machineCode = string.Empty;
         private bool isEvaluation;
-        private ICommand installLicenseCommand, copyMachineCodeCommand;
+        private ICommand installLicenseCommand, copyMachineCodeCommand, activateCommand;
+
+        /// <summary>Fenetre « Activer DanCI » : demande, cle, changement de licence.</summary>
+        public ICommand ActivateCommand => activateCommand ?? (activateCommand = new RelayCommand(_ => host.RequestActivation()));
 
         public string LicenseTitle { get => licenseTitle; private set => Set(ref licenseTitle, value); }
         public string LicenseDetail { get => licenseDetail; private set => Set(ref licenseDetail, value); }

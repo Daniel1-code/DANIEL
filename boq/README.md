@@ -3728,6 +3728,40 @@ En haut du tableau de bord, une **bande d'information défilante** fait passer e
 
 Les autres pages et le reste du tableau de bord ne changent pas.
 
+## 4 duodenonagies-quinquaginta-unum. Licence nominative liée au PC, sans Internet (0.112.0)
+
+**Fonctionnement pour le client :**
+- **Essai :** 15 jours, toutes les fonctions, exports marqués « version d'évaluation ».
+- **Fenêtre « Activer DanCI » :** elle s'affiche avant la fenêtre Métré & BOQ tant que DanCI n'est pas activé. Le client y saisit son nom et son e-mail, et le code du PC est lu automatiquement.
+- **Demande :** « Envoyer ma demande par e-mail » (mailto vers l'éditeur) ou « Copier la demande » pour WhatsApp.
+- **Clé :** l'éditeur crée une **clé** (`DANCI-CLE:` suivi de quelques lignes) avec DanCI-Licences. Le client la colle **en ressaisissant le même nom et le même e-mail**.
+- **Après l'essai :** DanCI ne s'ouvre qu'avec une licence valide pour ce PC.
+
+**Règles de la licence :**
+- **Format 2 :** nom et e-mail sont dans la signature, et ils sont comparés à ceux saisis. Majuscules et espaces en trop sont ignorés.
+- **Plusieurs PC :** une même clé peut lister plusieurs codes PC (licence entreprise).
+- **Durée :** annuelle ou à vie. Rappel 30 jours avant la fin, puis **7 jours de grâce**, puis blocage.
+- **Horloge :** un recul de plus de 2 jours sous la dernière date d'utilisation est détecté, et DanCI refuse de s'ouvrir.
+- **Pied de page :** le nom du titulaire apparaît dans le PDF et le Word.
+- **Anciennes licences :** les fichiers format 1 (par exemple la licence de l'éditeur) restent valides.
+
+**DanCI-Licences :** un menu propose nouvelle licence, renouvellement, transfert et vérification.
+- L'outil lit tout seul la demande collée.
+- Il affiche la clé et la copie dans le presse-papiers.
+- Il la range dans `Cles_emises\` et complète `Registre_licences_DanCI.csv`.
+- Les dates sont écrites sans fuseau horaire. Une clé a été vérifiée avec des fuseaux de Kinshasa, Los Angeles et Tokyo.
+
+**Guide de l'éditeur :** il est réécrit et contient toutes les procédures :
+- vente sur 1 PC et sur plusieurs PC ;
+- renouvellement et transfert ;
+- correction d'un nom ou d'un e-mail, et démonstration ;
+- les messages affichés chez le client et que faire ;
+- le registre ;
+- les limites de la protection ;
+- les fiches à remplir.
+
+**Déploiement :** l'installateur copie aussi un fichier `activation.json` placé à côté de la licence.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

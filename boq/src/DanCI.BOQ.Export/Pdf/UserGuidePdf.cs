@@ -862,13 +862,15 @@ namespace DanCI.BOQ.Export.Pdf
                 P(col, "Désinstaller : Revit fermé, double-cliquez sur Desinstaller.cmd dans le dossier de l'ETAPE1.");
                 H2(col, "Licence");
                 Bullets(col,
-                    "Au premier lancement : 30 jours d'essai, toutes fonctions comprises.",
-                    "Sans licence valide (essai, puis après l'essai), rien n'est bloqué : les exports PDF et Excel portent seulement la mention « version d'évaluation », " +
-                    "et un badge le rappelle en haut de la fenêtre.",
-                    "Installer une licence : Paramètres du projet > Licence > « Installer une licence… », puis choisir le fichier .danci-licence reçu. " +
-                    "Il est vérifié (signature de l'éditeur, date de fin, poste) avant d'être installé.",
-                    "Licence « entreprise » : un seul fichier pour tous les postes de l'entreprise. Licence « poste » : liée au code du poste, affiché dans le même onglet (bouton « Copier »).",
-                    "Un fichier de licence modifié, même d'un caractère, est refusé.");
+                    "Au premier lancement : 15 jours d'essai, toutes fonctions comprises ; les exports portent la mention « version d'évaluation ».",
+                    "La fenêtre « Activer DanCI » s'affiche avant DanCI tant qu'il n'est pas activé : saisissez votre nom et votre e-mail (le code du PC s'affiche seul), " +
+                    "cliquez « Envoyer ma demande par e-mail » (ou « Copier la demande » pour WhatsApp). Pendant l'essai, « Continuer l'essai » ouvre DanCI.",
+                    "À réception de la clé : collez-la entière dans la case 3, ressaisissez EXACTEMENT le même nom et le même e-mail, puis « Activer DanCI ». " +
+                    "Aussi depuis Paramètres du projet > Licence > « Activer / renouveler la licence… ».",
+                    "Après l'essai, DanCI ne s'ouvre qu'avec une licence activée. La licence est liée au PC (et à vos nom et e-mail) : sur un autre PC elle est refusée.",
+                    "Licence annuelle : rappel 30 jours avant la fin, puis 7 jours de grâce où tout fonctionne ; ensuite DanCI ne s'ouvre plus jusqu'au renouvellement. Vos fichiers ne sont jamais perdus.",
+                    "Ne reculez pas la date du PC : DanCI le détecte et refuse de s'ouvrir tant que la date n'est pas remise à l'heure exacte.",
+                    "Tout fonctionne sans Internet : la clé est signée par l'éditeur ; une clé modifiée, même d'un caractère, est refusée.");
                 H2(col, "Déploiement par le service informatique");
                 Bullets(col,
                     "Installation pour tous les utilisateurs d'un poste (administrateur) : Installer.ps1 -TousUtilisateurs -Silencieux, " +

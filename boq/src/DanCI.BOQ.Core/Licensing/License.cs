@@ -31,6 +31,10 @@ namespace DanCI.BOQ.Core.Licensing
         [JsonPropertyName("numero")] public string Id { get; set; }
         [JsonPropertyName("titulaire")] public string Licensee { get; set; }
         [JsonPropertyName("contact")] public string Contact { get; set; }
+        /// <summary>E-mail du titulaire (format 2) : a ressaisir a l'activation, avec le nom.</summary>
+        [JsonPropertyName("email")] public string Email { get; set; }
+        /// <summary>Format de la licence : 2 = activation nominative (nom + e-mail ressaisis, poste lie).</summary>
+        [JsonPropertyName("format")] public int Format { get; set; }
         [JsonPropertyName("type")] public string Type { get; set; } = LicenseTypes.Company;
         /// <summary>Nombre de postes prevus au contrat (indicatif pour « entreprise »).</summary>
         [JsonPropertyName("postes")] public int Seats { get; set; }
@@ -45,6 +49,14 @@ namespace DanCI.BOQ.Core.Licensing
         public string Payload()
         {
             string D(DateTime? d) => d.HasValue ? d.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "";
+            if (Format >= 2)
+                return string.Join("\n", new[]
+                {
+                    "DANCI-LICENCE-2", Product ?? "", Id ?? "", Licensee ?? "", Email ?? "", Contact ?? "", Type ?? "",
+                    Seats.ToString(CultureInfo.InvariantCulture),
+                    string.Join(",", (MachineCodes ?? new List<string>()).Select(LicenseManager.NormalizeCode).OrderBy(c => c, StringComparer.Ordinal)),
+                    D(IssuedAt), D(Expires)
+                });
             return string.Join("\n", new[]
             {
                 "DANCI-LICENCE-1", Product ?? "", Id ?? "", Licensee ?? "", Contact ?? "", Type ?? "",
@@ -68,7 +80,25 @@ namespace DanCI.BOQ.Core.Licensing
         /// <summary>Fichier de licence modifie, illisible ou non signe par l'editeur.</summary>
         Invalid,
         /// <summary>Licence « poste » d'un autre poste.</summary>
-        WrongMachine
+        WrongMachine,
+        /// <summary>Licence arrivee a son terme, dans le delai de grace (tout fonctionne encore).</summary>
+        Grace,
+        /// <summary>Nom ou e-mail saisis differents de ceux de la licence.</summary>
+        IdentityMismatch,
+        /// <summary>L'horloge du poste a ete reculee : DanCI refuse de s'ouvrir tant que la date n'est pas corrigee.</summary>
+        ClockBack
+    }
+
+    /// <summary>Nom et e-mail saisis par le client a l'activation.</summary>
+    public sealed class LicenseIdentity
+    {
+        [JsonPropertyName("nom")] public string Name { get; set; }
+        [JsonPropertyName("email")] public string Email { get; set; }
+
+        /// <summary>Comparaison souple : espaces en trop et majuscules ignores ; tout le reste doit etre identique.</summary>
+        public static string Norm(string s) => string.Join(" ", (s ?? string.Empty).Trim().ToUpperInvariant().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries));
+
+        public bool Matches(LicenseInfo l) => l != null && Norm(Name) == Norm(l.Licensee) && Norm(Email) == Norm(l.Email);
     }
 
     /// <summary>Etat de la licence sur ce poste.</summary>
@@ -79,22 +109,42 @@ namespace DanCI.BOQ.Core.Licensing
         public int DaysLeft { get; set; }
         public string Title { get; set; }
         public string Detail { get; set; }
-        /// <summary>Vrai : les exports portent la mention « version d'evaluation » (rien n'est bloque).</summary>
-        public bool IsEvaluation => State != LicenseState.Licensed;
+        /// <summary>Vrai : les exports portent la mention « version d'evaluation ».</summary>
+        public bool IsEvaluation => State != LicenseState.Licensed && State != LicenseState.Grace;
+
+        /// <summary>
+        /// Vrai : DanCI ne s'ouvre pas (seule la fenetre d'activation s'affiche). Essai termine, licence expiree
+        /// apres le delai de grace, horloge reculee, ou licence refusee une fois l'essai termine.
+        /// </summary>
+        public bool IsBlocked => State == LicenseState.TrialExpired || State == LicenseState.Expired || State == LicenseState.ClockBack ||
+                                 ((State == LicenseState.Invalid || State == LicenseState.WrongMachine || State == LicenseState.IdentityMismatch) && DaysLeft <= 0);
+
+        /// <summary>Rappel de renouvellement (30 derniers jours, puis delai de grace) ; null sinon.</summary>
+        public string Reminder => State == LicenseState.Grace ? Title
+            : State == LicenseState.Licensed && DaysLeft >= 0 && DaysLeft <= LicenseManager.ReminderDays
+                ? "Votre licence DanCI se termine dans " + DaysLeft + " jour(s) : pensez à la renouveler." : null;
         /// <summary>Mention portee par les exports (null si licence valide).</summary>
         public string ExportNotice => !IsEvaluation ? null
             : State == LicenseState.Trial ? "Version d'évaluation de DanCI — Métré & BOQ (essai, " + DaysLeft + " jour(s) restant(s))"
             : "Version d'évaluation de DanCI — Métré & BOQ : sans licence valide";
-        public string Color => State == LicenseState.Licensed ? (DaysLeft >= 0 && DaysLeft <= 30 ? "#FFC21A" : "#2EBD6B") : State == LicenseState.Trial ? "#FFC21A" : "#F0306E";
+        public string Color => State == LicenseState.Grace ? "#FFC21A" : State == LicenseState.Licensed ? (DaysLeft >= 0 && DaysLeft <= 30 ? "#FFC21A" : "#2EBD6B") : State == LicenseState.Trial ? "#FFC21A" : "#F0306E";
     }
 
     /// <summary>
-    /// Verification des licences et periode d'essai. Rien n'est jamais bloque : sans licence valide,
-    /// l'extension fonctionne entierement et ses exports portent la mention « version d'evaluation ».
+    /// Verification des licences et periode d'essai (0.112.0) : essai de 15 jours, puis DanCI ne s'ouvre plus sans
+    /// licence ; licence liee au poste et au nom + e-mail ressaisis ; rappel 30 jours avant la fin, 7 jours de grace ;
+    /// horloge reculee detectee. Tout fonctionne sans Internet : la licence est signee par l'editeur.
     /// </summary>
     public static class LicenseManager
     {
-        public const int TrialDays = 30;
+        public const int TrialDays = 15;
+        public const int GraceDays = 7;
+        public const int ReminderDays = 30;
+        /// <summary>Recul d'horloge tolere (fuseaux, correction de l'heure) avant de refuser l'ouverture.</summary>
+        public const int ClockToleranceDays = 2;
+        /// <summary>Adresse a laquelle les clients envoient leur demande d'activation.</summary>
+        public const string PublisherEmail = "ridvadany@gmail.com";
+        public const string KeyPrefix = "DANCI-CLE:";
         public const string FileExtension = ".danci-licence";
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
 
@@ -106,6 +156,7 @@ namespace DanCI.BOQ.Core.Licensing
         public static string UserLicensePath => Path.Combine(UserFolder, "licence" + FileExtension);
         public static string MachineLicensePath => Path.Combine(MachineFolder, "licence" + FileExtension);
         public static string TrialPath => Path.Combine(UserFolder, "essai.json");
+        public static string IdentityPath => Path.Combine(UserFolder, "activation.json");
 
         public static string NormalizeCode(string code) =>
             new string((code ?? string.Empty).Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
@@ -152,29 +203,47 @@ namespace DanCI.BOQ.Core.Licensing
         }
 
         /// <summary>Etat de la licence. licenseText null = pas de licence ; trialStart = premier lancement.</summary>
-        public static LicenseStatus Evaluate(string licenseText, string machineCode, DateTime today, DateTime trialStart, string publicKey = null)
+        public static LicenseStatus Evaluate(string licenseText, string machineCode, DateTime today, DateTime trialStart, string publicKey = null,
+            LicenseIdentity identity = null, DateTime? lastSeen = null)
         {
             today = today.Date;
+            if (lastSeen.HasValue && today < lastSeen.Value.Date.AddDays(-ClockToleranceDays))
+                return new LicenseStatus
+                {
+                    State = LicenseState.ClockBack, DaysLeft = 0, Title = "Date du poste incorrecte",
+                    Detail = "La date de ce PC (" + today.ToString("dd/MM/yyyy", Fr) + ") est antérieure à la dernière utilisation de DanCI (" +
+                             lastSeen.Value.ToString("dd/MM/yyyy", Fr) + "). Remettez la date et l'heure de Windows à l'heure exacte, puis relancez DanCI."
+                };
             if (!string.IsNullOrWhiteSpace(licenseText))
             {
                 LicenseInfo l;
                 try { l = Parse(licenseText); } catch (Exception) { l = null; }
                 if (l == null || !Verify(l, publicKey))
-                    return Trial(trialStart, today, LicenseState.Invalid, "Fichier de licence invalide (modifié, illisible ou non signé par l'éditeur).");
-                if (l.Expires.HasValue && today > l.Expires.Value.Date)
-                    return new LicenseStatus { State = LicenseState.Expired, License = l, DaysLeft = 0,
-                        Title = "Licence expirée le " + l.Expires.Value.ToString("dd/MM/yyyy", Fr),
-                        Detail = "Titulaire : " + l.Licensee + ". Les exports portent la mention « version d'évaluation » jusqu'au renouvellement." };
+                    return Trial(trialStart, today, LicenseState.Invalid, "Licence invalide (modifiée, illisible ou non signée par l'éditeur).");
+                if (l.Format >= 2 && (identity == null || !identity.Matches(l)))
+                    return Trial(trialStart, today, LicenseState.IdentityMismatch, "Le nom ou l'e-mail saisis ne sont pas ceux de la licence : saisissez-les exactement comme dans votre demande d'activation.");
                 if (l.Type == LicenseTypes.Workstation &&
                     !(l.MachineCodes ?? new List<string>()).Any(c => NormalizeCode(c) == NormalizeCode(machineCode)))
-                    return Trial(trialStart, today, LicenseState.WrongMachine, "Cette licence est attribuée à d'autres postes ; code de ce poste : " + machineCode + ".");
+                    return Trial(trialStart, today, LicenseState.WrongMachine, "Cette licence est attribuée à un autre PC ; code de ce PC : " + machineCode + ".");
+                if (l.Expires.HasValue && today > l.Expires.Value.Date)
+                {
+                    int over = (int)(today - l.Expires.Value.Date).TotalDays;
+                    if (over <= GraceDays)
+                        return new LicenseStatus { State = LicenseState.Grace, License = l, DaysLeft = GraceDays - over,
+                            Title = "Licence terminée le " + l.Expires.Value.ToString("dd/MM/yyyy", Fr) + " — délai de grâce : " + (GraceDays - over) + " jour(s)",
+                            Detail = "Titulaire : " + l.Licensee + ". Tout fonctionne encore ; renouvelez la licence avant la fin du délai de grâce, sinon DanCI ne s'ouvrira plus." };
+                    return new LicenseStatus { State = LicenseState.Expired, License = l, DaysLeft = 0,
+                        Title = "Licence expirée le " + l.Expires.Value.ToString("dd/MM/yyyy", Fr),
+                        Detail = "Titulaire : " + l.Licensee + ". Renouvelez la licence pour rouvrir DanCI : vos fichiers projet sont intacts." };
+                }
                 int left = l.Expires.HasValue ? (int)(l.Expires.Value.Date - today).TotalDays : -1;
-                string type = l.Type == LicenseTypes.Workstation ? "licence par poste" : l.Type == LicenseTypes.Evaluation ? "licence d'évaluation" : "licence entreprise" + (l.Seats > 0 ? " (" + l.Seats + " postes)" : string.Empty);
+                string type = l.Type == LicenseTypes.Workstation ? ((l.MachineCodes?.Count ?? 0) > 1 ? "licence " + l.MachineCodes.Count + " postes" : "licence 1 poste") : l.Type == LicenseTypes.Evaluation ? "licence d'évaluation" : "licence entreprise" + (l.Seats > 0 ? " (" + l.Seats + " postes)" : string.Empty);
                 return new LicenseStatus
                 {
                     State = LicenseState.Licensed, License = l, DaysLeft = left,
                     Title = "Licence valide — " + l.Licensee,
-                    Detail = type + " n° " + l.Id + (l.Expires.HasValue ? ", jusqu'au " + l.Expires.Value.ToString("dd/MM/yyyy", Fr) + " (" + left + " jour(s))" : ", sans limite de durée") + "."
+                    Detail = type + " n° " + l.Id + (string.IsNullOrWhiteSpace(l.Email) ? string.Empty : " (" + l.Email + ")") +
+                             (l.Expires.HasValue ? ", jusqu'au " + l.Expires.Value.ToString("dd/MM/yyyy", Fr) + " (" + left + " jour(s))" : ", à vie") + "."
                 };
             }
             return Trial(trialStart, today, null, null);
@@ -185,13 +254,14 @@ namespace DanCI.BOQ.Core.Licensing
             int left = TrialDays - (int)(today - trialStart.Date).TotalDays;
             if (left > TrialDays) left = TrialDays;
             if (problem.HasValue)
-                return new LicenseStatus { State = problem.Value, DaysLeft = Math.Max(0, left), Title = problem == LicenseState.WrongMachine ? "Licence d'un autre poste" : "Licence invalide",
-                                           Detail = why + " Les exports portent la mention « version d'évaluation »." };
+                return new LicenseStatus { State = problem.Value, DaysLeft = Math.Max(0, left),
+                                           Title = problem == LicenseState.WrongMachine ? "Licence d'un autre PC" : problem == LicenseState.IdentityMismatch ? "Nom ou e-mail incorrect" : "Licence invalide",
+                                           Detail = why + (left > 0 ? " Essai : " + left + " jour(s) restant(s)." : " Période d'essai terminée : DanCI ne s'ouvre pas sans licence valide.") };
             if (left > 0)
                 return new LicenseStatus { State = LicenseState.Trial, DaysLeft = left, Title = "Période d'essai — " + left + " jour(s) restant(s)",
-                                           Detail = "Toutes les fonctions sont disponibles ; les exports portent la mention « version d'évaluation ». Installez une licence pour la retirer." };
+                                           Detail = "Toutes les fonctions sont disponibles ; les exports portent la mention « version d'évaluation ». Activez une licence pour la retirer." };
             return new LicenseStatus { State = LicenseState.TrialExpired, DaysLeft = 0, Title = "Période d'essai terminée",
-                                       Detail = "L'extension reste utilisable ; les exports portent la mention « version d'évaluation ». Installez une licence pour la retirer." };
+                                       Detail = "DanCI ne s'ouvre plus sans licence : envoyez votre demande d'activation, puis collez la clé reçue. Vos fichiers projet sont intacts." };
         }
 
         /// <summary>Date du premier lancement (creee au premier appel).</summary>
@@ -226,14 +296,114 @@ namespace DanCI.BOQ.Core.Licensing
         /// <summary>Installe une licence pour l'utilisateur (copie dans AppData) si elle est valide pour ce poste.</summary>
         public static LicenseStatus Install(string sourcePath, string machineCode, DateTime today)
         {
-            string text = File.ReadAllText(sourcePath);
-            LicenseStatus s = Evaluate(text, machineCode, today, today);
-            if (s.State == LicenseState.Licensed)
+            string text = DecodeKey(File.ReadAllText(sourcePath));
+            LicenseStatus s = Evaluate(text, machineCode, today, today, null, ReadIdentity());
+            if (s.State == LicenseState.Licensed || s.State == LicenseState.Grace)
             {
                 Directory.CreateDirectory(UserFolder);
                 File.WriteAllText(UserLicensePath, text, new UTF8Encoding(false));
             }
             return s;
         }
+
+        // ---------------------------------------------------------------- activation par cle (format 2)
+
+        /// <summary>Cle d'activation : la licence signee en un bloc de texte a copier-coller (e-mail, WhatsApp).</summary>
+        public static string EncodeKey(LicenseInfo l)
+        {
+            // JSON compact : champs vides omis, accents non echappes (cle plus courte a copier).
+            string json = JsonSerializer.Serialize(l, new JsonSerializerOptions
+            {
+                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            });
+            string b64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
+            var sb = new StringBuilder(KeyPrefix);
+            for (int i = 0; i < b64.Length; i += 64) sb.Append('\n').Append(b64.Substring(i, Math.Min(64, b64.Length - i)));
+            return sb.ToString();
+        }
+
+        /// <summary>Texte de licence (JSON) a partir d'une cle collee ou d'un fichier ; renvoie le texte tel quel s'il est deja du JSON.</summary>
+        public static string DecodeKey(string text)
+        {
+            string t = (text ?? string.Empty).Trim();
+            if (t.StartsWith("{", StringComparison.Ordinal)) return t;
+            int i = t.IndexOf(KeyPrefix, StringComparison.OrdinalIgnoreCase);
+            if (i >= 0) t = t.Substring(i + KeyPrefix.Length);
+            string b64 = new string(t.Where(c => char.IsLetterOrDigit(c) || c == '+' || c == '/' || c == '=').ToArray());
+            try { return Encoding.UTF8.GetString(Convert.FromBase64String(b64)); }
+            catch (FormatException) { return null; }
+        }
+
+        /// <summary>
+        /// Active DanCI avec la cle recue : verifie la signature, le PC, le nom et l'e-mail saisis, la date ;
+        /// si tout est bon, enregistre la licence et l'identite pour cet utilisateur.
+        /// </summary>
+        public static LicenseStatus Activate(string keyText, string name, string email, string machineCode, DateTime today,
+            string folder = null, string publicKey = null)
+        {
+            string text = DecodeKey(keyText);
+            var id = new LicenseIdentity { Name = (name ?? string.Empty).Trim(), Email = (email ?? string.Empty).Trim() };
+            if (string.IsNullOrWhiteSpace(text))
+                return new LicenseStatus { State = LicenseState.Invalid, Title = "Clé illisible", Detail = "Collez la clé reçue en entier, de « " + KeyPrefix + " » jusqu'à la dernière ligne." };
+            LicenseStatus s = Evaluate(text, machineCode, today, today.AddDays(-TrialDays), publicKey, id);
+            if (s.State == LicenseState.Licensed || s.State == LicenseState.Grace)
+            {
+                folder = folder ?? UserFolder;
+                Directory.CreateDirectory(folder);
+                File.WriteAllText(Path.Combine(folder, "licence" + FileExtension), text, new UTF8Encoding(false));
+                File.WriteAllText(Path.Combine(folder, "activation.json"), JsonSerializer.Serialize(id, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }), new UTF8Encoding(false));
+            }
+            return s;
+        }
+
+        /// <summary>Nom et e-mail enregistres a l'activation ; null si aucune activation.</summary>
+        public static LicenseIdentity ReadIdentity(string path = null)
+        {
+            try
+            {
+                // Celle de l'utilisateur, sinon celle du poste (deploiement par le service informatique).
+                path = path ?? (File.Exists(IdentityPath) ? IdentityPath : Path.Combine(MachineFolder, "activation.json"));
+                return File.Exists(path) ? JsonSerializer.Deserialize<LicenseIdentity>(File.ReadAllText(path)) : null;
+            }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>Derniere date d'utilisation connue (controle du recul d'horloge) ; null la premiere fois.</summary>
+        public static DateTime? LastSeen(string path = null)
+        {
+            try
+            {
+                path = path ?? TrialPath;
+                if (!File.Exists(path)) return null;
+                var doc = JsonDocument.Parse(File.ReadAllText(path));
+                return doc.RootElement.TryGetProperty("vu", out JsonElement e) && e.TryGetDateTime(out DateTime d) ? d : (DateTime?)null;
+            }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>Enregistre la date du jour comme derniere utilisation si elle est plus recente (jamais en arriere).</summary>
+        public static void TouchLastSeen(DateTime today, string path = null)
+        {
+            try
+            {
+                path = path ?? TrialPath;
+                DateTime start = TrialStart(path);
+                DateTime? seen = LastSeen(path);
+                DateTime keep = seen.HasValue && seen.Value.Date > today.Date ? seen.Value.Date : today.Date;
+                File.WriteAllText(path, "{ \"debut\": \"" + start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "\", \"vu\": \"" +
+                                        keep.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "\" }");
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>Texte de la demande d'activation a envoyer a l'editeur.</summary>
+        public static string RequestText(string name, string email, string machineCode) =>
+            "DEMANDE D'ACTIVATION — DanCI Métré & BOQ\n" +
+            "Nom : " + (name ?? string.Empty).Trim() + "\n" +
+            "E-mail : " + (email ?? string.Empty).Trim() + "\n" +
+            "Code du PC : " + machineCode + "\n" +
+            "Version : " + DanCI.BOQ.Core.ProductInfo.ApplicationVersion + "\n" +
+            "Date : " + DateTime.Today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
     }
 }

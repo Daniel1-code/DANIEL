@@ -3826,8 +3826,10 @@
                                         </StackPanel>
                                     </Border>
                                     <WrapPanel Margin="0,12,0,0">
-                                        <Button Content="Installer une licence…" Command="{Binding InstallLicenseCommand}" Tag="primary"
-                                                ToolTip="Choisissez le fichier .danci-licence reçu : il est vérifié (signature de l'éditeur, date, poste) puis installé pour votre compte."/>
+                                        <Button Content="Activer / renouveler la licence…" Command="{Binding ActivateCommand}" Tag="primary"
+                                                ToolTip="Ouvre « Activer DanCI » : nom, e-mail, code du PC, envoi de la demande, puis collage de la clé reçue."/>
+                                        <Button Content="Installer un fichier de licence…" Command="{Binding InstallLicenseCommand}" Margin="8,0,0,0"
+                                                ToolTip="Ancienne méthode : choisissez un fichier .danci-licence reçu ; il est vérifié (signature, date, PC, nom et e-mail enregistrés) puis installé."/>
                                     </WrapPanel>
                                     <TextBlock Text="CODE DE CE POSTE" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}" Margin="0,16,0,4"/>
                                     <WrapPanel>
@@ -3835,7 +3837,7 @@
                                         <Button Content="Copier" Command="{Binding CopyMachineCodeCommand}" Margin="6,0,0,0"/>
                                     </WrapPanel>
                                     <TextBlock Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap" Margin="0,10,0,0"
-                                               Text="Sans licence valide, rien n'est bloqué : toutes les fonctions restent disponibles et les exports (PDF, Excel) portent la mention « version d'évaluation ». Une licence « entreprise » vaut pour tous les postes de l'entreprise ; une licence « poste » est liée au code ci-dessus. Pour obtenir une licence, envoyez le nom de votre entreprise (et, pour une licence par poste, ce code) à l'éditeur."/>
+                                               Text="Essai gratuit de 15 jours (toutes les fonctions, exports marqués « version d'évaluation »). Ensuite, DanCI ne s'ouvre qu'avec une licence activée sur ce PC. Pour l'obtenir : « Activer / renouveler la licence… », saisissez votre nom et votre e-mail, envoyez la demande, puis collez la clé reçue en ressaisissant le même nom et le même e-mail. La licence est liée à ce PC (code ci-dessus) ; rappel 30 jours avant sa fin, puis 7 jours de grâce. Sans Internet : la clé est signée par l'éditeur."/>
                                     <TextBlock Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap" Margin="0,6,0,0"
                                                Text="Déploiement par le service informatique : un fichier licence.danci-licence placé dans C:\ProgramData\DanCI\BOQ vaut pour tous les utilisateurs du poste (l'installateur le copie avec l'option -Licence)."/>
                                 </StackPanel>

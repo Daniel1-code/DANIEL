@@ -308,6 +308,7 @@ namespace DanCI.BOQ.UI.Diagnostics
             public void RequestUserGuide(System.Collections.Generic.IReadOnlyDictionary<string, byte[]> captures) { }
             public void RequestCharter() { }
             public void RequestInstallLicense(string path) { }
+            public void RequestActivation() { }
             public void RequestAnalyzeIfc(string path) { }
             public void RequestWriteParameters() { }
             public void RequestPriceLibrary(string path) { }

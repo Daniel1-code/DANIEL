@@ -43,10 +43,14 @@
    « Autorités de certification racines de confiance » des postes (stratégie de groupe).
 
 5. LICENCE
-   - Licence « entreprise » : un seul fichier pour tous les postes de l'entreprise.
-   - Licence « poste » : liée au code du poste (DanCI > Paramètres du projet > Licence).
-   - Sans licence valide, rien n'est bloqué : les exports portent la mention
-     « version d'évaluation ». Essai de 30 jours au premier lancement.
+   - Essai de 15 jours au premier lancement ; ensuite DanCI ne s'ouvre qu'avec une
+     licence activée (nom + e-mail + code du PC, sans Internet).
+   - Licence entreprise : UNE clé pour la liste des PC de l'entreprise (codes affichés
+     dans « Activer DanCI » sur chaque PC). Chaque utilisateur l'active avec le même nom
+     et le même e-mail, ou le service informatique copie dans C:\ProgramData\DanCI\BOQ :
+     licence.danci-licence (fourni par l'éditeur) et activation.json contenant
+     { "nom": "...", "email": "..." } identiques à la licence.
+   - Ne pas reculer l'horloge des PC : DanCI refuse alors de s'ouvrir.
 
 6. DONNÉES DE DanCI SUR LE POSTE
    - %AppData%\DanCI\BOQ\ : réglages de l'utilisateur (interface, fiche entreprise,

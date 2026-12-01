@@ -32,6 +32,7 @@
 
 .PARAMETER Licence
     Fichier .danci-licence a installer (tous utilisateurs : %ProgramData%\DanCI\BOQ ; sinon %AppData%\DanCI\BOQ).
+    Un fichier activation.json place a cote (nom + e-mail de la licence) est copie avec lui.
 
 .PARAMETER BibliothequeEntreprise
     Chemin de la bibliotheque de prix partagee de l'entreprise (dossier reseau...), configure pour le poste.
@@ -308,6 +309,12 @@ if ($Licence) {
     New-Item -ItemType Directory -Path $dataRoot -Force | Out-Null
     Copy-Item -LiteralPath $Licence (Join-Path $dataRoot 'licence.danci-licence') -Force
     Write-Host "Licence installee : $(Join-Path $dataRoot 'licence.danci-licence') (verifiee par DanCI au demarrage)." -ForegroundColor Green
+    # Licence nominative (0.112.0) : activation.json (nom + e-mail) place a cote du fichier de licence.
+    $activation = Join-Path (Split-Path -Parent (Resolve-Path -LiteralPath $Licence)) 'activation.json'
+    if (Test-Path -LiteralPath $activation) {
+        Copy-Item -LiteralPath $activation (Join-Path $dataRoot 'activation.json') -Force
+        Write-Host "Identite de la licence installee : $(Join-Path $dataRoot 'activation.json')." -ForegroundColor Green
+    }
 }
 if ($BibliothequeEntreprise) {
     New-Item -ItemType Directory -Path $dataRoot -Force | Out-Null

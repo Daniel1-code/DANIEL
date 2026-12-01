@@ -43,6 +43,8 @@ namespace DanCI.BOQ.Addin.Analysis
         /// <summary>Ouvre (ou ramene au premier plan) la fenetre. A appeler depuis une commande (contexte API).</summary>
         public static void ShowWindow(UIApplication app, int? tab = null)
         {
+            // Licence : sans activation (essai termine, licence expiree...), DanCI ne s'ouvre pas.
+            if (instance?.window == null && !AddinLicense.EnsureCanOpen()) return;
             Ensure();
             instance.Show(app);
             if (tab.HasValue && instance.window != null)
@@ -65,6 +67,7 @@ namespace DanCI.BOQ.Addin.Analysis
         /// <summary>Affiche le panneau « Diagramme du métré » a cote de la vue (contexte API Revit).</summary>
         public static string ShowChart(UIApplication app)
         {
+            if (AddinLicense.Current.IsBlocked && !AddinLicense.EnsureCanOpen()) return "DanCI n'est pas activé : activez votre licence pour ouvrir le diagramme.";
             Ensure();
             return ChartPane.Show(app);
         }
@@ -1725,8 +1728,16 @@ namespace DanCI.BOQ.Addin.Analysis
         private static void ShowLicense(BoqWindowViewModel vm)
         {
             Core.Licensing.LicenseStatus l = AddinLicense.Current;
-            vm.SetLicense(l.Title, l.Detail, l.Color, AddinLicense.MachineCode, l.IsEvaluation);
+            vm.SetLicense(l.Title, l.Detail, l.Color, AddinLicense.MachineCode, l.IsEvaluation || l.Reminder != null);
+            if (l.Reminder != null) vm.Status = l.Reminder;
         }
+
+        public void RequestActivation() => Enqueue(app =>
+        {
+            if (window == null) return;
+            AddinLicense.ShowActivation();
+            ShowLicense(window.ViewModel);
+        });
 
         public void RequestInstallLicense(string path) => Enqueue(app =>
         {

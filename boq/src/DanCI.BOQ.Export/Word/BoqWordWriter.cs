@@ -433,7 +433,8 @@ namespace DanCI.BOQ.Export.Word
                 var footer = new Footer();
                 if (!string.IsNullOrWhiteSpace(ctx.LicenseNotice)) footer.Append(Para(ctx.LicenseNotice, bold: true, size: 7, color: "B4233F"));
                 var p = Para(ProductInfo.Name + " " + ProductInfo.ApplicationVersion + " — généré le " + ctx.GeneratedAt.ToString("dd/MM/yyyy HH:mm", Fr) +
-                             " — empreinte " + DanCI.BOQ.Core.Validation.QuantityFingerprint.Short(ctx.Fingerprint) + "      Page ", size: 7, color: Muted);
+                             " — empreinte " + DanCI.BOQ.Core.Validation.QuantityFingerprint.Short(ctx.Fingerprint) +
+                             (string.IsNullOrWhiteSpace(ctx.LicensedTo) ? string.Empty : " — licence : " + ctx.LicensedTo) + "      Page ", size: 7, color: Muted);
                 p.Append(new SimpleField(TextRun("1", 7, Muted)) { Instruction = " PAGE " });
                 p.Append(TextRun(" / ", 7, Muted));
                 p.Append(new SimpleField(TextRun("1", 7, Muted)) { Instruction = " NUMPAGES " });
