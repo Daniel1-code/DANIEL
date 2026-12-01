@@ -3708,6 +3708,26 @@ Si une fiche « Notre entreprise » a déjà été enregistrée avec l'ancien li
 
 **Barre « Périmètre » :** une icône de cible est ajoutée devant le libellé.
 
+## 4 duodenonagies-quinquaginta. Bande défilante du tableau de bord (0.111.0)
+
+En haut du tableau de bord, une **bande d'information défilante** fait passer en continu les informations essentielles du projet :
+- le projet ;
+- la note de santé ;
+- les tuiles chiffrées : travaux HT, TTC, coût au m², prix renseignés, fiabilité, audit, ratio acier ;
+- le nombre de lots chiffrés et les trois premiers lots avec leur part ;
+- les quantités clés ;
+- le planning (jours ouvrés, dates) ;
+- les premiers voyants ;
+- la date de l'analyse.
+
+**Présentation :** un badge « DanCI LIVE », en dégradé avec un point qui pulse, se trouve à gauche. Chaque information est précédée d'un losange lumineux à sa couleur, et les deux bords de la bande sont en fondu.
+
+**Défilement :** il est continu et sans couture (la liste est doublée), à vitesse constante. Le survol de la bande met le défilement en pause.
+
+**Origine des valeurs :** tout vient de la dernière analyse. Une valeur absente (« — ») n'est pas affichée, et rien n'est inventé. La bande n'apparaît qu'après une analyse.
+
+Les autres pages et le reste du tableau de bord ne changent pas.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

@@ -486,6 +486,46 @@ namespace DanCI.BOQ.UI.ViewModels
             Raise(nameof(ShowInteractiveView));
         }
 
+        /// <summary>
+        /// Bande defilante du tableau de bord : les informations essentielles du projet, tirees de la derniere
+        /// analyse (aucune valeur inventee). La liste est doublee pour un defilement sans couture.
+        /// </summary>
+        public List<TickerItem> TickerLoop { get; private set; } = new List<TickerItem>();
+
+        public bool HasTicker => TickerLoop.Count > 0;
+
+        private void BuildTicker(AnalysisOutcome result)
+        {
+            var items = new List<TickerItem>();
+            var d = Dashboard;
+            if (d != null && d.HasData)
+            {
+                var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+                if (!string.IsNullOrWhiteSpace(d.Title)) items.Add(new TickerItem { Label = "PROJET", Value = d.Title, Color = "#FFE6F1FF" });
+                items.Add(new TickerItem { Label = "NOTE DE SANTÉ", Value = d.ScoreText, Color = d.ScoreColor });
+                foreach (KpiTile t in d.Tiles.Where(t => !string.IsNullOrWhiteSpace(t.Value) && t.Value != "—"))
+                    items.Add(new TickerItem { Label = t.Label, Value = t.Value, Color = t.Color ?? Neon.Cyan });
+                if (d.HasDonut) items.Add(new TickerItem { Label = "LOTS CHIFFRÉS", Value = d.DonutCenterValue, Color = Neon.Cyan });
+                foreach (LotBar l in d.Lots.Take(3))
+                    items.Add(new TickerItem { Label = "LOT " + l.Code, Value = l.Designation + " · " + l.Share, Color = l.Color ?? Neon.Cyan });
+                foreach (KeyQuantityRow k in d.KeyQuantities.Where(k => !string.IsNullOrWhiteSpace(k.Value)).Take(6))
+                    items.Add(new TickerItem { Label = (k.Label ?? string.Empty).ToUpper(fr), Value = k.Value, Color = "#FF9AD0FF" });
+                if (WorkPlan != null && WorkPlan.Tasks.Count > 0)
+                    items.Add(new TickerItem
+                    {
+                        Label = "PLANNING",
+                        Value = WorkPlan.TotalDays + " j ouvrés · du " + WorkPlan.StartDate.ToString("dd/MM/yyyy", fr) + " au " + WorkPlan.FinishDate.ToString("dd/MM/yyyy", fr),
+                        Color = "#FFFF7A59"
+                    });
+                foreach (SignalRow sgl in d.Signals.Take(3))
+                    items.Add(new TickerItem { Label = "⚠ VOYANT", Value = sgl.Title, Color = sgl.Color ?? Neon.Yellow });
+                items.Add(new TickerItem { Label = "ANALYSE", Value = DateTime.Now.ToString("dd/MM/yyyy à HH:mm", fr) + " · " + (result?.Quantities?.Count ?? 0).ToString("N0", fr) + " quantités", Color = Neon.Muted });
+            }
+            TickerLoop = items.Count == 0 ? new List<TickerItem>() : items.Concat(items).ToList();
+            Raise(nameof(TickerLoop));
+            Raise(nameof(HasTicker));
+        }
+
         public DashboardViewModel Dashboard
         {
             get => dashboard;
@@ -2122,6 +2162,7 @@ namespace DanCI.BOQ.UI.ViewModels
                 DanCI.BOQ.Core.Dashboard.BoqDashboard.Build(result.Boq, result.Audit, result.Quantities, ProjectIdentity,
                     new DanCI.BOQ.Core.Dashboard.DashboardOptions { ExchangeRateDate = result.Configuration?.Settings?.ExchangeRate?.Date }),
                 ProjectIdentity?.Name ?? result.DocumentTitle);
+            BuildTicker(result);
             if (result.Failure == null)
             {
                 Status = "Analyse terminée : " + Lines.Count + " ligne(s), " + Findings.Count + " constat(s) d'audit.";

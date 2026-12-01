@@ -28,6 +28,14 @@ namespace DanCI.BOQ.UI.ViewModels
         }
     }
 
+    /// <summary>Une information de la bande defilante du tableau de bord : libelle, valeur, couleur.</summary>
+    public sealed class TickerItem
+    {
+        public string Label { get; set; }
+        public string Value { get; set; }
+        public string Color { get; set; } = Neon.Cyan;
+    }
+
     public sealed class KpiTile
     {
         public string Label { get; set; }

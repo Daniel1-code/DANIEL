@@ -35,6 +35,33 @@ namespace DanCI.BOQ.UI.Views
 
         public BoqWindowViewModel ViewModel => (BoqWindowViewModel)DataContext;
 
+        // ---- Bande defilante du tableau de bord : la liste est doublee, on la fait glisser de la moitie de sa
+        // largeur puis on recommence (sans couture). Vitesse constante ; survol = pause.
+        private System.Windows.Media.Animation.AnimationClock tickerClock;
+        private const double TickerSpeed = 55.0; // pixels par seconde
+
+        private void TickerStrip_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (!e.WidthChanged) return;
+            double half = TickerStrip.ActualWidth / 2;
+            tickerClock?.Controller?.Stop();
+            if (half < 10)
+            {
+                TickerShift.ApplyAnimationClock(System.Windows.Media.TranslateTransform.XProperty, null);
+                return;
+            }
+            var anim = new System.Windows.Media.Animation.DoubleAnimation(0, -half, new Duration(System.TimeSpan.FromSeconds(half / TickerSpeed)))
+            {
+                RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
+            };
+            tickerClock = anim.CreateClock();
+            TickerShift.ApplyAnimationClock(System.Windows.Media.TranslateTransform.XProperty, tickerClock);
+        }
+
+        private void Ticker_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e) => tickerClock?.Controller?.Pause();
+
+        private void Ticker_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e) => tickerClock?.Controller?.Resume();
+
         // ---- Guide illustre : vraies captures des onglets, puis guide PDF genere par l'extension.
         private static readonly (int Tab, string Key)[] GuideScreens =
         {

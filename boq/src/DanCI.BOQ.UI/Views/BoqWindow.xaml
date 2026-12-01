@@ -1028,6 +1028,107 @@
                         </StackPanel>
                     </DockPanel>
                 </Border>
+                <!--
+                  BANDE DEFILANTE (0.111.0) : les informations essentielles du projet passent en continu, facon
+                  bandeau d'information. Survol = pause. Les valeurs viennent de la derniere analyse.
+                -->
+                <Border DockPanel.Dock="Top" Height="38" ClipToBounds="True" BorderThickness="0,1,0,1"
+                        Visibility="{Binding HasTicker, Converter={StaticResource BoolToVis}}"
+                        MouseEnter="Ticker_MouseEnter" MouseLeave="Ticker_MouseLeave" ToolTip="Informations essentielles du projet — survolez pour arrêter le défilement.">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#FF0A1A3A" Offset="0"/>
+                            <GradientStop Color="#FF071229" Offset="0.5"/>
+                            <GradientStop Color="#FF0A1A3A" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Border.BorderBrush>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#0000E5FF" Offset="0"/>
+                            <GradientStop Color="#FF00E5FF" Offset="0.3"/>
+                            <GradientStop Color="#FF7C5CFF" Offset="0.7"/>
+                            <GradientStop Color="#00FF8A00" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.BorderBrush>
+                    <Grid>
+                        <!-- Rail des informations -->
+                        <Canvas x:Name="TickerCanvas" ClipToBounds="True" Margin="132,0,0,0">
+                            <ItemsControl x:Name="TickerStrip" ItemsSource="{Binding TickerLoop}" Canvas.Top="0" Height="36" SizeChanged="TickerStrip_SizeChanged">
+                                <ItemsControl.RenderTransform>
+                                    <TranslateTransform x:Name="TickerShift"/>
+                                </ItemsControl.RenderTransform>
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Height="36" Margin="0,0,30,0">
+                                            <!-- Losange lumineux a la couleur de l'information -->
+                                            <Rectangle Width="7" Height="7" Fill="{Binding Color}" VerticalAlignment="Center" Margin="0,0,10,0" RenderTransformOrigin="0.5,0.5">
+                                                <Rectangle.RenderTransform>
+                                                    <RotateTransform Angle="45"/>
+                                                </Rectangle.RenderTransform>
+                                                <Rectangle.Effect>
+                                                    <DropShadowEffect Color="#FF00E5FF" BlurRadius="8" ShadowDepth="0" Opacity="0.8"/>
+                                                </Rectangle.Effect>
+                                            </Rectangle>
+                                            <TextBlock Text="{Binding Label}" FontSize="10.5" FontWeight="Bold" Foreground="#FF8FA6C8" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Text="{Binding Value}" FontSize="13.5" FontWeight="SemiBold" Foreground="{Binding Color}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Canvas>
+                        <!-- Fondus aux deux bords -->
+                        <Rectangle Width="60" HorizontalAlignment="Left" Margin="132,0,0,0" IsHitTestVisible="False">
+                            <Rectangle.Fill>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#FF081530" Offset="0"/>
+                                    <GradientStop Color="#00081530" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Rectangle.Fill>
+                        </Rectangle>
+                        <Rectangle Width="60" HorizontalAlignment="Right" IsHitTestVisible="False">
+                            <Rectangle.Fill>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#00081530" Offset="0"/>
+                                    <GradientStop Color="#FF081530" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Rectangle.Fill>
+                        </Rectangle>
+                        <!-- Badge « EN DIRECT » a gauche -->
+                        <Border HorizontalAlignment="Left" Width="132" Padding="12,0,0,0">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#FF00B8D4" Offset="0"/>
+                                    <GradientStop Color="#FF5B3FD6" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse Width="8" Height="8" Fill="White" Margin="0,0,8,0">
+                                    <Ellipse.Effect><DropShadowEffect Color="White" BlurRadius="8" ShadowDepth="0" Opacity="0.9"/></Ellipse.Effect>
+                                    <Ellipse.Triggers>
+                                        <EventTrigger RoutedEvent="Loaded">
+                                            <BeginStoryboard>
+                                                <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.3" Duration="0:0:0.9"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </Ellipse.Triggers>
+                                </Ellipse>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="DanCI LIVE" FontSize="12" FontWeight="Bold" Foreground="White"/>
+                                    <TextBlock Text="infos du projet" FontSize="9.5" Foreground="#FFD6E4F7"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <!-- Pointe du badge -->
+                        <Path HorizontalAlignment="Left" Margin="132,0,0,0" Data="M0,0 L10,18 L0,36 Z" Fill="#FF5B3FD6" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                    </Grid>
+                </Border>
                 <Grid>
                 <!-- Planche dessinee (meme rendu que le PDF et Excel), sur demande. -->
                 <Border Background="{DynamicResource Fx.Night}" Visibility="{Binding ShowBoardView, Converter={StaticResource BoolToVis}}">
