@@ -3762,6 +3762,24 @@ Les autres pages et le reste du tableau de bord ne changent pas.
 
 **Déploiement :** l'installateur copie aussi un fichier `activation.json` placé à côté de la licence.
 
+## 4 duodenonagies-quinquaginta-duo. Essai impossible à relancer en réinstallant (0.112.1)
+
+La date de début d'essai et la dernière date d'utilisation sont écrites en **marques signées** (HMAC liée au code du PC) à quatre endroits que la désinstallation ne touche pas :
+- `%AppData%\DanCI\BOQ\.danci-e` ;
+- `%LocalAppData%\DanCI\.danci-e` ;
+- `%ProgramData%\DanCI\BOQ\.danci-e`, commun à tous les comptes Windows du PC ;
+- le registre `HKCU\Software\DanCI\BOQ`.
+
+L'ancien `essai.json` en clair est lu aussi.
+
+**Règles de lecture :**
+- La date de début **la plus ancienne** l'emporte, et une marque supprimée est réécrite au lancement suivant.
+- Une marque modifiée à la main ou copiée d'un autre PC est détectée, et l'essai est alors considéré comme terminé.
+
+**Conséquences :** désinstaller puis réinstaller, supprimer un fichier ou changer de compte Windows ne redonnent pas d'essai.
+
+**Limite :** un formatage complet du PC, ou l'effacement de toutes les marques par quelqu'un qui les connaît, permet de repartir de zéro.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

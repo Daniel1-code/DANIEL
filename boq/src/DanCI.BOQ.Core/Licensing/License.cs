@@ -406,4 +406,89 @@ namespace DanCI.BOQ.Core.Licensing
             "Version : " + DanCI.BOQ.Core.ProductInfo.ApplicationVersion + "\n" +
             "Date : " + DateTime.Today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
     }
+
+    /// <summary>
+    /// Marque d'essai (0.112.1) : date de debut d'essai et derniere date d'utilisation, signees (HMAC) avec le code du PC.
+    /// Elle est ecrite a plusieurs endroits du PC (fichiers de l'utilisateur et du poste, registre) que la
+    /// desinstallation ne touche pas : la date la plus ANCIENNE l'emporte, une marque supprimee est reecrite,
+    /// une marque modifiee a la main est detectee (essai considere comme termine).
+    /// </summary>
+    public static class TrialMarker
+    {
+        private const string Prefix = "DT1.";
+        // Secret d'obfuscation (pas une protection cryptographique forte : il est dans le programme).
+        private static readonly byte[] Secret = Encoding.UTF8.GetBytes("DanCI|essai|7c1e9b52-4f0a-4d8e-9a61-b3f02d6c88e4");
+
+        public sealed class Info
+        {
+            public DateTime Start { get; set; }
+            public DateTime LastSeen { get; set; }
+        }
+
+        /// <summary>Resultat de la lecture de toutes les marques : debut le plus ancien, derniere date la plus recente.</summary>
+        public sealed class Merged
+        {
+            public DateTime? Start { get; set; }
+            public DateTime? LastSeen { get; set; }
+            /// <summary>Une marque au moins a ete modifiee a la main (signature fausse).</summary>
+            public bool Tampered { get; set; }
+        }
+
+        public static string Encode(DateTime start, DateTime lastSeen, string machineCode)
+        {
+            string body = start.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + "|" + lastSeen.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+            string b = Convert.ToBase64String(Encoding.UTF8.GetBytes(body));
+            return Prefix + b + "." + Mac(b, machineCode);
+        }
+
+        /// <summary>Marque lue ; null si absente ou illisible ; tampered = signature fausse.</summary>
+        public static Info Decode(string text, string machineCode, out bool tampered)
+        {
+            tampered = false;
+            string t = (text ?? string.Empty).Trim();
+            if (!t.StartsWith(Prefix, StringComparison.Ordinal)) return null;
+            string[] parts = t.Substring(Prefix.Length).Split('.');
+            if (parts.Length != 2) { tampered = true; return null; }
+            if (!string.Equals(Mac(parts[0], machineCode), parts[1], StringComparison.Ordinal)) { tampered = true; return null; }
+            try
+            {
+                string[] d = Encoding.UTF8.GetString(Convert.FromBase64String(parts[0])).Split('|');
+                return new Info
+                {
+                    Start = DateTime.ParseExact(d[0], "yyyyMMdd", CultureInfo.InvariantCulture),
+                    LastSeen = DateTime.ParseExact(d[1], "yyyyMMdd", CultureInfo.InvariantCulture)
+                };
+            }
+            catch (Exception) { tampered = true; return null; }
+        }
+
+        /// <summary>Fusionne les marques trouvees (et l'ancien fichier essai.json en clair) : debut le plus ancien, derniere date la plus recente.</summary>
+        public static Merged Merge(IEnumerable<string> markers, string machineCode, IEnumerable<DateTime> legacyStarts = null, IEnumerable<DateTime> legacySeen = null)
+        {
+            var m = new Merged();
+            foreach (string text in markers ?? Enumerable.Empty<string>())
+            {
+                if (string.IsNullOrWhiteSpace(text)) continue;
+                Info i = Decode(text, machineCode, out bool bad);
+                if (bad) m.Tampered = true;
+                if (i == null) continue;
+                if (!m.Start.HasValue || i.Start < m.Start) m.Start = i.Start;
+                if (!m.LastSeen.HasValue || i.LastSeen > m.LastSeen) m.LastSeen = i.LastSeen;
+            }
+            foreach (DateTime d in legacyStarts ?? Enumerable.Empty<DateTime>())
+                if (!m.Start.HasValue || d.Date < m.Start) m.Start = d.Date;
+            foreach (DateTime d in legacySeen ?? Enumerable.Empty<DateTime>())
+                if (!m.LastSeen.HasValue || d.Date > m.LastSeen) m.LastSeen = d.Date;
+            return m;
+        }
+
+        private static string Mac(string body, string machineCode)
+        {
+            using (var h = new HMACSHA256(Secret))
+            {
+                byte[] x = h.ComputeHash(Encoding.UTF8.GetBytes(body + "|" + LicenseManager.NormalizeCode(machineCode)));
+                return BitConverter.ToString(x, 0, 12).Replace("-", string.Empty);
+            }
+        }
+    }
 }

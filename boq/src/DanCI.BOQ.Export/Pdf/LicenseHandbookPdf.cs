@@ -188,6 +188,9 @@ namespace DanCI.BOQ.Export.Pdf
                         H1(col, "11. Ce que la protection fait, et ne fait pas");
                         Bullets(col,
                             "Elle EMPÊCHE : de fabriquer une clé sans votre clé privée ; de modifier une clé (nom, PC, date) ; d'utiliser une clé sur un autre PC ; de continuer après l'essai ou la fin ; de reculer l'horloge pour tricher.",
+                            "Essai et désinstallation : la date de début d'essai est cachée, signée, à plusieurs endroits du PC (fichiers de l'utilisateur et du poste, registre) que la désinstallation ne touche pas. " +
+                            "Désinstaller puis réinstaller, supprimer un de ces fichiers ou changer de compte Windows ne redonne PAS d'essai : la date la plus ancienne l'emporte. Une date modifiée à la main est détectée et termine l'essai. " +
+                            "Seuls un formatage complet du PC ou un informaticien qui retrouverait et effacerait toutes les marques pourraient repartir de zéro.",
                             "Elle NE PEUT PAS, sans Internet : désactiver à distance une clé déjà donnée (d'où la licence annuelle) ; savoir combien de fois une clé a été utilisée.",
                             "Comme tout logiciel installé chez le client, un informaticien très motivé pourrait modifier le programme lui-même. Pour des bureaux d'études et entreprises de BTP, cette protection est largement suffisante ; une activation en ligne pourra être ajoutée plus tard.");
                         Note(col, "Déploiement par le service informatique d'un client",

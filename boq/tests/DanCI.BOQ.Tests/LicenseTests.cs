@@ -159,6 +159,27 @@ namespace DanCI.BOQ.Tests
         }
 
         [Fact]
+        public void Marques_d_essai_signees_et_la_plus_ancienne_l_emporte()
+        {
+            string code = "7F3A-91C2-0B5E-44D8";
+            string a = TrialMarker.Encode(new DateTime(2026, 11, 1), new DateTime(2026, 11, 20), code);
+            string b = TrialMarker.Encode(new DateTime(2026, 11, 25), new DateTime(2026, 11, 28), code);
+            // Reinstallation : une nouvelle marque plus recente ne remet pas l'essai a zero.
+            TrialMarker.Merged m = TrialMarker.Merge(new[] { b, a, null, "" }, code);
+            Assert.Equal(new DateTime(2026, 11, 1), m.Start);
+            Assert.Equal(new DateTime(2026, 11, 28), m.LastSeen);
+            Assert.False(m.Tampered);
+            // Date modifiee a la main dans la marque : detectee.
+            string body = a.Substring(4, a.IndexOf('.', 4) - 4);
+            string forgedBody = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("20271201|20271201"));
+            Assert.True(TrialMarker.Merge(new[] { a.Replace(body, forgedBody) }, code).Tampered);
+            // Marque copiee depuis un autre PC : refusee (signee avec le code du PC).
+            Assert.True(TrialMarker.Merge(new[] { a }, "0000-0000-0000-0001").Tampered);
+            // Ancien fichier essai.json en clair : pris en compte.
+            Assert.Equal(new DateTime(2026, 10, 1), TrialMarker.Merge(new[] { a }, code, new[] { new DateTime(2026, 10, 1) }).Start);
+        }
+
+        [Fact]
         public void Horloge_reculee_refusee()
         {
             LicenseStatus s = LicenseManager.Evaluate(null, "X", Today, Today, null, null, Today.AddDays(10));
