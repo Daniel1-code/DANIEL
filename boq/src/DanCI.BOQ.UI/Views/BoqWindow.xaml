@@ -430,54 +430,179 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!--
+          NAVIGATION LATERALE (0.108.0) : les pages sont rangees par ETAPE du travail (maquette, metre, prix et
+          devis, planning, chantier), chaque bouton portant la couleur de sa page. La bande d'onglets est masquee ;
+          les index des onglets ne changent pas.
+        -->
+        <vm:TabIndexConverter x:Key="TabIs"/>
+        <Style x:Key="Fx.NavItem" TargetType="RadioButton">
+            <Setter Property="GroupName" Value="DanciNav"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Text}"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Margin" Value="0,1,0,1"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid>
+                            <Border x:Name="bg" CornerRadius="7" Background="Transparent" Padding="12,7,8,7">
+                                <DockPanel>
+                                    <Ellipse x:Name="dot" DockPanel.Dock="Left" Width="8" Height="8" Margin="0,0,10,0" VerticalAlignment="Center" Opacity="0.65"
+                                             Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
+                                    <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="False"/>
+                                </DockPanel>
+                            </Border>
+                            <Border x:Name="bar" Width="3.5" HorizontalAlignment="Left" CornerRadius="2" Margin="0,7,0,7" Opacity="0"
+                                    Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="{DynamicResource Fx.Chic.Chip}"/>
+                                <Setter TargetName="dot" Property="Opacity" Value="1"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="{DynamicResource Fx.Chic.ChipOn}"/>
+                                <Setter TargetName="bar" Property="Opacity" Value="1"/>
+                                <Setter TargetName="dot" Property="Opacity" Value="1"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Title}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Titre d'etape dans la navigation : pastille numerotee + libelle. -->
+        <Style x:Key="Fx.NavStep" TargetType="Border">
+            <Setter Property="Width" Value="20"/>
+            <Setter Property="Height" Value="20"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Label}"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style x:Key="Fx.NavStepText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Label}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Fx.NavGroup" TargetType="StackPanel">
+            <Setter Property="Orientation" Value="Horizontal"/>
+            <Setter Property="Margin" Value="6,14,0,4"/>
+        </Style>
+        <!-- Carte de la colonne de gauche (bibliotheque de prix, outils Revit). -->
+        <Style x:Key="Fx.SideCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Fx.Chic.Card}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Margin" Value="0,12,0,0"/>
+        </Style>
+        <!-- Tuile du pied de devis (totaux). -->
+        <Style x:Key="Fx.TotalTile" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Fx.Chic.Chip}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="12,5"/>
+            <Setter Property="Margin" Value="0,0,8,4"/>
+        </Style>
+        <Style x:Key="Fx.TileLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Sub}"/>
+        </Style>
+        <!-- Pages sans bande d'onglets : la navigation laterale choisit la page. -->
+        <Style x:Key="Fx.PageTabControl" TargetType="TabControl">
+            <Setter Property="Background" Value="{DynamicResource Fx.Night}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Line}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8">
+                            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="2"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <DockPanel Margin="8">
-        <!-- Portee et actions -->
-        <Border DockPanel.Dock="Top" Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" Padding="8" Margin="0,0,0,6">
+        <!-- EN-TETE : marque, projet, licence, etat ; actions principales a droite. -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource Fx.RibbonBand}" CornerRadius="10" Margin="0,0,0,6">
+            <Border.Effect>
+                <DropShadowEffect Color="#FF000814" BlurRadius="12" ShadowDepth="2" Opacity="0.5"/>
+            </Border.Effect>
             <DockPanel>
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                    <TextBlock Text="Portée :" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold"/>
-                    <ComboBox Width="160" ItemsSource="{Binding ScopeOptions}" SelectedItem="{Binding SelectedScope}" DisplayMemberPath="Label" VerticalAlignment="Center"/>
-                    <Expander Header="Niveaux" Margin="12,0,0,0" VerticalAlignment="Center" ToolTip="Aucun niveau coché = tous les niveaux.">
-                        <Border Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" Padding="4" MaxHeight="220">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                <ItemsControl ItemsSource="{Binding Levels}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" Margin="2"/>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
+                <Border DockPanel.Dock="Bottom" Height="2.5" CornerRadius="0,0,10,10" Background="{StaticResource Fx.RibbonGlow}"/>
+                <DockPanel Margin="16,9,12,9">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="DanCI" FontSize="26" FontWeight="Light" Foreground="White" VerticalAlignment="Center"/>
+                        <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="MÉTRÉ &amp; BOQ" FontSize="11" FontWeight="Bold" Foreground="#FF6FD3E6"/>
+                            <TextBlock Text="Dan Consult Intelligente" FontSize="10.5" Foreground="#FF9FB4D6"/>
+                        </StackPanel>
+                        <Border Width="1" Background="#33FFFFFF" Margin="18,2,18,2"/>
+                        <StackPanel VerticalAlignment="Center" MaxWidth="380">
+                            <TextBlock Text="{Binding ProjectFilePath, StringFormat='Projet : {0}', TargetNullValue='Projet non enregistré'}" Foreground="#FFD6E4F7" FontSize="11.5"
+                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding ProjectFilePath}"/>
+                            <TextBlock Text="{Binding Status}" Foreground="#FF8FA6C8" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding Status}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Border Visibility="{Binding IsEvaluation, Converter={StaticResource BoolToVis}}" Background="#33F0306E" BorderBrush="#FFF0306E" BorderThickness="1"
+                                CornerRadius="9" Padding="8,1" Margin="14,0,0,0" VerticalAlignment="Center" ToolTip="{Binding LicenseDetail}">
+                            <TextBlock Text="{Binding LicenseTitle}" FontSize="11" FontWeight="SemiBold" Foreground="White"/>
                         </Border>
-                    </Expander>
-                    <Button Content="Analyser" Command="{Binding AnalyzeCommand}" Margin="16,0,4,0" FontWeight="SemiBold"
-                            Tag="primary"/>
-                    <Button Content="Analyser un IFC…" Command="{Binding AnalyzeIfcCommand}" Margin="0,0,4,0"
-                            ToolTip="Métrer une maquette IFC (ArchiCAD, Tekla, Allplan, Revit…) sans l'ouvrir dans Revit : DanCI lit ses quantités de base, puis calcule le BOQ avec les prix et paramètres du projet ouvert. Exporter crée les fichiers à côté de l'IFC."/>
-                    <Button Content="Aperçu…" Command="{Binding PreviewCommand}" Tag="violet"
-                            ToolTip="Voir le PDF page par page et le classeur Excel feuille par feuille AVANT d'écrire les fichiers."/>
-                    <Button Content="Exporter Excel / PDF / Word" Command="{Binding ExportCommand}" Tag="green"
-                            ToolTip="Classeur Excel (page de garde, BOQ à formules vivantes, récapitulatif, détail du métré, audit, hypothèses), PDF prêt à signer, et CSV bruts."/>
-                    <Button Content="📘 Guide illustré" Click="UserGuide_Click" Tag="violet"
-                            ToolTip="Crée le guide utilisateur en PDF, illustré par les vraies captures des onglets de cette fenêtre sur votre projet (analysez d'abord). La fenêtre fait défiler ses onglets pendant quelques secondes."/>
-                    <Button Content="Écrire les codes dans le modèle" Command="{Binding WriteParametersCommand}" Tag="orange"
-                            ToolTip="Écrit DanCI_BOQ_Code et DanCI_BOQ_Lot sur les éléments métrés du modèle hôte. Seule action qui MODIFIE le modèle : confirmation demandée, une seule annulation (Ctrl+Z)."/>
-                </StackPanel>
-                <TextBlock Text="{Binding Status}" VerticalAlignment="Center" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Fx.Muted}" Margin="12,0,0,0"/>
+                    </StackPanel>
+                    <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Content="▶  Analyser" Command="{Binding AnalyzeCommand}" Margin="4,0,4,0" FontWeight="SemiBold" Tag="primary" MinWidth="104"
+                                ToolTip="Métrer la maquette Revit ouverte selon le périmètre choisi ci-dessous."/>
+                        <Button Content="Analyser un IFC…" Command="{Binding AnalyzeIfcCommand}" Margin="0,0,4,0"
+                                ToolTip="Métrer une maquette IFC (ArchiCAD, Tekla, Allplan, Revit…) sans l'ouvrir dans Revit : DanCI lit ses quantités de base, puis calcule le BOQ avec les prix et paramètres du projet ouvert. Exporter crée les fichiers à côté de l'IFC."/>
+                        <Button Content="Aperçu…" Command="{Binding PreviewCommand}" Tag="violet" Margin="0,0,4,0"
+                                ToolTip="Voir le PDF page par page et le classeur Excel feuille par feuille AVANT d'écrire les fichiers."/>
+                        <Button Content="Exporter Excel / PDF / Word" Command="{Binding ExportCommand}" Tag="green" FontWeight="SemiBold"
+                                ToolTip="Classeur Excel (page de garde, BOQ à formules vivantes, récapitulatif, détail du métré, audit, hypothèses), PDF prêt à signer, devis Word modifiable, planning MS Project et CSV bruts."/>
+                    </WrapPanel>
+                    <Border/>
+                </DockPanel>
             </DockPanel>
         </Border>
 
-        <!-- Phase, demolitions, liens -->
-        <Border DockPanel.Dock="Top" Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" Padding="8,4" Margin="0,0,0,6">
-            <StackPanel Orientation="Horizontal">
+        <!-- PERIMETRE DE L'ANALYSE : ce qui est metre (portee, niveaux, phase, liens). -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Fx.Chic.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="8" Padding="12,5" Margin="0,0,0,6">
+            <WrapPanel>
+                <TextBlock Text="PÉRIMÈTRE" VerticalAlignment="Center" Margin="0,0,14,0" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}"/>
+                <TextBlock Text="Portée :" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold"/>
+                <ComboBox Width="160" ItemsSource="{Binding ScopeOptions}" SelectedItem="{Binding SelectedScope}" DisplayMemberPath="Label" VerticalAlignment="Center"/>
+                <Expander Header="Niveaux" Margin="12,0,0,0" VerticalAlignment="Center" ToolTip="Aucun niveau coché = tous les niveaux.">
+                    <Border Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" Padding="4" MaxHeight="220">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding Levels}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" Margin="2"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+                </Expander>
+                <Border Width="1" Background="{DynamicResource Fx.Line}" Margin="14,3,14,3"/>
                 <TextBlock Text="Phase métrée :" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold"/>
-                <ComboBox Width="220" ItemsSource="{Binding Phases}" SelectedItem="{Binding SelectedPhase}" VerticalAlignment="Center"
+                <ComboBox Width="210" ItemsSource="{Binding Phases}" SelectedItem="{Binding SelectedPhase}" VerticalAlignment="Center"
                           ToolTip="Seuls les éléments CRÉÉS dans cette phase et non démolis sont comptés (les existants sont exclus)."/>
-                <CheckBox Content="Démolitions de la phase (lot séparé)" IsChecked="{Binding IncludeDemolition}" VerticalAlignment="Center" Margin="12,0,0,0"
+                <CheckBox Content="Démolitions (lot séparé)" IsChecked="{Binding IncludeDemolition}" VerticalAlignment="Center" Margin="12,0,0,0"
                           ToolTip="Compte aussi les éléments démolis dans la phase, dans le lot DEM."/>
-                <Expander Header="Liens RVT" Margin="16,0,0,0" VerticalAlignment="Center" ToolTip="Liens chargés à inclure au métré (chaque instance est comptée).">
+                <Border Width="1" Background="{DynamicResource Fx.Line}" Margin="14,3,14,3"/>
+                <Expander Header="Liens RVT" VerticalAlignment="Center" ToolTip="Liens chargés à inclure au métré (chaque instance est comptée).">
                     <Border Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" Padding="4" MaxHeight="200">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <ItemsControl ItemsSource="{Binding Links}">
@@ -490,64 +615,187 @@
                         </ScrollViewer>
                     </Border>
                 </Expander>
-                <Border Visibility="{Binding IsEvaluation, Converter={StaticResource BoolToVis}}" Background="#33F0306E" BorderBrush="#FFF0306E" BorderThickness="1"
-                        CornerRadius="9" Padding="8,1" Margin="16,0,0,0" VerticalAlignment="Center" ToolTip="{Binding LicenseDetail}">
-                    <TextBlock Text="{Binding LicenseTitle}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Text}"/>
-                </Border>
-                <TextBlock Text="{Binding ProjectFilePath, StringFormat=Projet : {0}}" VerticalAlignment="Center" Margin="16,0,0,0"
-                           Foreground="{DynamicResource Fx.Muted}" FontSize="11" TextTrimming="CharacterEllipsis" MaxWidth="420"/>
-            </StackPanel>
-        </Border>
-
-        <!-- Bibliotheque de prix du projet -->
-        <Border DockPanel.Dock="Top" Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" Padding="8,4" Margin="0,0,0,6">
-            <WrapPanel>
-                <TextBlock Text="Prix :" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold"/>
-                <TextBlock Text="{Binding PriceLibraryLabel}" VerticalAlignment="Center" MinWidth="200" TextTrimming="CharacterEllipsis" MaxWidth="360"
-                           ToolTip="{Binding PriceLibraryPath}"/>
-                <Button Content="Choisir…" Command="{Binding ChoosePriceLibraryCommand}"
-                        ToolTip="Bibliothèque de prix du projet (par client, par ville) : fichier .json, ou classeur .xlsx à importer."/>
-                <Button Content="Installation" Command="{Binding ResetPriceLibraryCommand}" ToolTip="Revenir à la bibliothèque commune : celle de l'entreprise si ce poste en a une, sinon celle de l'installation."/>
-                <Button Content="Saisir les prix…" Command="{Binding ShowSettingsCommand}" Tag="amber"
-                        ToolTip="Ouvre l'onglet « Paramètres du projet » : prix unitaires, TVA, majorations, identité, page de garde."/>
-                <Button Content="Modèle Excel des prix…" Command="{Binding PriceTemplateCommand}"
-                        ToolTip="Exporte tous les articles (PU vides s'il n'y a pas de prix) dans un classeur à remplir, puis à réimporter avec « Choisir… »."/>
-                <TextBlock Text="Vue 3D colorée :" VerticalAlignment="Center" Margin="20,0,4,0" FontWeight="SemiBold"/>
-                <Button Content="Par lot" Command="{Binding ColorizeCommand}" CommandParameter="lot" Tag="orange" MinWidth="70"
-                        ToolTip="Crée ou met à jour la vue 3D « DanCI — BOQ par lot » : chaque élément métré prend la couleur de son lot, le reste est estompé. Modifie le modèle (une vue) : confirmation demandée, annulable."/>
-                <Button Content="Par statut" Command="{Binding ColorizeCommand}" CommandParameter="statut" Tag="orange" MinWidth="70"
-                        ToolTip="Mesuré vert, estimé ambre, forfait violet, manquant rouge : voir dans la maquette ce qui reste à vérifier."/>
-                <Button Content="Par prix" Command="{Binding ColorizeCommand}" CommandParameter="prix" Tag="orange" MinWidth="70"
-                        ToolTip="Prix renseigné vert, prix manquant rouge."/>
-                <Button Content="▤ Nomenclatures BOQ" Command="{Binding SchedulesCommand}" Tag="violet" Margin="12,0,0,0"
-                        ToolTip="Crée ou met à jour dans le projet les nomenclatures « DanCI — BOQ » et « DanCI — BOQ par niveau » (arborescence Nomenclatures/Quantités), à poser sur une feuille. Modifie le modèle (deux vues) : confirmation demandée, annulable."/>
-                <Button Content="▮▮ Diagramme dans Revit" Command="{Binding ShowChartCommand}" Tag="green" Margin="12,0,0,0"
-                        ToolTip="Ouvre le panneau « Diagramme du métré » dans Revit, à côté de la vue 3D : quantités par lot ou par statut, clic pour isoler, barres 3D dans la vue."/>
             </WrapPanel>
         </Border>
 
-        <!-- Pied de devis -->
-        <Border DockPanel.Dock="Bottom" Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" Padding="8" Margin="0,6,0,0">
+        <!-- PIED DE DEVIS : totaux en tuiles, montant en lettres, fiabilite. -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource Fx.Chic.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="8" Padding="12,8,12,6" Margin="0,6,0,0">
             <StackPanel>
                 <TextBlock Text="{Binding IncompleteText}" Foreground="{DynamicResource Fx.Ink.Red}" FontWeight="SemiBold"
-                           Visibility="{Binding IsIncomplete, Converter={StaticResource BoolToVis}}" Margin="0,0,0,4"/>
+                           Visibility="{Binding IsIncomplete, Converter={StaticResource BoolToVis}}" Margin="0,0,0,6"/>
                 <WrapPanel>
-                    <TextBlock Margin="0,0,24,0"><Run Text="Total travaux HT : " Foreground="{DynamicResource Fx.Muted}"/><Run Text="{Binding WorksTotal, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Ink.Blue}"/></TextBlock>
-                    <TextBlock Text="{Binding Markups}" Margin="0,0,24,0" Foreground="{DynamicResource Fx.Ink.Violet}"/>
-                    <TextBlock Margin="0,0,24,0"><Run Text="Total HT : " Foreground="{DynamicResource Fx.Muted}"/><Run Text="{Binding TotalExcludingVat, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Ink.Strong}"/></TextBlock>
-                    <TextBlock Text="{Binding Vat}" Margin="0,0,24,0" Foreground="{DynamicResource Fx.Ink.Amber}"/>
-                    <TextBlock Margin="0,0,8,0" Foreground="{DynamicResource Fx.Ink.Green}" FontSize="15">
-                        <Run Text="Total TTC : "/><Run Text="{Binding TotalIncludingVat, Mode=OneWay}" FontWeight="Bold"/>
-                    </TextBlock>
-                    <TextBlock Text="{Binding SecondaryTotal}" VerticalAlignment="Center"/>
+                    <Border Style="{StaticResource Fx.TotalTile}">
+                        <StackPanel>
+                            <TextBlock Text="TOTAL TRAVAUX HT" Style="{StaticResource Fx.TileLabel}"/>
+                            <TextBlock Text="{Binding WorksTotal, Mode=OneWay}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Ink.Blue}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Fx.TotalTile}">
+                        <StackPanel>
+                            <TextBlock Text="MAJORATIONS" Style="{StaticResource Fx.TileLabel}"/>
+                            <TextBlock Text="{Binding Markups}" FontSize="12" Foreground="{DynamicResource Fx.Ink.Violet}" TextWrapping="Wrap" MaxWidth="360"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Fx.TotalTile}">
+                        <StackPanel>
+                            <TextBlock Text="TOTAL HT" Style="{StaticResource Fx.TileLabel}"/>
+                            <TextBlock Text="{Binding TotalExcludingVat, Mode=OneWay}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Ink.Strong}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Fx.TotalTile}">
+                        <StackPanel>
+                            <TextBlock Text="TVA" Style="{StaticResource Fx.TileLabel}"/>
+                            <TextBlock Text="{Binding Vat}" FontSize="12" Foreground="{DynamicResource Fx.Ink.Amber}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Fx.TotalTile}" Background="{DynamicResource Fx.Chic.Good}" BorderBrush="{DynamicResource Fx.Ink.Green}" Padding="16,5">
+                        <StackPanel>
+                            <TextBlock Text="TOTAL TTC" Style="{StaticResource Fx.TileLabel}" Foreground="{DynamicResource Fx.Ink.Green}"/>
+                            <TextBlock Text="{Binding TotalIncludingVat, Mode=OneWay}" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Green}"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="{Binding SecondaryTotal}" VerticalAlignment="Center" Margin="4,0,0,4" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                 </WrapPanel>
                 <TextBlock Text="{Binding AmountWords}" Foreground="{DynamicResource Fx.Ink.Green}" FontStyle="Italic" Margin="0,2,0,0" TextWrapping="Wrap" Style="{StaticResource Optional}"/>
-                <TextBlock Text="{Binding ReliabilityText}" Foreground="{DynamicResource Fx.Ink.Orange}" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                <TextBlock Text="{Binding FooterText}" Foreground="{DynamicResource Fx.Muted}" FontSize="11" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding ReliabilityText}" Foreground="{DynamicResource Fx.Ink.Orange}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding FooterText}" Foreground="{DynamicResource Fx.Muted}" FontSize="11" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
         </Border>
 
-        <TabControl SelectedIndex="{Binding SelectedTab}" Style="{StaticResource Fx.RibbonTabControl}">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="238"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- NAVIGATION par etape du travail -->
+            <Border Grid.Column="0" Background="{DynamicResource Fx.Chic.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="8" Padding="8,2,8,10">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <StackPanel Style="{StaticResource Fx.NavGroup}">
+                            <TextBlock Text="PILOTAGE" Style="{StaticResource Fx.NavStepText}" Margin="2,0,0,0"/>
+                        </StackPanel>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FF00E5FF" Content="Tableau de bord"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=0}"/>
+
+                        <StackPanel Style="{StaticResource Fx.NavGroup}">
+                            <Border Style="{StaticResource Fx.NavStep}"><TextBlock Text="1" Style="{StaticResource Fx.NavStepText}"/></Border>
+                            <TextBlock Text="MAQUETTE" Style="{StaticResource Fx.NavStepText}"/>
+                        </StackPanel>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FFFFC233" Content="{Binding AuditHeader}"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=2}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FF2DD4BF" Content="{Binding MaterialsHeader}"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=6}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FFFF5CA8" Content="{Binding ExcludedHeader}"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=5}"/>
+
+                        <StackPanel Style="{StaticResource Fx.NavGroup}">
+                            <Border Style="{StaticResource Fx.NavStep}"><TextBlock Text="2" Style="{StaticResource Fx.NavStepText}"/></Border>
+                            <TextBlock Text="MÉTRÉ" Style="{StaticResource Fx.NavStepText}"/>
+                        </StackPanel>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FF21E6A1" Content="BOQ — bordereau des quantités"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=1}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FFA3E635" Content="{Binding LevelsHeader}"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=7}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FF9AD0FF" Content="BOQ descriptif"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=13}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FFB388FF" Content="Forfaits"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=3}"/>
+
+                        <StackPanel Style="{StaticResource Fx.NavGroup}">
+                            <Border Style="{StaticResource Fx.NavStep}"><TextBlock Text="3" Style="{StaticResource Fx.NavStepText}"/></Border>
+                            <TextBlock Text="PRIX &amp; DEVIS" Style="{StaticResource Fx.NavStepText}"/>
+                        </StackPanel>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FFFFD54F" Content="Bordereau des prix (BPU)"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=12}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FF8BE28B" Content="Sous-détail des prix"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=15}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FFFFB86B" Content="Temps unitaires"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=14}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FF4DA3FF" Content="Validation et visas"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=4}"/>
+
+                        <StackPanel Style="{StaticResource Fx.NavGroup}">
+                            <Border Style="{StaticResource Fx.NavStep}"><TextBlock Text="4" Style="{StaticResource Fx.NavStepText}"/></Border>
+                            <TextBlock Text="PLANNING" Style="{StaticResource Fx.NavStepText}"/>
+                        </StackPanel>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FFFF7A59" Content="{Binding PlanningHeader}"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=8}"/>
+
+                        <StackPanel Style="{StaticResource Fx.NavGroup}">
+                            <Border Style="{StaticResource Fx.NavStep}"><TextBlock Text="5" Style="{StaticResource Fx.NavStepText}"/></Border>
+                            <TextBlock Text="CHANTIER" Style="{StaticResource Fx.NavStepText}"/>
+                        </StackPanel>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FF3DDC84" Content="Suivi de chantier"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=9}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FF5CC8FF" Content="Situations de travaux"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=10}"/>
+
+                        <Border Height="1" Background="{DynamicResource Fx.Line}" Margin="4,14,4,8"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" Tag="#FFFF8A00" Content="⚙  Paramètres du projet"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=11}"/>
+
+                        <!-- Bibliotheque de prix du projet -->
+                        <Border Style="{StaticResource Fx.SideCard}">
+                            <StackPanel>
+                                <TextBlock Text="BIBLIOTHÈQUE DE PRIX" Style="{StaticResource Fx.NavStepText}" HorizontalAlignment="Left"/>
+                                <TextBlock Text="{Binding PriceLibraryLabel}" Margin="0,4,0,2" TextTrimming="CharacterEllipsis" ToolTip="{Binding PriceLibraryPath}"
+                                           Foreground="{DynamicResource Fx.Chic.Text}"/>
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,3,0,0" Content="Saisir les prix…" Command="{Binding ShowSettingsCommand}" Tag="amber"
+                                        ToolTip="Ouvre « Paramètres du projet » : prix unitaires, TVA, majorations, identité, page de garde."/>
+                                <UniformGrid Columns="2" Margin="0,0,0,0">
+                                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Choisir…" Command="{Binding ChoosePriceLibraryCommand}" Margin="0,3,3,0"
+                                            ToolTip="Bibliothèque de prix du projet (par client, par ville) : fichier .json, ou classeur .xlsx à importer."/>
+                                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Installation" Command="{Binding ResetPriceLibraryCommand}" Margin="3,3,0,0"
+                                            ToolTip="Revenir à la bibliothèque commune : celle de l'entreprise si ce poste en a une, sinon celle de l'installation."/>
+                                </UniformGrid>
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,3,0,0" Content="Modèle Excel des prix…" Command="{Binding PriceTemplateCommand}"
+                                        ToolTip="Exporte tous les articles (PU vides s'il n'y a pas de prix) dans un classeur à remplir, puis à réimporter avec « Choisir… »."/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Outils dans Revit -->
+                        <Border Style="{StaticResource Fx.SideCard}">
+                            <StackPanel>
+                                <TextBlock Text="DANS REVIT" Style="{StaticResource Fx.NavStepText}" HorizontalAlignment="Left"/>
+                                <TextBlock Text="Vue 3D colorée :" Margin="0,4,0,0" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11"/>
+                                <UniformGrid Columns="3">
+                                    <Button Content="Lot" Command="{Binding ColorizeCommand}" CommandParameter="lot" Tag="orange" Margin="0,3,3,0" MinWidth="0"
+                                            ToolTip="Crée ou met à jour la vue 3D « DanCI — BOQ par lot » : chaque élément métré prend la couleur de son lot, le reste est estompé. Modifie le modèle (une vue) : confirmation demandée, annulable."/>
+                                    <Button Content="Statut" Command="{Binding ColorizeCommand}" CommandParameter="statut" Tag="orange" Margin="0,3,3,0" MinWidth="0"
+                                            ToolTip="Mesuré vert, estimé ambre, forfait violet, manquant rouge : voir dans la maquette ce qui reste à vérifier."/>
+                                    <Button Content="Prix" Command="{Binding ColorizeCommand}" CommandParameter="prix" Tag="orange" Margin="0,3,0,0" MinWidth="0"
+                                            ToolTip="Prix renseigné vert, prix manquant rouge."/>
+                                </UniformGrid>
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="▮▮  Diagramme dans Revit" Command="{Binding ShowChartCommand}" Tag="green" Margin="0,6,0,0"
+                                        ToolTip="Ouvre le panneau « Diagramme du métré » dans Revit, à côté de la vue 3D : quantités par lot ou par statut, clic pour isoler, barres 3D dans la vue."/>
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,3,0,0" Content="▤  Nomenclatures BOQ" Command="{Binding SchedulesCommand}" Tag="violet"
+                                        ToolTip="Crée ou met à jour dans le projet les nomenclatures « DanCI — BOQ » et « DanCI — BOQ par niveau » (arborescence Nomenclatures/Quantités), à poser sur une feuille. Modifie le modèle (deux vues) : confirmation demandée, annulable."/>
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,3,0,0" Content="Écrire les codes dans le modèle" Command="{Binding WriteParametersCommand}" Tag="orange"
+                                        ToolTip="Écrit DanCI_BOQ_Code et DanCI_BOQ_Lot sur les éléments métrés du modèle hôte. Seule action qui MODIFIE le modèle : confirmation demandée, une seule annulation (Ctrl+Z)."/>
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="📘  Guide illustré" Click="UserGuide_Click" Tag="violet" Margin="0,8,0,0"
+                                        ToolTip="Crée le guide utilisateur en PDF, illustré par les vraies captures des pages de cette fenêtre sur votre projet (analysez d'abord). La fenêtre fait défiler ses pages pendant quelques secondes."/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- PAGE : fil d'Ariane (etape > page, a quoi elle sert) puis contenu -->
+            <DockPanel Grid.Column="1" Margin="8,0,0,0">
+                <Border DockPanel.Dock="Top" Background="{DynamicResource Fx.Chic.Hero}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="8" Padding="12,6" Margin="0,0,0,6">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Left" Width="4" CornerRadius="2" Background="{Binding PageAccent}" Margin="0,1,12,1"/>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding PageGroup}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/>
+                            <TextBlock Text="›" Margin="8,0,8,0" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding PageTitle}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding PageHint}" Margin="18,0,0,0" FontSize="11.5" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding PageHint}"/>
+                    </DockPanel>
+                </Border>
+                <TabControl SelectedIndex="{Binding SelectedTab}" Style="{StaticResource Fx.PageTabControl}">
             <TabItem Header="Tableau de bord" Tag="#FF00E5FF">
                 <DockPanel x:Name="DashboardRoot" Background="{DynamicResource Fx.Night}" TextElement.Foreground="{DynamicResource Fx.Text}">
                 <!-- Barre de commande : bascule tableau interactif / planche du PDF -->
@@ -3533,6 +3781,8 @@
                 </DockPanel>
             </TabItem>
 
-        </TabControl>
+                </TabControl>
+            </DockPanel>
+        </Grid>
     </DockPanel>
 </Window>

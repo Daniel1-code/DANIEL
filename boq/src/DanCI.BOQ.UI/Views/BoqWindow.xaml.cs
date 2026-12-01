@@ -38,7 +38,7 @@ namespace DanCI.BOQ.UI.Views
         // ---- Guide illustre : vraies captures des onglets, puis guide PDF genere par l'extension.
         private static readonly (int Tab, string Key)[] GuideScreens =
         {
-            (0, "fenetre"), (1, "boq"), (2, "audit"), (3, "forfaits"), (10, "bpu"), (11, "descriptif"), (12, "temps"), (13, "sousdetail"), (8, "planning"), (9, "parametres")
+            (0, "fenetre"), (1, "boq"), (2, "audit"), (3, "forfaits"), (12, "bpu"), (13, "descriptif"), (14, "temps"), (15, "sousdetail"), (8, "planning"), (11, "parametres")
         };
 
         private async void UserGuide_Click(object sender, RoutedEventArgs e)
@@ -51,7 +51,7 @@ namespace DanCI.BOQ.UI.Views
                 vm.Status = "Guide illustré : capture des onglets en cours…";
                 foreach (var (index, key) in GuideScreens)
                 {
-                    if (index == 9) vm.SettingsSubTab = 6; // Parametres du projet > Reglages du metre
+                    if (index == BoqWindowViewModel.SettingsTab) vm.SettingsSubTab = 6; // Parametres du projet > Reglages du metre
                     vm.SelectedTab = index;
                     // Laisser WPF afficher l'onglet (mise en page et rendu) avant la capture.
                     await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);

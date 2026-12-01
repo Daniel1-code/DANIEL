@@ -108,24 +108,6 @@ namespace DanCI.BOQ.Export.Pdf
             return y + rowH + 6;
         }
 
-        /// <summary>Onglets ; actif en couleur.</summary>
-        private static double Tabs(Svg s, double y, string[] tabs, string active, int callout = 0)
-        {
-            double x = 8;
-            s.Rect(0, y, W, 26, "#0D182A", null, 0);
-            foreach (string t in tabs)
-            {
-                double w = TextW(t, 9.5) + 16;
-                if (x + w > W - 4) break;
-                bool on = t == active;
-                s.Rect(x, y + 3, w, 22, on ? "#1E3554" : "#0D182A", on ? Cyan : null, 3);
-                s.Text(x + w / 2, y + 18, t, 9.5, on ? Cyan : Muted, on, "middle");
-                if (on) s.Badge(x + w - 2, y + 3, callout);
-                x += w + 3;
-            }
-            return y + 28;
-        }
-
         /// <summary>Tableau : en-tetes, lignes (une ligne commencant par « # » = bandeau de lot / niveau).</summary>
         private static double Table(Svg s, double y, double[] widths, string[] head, IEnumerable<string[]> rows, Dictionary<int, int> columnCallouts = null, int inputColumn = -1)
         {
@@ -208,47 +190,181 @@ namespace DanCI.BOQ.Export.Pdf
             return s.Close(122);
         }
 
-        private static readonly string[] MainTabs =
+        /// <summary>Etape du travail de chaque page (navigation laterale de la fenetre, 0.108.0).</summary>
+        private static readonly Dictionary<string, string> PageGroups = new Dictionary<string, string>
         {
-            "Tableau de bord", "BOQ", "Audit (12)", "Forfaits", "Validation", "Exclus (3)", "Matériaux (24)", "Par niveau (4)", "Planning (138 j)",
-            "Paramètres du projet", "Bordereau des prix (BPU)", "BOQ descriptif", "Temps unitaires", "Sous-détail des prix"
+            { "Tableau de bord", "PILOTAGE" }, { "BOQ", "ÉTAPE 2 · MÉTRÉ" }, { "Audit (12)", "ÉTAPE 1 · MAQUETTE" }, { "Forfaits", "ÉTAPE 2 · MÉTRÉ" },
+            { "Bordereau des prix (BPU)", "ÉTAPE 3 · PRIX & DEVIS" }, { "BOQ descriptif", "ÉTAPE 2 · MÉTRÉ" }, { "Temps unitaires", "ÉTAPE 3 · PRIX & DEVIS" },
+            { "Sous-détail des prix", "ÉTAPE 3 · PRIX & DEVIS" }, { "Planning (138 j)", "ÉTAPE 4 · PLANNING" }, { "Paramètres du projet", "PROJET" }
         };
 
-        /// <summary>En-tete commun de la fenetre principale (deux barres d'outils + onglets).</summary>
+        /// <summary>Navigation laterale : etapes numerotees et leurs pages.</summary>
+        private static readonly (string Step, string[] Pages)[] Nav =
+        {
+            ("PILOTAGE", new[] { "Tableau de bord" }),
+            ("1  MAQUETTE", new[] { "Audit (12)", "Matériaux (24)", "Exclus (3)" }),
+            ("2  MÉTRÉ", new[] { "BOQ", "Par niveau (4)", "BOQ descriptif", "Forfaits" }),
+            ("3  PRIX & DEVIS", new[] { "Bordereau des prix (BPU)", "Sous-détail des prix", "Temps unitaires", "Validation et visas" }),
+            ("4  PLANNING", new[] { "Planning (138 j)" }),
+            ("5  CHANTIER", new[] { "Suivi de chantier", "Situations de travaux" })
+        };
+
+        /// <summary>Bandeau de marque de la fenetre : DanCI, projet, actions principales.</summary>
+        private static double BrandBar(Svg s, double y, bool numbered)
+        {
+            int n(int v) => numbered ? v : 0;
+            s.Rect(0, y, W, 40, "#14295A", null, 0);
+            s.Rect(0, y + 38, W, 2, Cyan, null, 0);
+            s.Text(12, y + 26, "DanCI", 19, "white");
+            s.Text(70, y + 18, "MÉTRÉ & BOQ", 8.5, "#6FD3E6", true);
+            s.Text(70, y + 30, "Dan Consult Intelligente", 8, "#9FB4D6");
+            s.Text(184, y + 18, "Immeuble R+3 Gombe", 8.5, "#D6E4F7");
+            s.Text(184, y + 30, "Analyse : 134 lignes", 8, "#8FA6C8");
+            double x = W - 10;
+            foreach (var (t, kind, c) in new[] { ("Exporter Excel / PDF / Word", 'g', 4), ("Aperçu…", 'v', 3), ("IFC…", 'b', 0), ("Analyser", 'p', 2) })
+            {
+                double w = TextW(t, 9.5) + 18;
+                x -= w;
+                string fill = kind == 'p' ? "#0B6E99" : kind == 'g' ? "#17694F" : kind == 'v' ? "#3B2F7A" : "#1E3554";
+                s.Rect(x, y + 9, w, 22, fill, kind == 'p' ? Cyan : Line, 4);
+                s.Text(x + w / 2, y + 24, t, 9.5, Ink, kind == 'p' || kind == 'g', "middle");
+                s.Badge(x + w - 2, y + 8, n(c));
+                x -= 6;
+            }
+            return y + 40;
+        }
+
+        /// <summary>Fil d'Ariane au-dessus de la page : etape, page.</summary>
+        private static double Breadcrumb(Svg s, double x, double y, double w, string page)
+        {
+            s.Rect(x, y, w, 24, "#13233C", Line, 4);
+            s.Rect(x + 6, y + 5, 3, 14, Cyan, null, 1.5);
+            string group = PageGroups.TryGetValue(page, out string g) ? g : string.Empty;
+            s.Text(x + 16, y + 16, group, 8.5, "#6FD3E6", true);
+            s.Text(x + 26 + TextW(group, 8.5) * 1.12, y + 16.5, "›  " + page, 11, Ink, true);
+            return y + 28;
+        }
+
+        /// <summary>
+        /// En-tete d'une page de la fenetre : bandeau de marque puis fil d'Ariane (la navigation laterale
+        /// n'est dessinee que sur la figure de la fenetre complete).
+        /// </summary>
         private static double MainHeader(Svg s, string activeTab, bool numbered, int tabCallout = 0)
         {
             double y = TitleBar(s, "DanCI — Métré & BOQ · Immeuble R+3 Gombe");
-            int n(int v) => numbered ? v : 0;
-            y = Toolbar(s, y, new[]
-            {
-                L("Portée :"), S("Modèle entier", n(1)), S("Niveaux", 0), Pr("Analyser", n(2)), B("Aperçu…", n(3)), B("Exporter Excel / PDF / Word", n(4)),
-                B("Écrire les codes dans le modèle", n(5)), L("Phase métrée :"), S("Nouvelle construction", n(6)), C("Démolitions de la phase (lot séparé)", n(7)),
-                S("Liens RVT", n(8)), L("Prix :"), B("Choisir…", n(9)), B("Installation"), B("Saisir les prix…", n(10)), B("Modèle Excel des prix…"),
-                L("Vue 3D colorée :"), B("Par lot", n(11)), B("Par statut"), B("Par prix"), B("Nomenclatures BOQ", n(12)), B("Diagramme dans Revit")
-            });
-            s.Rect(0, y, W, 22, "#0B1626", null, 0);
-            s.Text(12, y + 15, "Total travaux HT : 412 860 USD     Total HT : 433 503 USD     Total TTC : 502 864 USD", 10, Green, true);
-            s.Badge(470, y + 3, n(13));
-            return Tabs(s, y + 24, MainTabs, activeTab, tabCallout);
+            y = BrandBar(s, y, numbered);
+            return Breadcrumb(s, 0, y + 2, W, activeTab);
         }
 
         public static string MainWindow()
         {
             var s = new Svg();
-            double y = MainHeader(s, "Tableau de bord", true, 14);
-            // Tuiles du tableau de bord
-            string[] tiles = { "NOTE DE SANTÉ  82/100", "PRIX À SAISIR  3", "VOYANTS  2 alertes", "PARETO" };
-            double x = 10;
-            foreach (string t in tiles)
+            double y = TitleBar(s, "DanCI — Métré & BOQ · Immeuble R+3 Gombe");
+            y = BrandBar(s, y, true);
+            y = Toolbar(s, y + 2, new[]
             {
-                s.Rect(x, y + 6, 180, 64, Panel, Line, 6);
-                s.Text(x + 10, y + 26, t, 10, Cyan, true);
-                s.Rect(x + 10, y + 40, 150, 8, "#0B2440", null, 3);
-                s.Rect(x + 10, y + 40, 40 + t.Length * 3, 8, Green, null, 3);
-                x += 188;
+                L("Portée :"), S("Modèle entier", 1), S("Niveaux", 0), L("Phase :"), S("Nouvelle construction", 6),
+                C("Démolitions", 7), S("Liens RVT", 8)
+            });
+
+            // Navigation laterale
+            double side = 172, top = y + 4, ny = top;
+            int sideRect = s.Sb.Length; // fond de la colonne, insere a la fin (hauteur connue alors)
+            ny += 2;
+            foreach (var (step, pages) in Nav)
+            {
+                ny += 13;
+                s.Text(14, ny, step, 8, "#6FD3E6", true);
+                ny += 3;
+                foreach (string page in pages)
+                {
+                    bool on = page == "Tableau de bord";
+                    if (on)
+                    {
+                        s.Rect(10, ny + 1, side - 12, 15, "#1F4170", null, 4);
+                        s.Rect(10, ny + 3.5, 3, 10, Cyan, null, 1.5);
+                    }
+                    s.Sb.Append("<circle cx='22' cy='" + F(ny + 8.5) + "' r='2.6' fill='" + (on ? Cyan : "#4D6A8F") + "'/>");
+                    s.Text(30, ny + 12, page, 9, on ? "white" : Ink, on);
+                    ny += 15;
+                }
             }
-            s.Text(12, y + 92, "Cliquez sur une tuile, un lot, un voyant ou un article pour l'ouvrir ; Voir = montrer dans Revit.", 9.5, Muted);
-            return s.Close(y + 104);
+            s.Badge(side - 4, top + 34, 14);
+            ny += 8;
+            s.Text(14, ny + 10, "Paramètres du projet", 9.5, Ink);
+            ny += 20;
+            // Carte bibliotheque de prix
+            s.Rect(10, ny, side - 12, 58, "#182C4A", Line, 5);
+            s.Text(18, ny + 13, "BIBLIOTHÈQUE DE PRIX", 8, "#6FD3E6", true);
+            s.Rect(18, ny + 19, side - 28, 15, "#5C4A12", "#FFD54F", 3);
+            s.Text(18 + (side - 28) / 2, ny + 30, "Saisir les prix…", 8.5, Ink, false, "middle");
+            s.Badge(side - 8, ny + 20, 10);
+            s.Rect(18, ny + 38, (side - 32) / 2, 15, "#1E3554", Line, 3);
+            s.Text(18 + (side - 32) / 4, ny + 49, "Choisir…", 8.5, Ink, false, "middle");
+            s.Rect(22 + (side - 32) / 2, ny + 38, (side - 32) / 2, 15, "#1E3554", Line, 3);
+            s.Text(22 + 3 * (side - 32) / 4, ny + 49, "Installation", 8.5, Ink, false, "middle");
+            s.Badge(side - 8, ny + 40, 9);
+            ny += 64;
+            // Carte outils Revit
+            s.Rect(10, ny, side - 12, 74, "#182C4A", Line, 5);
+            s.Text(18, ny + 13, "DANS REVIT", 8, "#6FD3E6", true);
+            double bx = 18;
+            foreach (string t in new[] { "Lot", "Statut", "Prix" })
+            {
+                s.Rect(bx, ny + 19, 44, 15, "#5A3410", "#FF8A00", 3);
+                s.Text(bx + 22, ny + 30, t, 8.5, Ink, false, "middle");
+                bx += 48;
+            }
+            s.Badge(side - 8, ny + 20, 11);
+            s.Rect(18, ny + 38, side - 28, 14, "#1E3554", Line, 3);
+            s.Text(24, ny + 48, "Nomenclatures · Diagramme", 8.5, Ink);
+            s.Badge(side - 8, ny + 39, 12);
+            s.Rect(18, ny + 55, side - 28, 14, "#1E3554", Line, 3);
+            s.Text(24, ny + 65, "Écrire les codes dans le modèle", 8.5, Ink);
+            s.Badge(side - 8, ny + 56, 5);
+            ny += 80;
+            s.Sb.Insert(sideRect, "<rect x='4' y='" + F(top) + "' width='" + F(side) + "' height='" + F(ny - top) + "' rx='6' fill='#13233C' stroke='" + Line + "' stroke-width='1'/>");
+
+            // Page : fil d'Ariane et tableau de bord
+            double cx = side + 10, cw = W - cx - 4;
+            double py = Breadcrumb(s, cx, top, cw, "Tableau de bord");
+            string[] tiles = { "NOTE DE SANTÉ  82/100", "PRIX À SAISIR  3", "VOYANTS  2 alertes", "PARETO" };
+            double tx = cx;
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                double tw = (cw - 18) / 4;
+                s.Rect(tx, py + 4, tw, 64, Panel, Line, 6);
+                s.Text(tx + 8, py + 22, tiles[i], 9, Cyan, true);
+                s.Rect(tx + 8, py + 38, tw - 16, 8, "#0B2440", null, 3);
+                s.Rect(tx + 8, py + 38, Math.Min(tw - 16, 30 + tiles[i].Length * 2.5), 8, Green, null, 3);
+                tx += tw + 6;
+            }
+            double panelH = Math.Max(200, ny - (py + 76));
+            s.Rect(cx, py + 76, cw, panelH, Panel, Line, 6);
+            s.Text(cx + 10, py + 94, "RÉPARTITION PAR LOT", 9, Cyan, true);
+            double ly = py + 108;
+            foreach (var (lot, share) in new[] { ("03 Gros œuvre", 0.62), ("05 Maçonnerie", 0.18), ("08 Revêtements", 0.11), ("01 Terrassements", 0.06), ("07 Menuiseries", 0.03) })
+            {
+                s.Text(cx + 10, ly + 9, lot, 9, Ink);
+                s.Rect(cx + 120, ly + 1, (cw - 140) * share, 10, Green, null, 3);
+                ly += 22;
+            }
+            s.Text(cx + 10, py + 76 + panelH - 12, "Cliquez sur une tuile, un lot ou un voyant pour ouvrir le détail.", 9, Muted);
+
+            // Pied de devis : totaux en tuiles
+            double fy = Math.Max(ny, py + 76 + panelH) + 6;
+            s.Rect(0, fy, W, 40, Panel, null, 0);
+            double fx = 10;
+            foreach (var (label, value, strong) in new[] { ("TOTAL TRAVAUX HT", "412 860 USD", false), ("TOTAL HT", "433 503 USD", false), ("TVA 16 %", "69 361 USD", false), ("TOTAL TTC", "502 864 USD", true) })
+            {
+                double fw = strong ? 150 : 128;
+                s.Rect(fx, fy + 5, fw, 30, strong ? "#1F4A2A" : "#14223F", strong ? Green : Line, 5);
+                s.Text(fx + 8, fy + 16, label, 7.5, Muted, true);
+                s.Text(fx + 8, fy + 29, value, strong ? 11 : 10, strong ? Green : Ink, true);
+                fx += fw + 8;
+            }
+            s.Badge(fx - 6, fy + 6, 13);
+            return s.Close(fy + 42);
         }
 
         public static string BoqTab()

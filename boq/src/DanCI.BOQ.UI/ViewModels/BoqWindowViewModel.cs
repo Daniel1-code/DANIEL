@@ -111,8 +111,49 @@ namespace DanCI.BOQ.UI.ViewModels
         public int SelectedTab
         {
             get => selectedTab;
-            set => Set(ref selectedTab, value);
+            set
+            {
+                if (Set(ref selectedTab, value))
+                {
+                    Raise(nameof(PageGroup));
+                    Raise(nameof(PageTitle));
+                    Raise(nameof(PageHint));
+                    Raise(nameof(PageAccent));
+                }
+            }
         }
+
+        /// <summary>
+        /// Pages de la fenetre, dans l'ordre des onglets (index inchanges), rangees par etape du travail :
+        /// maquette, metre, prix et devis, planning, chantier. Affichees dans le fil d'Ariane au-dessus de la page.
+        /// </summary>
+        private static readonly (string Group, string Title, string Hint, string Accent)[] Pages =
+        {
+            ("PILOTAGE", "Tableau de bord", "Le projet en un coup d'œil : montants, lots, prix à saisir et voyants d'alerte. Cliquez une tuile pour ouvrir le détail.", "#FF00E5FF"),
+            ("ÉTAPE 2 · MÉTRÉ", "Bordereau des quantités (BOQ)", "Articles par niveau ou par lot ; double-clic sur une ligne pour voir ses éléments dans Revit.", "#FF21E6A1"),
+            ("ÉTAPE 1 · MAQUETTE", "Audit et contrôle de la maquette", "À lire avant de chiffrer : erreurs, doublons, éléments génériques et note de la charte de modélisation.", "#FFFFC233"),
+            ("ÉTAPE 2 · MÉTRÉ", "Forfaits", "Ouvrages non modélisés ajoutés au devis (installation de chantier, études…), avec leur justification.", "#FFB388FF"),
+            ("ÉTAPE 3 · PRIX & DEVIS", "Validation du devis", "Circuit de visas (métré, prix, validation) et points à vérifier avant d'envoyer le devis.", "#FF4DA3FF"),
+            ("ÉTAPE 1 · MAQUETTE", "Éléments exclus", "Ce qui n'est pas métré, et pourquoi : rien ne disparaît sans explication.", "#FFFF5CA8"),
+            ("ÉTAPE 1 · MAQUETTE", "Matériaux du modèle", "Inventaire des matériaux, couches des éléments composites et éléments génériques à reclasser.", "#FF2DD4BF"),
+            ("ÉTAPE 2 · MÉTRÉ", "Métré par niveau", "Chaque niveau avec sa cote, ses lots et ses éléments.", "#FFA3E635"),
+            ("ÉTAPE 4 · PLANNING", "Planning des travaux et 4D", "Gantt du bas vers le haut, chemin critique, Studio 4D et export MS Project / Primavera P6.", "#FFFF7A59"),
+            ("ÉTAPE 5 · CHANTIER", "Suivi de chantier", "Avancement réel élément par élément, retards et valeur acquise, vue 3D colorée.", "#FF3DDC84"),
+            ("ÉTAPE 5 · CHANTIER", "Situations de travaux", "Montant à facturer à la date d'état, retenues et avances, historique des situations.", "#FF5CC8FF"),
+            ("PROJET", "Paramètres du projet", "Identité, client, entreprise, TVA et devise, prix unitaires, réglages du métré, page de garde, licence.", "#FFFF8A00"),
+            ("ÉTAPE 3 · PRIX & DEVIS", "Bordereau des prix unitaires (BPU)", "Prix des ouvrages présents dans le modèle, en chiffres et en lettres ; « À CHIFFRER » s'il manque.", "#FFFFD54F"),
+            ("ÉTAPE 2 · MÉTRÉ", "BOQ descriptif", "Descriptions tirées des types Revit et composition réelle de chaque article.", "#FF9AD0FF"),
+            ("ÉTAPE 3 · PRIX & DEVIS", "Temps unitaires de main-d'œuvre", "Heures-homme par unité et par article : la base des durées du planning.", "#FFFFB86B"),
+            ("ÉTAPE 3 · PRIX & DEVIS", "Sous-détail des prix", "Déboursé sec (main-d'œuvre, matériaux, matériel), coefficient K et comparaison avec le PU.", "#FF8BE28B"),
+        };
+
+        private (string Group, string Title, string Hint, string Accent) Page =>
+            selectedTab >= 0 && selectedTab < Pages.Length ? Pages[selectedTab] : (string.Empty, string.Empty, string.Empty, "#FF00E5FF");
+
+        public string PageGroup => Page.Group;
+        public string PageTitle => Page.Title;
+        public string PageHint => Page.Hint;
+        public string PageAccent => Page.Accent;
 
         public SettingsViewModel Settings { get; } = new SettingsViewModel();
 

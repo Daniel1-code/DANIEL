@@ -3625,6 +3625,33 @@ En-tête et pied de page : projet, indice, version, empreinte du métré et num�
 
 **Correction du Studio 4D :** le message « The type initializer for ChartServer threw an exception » venait du format des arêtes, créé hors du rendu de Revit. Il est maintenant créé pendant le rendu.
 
+## 4 duodenonagies-quadraginta-sex. Fenêtre réorganisée par étape du travail (0.108.0)
+
+La bande de 16 onglets sur deux rangées est remplacée par une **navigation à gauche**, rangée dans l'ordre du travail :
+
+| Étape | Pages |
+|---|---|
+| Pilotage | Tableau de bord |
+| 1 Maquette | Audit et contrôle, Matériaux, Exclus |
+| 2 Métré | BOQ, Par niveau, BOQ descriptif, Forfaits |
+| 3 Prix & devis | Bordereau des prix (BPU), Sous-détail des prix, Temps unitaires, Validation et visas |
+| 4 Planning | Planning des travaux et 4D |
+| 5 Chantier | Suivi de chantier, Situations de travaux |
+| Projet | Paramètres du projet |
+
+**Autour des pages :**
+- **En-tête :** bandeau de marque (DanCI, Métré & BOQ, Dan Consult Intelligente), projet, état et licence, avec les quatre actions principales (Analyser, Analyser un IFC…, Aperçu…, Exporter Excel / PDF / Word).
+- **Barre « Périmètre » :** tout ce qui définit l'analyse (portée, niveaux, phase, démolitions, liens RVT) sur une seule ligne.
+- **Colonne de gauche :** sous la navigation, deux cartes. « Bibliothèque de prix » regroupe Saisir, Choisir, Installation et le modèle Excel. « Dans Revit » regroupe la vue 3D colorée, le diagramme, les nomenclatures, l'écriture des codes et le guide illustré.
+- **Fil d'Ariane au-dessus de chaque page :** étape, nom de la page, et une phrase qui dit à quoi elle sert.
+- **Pied de devis :** totaux en tuiles (travaux HT, majorations, total HT, TVA) et TTC mis en avant.
+
+**Rien ne change dans le fonctionnement :** les index des onglets sont conservés pour le code, l'autotest et les captures. Le style clair et le style sombre suivent les mêmes couleurs.
+
+**Correction :** le « Guide illustré » capturait de mauvaises pages depuis l'ajout du suivi et des situations (index décalés). Il capture maintenant les bonnes.
+
+**Guide utilisateur :** les illustrations de la fenêtre montrent la nouvelle disposition, et les repères numérotés sont mis à jour.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

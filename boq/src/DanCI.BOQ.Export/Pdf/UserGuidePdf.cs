@@ -882,29 +882,31 @@ namespace DanCI.BOQ.Export.Pdf
             {
                 H1(col, N(), Chapters[2]);
                 P(col, "La fenêtre Métré & BOQ reste ouverte à côté de Revit : vous pouvez continuer à travailler dans la maquette pendant qu'elle est affichée. " +
-                       "En haut, les commandes générales ; en dessous, les totaux du devis ; puis les onglets.");
+                       "En haut, le bandeau DanCI et les actions principales, puis la barre « Périmètre » (ce qui est métré). À gauche, la navigation par étape du travail " +
+                       "et deux cartes (bibliothèque de prix, outils dans Revit) ; au centre, la page choisie ; en bas, les totaux du devis.");
                 Screen(col, GuideMockups.MainWindow(), "Figure — La fenêtre Métré & BOQ", 300, "fenetre");
                 Callouts(col,
-                    "Portée : modèle entier, vue active, sélection ou niveaux choisis (liste Niveaux).",
+                    "Portée (barre « Périmètre ») : modèle entier, vue active, sélection ou niveaux choisis (liste Niveaux).",
                     "Analyser : lit la maquette et calcule le métré, le BOQ, le planning. La maquette n'est jamais modifiée.",
-                    "Aperçu… : montre le PDF avant de l'enregistrer.",
+                    "Aperçu… : montre le PDF et le classeur avant de les enregistrer.",
                     "Exporter Excel / PDF / Word : crée tout le dossier (chapitre 14).",
-                    "Écrire les codes dans le modèle : écrit le code d'article et le lot dans chaque élément (paramètres partagés DanCI), après confirmation.",
+                    "Écrire les codes dans le modèle (carte « Dans Revit ») : écrit le code d'article et le lot dans chaque élément (paramètres partagés DanCI), après confirmation.",
                     "Phase métrée : la phase des travaux à chiffrer.",
-                    "Démolitions de la phase : chiffre les démolitions dans un lot séparé.",
+                    "Démolitions : chiffre les démolitions de la phase dans un lot séparé.",
                     "Liens RVT : maquettes liées à métrer (chaque instance de lien compte comme un bâtiment).",
-                    "Prix : Choisir… une autre bibliothèque de prix, ou revenir à celle de l'Installation.",
+                    "Bibliothèque de prix : Choisir… une autre bibliothèque, ou revenir à celle de l'Installation.",
                     "Saisir les prix… : ouvre le bordereau des prix (chapitre 9). Modèle Excel des prix… : un classeur à remplir hors de Revit.",
-                    "Vue 3D colorée : colore la maquette Par lot, Par statut (mesuré / estimé / sans prix) ou Par prix.",
+                    "Vue 3D colorée : colore la maquette par lot, par statut (mesuré / estimé / sans prix) ou par prix.",
                     "Nomenclatures BOQ : crée le BOQ dans les nomenclatures du projet Revit. Diagramme dans Revit : diagramme en 3D.",
-                    "Totaux du devis : travaux HT, total HT après majorations, TTC.",
-                    "Les onglets : chacun est décrit dans les chapitres suivants.");
+                    "Totaux du devis, en tuiles : travaux HT, total HT après majorations, TVA, TTC.",
+                    "La navigation, à gauche : les pages rangées par étape du travail (1 Maquette, 2 Métré, 3 Prix & devis, 4 Planning, 5 Chantier), " +
+                    "chacune décrite dans les chapitres suivants. Au-dessus de la page, le fil d'Ariane rappelle l'étape et à quoi sert la page.");
                 H2(col, "Le tableau de bord");
                 P(col, "Premier onglet : note de santé du devis, répartition par lot, prix à saisir, voyants (problèmes à corriger), Pareto des articles qui font le devis, quantités clés. " +
                        "Chaque tuile est cliquable et mène à l'endroit à corriger.");
                 Figure(col, dashboardSvg, "Exemple : tableau de bord exporté par l'extension (projet exemple).", 300);
                 H2(col, "La planche « Dynamique du devis » est manipulable");
-                P(col, "Le bouton « ▣ Planche » affiche la même planche que le PDF, mais elle n'est pas une simple image : survolez-la, chaque zone s'éclaire et une bulle donne le chiffre exact.");
+                P(col, "Le bouton « Planche » affiche la même planche que le PDF, mais elle n'est pas une simple image : survolez-la, chaque zone s'éclaire et une bulle donne le chiffre exact.");
                 Bullets(col,
                     "Clic sur une barre ou une ligne de lot : le BOQ s'ouvre filtré sur ce lot.",
                     "Clic sur un article du Pareto (A à E) : le BOQ s'ouvre sur cet article et son détail de métré.",
