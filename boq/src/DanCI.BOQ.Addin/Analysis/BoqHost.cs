@@ -1682,6 +1682,8 @@ namespace DanCI.BOQ.Addin.Analysis
 
         public void RequestExport() => Enqueue(Export);
 
+        public void RequestExportWord() => Enqueue(ExportWord);
+
         public void RequestPreview() => Enqueue(Preview);
 
         /// <summary>Guide utilisateur PDF : maquettes annotees + vraies captures des onglets + tableau de bord et Gantt du projet analyse.</summary>
@@ -1961,7 +1963,7 @@ namespace DanCI.BOQ.Addin.Analysis
                     BoqLog.Error("Aperçu Excel en échec.", ex);
                     SetStatus("Aperçu Excel en échec : " + ex.Message);
                 }
-                var preview = new DanCI.BOQ.UI.Preview.PreviewWindow(ctx.ProjectTitle, pages, pdfProblem, sheets, () => RequestExport()) { Owner = window };
+                var preview = new DanCI.BOQ.UI.Preview.PreviewWindow(ctx.ProjectTitle, pages, pdfProblem, sheets, () => RequestExport(), () => RequestExportWord()) { Owner = window };
                 preview.Show();
                 SetStatus("Aperçu ouvert : " + (pages?.Count ?? 0) + " page(s) PDF, " + (sheets?.Count ?? 0) + " feuille(s) Excel. Rien n'a été écrit sur le disque." +
                           (ctx.Cover?.MissingFiles().Any() == true ? " ATTENTION : image de page de garde introuvable." : string.Empty));
@@ -2746,10 +2748,49 @@ namespace DanCI.BOQ.Addin.Analysis
                 BoqLog.Warn("Révision non enregistrée : " + ex.Message);
             }
             SetStatus(result.Errors.Count == 0
-                ? result.Files.Count + " fichier(s) écrit(s) (Excel, PDF, planning MS Project / Primavera « _Planning_MSProject.xml », CSV) dans " + folder +
+                ? result.Files.Count + " fichier(s) écrit(s) (Excel, PDF, devis Word « _Devis.docx », planning MS Project / Primavera « _Planning_MSProject.xml », CSV) dans " + folder +
                   (result.Warnings.Count > 0 ? " — ATTENTION : " + string.Join(" | ", result.Warnings) : string.Empty)
                 : "Export PARTIEL — " + string.Join(" | ", result.Errors) + " — autres fichiers écrits dans " + folder);
             Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
+        }
+
+        /// <summary>Devis Word seul : ecrit le .docx puis l'ouvre (Word, ou le traitement de texte par defaut).</summary>
+        private void ExportWord(UIApplication app)
+        {
+            string path;
+            try
+            {
+                if (last != null && lastIfcPath != null && lastDocument == null)
+                {
+                    if (last.Boq == null) { SetStatus("Rien à exporter : le BOQ n'a pas été calculé (voir l'onglet Audit)."); return; }
+                    DanCI.BOQ.Core.Model.ProjectInfo id = window?.ViewModel.ProjectIdentity ?? new DanCI.BOQ.Core.Model.ProjectInfo();
+                    id.Name = last.DocumentTitle;
+                    path = AnalysisService.ExportIfcWord(lastIfcPath, last, id, window?.ViewModel.ProjectCover, window?.ViewModel.ProjectSchedule);
+                }
+                else
+                {
+                    if (last == null || lastDocument == null || !lastDocument.IsValidObject) { SetStatus("Rien à exporter : lancez d'abord une analyse."); return; }
+                    if (last.Boq == null) { SetStatus("Rien à exporter : le BOQ n'a pas été calculé (configuration invalide, voir l'onglet Audit)."); return; }
+                    path = AnalysisService.ExportWord(lastDocument, last, window?.ViewModel.ProjectIdentity, window?.ViewModel.ProjectCover, window?.ViewModel.ProjectSchedule);
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException)
+            {
+                BoqLog.Warn("Devis Word en échec : " + ex);
+                SetStatus("Devis Word en échec : " + ex.Message + " (fichier ouvert dans Word ? fermez-le puis recommencez).");
+                return;
+            }
+            SetStatus("Devis Word écrit : " + path);
+            try
+            {
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException)
+            {
+                // Aucun traitement de texte associe aux .docx : on ouvre le dossier.
+                SetStatus("Devis Word écrit (aucun logiciel pour l'ouvrir sur ce poste) : " + path);
+                Process.Start(new ProcessStartInfo(Path.GetDirectoryName(path)) { UseShellExecute = true });
+            }
         }
 
         private void SetStatus(string text)

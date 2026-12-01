@@ -3652,6 +3652,14 @@ La bande de 16 onglets sur deux rangées est remplacée par une **navigation à 
 
 **Guide utilisateur :** les illustrations de la fenêtre montrent la nouvelle disposition, et les repères numérotés sont mis à jour.
 
+## 4 duodenonagies-quadraginta-septem. Bouton « Devis Word » (0.108.1)
+
+Un bouton **« Devis Word »** apparaît dans l'en-tête, à gauche de « Exporter Excel / PDF / Word », et dans la fenêtre d'aperçu. Il crée seulement **<projet>_Devis.docx**, avec la vue 3D du modèle en page de garde, puis l'ouvre aussitôt dans Word (ou le traitement de texte par défaut).
+
+Il fonctionne aussi après une analyse IFC : le fichier est alors créé à côté de l'IFC.
+
+L'export complet (Excel, PDF, Word, planning, CSV) reste sur le bouton vert, et son message cite maintenant le devis Word.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

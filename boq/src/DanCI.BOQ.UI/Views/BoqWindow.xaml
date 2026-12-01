@@ -568,6 +568,8 @@
                                 ToolTip="Métrer une maquette IFC (ArchiCAD, Tekla, Allplan, Revit…) sans l'ouvrir dans Revit : DanCI lit ses quantités de base, puis calcule le BOQ avec les prix et paramètres du projet ouvert. Exporter crée les fichiers à côté de l'IFC."/>
                         <Button Content="Aperçu…" Command="{Binding PreviewCommand}" Tag="violet" Margin="0,0,4,0"
                                 ToolTip="Voir le PDF page par page et le classeur Excel feuille par feuille AVANT d'écrire les fichiers."/>
+                        <Button Content="Devis Word" Command="{Binding ExportWordCommand}" Tag="word" Margin="0,0,4,0"
+                                ToolTip="Crée seulement le devis Word (.docx), modifiable, et l'ouvre aussitôt dans Word. Même contenu que le PDF : page de garde, note de méthode, BOQ, BPU, hypothèses, récapitulatifs, totaux, visas."/>
                         <Button Content="Exporter Excel / PDF / Word" Command="{Binding ExportCommand}" Tag="green" FontWeight="SemiBold"
                                 ToolTip="Classeur Excel (page de garde, BOQ à formules vivantes, récapitulatif, détail du métré, audit, hypothèses), PDF prêt à signer, devis Word modifiable, planning MS Project et CSV bruts."/>
                     </WrapPanel>

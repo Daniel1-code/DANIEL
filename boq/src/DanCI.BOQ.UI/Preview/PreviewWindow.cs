@@ -28,14 +28,16 @@ namespace DanCI.BOQ.UI.Preview
         private static Brush Yellow => DanCI.BOQ.UI.Themes.ThemeColors.Brush(DanCI.BOQ.UI.Themes.ThemeColors.Ink.Amber);
 
         private readonly Action export;
+        private readonly Action exportWord;
         private readonly ScaleTransform zoom = new ScaleTransform(1, 1);
 
         /// <param name="pages">Pages du PDF en PNG ; null si le PDF ne peut pas etre rendu.</param>
         /// <param name="pdfProblem">Raison de l'absence d'apercu PDF (composants manquants...).</param>
         /// <param name="export">Action « Exporter » (null : bouton absent).</param>
-        public PreviewWindow(string projectTitle, IReadOnlyList<byte[]> pages, string pdfProblem, IReadOnlyList<SheetPreview> sheets, Action export)
+        public PreviewWindow(string projectTitle, IReadOnlyList<byte[]> pages, string pdfProblem, IReadOnlyList<SheetPreview> sheets, Action export, Action exportWord = null)
         {
             this.export = export;
+            this.exportWord = exportWord;
             Title = "DanCI — Aperçu avant export";
             Width = 1180;
             Height = 860;
@@ -94,6 +96,16 @@ namespace DanCI.BOQ.UI.Preview
                     Close();
                 };
                 buttons.Children.Add(exportButton);
+            }
+            if (exportWord != null)
+            {
+                var wordButton = new Button { Content = "Devis Word", Tag = "word", Margin = new Thickness(0, 0, 4, 0), ToolTip = "Crée seulement le devis Word (.docx) et l'ouvre dans Word." };
+                wordButton.Click += (s, e) =>
+                {
+                    exportWord();
+                    Close();
+                };
+                buttons.Children.Add(wordButton);
             }
             var close = new Button { Content = "Fermer", IsCancel = true };
             close.Click += (s, e) => Close();

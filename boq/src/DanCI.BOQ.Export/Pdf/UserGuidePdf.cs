@@ -1315,7 +1315,8 @@ Note(col, "Disposition de l'onglet (version 0.75)",
             yield return col =>
             {
                 H1(col, N(), Chapters[14]);
-                P(col, "Bouton Exporter Excel / PDF / Word (Aperçu… pour voir le PDF avant). Les fichiers sont créés dans le dossier du projet, puis le dossier s'ouvre.");
+                P(col, "Bouton Exporter Excel / PDF / Word (Aperçu… pour voir le PDF avant). Les fichiers sont créés dans le dossier du projet, puis le dossier s'ouvre. " +
+                       "Le bouton « Devis Word », à côté (et dans l'aperçu), crée seulement le devis Word et l'ouvre aussitôt dans Word.");
                 Table(col, new[] { "Fichier", "Contenu" },
                     new[] { "<projet>_BOQ.xlsx", "Classeur complet, formules actives (voir la liste des feuilles ci-dessous)." },
                     new[] { "<projet>_BOQ.pdf", "Devis signé : page de garde, BOQ, BPU, descriptif, temps unitaires, sous-détail, hypothèses à valider, récapitulatifs, signatures, code de vérification, Gantt, suivi et situation de travaux." },

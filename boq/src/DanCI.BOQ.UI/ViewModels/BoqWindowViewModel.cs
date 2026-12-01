@@ -49,6 +49,7 @@ namespace DanCI.BOQ.UI.ViewModels
 
             AnalyzeCommand = new RelayCommand(_ => Analyze(), _ => !IsBusy);
             ExportCommand = new RelayCommand(_ => host.RequestExport(), _ => !IsBusy && outcome?.Boq != null);
+            ExportWordCommand = new RelayCommand(_ => host.RequestExportWord(), _ => !IsBusy && outcome?.Boq != null);
             PreviewCommand = new RelayCommand(_ =>
             {
                 Status = "Préparation de l'aperçu (PDF et Excel)…";
@@ -2010,6 +2011,9 @@ namespace DanCI.BOQ.UI.ViewModels
 
         public ICommand AnalyzeCommand { get; }
         public ICommand ExportCommand { get; }
+
+        /// <summary>Devis Word seul (.docx), ouvert dans Word.</summary>
+        public ICommand ExportWordCommand { get; }
         public ICommand PreviewCommand { get; }
         public ICommand SelectLineCommand { get; }
         public ICommand SelectContributionCommand { get; }

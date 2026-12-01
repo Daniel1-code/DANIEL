@@ -77,6 +77,10 @@
                 <Setter Property="BorderBrush" Value="#FFFF8A00"/>
                 <Setter Property="Foreground" Value="#FFFF8A00"/>
             </Trigger>
+            <Trigger Property="Tag" Value="word">
+                <Setter Property="BorderBrush" Value="#FF5B9BFF"/>
+                <Setter Property="Foreground" Value="#FF8DB8FF"/>
+            </Trigger>
             <Trigger Property="Tag" Value="amber">
                 <Setter Property="BorderBrush" Value="#FFFFC233"/>
                 <Setter Property="Foreground" Value="#FFFFC233"/>
