@@ -97,6 +97,53 @@ namespace DanCI.BOQ.Core.Extraction
 
         /// <summary>Dallages sur terre-plein : herissonnage et polyane.</summary>
         [JsonPropertyName("dallages")] public SlabOnGradeSettings SlabsOnGrade { get; set; } = new SlabOnGradeSettings();
+
+        /// <summary>Charpente bois de la toiture : pieces de bois MODELISEES (m3).</summary>
+        [JsonPropertyName("charpenteBois")] public TimberSettings Timber { get; set; } = new TimberSettings();
+
+        /// <summary>Menuiseries et huisseries (cadres) comptees separement.</summary>
+        [JsonPropertyName("menuiseries")] public JoinerySettings Joinery { get; set; } = new JoinerySettings();
+    }
+
+    /// <summary>
+    /// Charpente bois : poutres, poteaux, fermes (ossatures) en bois et couches en bois des toits.
+    /// Bois reconnu par la classe du materiau (Bois / Wood), le type structurel bois de la famille,
+    /// ou le nom du materiau. Rien n'est estime : sans bois modelise, pas de charpente bois au BOQ.
+    /// </summary>
+    public sealed class TimberSettings
+    {
+        [JsonPropertyName("actif")] public bool Enabled { get; set; } = true;
+        [JsonPropertyName("motifsBois")] public PatternList WoodMaterials { get; set; } = new PatternList(new[]
+        {
+            "*bois*", "*wood*", "*timber*", "*sapin*", "*chêne*", "*chene*", "*iroko*", "*azobé*", "*azobe*", "*okoumé*", "*okoume*",
+            "*sipo*", "*padouk*", "*bilinga*", "*lamellé*", "*lamelle*", "*madrier*", "*chevron*", "*liteau*", "*volige*"
+        });
+        /// <summary>Modeles generiques comptes comme charpente (nom de famille ou de type), s'ils sont en bois.</summary>
+        [JsonPropertyName("motifsModelesGeneriques")] public PatternList GenericPatterns { get; set; } = new PatternList(new[]
+        {
+            "*charpente*", "*chevron*", "*panne*", "*ferme*", "*arbalétrier*", "*arbaletrier*", "*entrait*", "*poinçon*", "*poincon*",
+            "*liteau*", "*volige*", "*sablière*", "*sabliere*", "*truss*", "*rafter*", "*purlin*"
+        });
+
+        /// <summary>Vrai si le materiau (nom ou classe) est du bois.</summary>
+        public bool IsWood(string materialName, string materialClass = null)
+        {
+            if (!string.IsNullOrWhiteSpace(materialClass))
+            {
+                string c = materialClass.Trim();
+                if (c.Equals("Bois", System.StringComparison.OrdinalIgnoreCase) || c.Equals("Wood", System.StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return !string.IsNullOrWhiteSpace(materialName) && WoodMaterials != null && !WoodMaterials.IsEmpty && WoodMaterials.IsMatch(materialName);
+        }
+    }
+
+    /// <summary>Huisseries (cadres, dormants) separees des menuiseries (vantaux, chassis).</summary>
+    public sealed class JoinerySettings
+    {
+        /// <summary>Une huisserie par porte modelisee (lot Huisserie).</summary>
+        [JsonPropertyName("huisseriesPortes")] public bool DoorFrames { get; set; } = true;
+        /// <summary>Une huisserie (dormant) par fenetre modelisee : desactive par defaut (le chassis comprend son cadre).</summary>
+        [JsonPropertyName("huisseriesFenetres")] public bool WindowFrames { get; set; }
     }
 
     /// <summary>
@@ -109,7 +156,13 @@ namespace DanCI.BOQ.Core.Extraction
         [JsonPropertyName("peinture")] public PatternList Paint { get; set; } = new PatternList(new[] { "*peinture*", "*paint*", "*badigeon*" });
         [JsonPropertyName("revetementSol")] public PatternList FloorFinish { get; set; } = new PatternList(new[] { "*carrelage*", "*carreau*", "*tile*", "*parquet*", "*granito*", "*chape*", "*revêtement*", "*revetement*", "*faïence*", "*faience*" });
         [JsonPropertyName("etancheite")] public PatternList Waterproofing { get; set; } = new PatternList(new[] { "*étanch*", "*etanch*", "*membrane*", "*bitum*", "*waterproof*" });
-        [JsonPropertyName("couverture")] public PatternList Roofing { get; set; } = new PatternList(new[] { "*tôle*", "*tole*", "*bac acier*", "*tuile*", "*ardoise*", "*roofing*", "*metal deck*" });
+        [JsonPropertyName("couverture")] public PatternList Roofing { get; set; } = new PatternList(new[] { "*tôle*", "*tole*", "*bac acier*", "*bac alu*", "*tuile*", "*ardoise*", "*roofing*", "*metal deck*" });
+
+        /// <summary>
+        /// Revetement de sol MODELISE (couche d'un sol) reparti PIECE PAR PIECE : surface de chaque piece posee sur ce sol,
+        /// au lieu de la surface de la couche. Les sols sans piece gardent la surface de leur couche.
+        /// </summary>
+        [JsonPropertyName("solsParPiece")] public bool FloorFinishByRoom { get; set; } = true;
     }
 
     /// <summary>

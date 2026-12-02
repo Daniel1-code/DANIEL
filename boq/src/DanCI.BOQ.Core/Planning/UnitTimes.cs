@@ -58,6 +58,7 @@ namespace DanCI.BOQ.Core.Planning
                 case "05": return 3;
                 case "06": return 4;
                 case "07": return 2;
+                case "13": return 2;
                 case "08": return 3;
                 case "09": return 2;
                 case "10": return 2;

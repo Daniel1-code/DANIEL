@@ -19,9 +19,13 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
 
         private readonly DanCI.BOQ.Core.Extraction.IProgressSink progress;
 
-        public JoineryExtractor(ElementDescriber describer, DanCI.BOQ.Core.Extraction.IProgressSink progress)
+        private readonly DanCI.BOQ.Core.Extraction.JoinerySettings settings;
+
+        public JoineryExtractor(ElementDescriber describer, DanCI.BOQ.Core.Extraction.IProgressSink progress,
+                                DanCI.BOQ.Core.Extraction.JoinerySettings settings = null)
         {
             this.describer = describer;
+            this.settings = settings ?? new DanCI.BOQ.Core.Extraction.JoinerySettings();
             this.progress = progress ?? DanCI.BOQ.Core.Extraction.NoProgress.Instance;
         }
 
@@ -70,6 +74,20 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                         "Menuiserie " + e.Id.Value + " (" + q.TypeName + ") : largeur ou hauteur illisible.", e.Id.Value);
                 }
                 report.Quantities.Add(q);
+
+                // Huisserie (cadre, dormant) separee de la menuiserie : une par porte (et par fenetre si demande),
+                // memes dimensions de baie. Le meme element Revit porte les deux quantites.
+                if (isDoor ? settings.DoorFrames : settings.WindowFrames)
+                {
+                    ElementQuantity h2 = describer.Describe(e);
+                    h2.Kind = QuantityKinds.DoorFrame;
+                    h2.Unit = BoqUnit.Each;
+                    h2.Value = 1;
+                    h2.MethodCode = "COUNT_FRAME";
+                    h2.MethodDescription = "Une huisserie par " + (isDoor ? "porte" : "fenêtre") + " modélisée (comptage de l'instance).";
+                    foreach (var kv in q.Parameters) h2.Parameters[kv.Key] = kv.Value;
+                    report.Quantities.Add(h2);
+                }
             }
         }
     }

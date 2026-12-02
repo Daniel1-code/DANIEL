@@ -83,3 +83,109 @@ namespace DanCI.BOQ.Tests
         }
     }
 }
+
+namespace DanCI.BOQ.Tests
+{
+    using System.Collections.Generic;
+    using System.Linq;
+    using DanCI.BOQ.Core.Configuration;
+    using DanCI.BOQ.Core.Engine;
+    using DanCI.BOQ.Core.Extraction;
+    using DanCI.BOQ.Core.Model;
+    using Xunit;
+
+    /// <summary>Classement 0.116.0 : huisserie separee, charpente bois, carrelage par piece, elements par corps d'etat.</summary>
+    public class TradeClassificationTests
+    {
+        private static BoqConfiguration Config() => ConfigurationLoader.LoadDirectory(TestData.ConfigDirectory()).Configuration;
+
+        private static ElementQuantity Q(long id, string cat, string kind, BoqUnit unit, double v, string type = "T", Dictionary<string, string> p = null) =>
+            new ElementQuantity { ElementId = id, Category = cat, Kind = kind, Unit = unit, Value = v, TypeName = type, Level = "RDC", Parameters = p ?? new Dictionary<string, string>() };
+
+        [Fact]
+        public void Huisserie_separee_de_la_menuiserie()
+        {
+            var c = Config();
+            Assert.True(c.Extraction.Joinery.DoorFrames);
+            Assert.False(c.Extraction.Joinery.WindowFrames);
+            var q = new[]
+            {
+                Q(1, "OST_Doors", QuantityKinds.Count, BoqUnit.Each, 1, "Porte 90x210"),
+                Q(1, "OST_Doors", QuantityKinds.DoorFrame, BoqUnit.Each, 1, "Porte 90x210"),
+                Q(2, "OST_Windows", QuantityKinds.Count, BoqUnit.Each, 1, "Fenêtre 120x120"),
+                Q(2, "OST_Windows", QuantityKinds.DoorFrame, BoqUnit.Each, 1, "Fenêtre 120x120"),
+            };
+            BoqResult boq = new BoqEngine().Build(q, c);
+            decimal Qty(string a) => boq.AllLines.Where(l => l.ArticleCode == a).Sum(l => l.NetQuantity);
+            Assert.Equal(1m, Qty("07.01"));
+            Assert.Equal(1m, Qty("13.01"));
+            Assert.Equal(1m, Qty("07.02"));
+            Assert.Equal(1m, Qty("13.02"));
+            Assert.Equal(Trades.Finishing, boq.Lots.Single(l => l.Code == "13").Trade);
+            // Lot Huisserie juste apres Menuiseries dans le devis.
+            var codes = boq.Lots.Select(l => l.Code).ToList();
+            Assert.Equal(codes.IndexOf("07") + 1, codes.IndexOf("13"));
+        }
+
+        [Fact]
+        public void Huisserie_d_un_ouvrage_demoli_hors_devis()
+        {
+            var p = new Dictionary<string, string> { [PhaseStatus.Parameter] = PhaseStatus.Demolished };
+            BoqResult boq = new BoqEngine().Build(new[] { Q(1, "OST_Doors", QuantityKinds.DoorFrame, BoqUnit.Each, 1, "P", p) }, Config());
+            Assert.DoesNotContain(boq.AllLines, l => l.ArticleCode == "13.01");
+        }
+
+        [Fact]
+        public void Charpente_bois_et_couches_bois_des_toits()
+        {
+            var s = Config().Extraction;
+            Assert.True(s.Timber.IsWood("Bois - Sapin traité"));
+            Assert.True(s.Timber.IsWood("Matériau X", "Bois"));
+            Assert.True(s.Timber.IsWood("Iroko"));
+            Assert.False(s.Timber.IsWood("Acier S235"));
+            Assert.Equal(QuantityKinds.Timber, LayerToBoq.KindFor("OST_Roofs", LayerFunctions.Substrate, "Liteaux bois", false, s));
+            Assert.Null(LayerToBoq.KindFor("OST_Roofs", LayerFunctions.Finish1, "Tôle bac alu", false, s));
+            BoqResult boq = new BoqEngine().Build(new[] { Q(5, "OST_StructuralFraming", QuantityKinds.Timber, BoqUnit.CubicMeter, 0.36, "Chevron 8x8") }, Config());
+            Assert.Equal(0.36m, boq.AllLines.Where(l => l.ArticleCode == "06.05").Sum(l => l.NetQuantity));
+            Assert.Equal(Trades.Structure, boq.Lots.Single(l => l.Code == "06").Trade);
+        }
+
+        [Fact]
+        public void Carrelage_de_sol_par_piece()
+        {
+            Assert.True(Config().Extraction.Finishes.FloorFinishByRoom);
+            Assert.Equal("Salon 01", FloorFinishByRoom.RoomLabel("Salon", "01"));
+            Assert.Equal("Pièce 3", FloorFinishByRoom.RoomLabel("", "3"));
+            ElementQuantity Room(long id, string label, double a) =>
+                FloorFinishByRoom.Fill(new ElementQuantity { ElementId = id, Category = "OST_Rooms", Level = "RDC", Parameters = new Dictionary<string, string>() }, label, a, "Carrelage 40x40", 77);
+            var q = new[] { Room(10, "Salon 01", 24.5), Room(11, "Chambre 02", 12.25) };
+            Assert.Equal(Reliability.Measured, q[0].Reliability);
+            BoqResult boq = new BoqEngine().Build(q, Config());
+            var lines = boq.AllLines.Where(l => l.ArticleCode == "08.17").ToList();
+            Assert.Equal(36.75m, lines.Sum(l => l.NetQuantity));
+            Assert.Contains(lines, l => l.Designation.Contains("Salon 01 — Carrelage 40x40"));
+            Assert.Contains(lines, l => l.Designation.Contains("Chambre 02 — Carrelage 40x40"));
+        }
+
+        [Fact]
+        public void Elements_du_niveau_ranges_par_corps_d_etat()
+        {
+            var c = Config();
+            var q = new List<ElementQuantity>
+            {
+                Q(1, "OST_Walls", QuantityKinds.Plaster, BoqUnit.SquareMeter, 10, "Mur 20"),
+                Q(2, "OST_Doors", QuantityKinds.Count, BoqUnit.Each, 1, "Porte"),
+                Q(3, "OST_Walls", QuantityKinds.Masonry, BoqUnit.SquareMeter, 10, "Mur 20"),
+                Q(3, "OST_Walls", QuantityKinds.Plaster, BoqUnit.SquareMeter, 20, "Mur 20"),
+            };
+            q[2].Parameters["EpaisseurMm"] = "200";
+            BoqResult boq = new BoqEngine().Build(q, c);
+            LevelBlock block = LevelBreakdown.Build(boq).Single(b => b.Level == "RDC");
+            var list = LevelElements.Build(block);
+            Assert.Equal(3L, list.First().Ref.ElementId);              // mur maçonné : gros œuvre d'abord
+            Assert.Equal(Trades.Structure, list.First().Trade);
+            Assert.Contains(Trades.Finishing, list.First().Trades);     // et son enduit en second œuvre
+            Assert.All(list.Skip(1), e => Assert.Equal(Trades.Finishing, e.Trade));
+        }
+    }
+}

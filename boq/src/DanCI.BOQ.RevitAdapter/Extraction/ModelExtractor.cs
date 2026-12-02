@@ -143,7 +143,7 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             HashSet<long> onGrade = GroundFloors.OnGrade(doc, settings, ground.ElevatedFloors);
             new FormworkExtractor(describer, settings.Formwork, solids, progress) { OnGradeFloors = onGrade }.Extract(report, formworkIds);
             new MasonryExtractor(describer, materials, settings, progress).Extract(report);
-            new JoineryExtractor(describer, progress).Extract(report);
+            new JoineryExtractor(describer, progress, settings.Joinery).Extract(report);
 
             var rebar = new RebarExtractor(describer, progress);
             rebar.Extract(report);
@@ -167,6 +167,7 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
 
             new SteelExtractor(describer, steelProfiles, settings.Steel, progress).Extract(report);
             new SteelConnectionExtractor(describer, settings.Steel, progress).Extract(report);
+            new TimberExtractor(describer, settings.Timber, progress).Extract(report);
             new FinishExtractor(describer, materials, settings, solids, progress).Extract(report);
             new LayerExtractor(describer, settings, progress, materials).Extract(report);
             int inventoryStart = report.Materials.Count;
@@ -176,6 +177,8 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             new SubstructureExtractor(describer, settings, progress).Extract(report);
             new SecondWorkExtractor(describer, settings.SecondWork, progress, settings.Vrd, ground.ElevatedFloors).Extract(report);
             new EstimatedFinishExtractor(describer, materials, settings.EstimatedFinishes, settings.SecondWork, solids, progress).Extract(report);
+            // Carrelage / revetement de sol modelise : reparti piece par piece (surface de chaque piece).
+            RoomFloorFinishSplitter.Apply(describer, settings.Finishes, report, start);
             new WallTrenchExtractor(describer, settings, ground, progress).Extract(report);
             // Terrassement : volume occupe par chaque element sous le terrain naturel (hors fondations).
             new BuriedVolumeExtractor(describer, settings, ground, progress).Extract(report);

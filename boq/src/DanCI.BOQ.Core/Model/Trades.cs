@@ -23,7 +23,7 @@ namespace DanCI.BOQ.Core.Model
         {
             { "DEM", Demolition },
             { "00", Structure }, { "01", Structure }, { "02", Structure }, { "03", Structure }, { "04", Structure }, { "05", Structure },
-            { "06", Structure }, { "07", Finishing }, { "08", Finishing },
+            { "06", Structure }, { "07", Finishing }, { "08", Finishing }, { "13", Finishing },
             { "09", Technical }, { "10", Technical }, { "12", Technical },
             { "11", External }
         };

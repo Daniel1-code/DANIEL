@@ -174,10 +174,11 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                     // Couche modelisee vers le BOQ (couches des murs, herisson / polyane des sols) : mesuree, jamais estimee.
                     string category = ElementDescriber.CategoryName(e.Category);
                     bool concrete = materialId != ElementId.InvalidElementId && materials?.ConcreteReason(materialId) != null;
-                    string kind = LayerToBoq.KindFor(category, share.Layer.Function, materialName, concrete, all);
+                    string materialClass = materialId != ElementId.InvalidElementId ? (describer.Document.GetElement(materialId) as Material)?.MaterialClass : null;
+                    string kind = LayerToBoq.KindFor(category, share.Layer.Function, materialName, concrete, all, materialClass);
                     if (kind != null)
                     {
-                        bool byVolume = kind == QuantityKinds.Hardcore;
+                        bool byVolume = kind == QuantityKinds.Hardcore || kind == QuantityKinds.Timber;
                         double value = byVolume ? share.VolumeM3 : share.AreaM2;
                         if (value > 1e-6)
                         {

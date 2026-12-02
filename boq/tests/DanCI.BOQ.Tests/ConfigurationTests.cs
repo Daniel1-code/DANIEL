@@ -26,7 +26,10 @@ namespace DanCI.BOQ.Tests
         public void La_structure_par_defaut_comporte_les_lots_00_a_12_et_les_demolitions()
         {
             MappingCatalog m = ConfigurationLoader.LoadDirectory(TestData.ConfigDirectory()).Configuration.Mapping;
-            Assert.Equal(new[] { "DEM" }.Concat(Enumerable.Range(0, 13).Select(i => i.ToString("D2"))).ToArray(), m.Lots.Select(l => l.Code).ToArray());
+            // Lot 13 Huisserie range juste apres le lot 07 Menuiseries (ordre du catalogue = ordre du devis).
+            var expected = new[] { "DEM" }.Concat(Enumerable.Range(0, 13).Select(i => i.ToString("D2"))).ToList();
+            expected.Insert(expected.IndexOf("07") + 1, "13");
+            Assert.Equal(expected.ToArray(), m.Lots.Select(l => l.Code).ToArray());
         }
 
         [Fact]

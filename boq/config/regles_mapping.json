@@ -13,7 +13,8 @@
 //  nature    : VolumeBeton, Coffrage, Armature, AcierCharpente, AssemblagesAcier, Maconnerie,
 //              Enduit, Peinture, RevetementSol, Etancheite, Couverture, Comptage, Longueur,
 //              Volume, Terrassement, BetonProprete, Isolation (couches isolantes),
-//              Herissonnage, Polyane, CoucheMur (autres couches des murs)
+//              Herissonnage, Polyane, CoucheMur (autres couches des murs), BoisCharpente,
+//              Huisserie (cadres des portes et fenêtres)
 //  categorie : nom BuiltInCategory, INDÉPENDANT DE LA LANGUE de Revit (OST_Walls, OST_Floors…)
 //  famille, type, materiau, niveau : texte, jokers * et ? admis, casse ignorée
 //  parametres : { "NomDuParametre": "valeur" }
@@ -31,7 +32,8 @@
     { "code": "04", "designation": "Charpente métallique", "corpsEtat": "Gros œuvre" },
     { "code": "05", "designation": "Maçonnerie", "corpsEtat": "Gros œuvre" },
     { "code": "06", "designation": "Toiture – Couverture – Étanchéité", "corpsEtat": "Gros œuvre" },
-    { "code": "07", "designation": "Menuiseries – Huisserie (bois, métal, alu)", "corpsEtat": "Second œuvre" },
+    { "code": "07", "designation": "Menuiseries (portes, fenêtres, garde-corps, murs-rideaux)", "corpsEtat": "Second œuvre" },
+    { "code": "13", "designation": "Huisserie (cadres des portes et fenêtres)", "corpsEtat": "Second œuvre" },
     { "code": "08", "designation": "Revêtements – Enduits – Peinture", "corpsEtat": "Second œuvre" },
     { "code": "09", "designation": "Plomberie – Sanitaire", "corpsEtat": "Lots techniques" },
     { "code": "10", "designation": "Électricité", "corpsEtat": "Lots techniques" },
@@ -90,10 +92,12 @@
         "source": "Bloc de 40 × 20 cm en face : 12,5 U/m², joints non déduits ; calculé sur la quantité brute (casse comprise)" } ] },
     { "code": "05.03", "lot": "05", "unite": "m2", "designation": "Maçonnerie (autres épaisseurs et matériaux)" },
 
-    { "code": "06.01", "lot": "06", "unite": "m2", "designation": "Couverture (surface réelle, pente incluse)" },
+    { "code": "06.01", "lot": "06", "unite": "m2", "designation": "Couverture (tôles ou matériau du modèle, surface réelle, pente incluse)" },
     { "code": "06.02", "lot": "06", "unite": "m2", "designation": "Étanchéité de toiture-terrasse, relevés compris" },
     { "code": "06.03", "lot": "06", "unite": "ml", "designation": "Gouttière", "ventilerPar": "Type" },
     { "code": "06.04", "lot": "06", "unite": "ml", "designation": "Bandeau / rive de toiture", "ventilerPar": "Type" },
+    { "code": "06.05", "lot": "06", "unite": "m3", "designation": "Charpente en bois (pièces modélisées : pannes, chevrons, fermes, liteaux)", "ventilerPar": "Type",
+      "description": "Volume de bois des pièces de charpente modélisées (ossatures, poteaux, modèles génériques de charpente) et des couches en bois des toits. Rien n'est estimé." },
 
     { "code": "07.01", "lot": "07", "unite": "U", "designation": "Porte", "ventilerPar": "Type",
       "description": "Une ligne par type de porte, dimensions de baie dans la désignation. Fourniture et pose." },
@@ -101,6 +105,11 @@
       "description": "Une ligne par type de fenêtre, dimensions de baie dans la désignation. Fourniture et pose." },
     { "code": "07.03", "lot": "07", "unite": "ml", "designation": "Garde-corps", "ventilerPar": "Type" },
     { "code": "07.04", "lot": "07", "unite": "m2", "designation": "Mur-rideau (ossature, remplissages et vitrages)", "ventilerPar": "Type" },
+
+    { "code": "13.01", "lot": "13", "unite": "U", "designation": "Huisserie de porte", "ventilerPar": "Type",
+      "description": "Une huisserie (cadre) par porte modélisée, dimensions de baie dans la désignation. Fourniture et pose." },
+    { "code": "13.02", "lot": "13", "unite": "U", "designation": "Huisserie (dormant) de fenêtre", "ventilerPar": "Type",
+      "description": "Une huisserie par fenêtre modélisée (si menuiseries.huisseriesFenetres est activé)." },
 
     { "code": "08.01", "lot": "08", "unite": "m2", "designation": "Enduit au mortier de ciment" },
     { "code": "08.02", "lot": "08", "unite": "m2", "designation": "Peinture" },
@@ -123,6 +132,9 @@
     { "code": "08.16", "lot": "08", "unite": "m2", "designation": "Autres couches des murs (matériau de la couche du modèle)",
       "description": "Chaque matériau de couche de mur qui n'est ni l'âme porteuse, ni un enduit, une peinture ou un carrelage reconnu, ni un isolant. Surface de la couche mesurée par Revit.",
       "ventilerPar": "Parametre", "parametreVentilation": "CoucheMur", "libelleVentilation": "{0}" },
+    { "code": "08.17", "lot": "08", "unite": "m2", "designation": "Carrelage / revêtement de sol par pièce (revêtement modélisé dans le sol)",
+      "description": "Surface de chaque pièce posée sur un sol dont le revêtement est modélisé ; une ligne par pièce et par matériau.",
+      "ventilerPar": "Parametre", "parametreVentilation": "Piece", "libelleVentilation": "{0}" },
 
     { "code": "09.01", "lot": "09", "unite": "ml", "designation": "Canalisations de plomberie", "ventilerPar": "Parametre",
       "parametreVentilation": "Section", "libelleVentilation": "{0} mm" },
@@ -221,7 +233,10 @@
     { "id": "TOI-ETANCHEITE", "ordre": 610, "si": { "nature": "Etancheite" }, "article": "06.02" },
     { "id": "TOI-GOUTTIERES", "ordre": 620, "si": { "nature": "Longueur", "categorie": "OST_Gutter" }, "article": "06.03" },
     { "id": "TOI-BANDEAUX", "ordre": 630, "si": { "nature": "Longueur", "categorie": "OST_Fascia" }, "article": "06.04" },
+    { "id": "TOI-CHARPENTE-BOIS", "ordre": 640, "si": { "nature": "BoisCharpente" }, "article": "06.05" },
 
+    { "id": "HUI-PORTES", "ordre": 695, "si": { "nature": "Huisserie", "categorie": "OST_Doors" }, "article": "13.01" },
+    { "id": "HUI-FENETRES", "ordre": 696, "si": { "nature": "Huisserie", "categorie": "OST_Windows" }, "article": "13.02" },
     { "id": "MEN-PORTES", "ordre": 700, "si": { "nature": "Comptage", "categorie": "OST_Doors" }, "article": "07.01" },
     { "id": "MEN-FENETRES", "ordre": 710, "si": { "nature": "Comptage", "categorie": "OST_Windows" }, "article": "07.02" },
     { "id": "VRD-CLOTURES", "ordre": 715, "si": { "nature": "Longueur", "categorie": "OST_StairsRailing", "parametres": { "VRD": "oui" } }, "article": "11.05",
@@ -243,6 +258,7 @@
     { "id": "FIN-PEINTURE", "ordre": 810, "si": { "nature": "Peinture" }, "article": "08.02" },
     { "id": "FIN-MUR", "ordre": 815, "si": { "nature": "RevetementSol", "categorie": "OST_Walls" }, "article": "08.06",
       "commentaire": "Carrelage ou faïence en couche de mur : revêtement MURAL, pas de sol." },
+    { "id": "FIN-SOL-PIECE", "ordre": 818, "si": { "nature": "RevetementSol", "parametres": { "SolParPiece": "oui" } }, "article": "08.17" },
     { "id": "FIN-SOL", "ordre": 820, "si": { "nature": "RevetementSol" }, "article": "08.03" },
     { "id": "FIN-PLINTHES-MOD", "ordre": 829, "si": { "nature": "Longueur", "parametres": { "Ouvrage": "Plinthe" } }, "article": "08.04",
       "commentaire": "Plinthes modélisées (profils en relief, familles « plinthe ») : longueur mesurée." },

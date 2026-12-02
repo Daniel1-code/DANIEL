@@ -118,10 +118,17 @@ namespace DanCI.BOQ.Core.Extraction
         public const string Parameter = "CoucheMur";
 
         /// <returns>Nature de la quantite a ajouter au BOQ, ou null (couche deja comptee ou hors BOQ).</returns>
-        public static string KindFor(string category, string function, string material, bool isConcrete, ExtractionSettings s)
+        public static string KindFor(string category, string function, string material, bool isConcrete, ExtractionSettings s, string materialClass = null)
         {
             s = s ?? new ExtractionSettings();
             if (string.IsNullOrWhiteSpace(material) || material.StartsWith("(", StringComparison.Ordinal)) return null;
+            if (category == "OST_Roofs")
+            {
+                // Toit : couches en bois (chevrons, liteaux, voliges modelises en couche) = charpente bois, m³.
+                // La tole / couverture et l'etancheite sont deja comptees par leur materiau (finitions).
+                TimberSettings t = s.Timber ?? new TimberSettings();
+                return t.Enabled && !isConcrete && t.IsWood(material, materialClass) ? QuantityKinds.Timber : null;
+            }
             if (category == "OST_Floors")
             {
                 SlabOnGradeSettings g = s.SlabsOnGrade ?? new SlabOnGradeSettings();

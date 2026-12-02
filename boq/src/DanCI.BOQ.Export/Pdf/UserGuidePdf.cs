@@ -954,7 +954,16 @@ namespace DanCI.BOQ.Export.Pdf
                     "Sols du premier niveau (sur terre-plein) : seules les rives sont coffrées, jamais la sous-face ; pas d'armatures par ratio (réglable dans extraction.json).",
                     "Couches des murs : chaque matériau de chaque couche entre au BOQ (enduits, peintures, carrelages vers leurs articles ; isolants vers 08.07 ; les autres couches " +
                     "vers 08.16, une ligne par matériau et épaisseur). L'âme porteuse (maçonnerie, béton) reste comptée dans le gros œuvre.",
-                    "Gros œuvre : terrassement, fondations, structure, maçonnerie, charpente, toiture, couverture et tôles. Second œuvre : tout le reste (enduits, peintures, finitions, menuiseries, réseaux).",
+                    "Gros œuvre : terrassement, fondations, murs, poteaux, poutres, dalles et planchers, semelles et tout élément structurel, toiture " +
+                    "(charpente bois en m³ d'après les pièces modélisées, couverture en tôles en m², surface réelle). Second œuvre : enduits, peintures, " +
+                    "carrelage de sol (pièce par pièce), carrelage mural, plinthes, plafonds, puis MENUISERIES (lot 07 : portes, fenêtres) et HUISSERIES " +
+                    "(lot 13 : un cadre par porte modélisée) séparées.",
+                    "Carrelage de sol par pièce : le revêtement modélisé dans un sol est réparti sur les pièces posées dessus (surface de chaque pièce, " +
+                    "une ligne par pièce et par matériau, article 08.17). Un sol sans pièce garde la surface de sa couche.",
+                    "Charpente bois : seulement les pièces modélisées en bois (pannes, chevrons, fermes, poteaux, couches en bois du toit). Sans charpente " +
+                    "modélisée, aucune charpente n'est inventée : seuls armatures et coffrages des éléments en béton armé sont estimés.",
+                    "Onglet Niveaux > éléments du niveau : chaque élément porte son corps d'état (colonne « Corps d'état ») et la liste suit le classement : " +
+                    "gros œuvre d'abord, puis second œuvre (un mur et son enduit : « Gros œuvre + Second œuvre »).",
                     "Murs non structurels (architecturaux) : maçonnerie de blocs de ciment creux de 15 cm (jusqu'à 17,5 cm d'épaisseur) ou de 20 cm, même s'ils sont modélisés en béton ; ouvertures déduites.",
                     "Terrassement : fouilles en rigole sous les murs du premier niveau (profondeur et surlargeur réglables), fouilles sous poteaux (semelles isolées), " +
                     "fouilles sous semelles filantes, et excavation du volume occupé par chaque élément situé sous le terrain naturel.",

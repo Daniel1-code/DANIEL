@@ -1,4 +1,4 @@
-namespace DanCI.BOQ.Core.Model
+﻿namespace DanCI.BOQ.Core.Model
 {
     /// <summary>
     /// Nature d'une quantite. Un meme element produit plusieurs quantites (un poteau donne un
@@ -46,12 +46,16 @@ namespace DanCI.BOQ.Core.Model
         public const string Insulation = "Isolation";
         /// <summary>Couche d'un mur qui n'est ni l'ame, ni une finition reconnue, ni un isolant (parement, plaque, mortier...), m².</summary>
         public const string WallLayer = "CoucheMur";
+        /// <summary>Bois de charpente modelise (poutres, poteaux, fermes, couches bois des toits), m³.</summary>
+        public const string Timber = "BoisCharpente";
+        /// <summary>Huisserie (cadre, dormant) d'une porte ou d'une fenetre modelisee, U.</summary>
+        public const string DoorFrame = "Huisserie";
 
         public static readonly string[] All =
         {
             Excavation, BlindingConcrete, ConcreteVolume, Formwork, Reinforcement, StructuralSteel,
             SteelConnections, Masonry, Plaster, Paint, FloorFinish, Waterproofing, Roofing, Count,
-            Length, Volume, Hardcore, Polythene, Area, Stripping, BulkExcavation, Backfill, SpoilRemoval, Insulation, WallLayer
+            Length, Volume, Hardcore, Polythene, Area, Stripping, BulkExcavation, Backfill, SpoilRemoval, Insulation, WallLayer, Timber, DoorFrame
         };
     }
 }

@@ -471,7 +471,7 @@ namespace DanCI.BOQ.Core.Planning
             PlanTask basePredecessor = found ?? earth ?? demolition ?? setup;
 
             // 2. Niveau par niveau, du bas vers le haut.
-            string[] perLevelLots = { "03", "04", "05", "09", "10", "12", "07", "08" };
+            string[] perLevelLots = { "03", "04", "05", "13", "09", "10", "12", "07", "08" };
             var previousByLot = new Dictionary<string, PlanTask>(StringComparer.Ordinal);
             PlanTask previousStructure = null;
             PlanTask topStructure = null, lastMasonry = null;
@@ -509,7 +509,9 @@ namespace DanCI.BOQ.Core.Planning
                     Link(finishes, closed);
                     foreach (string net in new[] { "09", "10", "12" }) if (here.TryGetValue(net, out PlanTask n)) Link(finishes, n);
                 }
-                if (here.TryGetValue("07", out PlanTask joinery)) Link(joinery, closed);
+                // Huisseries : posees avec la maconnerie du niveau ; menuiseries apres les huisseries.
+                if (here.TryGetValue("13", out PlanTask frames)) Link(frames, shell);
+                if (here.TryGetValue("07", out PlanTask joinery)) { Link(joinery, closed); Link(joinery, frames); }
             }
             // Gros oeuvre du niveau suivant : apres le delai de decoffrage (porte par le calcul des dates).
 

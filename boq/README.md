@@ -3826,6 +3826,16 @@ Le kit personnel de l'éditeur (hors dépôt) contient :
 - **Gros œuvre / Second œuvre :** le lot 06 Toiture – Couverture – Étanchéité (charpente, tôles) passe en **Gros œuvre**, avec terrassement, fondations, structure et maçonnerie. Tout le reste (enduits, peintures, finitions, menuiseries, réseaux) reste en Second œuvre.
 - **Limites honnêtes :** non testé dans Revit ici (règles testées par des tests unitaires) ; une couche mal nommée (ex. « Matériau 1 ») va dans 08.16 sous son nom : renommez les matériaux de vos couches ; un sol du niveau le plus bas qui ne repose pas sur le terrain (vide sanitaire) doit être signalé par son type ou en désactivant le réglage.
 
+## 4 duodenonagies-quinquaginta-octo. Classement gros œuvre / second œuvre, huisserie, charpente bois, carrelage par pièce (0.116.0)
+
+- **Classement :** Gros œuvre = terrassement, fondations et semelles, murs (maçonnerie), poteaux, poutres, dalles et planchers, tout élément structurel, toiture (charpente bois + couverture en tôles). Second œuvre = enduits, peintures, carrelage de sol et mural, plinthes, plafonds, menuiseries, huisseries.
+- **Huisserie séparée de la menuiserie :** nouveau **lot 13 « Huisserie »** (Second œuvre), rangé juste après le lot 07 Menuiseries. Chaque porte modélisée donne une porte (07.01) **et** une huisserie (13.01), mêmes dimensions de baie. Huisserie des fenêtres (13.02) désactivée par défaut (`menuiseries.huisseriesFenetres`). Planning : huisseries posées avec la maçonnerie du niveau, menuiseries après.
+- **Charpente bois (06.05, m³) :** ossatures et poteaux en bois (type structurel Bois de la famille, classe du matériau Bois/Wood ou nom du matériau), modèles génériques nommés charpente/chevron/panne/ferme…, et couches en bois des toits. Volume mesuré sur la géométrie Revit. **Rien n'est estimé** : sans charpente modélisée, pas de ligne. Couverture 06.01 : tôles (ou matériau du modèle), surface réelle pente incluse.
+- **Carrelage de sol par pièce (08.17) :** le revêtement modélisé dans un sol est réparti sur les pièces posées sur ce sol (surface de la pièce, une ligne « Salon 01 — Carrelage 40x40 » par pièce et par matériau). Pièce rattachée au sol de son niveau dont l'emprise contient le point de la pièce. Sols sans pièce : surface de la couche (08.03). Réglage `finitions.solsParPiece`.
+- **Onglet Niveaux :** colonne « Corps d'état » dans la liste des éléments ; liste triée gros œuvre puis second œuvre (un mur et son enduit : « Gros œuvre + Second œuvre »).
+- **Seules estimations restantes :** armatures (ratio) et coffrages des éléments en béton armé (plus béton de propreté, fouilles, remblai et évacuation des terres, déduits des fondations).
+- **Limites honnêtes :** non testé dans Revit ici (règles testées par tests unitaires). Le rattachement pièce → sol utilise l'emprise (boîte) du sol : avec plusieurs sols superposés au même niveau, c'est le plus petit qui est choisi. La surface d'une pièce ne compte pas le carrelage sous les seuils de portes.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

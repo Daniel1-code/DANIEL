@@ -339,6 +339,8 @@ namespace DanCI.BOQ.UI.ViewModels
         public ElementRef Ref => E.Ref;
         public long ElementId => E.Ref.ElementId;
         public string Source => E.Sample.SourceDocument ?? string.Empty;
+        /// <summary>Corps d'etat : « Gros œuvre », « Second œuvre », « Gros œuvre + Second œuvre » (mur et son enduit), « Hors BOQ ».</summary>
+        public string Trade => E.Trades.Count <= 1 ? E.Trade : string.Join(" + ", E.Trades.OrderBy(Trades.Order));
         public string Category => DanCI.BOQ.Core.Extraction.MaterialInventory.CategoryLabel(E.Sample);
         public string Family => E.Sample.Family;
         public string TypeName => E.Sample.TypeName;

@@ -2184,6 +2184,7 @@
                                             <DataGridTextColumn Header="#" Binding="{Binding Position}" Width="40" ElementStyle="{StaticResource Number}"/>
                                             <DataGridTextColumn Header="ElementId" Binding="{Binding ElementId}" Width="80"/>
                                             <DataGridTextColumn Header="Lien" Binding="{Binding Source}" Width="70"/>
+                                            <DataGridTextColumn Header="Corps d'état" Binding="{Binding Trade}" Width="120"/>
                                             <DataGridTextColumn Header="Ouvrage" Binding="{Binding Category}" Width="100"/>
                                             <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="170"/>
                                             <DataGridTextColumn Header="Matériaux" Binding="{Binding Materials}" Width="160"/>

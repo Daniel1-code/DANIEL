@@ -106,7 +106,10 @@
     "peinture": ["*peinture*", "*paint*", "*badigeon*"],
     "revetementSol": ["*carrelage*", "*carreau*", "*tile*", "*parquet*", "*granito*", "*chape*", "*revêtement*", "*revetement*", "*faïence*", "*faience*"],
     "etancheite": ["*étanch*", "*etanch*", "*membrane*", "*bitum*", "*waterproof*"],
-    "couverture": ["*tôle*", "*tole*", "*bac acier*", "*tuile*", "*ardoise*", "*roofing*", "*metal deck*"]
+    "couverture": ["*tôle*", "*tole*", "*bac acier*", "*bac alu*", "*tuile*", "*ardoise*", "*roofing*", "*metal deck*"],
+    // Carrelage / revêtement de sol MODÉLISÉ (couche d'un sol) réparti PIÈCE PAR PIÈCE (article 08.17) :
+    // surface de chaque pièce posée sur ce sol. Les sols sans pièce gardent la surface de leur couche (08.03).
+    "solsParPiece": true
   },
 
   // Fouilles des fondations : TOUJOURS ESTIMÉES (non modélisées). Fond = dessous de la
@@ -251,6 +254,26 @@
     "actif": true,
     "motifsGeneriques": ["*generic*", "*générique*", "*generique*", "*par défaut*", "*par defaut*", "*default*"],
     "categoriesGeneriques": ["OST_GenericModel"]
+  },
+
+  // Charpente bois de la toiture (lot 06, Gros œuvre) : pièces MODÉLISÉES en bois (ossatures, poteaux,
+  // modèles génériques nommés « charpente, chevron, panne, ferme... ») et couches en bois des toits, en m³.
+  // Bois reconnu par la classe du matériau (Bois / Wood), le matériau structurel de la famille ou le nom.
+  // Rien n'est estimé : sans charpente modélisée, pas de charpente bois au devis. La tôle (couverture) est
+  // comptée par la surface réelle du toit (finitions.couverture).
+  "charpenteBois": {
+    "actif": true,
+    "motifsBois": ["*bois*", "*wood*", "*timber*", "*sapin*", "*chêne*", "*chene*", "*iroko*", "*azobé*", "*azobe*", "*okoumé*", "*okoume*",
+                   "*sipo*", "*padouk*", "*bilinga*", "*lamellé*", "*lamelle*", "*madrier*", "*chevron*", "*liteau*", "*volige*"],
+    "motifsModelesGeneriques": ["*charpente*", "*chevron*", "*panne*", "*ferme*", "*arbalétrier*", "*arbaletrier*", "*entrait*", "*poinçon*", "*poincon*",
+                                "*liteau*", "*volige*", "*sablière*", "*sabliere*", "*truss*", "*rafter*", "*purlin*"]
+  },
+
+  // Menuiseries (lot 07) et HUISSERIES (lot 13) séparées : chaque porte modélisée donne une porte
+  // (vantail, lot 07) ET une huisserie (cadre, lot 13), mêmes dimensions de baie.
+  "menuiseries": {
+    "huisseriesPortes": true,
+    "huisseriesFenetres": false
   },
 
   "vrd": {
