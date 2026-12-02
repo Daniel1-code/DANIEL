@@ -106,6 +106,44 @@ namespace DanCI.BOQ.Core.Extraction
         }
     }
 
+    /// <summary>
+    /// Couche -> BOQ (regle pure). Rien n'est estime : la quantite vient de la couche modelisee.
+    ///  - SOLS : herisson (m³, volume de la couche) et polyane (m², surface) reconnus par le nom du materiau ;
+    ///  - MURS : chaque materiau de chaque couche qui n'est pas deja au BOQ par une autre voie va en « couche de mur » (m²).
+    ///    Deja comptes ailleurs : l'ame (fonction Structure : maconnerie ou beton), le beton, les finitions reconnues
+    ///    (enduit, peinture, carrelage / faience, etancheite), les isolants. Jamais : lame d'air, couche sans materiau.
+    /// </summary>
+    public static class LayerToBoq
+    {
+        public const string Parameter = "CoucheMur";
+
+        /// <returns>Nature de la quantite a ajouter au BOQ, ou null (couche deja comptee ou hors BOQ).</returns>
+        public static string KindFor(string category, string function, string material, bool isConcrete, ExtractionSettings s)
+        {
+            s = s ?? new ExtractionSettings();
+            if (string.IsNullOrWhiteSpace(material) || material.StartsWith("(", StringComparison.Ordinal)) return null;
+            if (category == "OST_Floors")
+            {
+                SlabOnGradeSettings g = s.SlabsOnGrade ?? new SlabOnGradeSettings();
+                if (Match(g.HardcoreMaterials, material)) return QuantityKinds.Hardcore;
+                if (Match(g.PolytheneMaterials, material)) return QuantityKinds.Polythene;
+                return null;
+            }
+            if (category != "OST_Walls" || s.Layers == null || !s.Layers.WallLayersToBoq) return null;
+            if (function == LayerFunctions.Structure || function == LayerFunctions.Air) return null;
+            if (isConcrete) return null;
+            if (FinishClassifier.KindOf(material, s.Finishes) != null) return null;
+            if (function == LayerFunctions.Insulation || Match(s.Layers.InsulationMaterials, material)) return null;
+            return QuantityKinds.WallLayer;
+        }
+
+        /// <summary>Libelle de la sous-ligne du BOQ : « Matériau — 20 mm ».</summary>
+        public static string Label(string material, double thicknessMm) =>
+            material + (thicknessMm > 0 ? " — " + Math.Round(thicknessMm).ToString("0", CultureInfo.InvariantCulture) + " mm" : string.Empty);
+
+        private static bool Match(DanCI.BOQ.Core.Rules.PatternList p, string name) => p != null && !p.IsEmpty && p.IsMatch(name);
+    }
+
     /// <summary>Une ligne du recapitulatif des couches : un materiau dans une fonction.</summary>
     public sealed class LayerSummaryRow
     {

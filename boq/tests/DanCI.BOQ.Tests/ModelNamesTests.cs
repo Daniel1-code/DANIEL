@@ -89,8 +89,8 @@ namespace DanCI.BOQ.Tests
         public void Finitions_et_dallage_estimes_gardent_leur_nature()
         {
             BoqConfiguration c = ConfigurationLoader.LoadDirectory(TestData.ConfigDirectory()).Configuration;
-            Assert.True(c.Extraction.EstimatedFinishes.Enabled);
-            Assert.True(c.Extraction.SecondWork.Skirtings);
+            Assert.False(c.Extraction.EstimatedFinishes.Enabled);
+            Assert.False(c.Extraction.SecondWork.Skirtings);
             ElementQuantity Room(long id, string name, double m2) => new ElementQuantity
             {
                 ElementId = id, Category = "OST_Rooms", CategoryLabel = "Pièces", Kind = QuantityKinds.FloorFinish, Unit = BoqUnit.SquareMeter, Value = m2,

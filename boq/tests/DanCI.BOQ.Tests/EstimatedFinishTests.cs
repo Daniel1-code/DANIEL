@@ -28,7 +28,8 @@ namespace DanCI.BOQ.Tests
         public void Finitions_estimees_vers_les_articles_du_lot_08()
         {
             BoqConfiguration config = ConfigurationLoader.LoadDirectory(TestData.ConfigDirectory()).Configuration;
-            Assert.True(config.Extraction.EstimatedFinishes.Enabled);
+            // Desactivees par defaut (rien d'estime) ; les regles restent pretes si on les active.
+            Assert.False(config.Extraction.EstimatedFinishes.Enabled);
             var list = new List<ElementQuantity>
             {
                 Q(1, "OST_Walls", QuantityKinds.Plaster, 20, EstimatedFinishes.Exterior),
@@ -52,7 +53,7 @@ namespace DanCI.BOQ.Tests
             Assert.Equal(15m, Qty("08.14"));   // carrelage de sol
             Assert.Equal(12m, Qty("08.15"));   // faience
             Assert.All(boq.AllLines.Where(l => l.Code.StartsWith("08.")), l => Assert.Equal(Reliability.Estimated, l.Reliability));
-            Assert.Contains("10 cm", config.Mapping.Articles.Single(a => a.Code == "08.04").Designation);
+            Assert.Contains("modélisées", config.Mapping.Articles.Single(a => a.Code == "08.04").Designation);
         }
 
         [Fact]

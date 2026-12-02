@@ -3816,6 +3816,16 @@ Le kit personnel de l'éditeur (hors dépôt) contient :
 - **Taille :** sommets quantifiés sur 16 bits dans la boîte du modèle et dédoublonnés par élément (précision : étendue du modèle / 65 535, soit ~1,5 mm pour 100 m).
 - **Limites honnêtes :** non testé dans Revit ici (testé avec un bâtiment d'essai) ; selon la version d'Excel, le lien peut ouvrir la page sans aller sur la ligne (recherche par n° d'article disponible) ; les quantités ne viennent jamais de la vue 3D. Pas de maquette pour l'analyse d'un fichier IFC (pas de lecture de formes IFC).
 
+## 4 duodenonagies-quinquaginta-septem. Métré « seulement ce qui est modélisé » (0.115.0)
+
+- **Couches des murs :** chaque matériau de chaque couche entre au BOQ. Enduits, peintures, carrelages → leurs articles (08.01, 08.02, 08.06) ; isolants → 08.07 ; toutes les autres couches → **nouvel article 08.16** « Autres couches des murs », une ligne par matériau et épaisseur (« Pierre de parement — 30 mm »), surface de la couche mesurée par Revit. L'âme porteuse (maçonnerie, béton) reste au gros œuvre. Réglage : `couches.couchesMursAuDevis`.
+- **Enduits et peintures des murs :** comptés seulement s'ils sont dans une couche d'un mur. Les **finitions estimées sont désactivées** par défaut (`finitionsEstimees.actif: false`).
+- **Plinthes :** seulement les plinthes **modélisées** (profils en relief, modèles génériques ou familles dont le nom contient « plinthe », longueur mesurée) → 08.04. Plus d'estimation par le périmètre des pièces (`secondOeuvre.plinthes: false`, `plinthesModelisees: true`, `motifsPlinthes`).
+- **Dallage sur terre-plein :** hérisson (m³ = volume de la couche) et polyane (m²) comptés seulement s'ils sont des **couches du type de sol** (reconnus par `dallages.motifsHerisson` / `motifsPolyane`). Plus d'estimation par défaut. **Pas d'armatures par ratio** sur les dallages (`dallages.sansArmatures`), signalé dans les notes de l'analyse.
+- **Coffrage des sols du premier niveau :** seules les **rives (abords)** sont coffrées, jamais la sous-face (posée sur le terrain). Sols concernés : types « terre-plein / dallage » et sols du niveau le plus bas portant des sols, sauf ceux détectés en élévation (`coffrage.solsPremierNiveauSurTerrePlein`).
+- **Gros œuvre / Second œuvre :** le lot 06 Toiture – Couverture – Étanchéité (charpente, tôles) passe en **Gros œuvre**, avec terrassement, fondations, structure et maçonnerie. Tout le reste (enduits, peintures, finitions, menuiseries, réseaux) reste en Second œuvre.
+- **Limites honnêtes :** non testé dans Revit ici (règles testées par des tests unitaires) ; une couche mal nommée (ex. « Matériau 1 ») va dans 08.16 sous son nom : renommez les matériaux de vos couches ; un sol du niveau le plus bas qui ne repose pas sur le terrain (vide sanitaire) doit être signalé par son type ou en désactivant le réglage.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

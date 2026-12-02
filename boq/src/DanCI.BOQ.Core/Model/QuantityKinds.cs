@@ -44,12 +44,14 @@ namespace DanCI.BOQ.Core.Model
         public const string Layer = "Couche";
         /// <summary>Couche isolante (fonction Isolation ou materiau isolant), m².</summary>
         public const string Insulation = "Isolation";
+        /// <summary>Couche d'un mur qui n'est ni l'ame, ni une finition reconnue, ni un isolant (parement, plaque, mortier...), m².</summary>
+        public const string WallLayer = "CoucheMur";
 
         public static readonly string[] All =
         {
             Excavation, BlindingConcrete, ConcreteVolume, Formwork, Reinforcement, StructuralSteel,
             SteelConnections, Masonry, Plaster, Paint, FloorFinish, Waterproofing, Roofing, Count,
-            Length, Volume, Hardcore, Polythene, Area, Stripping, BulkExcavation, Backfill, SpoilRemoval, Insulation
+            Length, Volume, Hardcore, Polythene, Area, Stripping, BulkExcavation, Backfill, SpoilRemoval, Insulation, WallLayer
         };
     }
 }

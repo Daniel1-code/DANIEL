@@ -806,13 +806,17 @@ namespace DanCI.BOQ.Export.Pdf
                     "Les désignations du BOQ, du bordereau des prix et du planning reprennent les familles, types et matériaux de VOTRE modèle Revit, et le BOQ descriptif " +
                     "reprend la Description et les Commentaires de vos types. Charpente métallique, assemblages, plomberie, électricité et climatisation ne sont JAMAIS estimés : " +
                     "seuls les éléments présents dans la maquette entrent au BOQ. Les seuls ouvrages déduits des éléments sont signalés : coffrage et armatures des éléments " +
-                    "structurels en béton, fouilles, béton de propreté, remblai et évacuation des terres, finitions estimées (enduits, peinture, sols, plinthes).", Blue);
+                    "structurels en béton (sauf dallages : ni sous-face coffrée ni armatures), fouilles, béton de propreté, remblai et évacuation des terres. " +
+                    "Enduits, peintures, carrelages, plinthes, hérisson et polyane ne sont comptés QUE s'ils sont modélisés (couches des murs et des sols, plinthes en profils " +
+                    "ou familles) : rien n'est estimé à leur place.", Blue);
                 Figure(col, WorkflowSvg(), "Le parcours type, du modèle au dossier d'exports (schéma).", 110);
                 H2(col, "Ce dont la maquette a besoin");
                 Table(col, new[] { "Élément de la maquette", "Pourquoi" },
                     new[] { "Niveaux nommés", "Le BOQ, le planning et la simulation sont organisés par niveau, du plus bas au plus haut." },
                     new[] { "Matériaux renseignés", "Un élément est reconnu en béton par son matériau ; tout béton armé est dosé à 350 kg/m³. Un matériau « Par défaut » est signalé." },
-                    new[] { "Pièces placées et fermées", "Carrelage, faïence, plinthes, enduits et peinture estimés se calculent à partir des pièces." },
+                    new[] { "Couches des murs et des sols", "Chaque matériau de chaque couche est métré : enduit, peinture, carrelage, parement, isolant ; sous les dallages, hérisson et polyane en couches du sol." },
+                    new[] { "Plinthes modélisées", "Profils en relief ou familles dont le nom contient « plinthe » : leur longueur est mesurée. Sans cela, pas de plinthes au BOQ." },
+                    new[] { "Pièces placées et fermées", "Surfaces et périmètres des pièces (et finitions estimées si vous les réactivez)." },
                     new[] { "Phases (rénovation)", "Choisir la phase des travaux pour ne pas compter l'existant." },
                     new[] { "Armatures (facultatif)", "Si elles sont modélisées, elles sont comptées ; sinon un ratio kg/m³ est appliqué et signalé." });
                 H2(col, "Les trois règles d'or");
@@ -947,14 +951,18 @@ namespace DanCI.BOQ.Export.Pdf
                     "Dosage : TOUT le béton armé est dosé à 350 kg/m³ de ciment (fondations, poteaux, poutres, dalles, voiles, escaliers…), quelle que soit la classe inscrite dans le matériau (materiaux.json).",
                     "Béton armé : volume par matériau après jointures, pour les poteaux, poutres, dalles, fondations, escaliers, toitures-terrasses, éléments structurels et murs STRUCTURELS (pieds-droits, voiles porteurs).",
                     "Coffrage et armatures (modélisées, sinon ratio estimé) : pour tous ces éléments de structure en béton ; jamais pour un mur non structurel.",
+                    "Sols du premier niveau (sur terre-plein) : seules les rives sont coffrées, jamais la sous-face ; pas d'armatures par ratio (réglable dans extraction.json).",
+                    "Couches des murs : chaque matériau de chaque couche entre au BOQ (enduits, peintures, carrelages vers leurs articles ; isolants vers 08.07 ; les autres couches " +
+                    "vers 08.16, une ligne par matériau et épaisseur). L'âme porteuse (maçonnerie, béton) reste comptée dans le gros œuvre.",
+                    "Gros œuvre : terrassement, fondations, structure, maçonnerie, charpente, toiture, couverture et tôles. Second œuvre : tout le reste (enduits, peintures, finitions, menuiseries, réseaux).",
                     "Murs non structurels (architecturaux) : maçonnerie de blocs de ciment creux de 15 cm (jusqu'à 17,5 cm d'épaisseur) ou de 20 cm, même s'ils sont modélisés en béton ; ouvertures déduites.",
                     "Terrassement : fouilles en rigole sous les murs du premier niveau (profondeur et surlargeur réglables), fouilles sous poteaux (semelles isolées), " +
                     "fouilles sous semelles filantes, et excavation du volume occupé par chaque élément situé sous le terrain naturel.",
                     "Gros œuvre détaillé d'après Revit : poteaux (section, hauteur, nombre), poutres (section, longueur totale, nombre), murs par type " +
                     "(épaisseur, longueur totale, hauteur), dalles (épaisseur, surface), fondations (dimensions, nombre).",
                     "Plomberie : tout ce qui est modélisé — canalisations et tuyaux souples par diamètre, calorifuges, appareils sanitaires, raccords, accessoires.",
-                    "Estimés (marqués Estimé) selon les réglages du métré : enduits, peinture, carrelage et revêtements de sol, faïence, plafonds, plinthes, " +
-                    "hérisson et polyane sous dallage, béton de propreté sous fondations, remblai des fouilles et évacuation des terres foisonnées. Reste désactivé : décapage (réactivable dans extraction.json).",
+                    "Estimés (marqués Estimé) : béton de propreté sous fondations, remblai des fouilles et évacuation des terres foisonnées. Désactivés par défaut (rien n'est compté " +
+                    "s'il n'est pas modélisé) : finitions estimées, plinthes par périmètre des pièces, hérisson et polyane estimés, décapage (réactivables dans extraction.json).",
                     "Terrassements : fouilles calculées sous les fondations depuis le terrain naturel, décapage, remblai, évacuation avec foisonnement.",
                     "Menuiseries, charpente métallique, couverture, étanchéité, réseaux : comptés selon les règles du catalogue.",
                     "Chaque quantité est rattachée à un article du catalogue (regles_mapping.json) ; ce qui ne correspond à aucun article va dans « Exclus » avec la raison.");
@@ -1063,7 +1071,7 @@ namespace DanCI.BOQ.Export.Pdf
                     "Coefficient de foisonnement : volume de terre à évacuer = volume en place × coefficient (1,20 à 1,30 en général).",
                     "Décapage de terre végétale : épaisseur décapée sur l'emprise du bâtiment.",
                     "Épaisseur du hérisson sous les dallages sur terre-plein.",
-                    "Estimer les finitions que la maquette ne modélise pas : carrelage, faïence, enduits, peinture et plafonds calculés à partir des pièces (marqués Estimé), retirés là où la maquette les modélise déjà.",
+                    "Estimer les finitions que la maquette ne modélise pas : DÉCOCHÉ par défaut. Cochée, carrelage, faïence, enduits, peinture et plafonds sont calculés à partir des pièces (marqués Estimé), retirés là où la maquette les modélise déjà.",
                     "Hauteur de faïence des pièces humides.",
                     "Enregistrer les paramètres du projet : obligatoire pour que les réglages soient pris en compte.");
                 Note(col, "Murs : structurels ou architecturaux", "Un mur est en béton armé (volume, coffrage, armatures) seulement s'il est STRUCTUREL : case « Structurel » cochée dans ses propriétés Revit, " +

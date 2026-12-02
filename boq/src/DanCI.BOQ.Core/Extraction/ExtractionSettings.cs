@@ -107,7 +107,7 @@ namespace DanCI.BOQ.Core.Extraction
     {
         [JsonPropertyName("enduit")] public PatternList Plaster { get; set; } = new PatternList(new[] { "*enduit*", "*crépi*", "*crepi*", "*plâtre*", "*platre*", "*mortier*", "*plaster*" });
         [JsonPropertyName("peinture")] public PatternList Paint { get; set; } = new PatternList(new[] { "*peinture*", "*paint*", "*badigeon*" });
-        [JsonPropertyName("revetementSol")] public PatternList FloorFinish { get; set; } = new PatternList(new[] { "*carrelage*", "*carreau*", "*tile*", "*parquet*", "*granito*", "*chape*", "*revêtement*", "*revetement*" });
+        [JsonPropertyName("revetementSol")] public PatternList FloorFinish { get; set; } = new PatternList(new[] { "*carrelage*", "*carreau*", "*tile*", "*parquet*", "*granito*", "*chape*", "*revêtement*", "*revetement*", "*faïence*", "*faience*" });
         [JsonPropertyName("etancheite")] public PatternList Waterproofing { get; set; } = new PatternList(new[] { "*étanch*", "*etanch*", "*membrane*", "*bitum*", "*waterproof*" });
         [JsonPropertyName("couverture")] public PatternList Roofing { get; set; } = new PatternList(new[] { "*tôle*", "*tole*", "*bac acier*", "*tuile*", "*ardoise*", "*roofing*", "*metal deck*" });
     }
@@ -186,6 +186,12 @@ namespace DanCI.BOQ.Core.Extraction
         });
         /// <summary>Couches d'isolation vers le BOQ (article Isolation) ; faux : decomposition seulement.</summary>
         [JsonPropertyName("isolationAuDevis")] public bool InsulationToBoq { get; set; } = true;
+        /// <summary>
+        /// Chaque materiau de chaque couche des MURS va au BOQ (m², article « couche de mur ») quand il n'y est pas
+        /// deja : l'ame (fonction Structure) est metree en maconnerie / beton, les enduits, peintures et carrelages
+        /// reconnus par leur nom en finitions, les isolants en isolation, les lames d'air jamais.
+        /// </summary>
+        [JsonPropertyName("couchesMursAuDevis")] public bool WallLayersToBoq { get; set; } = true;
     }
 
     public sealed class VrdSettings
@@ -212,7 +218,15 @@ namespace DanCI.BOQ.Core.Extraction
         [JsonPropertyName("gouttieresEtBandeaux")] public bool GuttersAndFascias { get; set; } = true;
         [JsonPropertyName("fauxPlafonds")] public bool Ceilings { get; set; } = true;
         [JsonPropertyName("mursRideaux")] public bool CurtainWalls { get; set; } = true;
-        [JsonPropertyName("plinthes")] public bool Skirtings { get; set; } = true;
+        /// <summary>
+        /// Plinthes ESTIMEES par piece (perimetre - portes) : desactive par defaut, rien n'est estime qui ne soit
+        /// dans le modele. Les plinthes MODELISEES (profils en relief, familles « plinthe ») sont lues par « plinthesModelisees ».
+        /// </summary>
+        [JsonPropertyName("plinthes")] public bool Skirtings { get; set; }
+        /// <summary>Plinthes modelisees : profils de mur (wall sweeps) et familles / types dont le nom correspond aux motifs, en ml.</summary>
+        [JsonPropertyName("plinthesModelisees")] public bool ModeledSkirtings { get; set; } = true;
+        [JsonPropertyName("motifsPlinthes")] public PatternList SkirtingPatterns { get; set; } =
+            new PatternList(new[] { "*plinthe*", "*skirting*", "*baseboard*" });
         /// <summary>Pieces sans plinthes (motifs sur le nom de la piece).</summary>
         [JsonPropertyName("plinthesExclurePieces")] public PatternList SkirtingExcludedRooms { get; set; } =
             new PatternList(new[] { "*gaine*", "*vide*", "*shaft*", "*terrasse*", "*balcon*", "*toiture*" });
@@ -231,10 +245,22 @@ namespace DanCI.BOQ.Core.Extraction
     public sealed class SlabOnGradeSettings
     {
         /// <summary>Produire le herissonnage (m³) sous les dallages sur terre-plein.</summary>
-        [JsonPropertyName("herissonnage")] public bool Hardcore { get; set; } = true;
+        [JsonPropertyName("herissonnage")] public bool Hardcore { get; set; }
         [JsonPropertyName("herissonnageEpaisseurM")] public double HardcoreThicknessM { get; set; } = 0.20;
         /// <summary>Produire le film polyane (m²) sous les dallages sur terre-plein.</summary>
-        [JsonPropertyName("polyane")] public bool Polythene { get; set; } = true;
+        [JsonPropertyName("polyane")] public bool Polythene { get; set; }
+
+        /// <summary>
+        /// Herisson et polyane MODELISES comme couches d'un sol (materiau reconnu par son nom) : herisson en m³
+        /// (volume de la couche), polyane en m² (surface de la couche). Mesures, jamais estimes.
+        /// </summary>
+        [JsonPropertyName("motifsHerisson")] public PatternList HardcoreMaterials { get; set; } =
+            new PatternList(new[] { "*hérisson*", "*herisson*", "*hardcore*", "*tout-venant*", "*tout venant*", "*pierre cassée*", "*pierres cassées*", "*moellon*" });
+        [JsonPropertyName("motifsPolyane")] public PatternList PolytheneMaterials { get; set; } =
+            new PatternList(new[] { "*polyane*", "*polyéthylène*", "*polyethylene*", "*film plastique*", "*pare-vapeur*", "*pare vapeur*" });
+
+        /// <summary>Dallage sur terre-plein (type reconnu, ou sol du premier niveau) : pas d'armatures estimees par ratio.</summary>
+        [JsonPropertyName("sansArmatures")] public bool NoRebarRatio { get; set; } = true;
         /// <summary>
         /// Considerer aussi comme dallages sur terre-plein les sols du niveau le plus bas (en plus des
         /// types de coffrage.typesSurTerrePlein). Hypothese signalee sur chaque quantite.
@@ -266,6 +292,12 @@ namespace DanCI.BOQ.Core.Extraction
         /// <summary>Types de sols poses sur terre-plein (motifs) : sous-face non coffree.</summary>
         [JsonPropertyName("typesSurTerrePlein")]
         public PatternList SlabOnGradeTypes { get; set; } = new PatternList(new[] { "*terre*plein*", "*dallage*" });
+
+        /// <summary>
+        /// Sols du PREMIER niveau (le plus bas portant des sols) : poses sur le terrain, seules les rives (abords)
+        /// sont coffrees, jamais la sous-face. Ils sont aussi traites en dallage pour les armatures (dallages.sansArmatures).
+        /// </summary>
+        [JsonPropertyName("solsPremierNiveauSurTerrePlein")] public bool LowestLevelFloorsOnGrade { get; set; } = true;
 
         /// <summary>Deduire les surfaces en contact avec un autre element (poutre contre poteau, voile sous dalle...).</summary>
         [JsonPropertyName("deduireContacts")] public bool DeductContacts { get; set; } = true;

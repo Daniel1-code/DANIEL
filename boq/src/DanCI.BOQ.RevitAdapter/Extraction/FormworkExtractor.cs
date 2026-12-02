@@ -46,6 +46,9 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
         private readonly SolidCache solids;
         private readonly IProgressSink progress;
 
+        /// <summary>Sols poses sur le terrain (GroundFloors) : sous-face non coffree, rives seulement.</summary>
+        public ISet<long> OnGradeFloors { get; set; } = new HashSet<long>();
+
         public FormworkExtractor(ElementDescriber describer, FormworkSettings settings, SolidCache solids, IProgressSink progress)
         {
             this.describer = describer;
@@ -86,7 +89,8 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             string category = ElementDescriber.CategoryName(e.Category);
             bool isFoundation = category == nameof(BuiltInCategory.OST_StructuralFoundation);
             bool isOnGrade = e is Floor && settings.SlabOnGradeTypes != null && !settings.SlabOnGradeTypes.IsEmpty &&
-                             settings.SlabOnGradeTypes.IsMatch(describer.Document.GetElement(e.GetTypeId())?.Name);
+                             settings.SlabOnGradeTypes.IsMatch(describer.Document.GetElement(e.GetTypeId())?.Name) ||
+                             (e is Floor && OnGradeFloors != null && OnGradeFloors.Contains(e.Id.Value));
 
             List<Solid> own = Solids(e);
             if (own.Count == 0)

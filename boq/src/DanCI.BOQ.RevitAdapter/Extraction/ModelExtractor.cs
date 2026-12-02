@@ -138,7 +138,10 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                 .Where(id => IsFramework(doc, id, settings.Formwork, settings.Walls, report))
                 .ToList();
 
-            new FormworkExtractor(describer, settings.Formwork, solids, progress).Extract(report, formworkIds);
+            // Sols poses sur le terrain (dallages, sols du premier niveau) : rives coffrees seulement, pas d'armatures par ratio.
+            GroundReference ground = GroundReference.Compute(doc, settings);
+            HashSet<long> onGrade = GroundFloors.OnGrade(doc, settings, ground.ElevatedFloors);
+            new FormworkExtractor(describer, settings.Formwork, solids, progress) { OnGradeFloors = onGrade }.Extract(report, formworkIds);
             new MasonryExtractor(describer, materials, settings, progress).Extract(report);
             new JoineryExtractor(describer, progress).Extract(report);
 
@@ -148,18 +151,29 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             // poteaux, poutres, dalles, escaliers, pieds-droits, tout element declare structurel) qui ne portent
             // AUCUNE armature modelisee.
             var structuralIds = new HashSet<long>(formworkIds);
+            if (settings.SlabsOnGrade?.NoRebarRatio != false && onGrade.Count > 0)
+            {
+                List<long> slabs = built.Where(q => onGrade.Contains(OriginalId(q))).Select(OriginalId).Distinct().Where(id => structuralIds.Remove(id)).ToList();
+                if (slabs.Count > 0)
+                {
+                    var issue = new BoqIssue(IssueSeverity.Info, "DALLAGE_SANS_ARMATURES",
+                        slabs.Count + " sol(s) posé(s) sur le terrain (dallage ou sol du premier niveau) : pas d'armatures estimées par ratio (dallages.sansArmatures). " +
+                        "Les armatures modélisées restent comptées.") { LinkInstanceId = report.CurrentLinkInstance };
+                    issue.ElementIds.AddRange(slabs);
+                    report.Notes.Add(issue);
+                }
+            }
             report.Quantities.AddRange(RebarRatioRule.Apply(built.Where(q => structuralIds.Contains(OriginalId(q))), rebar.Hosts, settings.RebarRatios));
 
             new SteelExtractor(describer, steelProfiles, settings.Steel, progress).Extract(report);
             new SteelConnectionExtractor(describer, settings.Steel, progress).Extract(report);
             new FinishExtractor(describer, materials, settings, solids, progress).Extract(report);
-            new LayerExtractor(describer, settings, progress).Extract(report);
+            new LayerExtractor(describer, settings, progress, materials).Extract(report);
             int inventoryStart = report.Materials.Count;
             new MaterialInventoryExtractor(describer, settings.Inventory, solids, progress).Extract(report);
             new EarthworkExtractor(describer, settings, solids, progress).Extract(report);
             new NetworkExtractor(describer, progress).Extract(report);
             new SubstructureExtractor(describer, settings, progress).Extract(report);
-            GroundReference ground = GroundReference.Compute(doc, settings);
             new SecondWorkExtractor(describer, settings.SecondWork, progress, settings.Vrd, ground.ElevatedFloors).Extract(report);
             new EstimatedFinishExtractor(describer, materials, settings.EstimatedFinishes, settings.SecondWork, solids, progress).Extract(report);
             new WallTrenchExtractor(describer, settings, ground, progress).Extract(report);

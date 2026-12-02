@@ -14,8 +14,10 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
     /// (Element.GetMaterialVolume) calcules par Revit sur la geometrie reelle de l'element
     /// (ouvertures percees, jointures appliquees). Lecture seule.
     /// Les couches vont dans ExtractionReport.Layers (recapitulatif « matériaux par couche ») ;
-    /// seules les couches isolantes vont aussi au BOQ (article Isolation), car elles n'y sont pas
-    /// deja : beton, maconnerie et finitions sont metres par leurs propres extracteurs.
+    /// vont aussi au BOQ : les couches isolantes (article Isolation), les autres couches des MURS
+    /// (parements, plaques, mortiers non reconnus : article « couche de mur ») et le herisson / polyane
+    /// modelises dans les sols. Beton, ame en maconnerie et finitions reconnues sont metres par leurs
+    /// propres extracteurs (jamais deux fois).
     /// </summary>
     internal sealed class LayerExtractor
     {
@@ -30,9 +32,11 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
         private readonly LayerSettings settings;
         private readonly ExtractionSettings all;
         private readonly IProgressSink progress;
+        private readonly MaterialClassifier materials;
 
-        public LayerExtractor(ElementDescriber describer, ExtractionSettings all, IProgressSink progress)
+        public LayerExtractor(ElementDescriber describer, ExtractionSettings all, IProgressSink progress, MaterialClassifier materials = null)
         {
+            this.materials = materials;
             this.describer = describer;
             this.all = all ?? new ExtractionSettings();
             this.settings = this.all.Layers ?? new LayerSettings();
@@ -165,6 +169,34 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                         iso.Parameters[LayerSummary.Thickness] = q.Parameters[LayerSummary.Thickness];
                         iso.Parameters["Isolant"] = materialName + " — " + Math.Round(share.Layer.ThicknessMm).ToString(inv) + " mm";
                         report.Quantities.Add(iso);
+                    }
+
+                    // Couche modelisee vers le BOQ (couches des murs, herisson / polyane des sols) : mesuree, jamais estimee.
+                    string category = ElementDescriber.CategoryName(e.Category);
+                    bool concrete = materialId != ElementId.InvalidElementId && materials?.ConcreteReason(materialId) != null;
+                    string kind = LayerToBoq.KindFor(category, share.Layer.Function, materialName, concrete, all);
+                    if (kind != null)
+                    {
+                        bool byVolume = kind == QuantityKinds.Hardcore;
+                        double value = byVolume ? share.VolumeM3 : share.AreaM2;
+                        if (value > 1e-6)
+                        {
+                            ElementQuantity lq = describer.Describe(e);
+                            lq.Kind = kind;
+                            lq.Unit = byVolume ? BoqUnit.CubicMeter : BoqUnit.SquareMeter;
+                            lq.Value = value;
+                            lq.Material = materialName;
+                            lq.MethodCode = byVolume ? "LAYER_VOLUME" : "LAYER_AREA";
+                            lq.MethodDescription = "Couche n° " + share.Layer.Index + " (" + share.Layer.Function + ", " + Math.Round(share.Layer.ThicknessMm) + " mm) du type : " +
+                                                   (byVolume ? "volume du matériau calculé par Revit (GetMaterialVolume)." :
+                                                    share.AreaFromVolume ? "volume ÷ épaisseur." : "surface du matériau calculée par Revit (GetMaterialArea).");
+                            lq.Reliability = q.Reliability;
+                            lq.Assumption = q.Assumption;
+                            lq.Parameters[LayerFunctions.Parameter] = share.Layer.Function;
+                            lq.Parameters[LayerSummary.Thickness] = q.Parameters[LayerSummary.Thickness];
+                            lq.Parameters[LayerToBoq.Parameter] = LayerToBoq.Label(materialName, share.Layer.ThicknessMm);
+                            report.Quantities.Add(lq);
+                        }
                     }
                 }
             }

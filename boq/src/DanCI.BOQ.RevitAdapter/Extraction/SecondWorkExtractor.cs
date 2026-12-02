@@ -6,6 +6,7 @@ using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Architecture;
 using DanCI.BOQ.Core.Extraction;
 using DanCI.BOQ.Core.Model;
+using DanCI.BOQ.Core.Rules;
 
 namespace DanCI.BOQ.RevitAdapter.Extraction
 {
@@ -48,6 +49,7 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             if (settings.Ceilings) Ceilings(report);
             if (settings.CurtainWalls) CurtainWalls(report);
             if (settings.Skirtings) Skirtings(report);
+            if (settings.ModeledSkirtings) ModeledSkirtings(report);
             ExteriorFloors(report);
         }
 
@@ -98,6 +100,43 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                     continue;
                 }
                 AddLength(report, e, length, "SWEEP_LENGTH", "Paramètre Longueur de la " + label + " (Revit).");
+            }
+        }
+
+        /// <summary>
+        /// Plinthes MODELISEES (rien n'est estime) : profils de mur (« Profilé en relief », OST_Cornices) et familles
+        /// (modeles generiques, equipements...) dont la famille ou le type porte un nom de plinthe. Longueur = parametre
+        /// Longueur de l'element, sinon longueur de sa courbe d'emplacement.
+        /// </summary>
+        private void ModeledSkirtings(ExtractionReport report)
+        {
+            PatternList names = settings.SkirtingPatterns;
+            if (names == null || names.IsEmpty) return;
+            Document doc = describer.Document;
+            var categories = new[] { BuiltInCategory.OST_Cornices, BuiltInCategory.OST_GenericModel, BuiltInCategory.OST_SpecialityEquipment };
+            foreach (Element e in new FilteredElementCollector(doc).WherePasses(new ElementMulticategoryFilter(categories)).WhereElementIsNotElementType())
+            {
+                Element type = doc.GetElement(e.GetTypeId());
+                string typeName = type?.Name;
+                string family = (type as FamilySymbol)?.FamilyName ?? (type as ElementType)?.FamilyName;
+                if (!names.IsMatch(typeName ?? string.Empty) && !names.IsMatch(family ?? string.Empty)) continue;
+                if (describer.ShouldSkip(e, out _)) continue;
+                report.Count(report.ElementsScanned, Name);
+                double length = ParameterLength(e);
+                if (length <= 0 && e.Location is LocationCurve lc && lc.Curve != null) length = RevitUnits.ToMeters(lc.Curve.Length);
+                if (length <= 0)
+                {
+                    report.Note(IssueSeverity.Warning, "LONGUEUR_ILLISIBLE", "Longueur illisible pour la plinthe " + e.Id.Value + " : non comptée.", e.Id.Value);
+                    continue;
+                }
+                ElementQuantity q = describer.Describe(e);
+                q.Kind = QuantityKinds.Length;
+                q.Unit = BoqUnit.LinearMeter;
+                q.Value = Math.Round(length, 3);
+                q.MethodCode = "MODELED_SKIRTING_LENGTH";
+                q.MethodDescription = "Plinthe modélisée (profil ou famille « plinthe ») : longueur de l'élément dans Revit.";
+                q.Parameters[SkirtingRule.Parameter] = SkirtingRule.Value;
+                report.Quantities.Add(q);
             }
         }
 

@@ -12,7 +12,8 @@
 // Critères (tous doivent correspondre ; un tableau = plusieurs valeurs possibles) :
 //  nature    : VolumeBeton, Coffrage, Armature, AcierCharpente, AssemblagesAcier, Maconnerie,
 //              Enduit, Peinture, RevetementSol, Etancheite, Couverture, Comptage, Longueur,
-//              Volume, Terrassement, BetonProprete, Isolation (couches isolantes)
+//              Volume, Terrassement, BetonProprete, Isolation (couches isolantes),
+//              Herissonnage, Polyane, CoucheMur (autres couches des murs)
 //  categorie : nom BuiltInCategory, INDÉPENDANT DE LA LANGUE de Revit (OST_Walls, OST_Floors…)
 //  famille, type, materiau, niveau : texte, jokers * et ? admis, casse ignorée
 //  parametres : { "NomDuParametre": "valeur" }
@@ -29,7 +30,7 @@
     { "code": "03", "designation": "Gros œuvre / Superstructure béton armé", "corpsEtat": "Gros œuvre" },
     { "code": "04", "designation": "Charpente métallique", "corpsEtat": "Gros œuvre" },
     { "code": "05", "designation": "Maçonnerie", "corpsEtat": "Gros œuvre" },
-    { "code": "06", "designation": "Toiture – Couverture – Étanchéité", "corpsEtat": "Second œuvre" },
+    { "code": "06", "designation": "Toiture – Couverture – Étanchéité", "corpsEtat": "Gros œuvre" },
     { "code": "07", "designation": "Menuiseries – Huisserie (bois, métal, alu)", "corpsEtat": "Second œuvre" },
     { "code": "08", "designation": "Revêtements – Enduits – Peinture", "corpsEtat": "Second œuvre" },
     { "code": "09", "designation": "Plomberie – Sanitaire", "corpsEtat": "Lots techniques" },
@@ -104,8 +105,7 @@
     { "code": "08.01", "lot": "08", "unite": "m2", "designation": "Enduit au mortier de ciment" },
     { "code": "08.02", "lot": "08", "unite": "m2", "designation": "Peinture" },
     { "code": "08.03", "lot": "08", "unite": "m2", "designation": "Revêtement de sol" },
-    { "code": "08.04", "lot": "08", "unite": "ml", "designation": "Plinthes en carrelage h = 10 cm (périmètre des pièces où le sol est carrelé, portes déduites)",
-      "quantitesDerivees": [ { "designation": "surface de carrelage en plinthes", "unite": "m2", "parUnite": 0.10, "source": "Hauteur de plinthe 10 cm : 0,10 m² par mètre linéaire" } ] },
+    { "code": "08.04", "lot": "08", "unite": "ml", "designation": "Plinthes (modélisées dans la maquette, longueur mesurée)", "ventilerPar": "Type" },
     { "code": "08.05", "lot": "08", "unite": "m2", "designation": "Faux-plafond", "ventilerPar": "Type" },
     { "code": "08.06", "lot": "08", "unite": "m2", "designation": "Revêtement mural (carrelage, faïence)" },
     { "code": "08.08", "lot": "08", "unite": "m2", "designation": "Enduit intérieur au mortier de ciment (gobetis + corps d'enduit + finition) sur murs, voiles, poteaux et poutres — ESTIMÉ",
@@ -120,6 +120,9 @@
     { "code": "08.15", "lot": "08", "unite": "m2", "designation": "Faïence murale des pièces humides (h = 2,10 m, portes déduites) — ESTIMÉ" },
     { "code": "08.07", "lot": "08", "unite": "m2", "designation": "Isolation thermique / acoustique (couches isolantes des murs, sols, toitures, plafonds)",
       "ventilerPar": "Parametre", "parametreVentilation": "Isolant", "libelleVentilation": "{0}" },
+    { "code": "08.16", "lot": "08", "unite": "m2", "designation": "Autres couches des murs (matériau de la couche du modèle)",
+      "description": "Chaque matériau de couche de mur qui n'est ni l'âme porteuse, ni un enduit, une peinture ou un carrelage reconnu, ni un isolant. Surface de la couche mesurée par Revit.",
+      "ventilerPar": "Parametre", "parametreVentilation": "CoucheMur", "libelleVentilation": "{0}" },
 
     { "code": "09.01", "lot": "09", "unite": "ml", "designation": "Canalisations de plomberie", "ventilerPar": "Parametre",
       "parametreVentilation": "Section", "libelleVentilation": "{0} mm" },
@@ -241,8 +244,11 @@
     { "id": "FIN-MUR", "ordre": 815, "si": { "nature": "RevetementSol", "categorie": "OST_Walls" }, "article": "08.06",
       "commentaire": "Carrelage ou faïence en couche de mur : revêtement MURAL, pas de sol." },
     { "id": "FIN-SOL", "ordre": 820, "si": { "nature": "RevetementSol" }, "article": "08.03" },
+    { "id": "FIN-PLINTHES-MOD", "ordre": 829, "si": { "nature": "Longueur", "parametres": { "Ouvrage": "Plinthe" } }, "article": "08.04",
+      "commentaire": "Plinthes modélisées (profils en relief, familles « plinthe ») : longueur mesurée." },
     { "id": "FIN-PLINTHES", "ordre": 830, "si": { "nature": "Longueur", "categorie": "OST_Rooms", "parametres": { "Ouvrage": "Plinthe" } }, "article": "08.04" },
     { "id": "FIN-ISOLATION", "ordre": 845, "si": { "nature": "Isolation" }, "article": "08.07" },
+    { "id": "FIN-COUCHE-MUR", "ordre": 846, "si": { "nature": "CoucheMur" }, "article": "08.16" },
     { "id": "FIN-FAUX-PLAFONDS", "ordre": 840, "si": { "nature": "Surface", "categorie": "OST_Ceilings" }, "article": "08.05" },
 
     { "id": "PLB-CANALISATIONS", "ordre": 900, "si": { "nature": "Longueur", "categorie": ["OST_PipeCurves", "OST_FlexPipeCurves"] }, "article": "09.01" },

@@ -5,8 +5,8 @@ namespace DanCI.BOQ.Core.Model
 {
     /// <summary>
     /// Corps d'etat d'un lot, pour ranger le BOQ de chaque niveau comme un devis de projet :
-    /// GROS ŒUVRE (installation, terrassements, fondations, beton arme, charpente, maconnerie),
-    /// puis SECOND ŒUVRE (toiture, menuiseries, revetements-enduits-peinture),
+    /// GROS ŒUVRE (installation, terrassements, fondations, beton arme, charpente, maconnerie, toiture-couverture en toles),
+    /// puis SECOND ŒUVRE (menuiseries, revetements, enduits, peinture, finitions et autres couches des murs),
     /// puis LOTS TECHNIQUES (plomberie, electricite, CVC), puis VRD. Un lot peut imposer le sien (« corpsEtat » dans les regles).
     /// </summary>
     public static class Trades
@@ -23,7 +23,7 @@ namespace DanCI.BOQ.Core.Model
         {
             { "DEM", Demolition },
             { "00", Structure }, { "01", Structure }, { "02", Structure }, { "03", Structure }, { "04", Structure }, { "05", Structure },
-            { "06", Finishing }, { "07", Finishing }, { "08", Finishing },
+            { "06", Structure }, { "07", Finishing }, { "08", Finishing },
             { "09", Technical }, { "10", Technical }, { "12", Technical },
             { "11", External }
         };

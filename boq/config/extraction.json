@@ -1,9 +1,10 @@
 // DanCI — Métré & BOQ : conventions d'extraction depuis la maquette (schéma 1).
 // Ce sont des CONVENTIONS DE MÉTRÉ : à fixer avec le maître d'ouvrage ou le CCTP du marché.
 {
-  // PRINCIPE : ce qui est DANS LE MODÈLE est métré. Sont aussi ESTIMÉS (marqués « Estimé ») : finitions
-  // (enduits, peinture, carrelage / revêtements de sol, faïence, plafonds), plinthes, dallage sur terre-plein
-  // (hérisson + polyane sous dallage), coffrage et armatures des éléments structurels, fouilles.
+  // PRINCIPE : ce qui est DANS LE MODÈLE est métré, rien d'autre. Enduits, peintures, carrelages, plinthes,
+  // hérisson et polyane ne sont comptés QUE s'ils sont modélisés (couches des murs et des sols, profils et
+  // familles « plinthe ») : aucune estimation par défaut. Restent ESTIMÉS (marqués « Estimé ») : coffrage et
+  // armatures des éléments structurels (sauf dallages), fouilles.
   // Sont aussi estimés : béton de propreté sous fondations, remblai des fouilles, évacuation des terres (foisonnées).
   // Reste désactivé : décapage. Charpente, assemblages, plomberie et électricité ne sont JAMAIS estimés :
   // seuls les éléments présents dans le modèle entrent au BOQ.
@@ -38,6 +39,9 @@
     "exclureSousFacesFondations": true,
     "fondationsPleineFouille": false,
     "typesSurTerrePlein": ["*terre*plein*", "*dallage*"],
+    // Sols du premier niveau (le plus bas portant des sols) posés sur le terrain : seules les rives
+    // (abords) sont coffrées, jamais la sous-face ; pas d'armatures par ratio (dallages.sansArmatures).
+    "solsPremierNiveauSurTerrePlein": true,
     "deduireContacts": true,
     // Coffrage sur l'ossature en béton : poteaux, poutres, dalles, rives, fondations, escaliers,
     // toitures-terrasses (catégories ci-dessous), tout élément déclaré STRUCTUREL dans Revit, et les murs
@@ -100,7 +104,7 @@
   "finitions": {
     "enduit": ["*enduit*", "*crépi*", "*crepi*", "*plâtre*", "*platre*", "*mortier*", "*plaster*"],
     "peinture": ["*peinture*", "*paint*", "*badigeon*"],
-    "revetementSol": ["*carrelage*", "*carreau*", "*tile*", "*parquet*", "*granito*", "*chape*", "*revêtement*", "*revetement*"],
+    "revetementSol": ["*carrelage*", "*carreau*", "*tile*", "*parquet*", "*granito*", "*chape*", "*revêtement*", "*revetement*", "*faïence*", "*faience*"],
     "etancheite": ["*étanch*", "*etanch*", "*membrane*", "*bitum*", "*waterproof*"],
     "couverture": ["*tôle*", "*tole*", "*bac acier*", "*tuile*", "*ardoise*", "*roofing*", "*metal deck*"]
   },
@@ -145,28 +149,37 @@
     "exclure": ["*cap*", "*chev*tre*", "*semelle*", "*massif*", "*longrine*", "*radier*"]
   },
 
-  // Dallages sur terre-plein (types de coffrage.typesSurTerrePlein) : film polyane (m², mesuré)
-  // et hérissonnage (m³ = surface × épaisseur, ESTIMÉ : épaisseur à valider).
-  // niveauLePlusBas : true pour traiter AUSSI les sols du niveau le plus bas (signalé ESTIMÉ).
+  // Dallages sur terre-plein. Par défaut RIEN n'est estimé : le hérisson (m³) et le polyane (m²)
+  // sont comptés seulement s'ils sont des COUCHES du type de sol dans Revit (matériau reconnu par
+  // motifsHerisson / motifsPolyane). polyane / herissonnage = true : ancienne estimation (ESTIMÉ).
+  // sansArmatures : pas d'armatures par ratio sur les dallages (sols sur terre-plein du premier niveau).
   "dallages": {
-    "polyane": true,
-    "herissonnage": true,
+    "polyane": false,
+    "herissonnage": false,
+    "motifsHerisson": ["*hérisson*", "*herisson*", "*hardcore*", "*tout-venant*", "*tout venant*", "*pierre cassée*", "*pierres cassées*", "*moellon*"],
+    "motifsPolyane": ["*polyane*", "*polyéthylène*", "*polyethylene*", "*film plastique*", "*pare-vapeur*", "*pare vapeur*"],
+    "sansArmatures": true,
     "herissonnageEpaisseurM": 0.20,
     "niveauLePlusBas": false
   },
 
   // Second œuvre : garde-corps (ml, tracé), gouttières et bandeaux de rive (ml, paramètre
   // Longueur), faux-plafonds (m² par type), murs-rideaux (m² par type, portes et fenêtres
-  // intégrées comprises), plinthes (ml = périmètre de la pièce − largeur des portes).
+  // intégrées comprises). Plinthes : seulement celles MODÉLISÉES (profils en relief / familles dont le
+  // nom contient « plinthe », ml mesurés) ; plinthes = true : ancienne estimation par le périmètre des pièces.
   "secondOeuvre": {
     "gardeCorps": true,
     "gouttieresEtBandeaux": true,
     "fauxPlafonds": true,
     "mursRideaux": true,
-    "plinthes": true,
+    "plinthes": false,
+    "plinthesModelisees": true,
+    "motifsPlinthes": ["*plinthe*", "*skirting*", "*baseboard*"],
     "plinthesExclurePieces": ["*gaine*", "*vide*", "*shaft*", "*terrasse*", "*balcon*", "*toiture*"]
   },
 
+  // DÉSACTIVÉ par défaut (« rien n'est estimé s'il n'est pas dans le modèle ») : enduits, peintures,
+  // carrelages viennent des COUCHES des murs et des sols. actif = true pour retrouver l'estimation.
   // Finitions ESTIMÉES « comme un BOQ de projet réel », quand la maquette ne les modélise pas.
   // Chaque quantité reste rattachée à SON élément Revit (mur, poteau, poutre, pièce) et à son
   // niveau, et est marquée ⚠️ estimée avec l'hypothèse. Pas de double compte : un élément qui
@@ -181,7 +194,7 @@
   //  - peinture = mêmes surfaces que l'enduit (intérieur, façades) ;
   //  - faïence des pièces humides = (périmètre − portes) × faienceHauteurM.
   "finitionsEstimees": {
-    "actif": true,
+    "actif": false,
     "carrelageSol": true,
     "enduitsMurs": true,
     "enduitsOssature": true,
@@ -223,6 +236,10 @@
   "couches": {
     "actif": true,
     "isolationAuDevis": true,
+    // Chaque matériau de chaque couche des MURS au devis (m², article 08.16, une ligne par matériau et
+    // épaisseur), sauf ce qui y est déjà : âme (Structure) en maçonnerie / béton, enduits, peintures et
+    // carrelages reconnus par leur nom (finitions), isolants, lames d'air.
+    "couchesMursAuDevis": true,
     "motifsIsolation": ["*isolant*", "*isolation*", "*laine*", "*polystyr*", "*polyurétha*", "*polyuretha*", "*xps*", "*insulation*", "*liège*", "*liege*"]
   },
 

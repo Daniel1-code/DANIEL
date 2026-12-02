@@ -19,7 +19,11 @@ namespace DanCI.BOQ.Core.Extraction
     /// </summary>
     public sealed class EstimatedFinishSettings
     {
-        [JsonPropertyName("actif")] public bool Enabled { get; set; } = true;
+        /// <summary>
+        /// Desactive par defaut : rien n'est estime qui ne soit dans le modele (enduits et peintures des murs viennent
+        /// de leurs couches, carrelages des couches des sols). A activer seulement pour un devis d'avant-projet.
+        /// </summary>
+        [JsonPropertyName("actif")] public bool Enabled { get; set; }
         /// <summary>Carrelage de sol = surface nette de chaque piece.</summary>
         [JsonPropertyName("carrelageSol")] public bool FloorTiling { get; set; } = true;
         /// <summary>Enduit au mortier de ciment : face interieure et exterieure de chaque mur.</summary>

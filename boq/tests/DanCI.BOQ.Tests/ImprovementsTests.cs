@@ -392,7 +392,10 @@ namespace DanCI.BOQ.Tests
         [Fact]
         public void Dallage_polyane_mesure_herisson_estime()
         {
-            var items = SlabOnGradeRule.Quantities(120.0, byLowestLevel: false, new SlabOnGradeSettings()).ToList();
+            // Par defaut : rien d'estime (herisson et polyane seulement s'ils sont des couches du sol).
+            Assert.Empty(SlabOnGradeRule.Quantities(120.0, false, new SlabOnGradeSettings()));
+            var old = new SlabOnGradeSettings { Polythene = true, Hardcore = true };
+            var items = SlabOnGradeRule.Quantities(120.0, byLowestLevel: false, old).ToList();
             var polyane = items.Single(i => i.kind == QuantityKinds.Polythene);
             Assert.Equal(120.0, polyane.value);
             Assert.Equal(Reliability.Measured, polyane.reliability);
@@ -401,7 +404,7 @@ namespace DanCI.BOQ.Tests
             Assert.Equal(Reliability.Estimated, herisson.reliability);
             Assert.Contains("20 cm", herisson.assumption);
 
-            var byLevel = SlabOnGradeRule.Quantities(50.0, byLowestLevel: true, new SlabOnGradeSettings()).ToList();
+            var byLevel = SlabOnGradeRule.Quantities(50.0, byLowestLevel: true, old).ToList();
             Assert.All(byLevel, i => Assert.Equal(Reliability.Estimated, i.reliability));
             Assert.Empty(SlabOnGradeRule.Quantities(50.0, false, new SlabOnGradeSettings { Polythene = false, Hardcore = false }));
         }
@@ -438,7 +441,8 @@ namespace DanCI.BOQ.Tests
         public void Second_oeuvre_ventile_sur_ses_articles()
         {
             var config = DanCI.BOQ.Core.Configuration.ConfigurationLoader.LoadDirectory(TestData.ConfigDirectory()).Configuration;
-            Assert.True(config.Extraction.SecondWork.Skirtings);
+            Assert.False(config.Extraction.SecondWork.Skirtings);   // plinthes estimees : desactivees
+            Assert.True(config.Extraction.SecondWork.ModeledSkirtings);
             var q = new List<ElementQuantity>
             {
                 new ElementQuantity { ElementId = 1, Category = "OST_StairsRailing", TypeName = "Garde-corps acier 1,00 m", Kind = QuantityKinds.Length, Unit = BoqUnit.LinearMeter, Value = 12.5 },
