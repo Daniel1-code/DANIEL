@@ -417,8 +417,8 @@ namespace DanCI.BOQ.UI.ViewModels
         public string ExtStrippingThickness { get; set; }
         public bool ExtBulk { get; set; }
         public string ExtHardcore { get; set; }
-        public bool ExtTrenches { get; set; } = true;
-        public bool ExtBuried { get; set; } = true;
+        public bool ExtTrenches { get; set; }
+        public bool ExtBuried { get; set; }
         public string ExtTrenchDepth { get; set; }
         public string ExtTrenchMargin { get; set; }
         public bool ExtSlabsLowest { get; set; }
@@ -429,7 +429,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public bool ExtSkirtings { get; set; }
         public bool ExtVrdByTypeName { get; set; } = true;
         public bool ExtFormworkFrameworkOnly { get; set; } = true;
-        public bool ExtEstimatedFinishes { get; set; } = true;
+        public bool ExtEstimatedFinishes { get; set; }
         public double ExtWallTilingHeightM { get; set; } = 2.10;
 
         /// <summary>Ratios d'armatures (kg/m³) : quantite d'acier estimee a partir du beton quand les armatures ne sont pas modelisees.</summary>
@@ -501,12 +501,12 @@ namespace DanCI.BOQ.UI.ViewModels
             if (!GroundLevels.Contains(ExtGroundLevel)) GroundLevels.Add(ExtGroundLevel);
             ExtGroundOffset = NumberInput.Format((decimal?)e.NaturalGroundOffsetM);
             ExtBulking = NumberInput.Format((decimal?)e.BulkingFactor);
-            ExtStripping = e.Stripping ?? true;
+            ExtStripping = e.Stripping ?? false;
             ExtStrippingThickness = NumberInput.Format((decimal?)e.StrippingThicknessM);
-            ExtBulk = e.BulkExcavation ?? true;
+            ExtBulk = e.BulkExcavation ?? false;
             ExtHardcore = NumberInput.Format((decimal?)e.HardcoreThicknessM);
-            ExtTrenches = e.WallTrenches ?? true;
-            ExtBuried = e.BuriedVolumes ?? true;
+            ExtTrenches = e.WallTrenches ?? false;
+            ExtBuried = e.BuriedVolumes ?? false;
             ExtTrenchDepth = NumberInput.Format((decimal?)e.WallTrenchDepthM);
             ExtTrenchMargin = NumberInput.Format((decimal?)e.WallTrenchMarginM);
             ExtSlabsLowest = e.SlabsOnLowestLevel ?? false;
@@ -514,10 +514,10 @@ namespace DanCI.BOQ.UI.ViewModels
             ExtGutters = e.GuttersAndFascias ?? true;
             ExtCeilings = e.Ceilings ?? true;
             ExtCurtainWalls = e.CurtainWalls ?? true;
-            ExtSkirtings = e.Skirtings ?? true;
+            ExtSkirtings = e.Skirtings ?? false;
             ExtVrdByTypeName = e.VrdByTypeName ?? true;
             ExtFormworkFrameworkOnly = e.FormworkFrameworkOnly ?? true;
-            ExtEstimatedFinishes = e.EstimatedFinishes ?? true;
+            ExtEstimatedFinishes = e.EstimatedFinishes ?? false;
             ExtWallTilingHeightM = e.WallTilingHeightM ?? 2.10;
             RebarRatios.Clear();
             foreach (var r in effective.RebarRatios ?? new List<DanCI.BOQ.Core.Extraction.RebarRatio>())
@@ -542,6 +542,7 @@ namespace DanCI.BOQ.UI.ViewModels
             }
             return new DanCI.BOQ.Core.Extraction.ProjectExtraction
             {
+                Version = DanCI.BOQ.Core.Extraction.ProjectExtraction.CurrentVersion,
                 NaturalGroundLevel = ExtGroundLevel == NoGroundLevel || string.IsNullOrWhiteSpace(ExtGroundLevel) ? string.Empty : ExtGroundLevel,
                 NaturalGroundOffsetM = Num(ExtGroundOffset, "décalage du terrain naturel (m)", -50, 50),
                 BulkingFactor = Num(ExtBulking, "coefficient de foisonnement", 1, 2),

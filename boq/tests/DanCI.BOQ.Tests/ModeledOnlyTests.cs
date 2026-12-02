@@ -220,3 +220,49 @@ namespace DanCI.BOQ.Tests
         }
     }
 }
+
+namespace DanCI.BOQ.Tests
+{
+    using DanCI.BOQ.Core.Extraction;
+    using Xunit;
+
+    public class LegacyProjectSettingsTests
+    {
+        [Fact]
+        public void Anciens_reglages_du_projet_ne_rallument_pas_les_estimations()
+        {
+            // Enregistrement d'avant 0.117.0 : toutes les cases « estimer » recopiees cochees, sans version.
+            var old = System.Text.Json.JsonSerializer.Deserialize<ProjectExtraction>(
+                "{\"finitionsEstimees\":true,\"plinthes\":true,\"fouillesSousMurs\":true,\"volumesEnterres\":true,\"pleineMasse\":true,\"decapage\":true," +
+                "\"niveauTerrainNaturel\":\"TN\",\"gardeCorps\":false}");
+            var s = new ExtractionSettings();
+            old.ApplyTo(s);
+            Assert.True(old.LegacyEstimatesIgnored);
+            Assert.False(s.EstimatedFinishes.Enabled);
+            Assert.False(s.SecondWork.Skirtings);
+            Assert.False(s.WallTrenches.Enabled);
+            Assert.False(s.Excavation.BuriedVolumes);
+            Assert.False(s.GeneralEarthworks.BulkExcavation);
+            Assert.False(s.GeneralEarthworks.Stripping);
+            // Les autres reglages du projet restent appliques.
+            Assert.Equal("TN", s.Excavation.NaturalGroundLevel);
+            Assert.False(s.SecondWork.Railings);
+        }
+
+        [Fact]
+        public void Choix_enregistre_avec_la_nouvelle_version_respecte()
+        {
+            var now = ProjectExtraction.From(new ExtractionSettings());
+            Assert.Equal(ProjectExtraction.CurrentVersion, now.Version);
+            Assert.False(now.EstimatedFinishes);
+            Assert.False(now.WallTrenches);
+            now.EstimatedFinishes = true;   // l'utilisateur coche explicitement
+            var json = System.Text.Json.JsonSerializer.Serialize(now);
+            var back = System.Text.Json.JsonSerializer.Deserialize<ProjectExtraction>(json);
+            var s = new ExtractionSettings();
+            back.ApplyTo(s);
+            Assert.True(s.EstimatedFinishes.Enabled);
+            Assert.False(back.LegacyEstimatesIgnored);
+        }
+    }
+}

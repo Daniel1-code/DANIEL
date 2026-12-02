@@ -3843,6 +3843,12 @@ Le kit personnel de l'éditeur (hors dépôt) contient :
 - **Rappel (0.115.0)** : enduits, peintures, carrelages, faïence, plafonds, plinthes, hérisson et polyane ne sont comptés que s'ils sont modélisés (couches des murs et des sols, plinthes dessinées).
 - Inchangé : un mur non structurel modélisé en béton reste métré en maçonnerie de blocs (élément du modèle, reclassé et signalé).
 
+## 4 sexagies. Les anciens réglages du projet ne rallument plus les estimations (0.118.0)
+
+- **Cause du problème :** en enregistrant les « Paramètres du projet », les versions précédentes recopiaient dans le projet TOUTES les cases du métré, y compris « estimer les finitions », « plinthes », « fouilles sous murs », « volumes enterrés », « pleine masse », « décapage », cochées par défaut à l'époque. Ces réglages du projet passant avant ceux de l'installation, les estimations revenaient malgré la 0.117.0.
+- **Correction :** les réglages du projet portent maintenant une version. Ceux enregistrés avant 0.118.0 gardent tout (terrain naturel, ratios d'armatures, garde-corps…) SAUF ces cases « estimer », qui reprennent les valeurs de l'installation (désactivées). Une note « REGLAGES_PROJET_ANCIENS » l'indique dans l'audit. Une case cochée et enregistrée avec la nouvelle version est respectée.
+- La fenêtre « Réglages du métré » affiche ces cases décochées par défaut.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

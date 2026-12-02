@@ -65,6 +65,13 @@ namespace DanCI.BOQ.Addin.Analysis
 
             BoqLog.Info("Analyse : " + doc.Title + " — portée " + request.Scope.Describe());
             ExtractionReport report = ModelExtractor.Extract(doc, extraction, load.Configuration?.SteelProfiles, request, progress);
+            if (projectExtraction?.LegacyEstimatesIgnored == true)
+            {
+                report.Notes.Add(new BoqIssue(IssueSeverity.Info, "REGLAGES_PROJET_ANCIENS",
+                    "Réglages du métré de ce projet enregistrés avant la version 0.117.0 : leurs cases « estimer » (finitions, plinthes, fouilles, " +
+                    "volumes enterrés, décapage, pleine masse) sont ignorées — rien n'est estimé hors coffrage et armatures. " +
+                    "Pour en réactiver une : Paramètres du projet > Réglages du métré, cochez-la puis enregistrez."));
+            }
             progress.Report("Calcul du BOQ et audit", 0, 0);
 
             BoqResult boq = null;
