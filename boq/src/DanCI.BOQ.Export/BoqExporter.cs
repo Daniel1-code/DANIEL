@@ -18,7 +18,7 @@ namespace DanCI.BOQ.Export
         public List<string> Warnings { get; } = new List<string>();
     }
 
-    /// <summary>Excel + PDF + Word + CSV bruts. Un format en echec n'empeche pas les autres.</summary>
+    /// <summary>Maquette 3D + Excel + PDF + Word + CSV bruts. Un format en echec n'empeche pas les autres.</summary>
     public static class BoqExporter
     {
         public static ExportResult ExportAll(ExportContext ctx, string folder, string stem)
@@ -31,6 +31,14 @@ namespace DanCI.BOQ.Export
                 result.Warnings.Add("Image de page de garde introuvable (document produit sans elle) : " + missingImage);
             }
 
+            // Maquette 3D interactive (HTML autonome) : ecrite AVANT le classeur, qui y renvoie par ses liens « Voir en 3D ».
+            ctx.Viewer3DFileName = null;
+            if (DanCI.BOQ.Export.Viewer3D.BoqViewer3DWriter.CanWrite(ctx))
+            {
+                string viewer = basePath + "_BOQ_3D.html";
+                Try(result, viewer, p => DanCI.BOQ.Export.Viewer3D.BoqViewer3DWriter.Write(ctx, p), "Maquette 3D");
+                if (result.Files.Contains(viewer)) ctx.Viewer3DFileName = Path.GetFileName(viewer);
+            }
             Try(result, basePath + "_BOQ.xlsx", p => BoqWorkbookWriter.Write(ctx, p), "Excel");
             string missing = MissingPdfComponents();
             if (missing != null)

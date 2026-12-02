@@ -149,6 +149,23 @@ namespace DanCI.BOQ.Export.Excel
         }
 
         // ---------------------------------------------------------------- 2. BOQ
+        /// <summary>
+        /// Lien « Voir en 3D » (colonne H) : ouvre la maquette 3D sur les elements de la ligne (et du niveau en BOQ par niveau).
+        /// Rien si pas de maquette ou si la ligne n'a aucun element dessine (forfait, estimation sans forme).
+        /// </summary>
+        private static void Link3D(IXLWorksheet ws, int row, ExportContext ctx, BoqLine line, string level)
+        {
+            if (string.IsNullOrEmpty(ctx.Viewer3DFileName) || ctx.Geometry == null || line == null) return;
+            bool drawn = line.Contributions.Any(c => ctx.Geometry.Elements.ContainsKey(ModelGeometry.KeyOf(c.Element)) &&
+                                                     (level == null || c.Element.Level == level));
+            if (!drawn) return;
+            IXLCell cell = ws.Cell(row, 8);
+            cell.Value = "◆ Voir en 3D";
+            cell.SetHyperlink(new XLHyperlink(new Uri(DanCI.BOQ.Export.Viewer3D.BoqViewer3DWriter.LinkFor(ctx.Viewer3DFileName, line.Code, level), UriKind.Relative)));
+            cell.Style.Font.SetFontColor(XLColor.FromHtml("#0078A8")).Font.SetUnderline(XLFontUnderlineValues.Single);
+            cell.Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+        }
+
         private static BoqSheetMap Boq(IXLWorksheet ws, ExportContext ctx)
         {
             var map = new BoqSheetMap();
@@ -184,7 +201,12 @@ namespace DanCI.BOQ.Export.Excel
             {
                 ws.Cell(header, c + 1).Value = headers[c];
             }
-            ws.Range(header, 1, header, 7).Style.Font.SetBold().Font.SetFontColor(XLColor.White)
+            if (!string.IsNullOrEmpty(ctx.Viewer3DFileName))
+            {
+                ws.Cell(header, 8).Value = "Maquette 3D";
+                ws.Column(8).Width = 14;
+            }
+            ws.Range(header, 1, header, string.IsNullOrEmpty(ctx.Viewer3DFileName) ? 7 : 8).Style.Font.SetBold().Font.SetFontColor(XLColor.White)
                 .Fill.SetBackgroundColor(Blue).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center)
                 .Alignment.SetVertical(XLAlignmentVerticalValues.Center).Alignment.SetWrapText();
             ws.Row(header).Height = 28;
@@ -243,6 +265,7 @@ namespace DanCI.BOQ.Export.Excel
                                           (line.UnitPrice.HasValue ? string.Empty : " — sans prix");
                     ws.Cell(r, 7).Style.Font.SetFontColor(XLColor.Gray);
                     map.LineAmounts[line.Code] = "F" + r;
+                    Link3D(ws, r, ctx, line, null);
                     r++;
                 }
                 int last = r - 1;
@@ -740,6 +763,7 @@ namespace DanCI.BOQ.Export.Excel
                                               (a.Share < 1m ? " — " + (a.Share * 100m).ToString("0.#", Fr) + " % de l'article" : string.Empty);
                         ws.Cell(r, 7).Style.Font.SetFontColor(XLColor.Gray);
                         levelRows.Add((r, a));
+                        Link3D(ws, r, ctx, a.Line, b.IsWithoutLevel ? null : b.Level);
                         r++;
                     }
                     ws.Cell(r, 2).Value = "Sous-total lot " + lot.Code + " — " + (b.IsWithoutLevel ? "sans niveau" : b.Level);

@@ -25,6 +25,12 @@ namespace DanCI.BOQ.Export
         /// <summary>Titulaire de la licence (pied de page « Licence : … ») ; null pendant l'essai.</summary>
         public string LicensedTo { get; set; }
         public BoqResult Boq { get; set; }
+
+        /// <summary>Formes 3D des elements (maquette 3D interactive) ; null = pas de maquette 3D (IFC, tests).</summary>
+        public ModelGeometry Geometry { get; set; }
+
+        /// <summary>Nom du fichier de la maquette 3D (meme dossier que le classeur) : liens « Voir en 3D » de l'Excel ; null = sans lien.</summary>
+        public string Viewer3DFileName { get; set; }
         public AuditReport Audit { get; set; }
         public BoqConfiguration Configuration { get; set; }
         /// <summary>Comptages et longueurs calcules par Revit (recoupement) ; vide hors Revit.</summary>

@@ -1324,7 +1324,17 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                     new[] { "<projet>_BOQ.pdf", "Devis signé : page de garde, BOQ, BPU, descriptif, temps unitaires, sous-détail, hypothèses à valider, récapitulatifs, signatures, code de vérification, Gantt, suivi et situation de travaux." },
                     new[] { "<projet>_Devis.docx", "Devis Word modifiable : page de garde, note de méthode, BOQ, BPU, hypothèses à valider, récapitulatifs, totaux et montant en lettres, conditions de l'offre, visas et signatures." },
                     new[] { "<projet>_Planning_MSProject.xml", "Planning pour MS Project et Primavera P6." },
+                    new[] { "<projet>_BOQ_3D.html", "Maquette 3D interactive : s'ouvre d'un double-clic dans Chrome ou Edge, sans Internet ni Revit (voir ci-dessous)." },
                     new[] { "CSV bruts", "Lignes du BOQ et métré élément par élément, pour d'autres outils." });
+                H2(col, "La maquette 3D interactive");
+                P(col, "À gauche, le bâtiment en 3D ; à droite, le BOQ. Clic gauche + glisser : tourner ; clic droit (ou Maj) + glisser : déplacer ; molette : zoom. " +
+                       "Cliquez une ligne du BOQ (ou un lot) : ses éléments s'allument en orange, les autres passent en transparence (bouton « Transparence » pour les masquer). " +
+                       "Cliquez un élément du bâtiment : sa fiche (catégorie, type, niveau, identifiant Revit) et ses lignes du BOQ s'affichent. La liste « Tous les niveaux » isole un niveau.");
+                P(col, "Dans le classeur Excel, feuille BOQ, la colonne « Maquette 3D » porte un lien « Voir en 3D » sur chaque ligne dessinée : il ouvre la maquette sur cette ligne " +
+                       "(et sur son niveau en BOQ par niveau). Gardez le fichier HTML dans le même dossier que le classeur. Selon la version d'Excel, le lien peut ouvrir la maquette " +
+                       "sans aller sur la ligne : cherchez alors le n° de l'article dans la zone de recherche.");
+                P(col, "La maquette est un support visuel : les quantités viennent du BOQ, jamais de cette vue. Les familles très détaillées sont montrées en volume simplifié, " +
+                       "les pièces seulement quand on les sélectionne ; les forfaits et lignes estimées sans élément n'ont pas de lien.");
                 H2(col, "Les feuilles du classeur Excel");
                 Table(col, new[] { "Feuille", "Contenu" },
                     new[] { "Page de garde, Synthèse visuelle, Tableau interactif, Tableau de bord", "Présentation du devis et indicateurs ; le tableau interactif se pilote par niveau et par lot (listes déroulantes)." },

@@ -27,5 +27,7 @@
   <ItemGroup>
     <!-- Photo de l'auteur (guide utilisateur), recadree en cercle. -->
     <EmbeddedResource Include="Assets\author.png" LogicalName="DanCI.BOQ.Export.author.png" />
+    <!-- Maquette 3D interactive : page HTML autonome (WebGL), donnees inserees a l'export. -->
+    <EmbeddedResource Include="Assets\viewer3d.html" LogicalName="DanCI.BOQ.Export.viewer3d.html" />
   </ItemGroup>
 </Project>

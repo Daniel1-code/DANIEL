@@ -487,6 +487,16 @@ namespace DanCI.BOQ.Addin.Analysis
             {
                 imageWarnings.Add("Images de la conception non produites : " + ex.Message);
             }
+            // Maquette 3D interactive (fichier HTML a cote du classeur) : formes lues en lecture seule.
+            try
+            {
+                ctx.Geometry = ModelGeometryReader.Read(doc, outcome.Boq?.AllLines.SelectMany(l => l.Contributions).Select(c => c.Element) ?? Enumerable.Empty<ElementQuantity>());
+                imageWarnings.AddRange(ctx.Geometry.Warnings.Select(w => "Maquette 3D : " + w));
+            }
+            catch (Exception ex)
+            {
+                imageWarnings.Add("Maquette 3D non produite : " + ex.Message);
+            }
             DanCI.BOQ.Export.ExportResult result = DanCI.BOQ.Export.BoqExporter.ExportAll(ctx, folder, stem);
             result.Warnings.AddRange(imageWarnings);
             result.Files.AddRange(ctx.DesignImages.Select(i => i.Path));

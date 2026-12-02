@@ -3806,6 +3806,16 @@ Le kit personnel de l'éditeur (hors dépôt) contient :
 - **Icônes sur les tuiles de totaux :** travaux HT, majorations, total HT, TVA, et TTC en vert.
 - **Signature** discrète en bas de la navigation : « DanCI version · Dan Consult Intelligence ».
 
+## 4 duodenonagies-quinquaginta-sex. Maquette 3D interactive du BOQ (0.114.0)
+
+- **Nouveau fichier d'export `<projet>_BOQ_3D.html`** : le bâtiment en 3D et le BOQ dans une seule page, qui s'ouvre d'un double-clic dans Chrome ou Edge, **sans Internet et sans Revit** (WebGL, aucune bibliothèque externe).
+- **Ligne → 3D :** clic sur une ligne (ou un lot) du BOQ : ses éléments s'allument, les autres passent en transparence ou sont masqués ; recadrage automatique.
+- **3D → ligne :** clic sur un élément : fiche (catégorie, famille : type, niveau, identifiant Revit, lien RVT) et ses lignes du BOQ, cliquables.
+- **Excel :** feuille BOQ, colonne H « Maquette 3D » avec un lien « Voir en 3D » par ligne dessinée (`fichier.html#L=code`, et `&N=niveau` en BOQ par niveau). Aucun lien pour les forfaits et les lignes sans élément dessiné.
+- **Lecture des formes (Revit) :** lecture seule, sans transaction ; éléments des liens RVT placés avec la transformation du lien ; pièces par leur volume (montrées seulement quand on les sélectionne) ; au-delà de 6 000 triangles par élément, de 1,5 million au total ou de 90 s de lecture : boîte englobante (« volume simplifié »), signalée dans les avertissements de l'export.
+- **Taille :** sommets quantifiés sur 16 bits dans la boîte du modèle et dédoublonnés par élément (précision : étendue du modèle / 65 535, soit ~1,5 mm pour 100 m).
+- **Limites honnêtes :** non testé dans Revit ici (testé avec un bâtiment d'essai) ; selon la version d'Excel, le lien peut ouvrir la page sans aller sur la ligne (recherche par n° d'article disponible) ; les quantités ne viennent jamais de la vue 3D. Pas de maquette pour l'analyse d'un fichier IFC (pas de lecture de formes IFC).
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
