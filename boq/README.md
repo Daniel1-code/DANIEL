@@ -3836,6 +3836,13 @@ Le kit personnel de l'éditeur (hors dépôt) contient :
 - **Seules estimations restantes :** armatures (ratio) et coffrages des éléments en béton armé (plus béton de propreté, fouilles, remblai et évacuation des terres, déduits des fondations).
 - **Limites honnêtes :** non testé dans Revit ici (règles testées par tests unitaires). Le rattachement pièce → sol utilise l'emprise (boîte) du sol : avec plusieurs sols superposés au même niveau, c'est le plus petit qui est choisi. La surface d'une pièce ne compte pas le carrelage sous les seuils de portes.
 
+## 4 duodenonagies-quinquaginta-novem. Seuls le coffrage et les armatures sont estimés (0.117.0)
+
+- **Plus rien d'estimé par défaut, sauf le coffrage et les armatures des éléments porteurs en béton armé** (armatures modélisées comptées telles quelles, sinon ratio kg/m³ marqué « Estimé »).
+- **Désactivés par défaut** (réactivables dans `extraction.json`, marqués « Estimé » s'ils le sont) : fouilles des fondations (`terrassement.fouillesFondations`), volumes enterrés (`terrassement.volumesEnterres`), fouilles sous murs (`fouillesSousMurs.actif`), béton de propreté (`betonProprete.actif`), décapage, pleine masse, remblai et évacuation (`terrassementsGeneraux`).
+- **Rappel (0.115.0)** : enduits, peintures, carrelages, faïence, plafonds, plinthes, hérisson et polyane ne sont comptés que s'ils sont modélisés (couches des murs et des sols, plinthes dessinées).
+- Inchangé : un mur non structurel modélisé en béton reste métré en maçonnerie de blocs (élément du modèle, reclassé et signalé).
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

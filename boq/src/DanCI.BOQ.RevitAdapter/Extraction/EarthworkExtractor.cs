@@ -34,6 +34,8 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
 
         public void Extract(ExtractionReport report)
         {
+            // Fouilles et beton de proprete : estimes, donc seulement si on les active (desactives par defaut).
+            if (!(settings.Excavation?.FoundationPits ?? false) && !(settings.Blinding?.Enabled ?? false)) return;
             Document doc = describer.Document;
             List<Element> foundations = new FilteredElementCollector(doc)
                 .OfCategory(BuiltInCategory.OST_StructuralFoundation)
@@ -45,8 +47,8 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                 return;
             }
 
-            double? groundZ = GroundElevation(doc);
-            if (groundZ == null)
+            double? groundZ = settings.Excavation.FoundationPits ? GroundElevation(doc) : null;
+            if (groundZ == null && settings.Excavation.FoundationPits)
             {
                 report.Notes.Add(new BoqIssue(IssueSeverity.Warning, "TERRASSEMENT_NON_CONFIGURE",
                     string.IsNullOrWhiteSpace(settings.Excavation?.NaturalGroundLevel)
@@ -101,7 +103,7 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             var fr = CultureInfo.GetCultureInfo("fr-FR");
 
             // Beton de proprete.
-            double blinding = BlindingRule.Volume(areaM2, perimeterM, settings.Blinding);
+            double blinding = settings.Blinding.Enabled ? BlindingRule.Volume(areaM2, perimeterM, settings.Blinding) : 0;
             if (blinding > 0)
             {
                 ElementQuantity b = describer.Describe(f);
@@ -124,7 +126,7 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                 return;
             }
             double depthM = RevitUnits.ToMeters(groundZ.Value - bottomZ) +
-                            (settings.Excavation.IncludeBlinding ? settings.Blinding.ThicknessM : 0);
+                            (settings.Excavation.IncludeBlinding && settings.Blinding.Enabled ? settings.Blinding.ThicknessM : 0);
             ElementQuantity q = describer.Describe(f);
             q.Kind = QuantityKinds.Excavation;
             q.Unit = BoqUnit.CubicMeter;
@@ -151,7 +153,7 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                 {
                     double zt = describer.ToHost(new XYZ(corners[0].X, corners[0].Y, groundZ.Value)).Z;
                     double zb = describer.ToHost(bottom.Origin).Z
-                                - (settings.Excavation.IncludeBlinding ? UnitUtils.ConvertToInternalUnits(settings.Blinding.ThicknessM, UnitTypeId.Meters) : 0);
+                                - (settings.Excavation.IncludeBlinding && settings.Blinding.Enabled ? UnitUtils.ConvertToInternalUnits(settings.Blinding.ThicknessM, UnitTypeId.Meters) : 0);
                     double margin = UnitUtils.ConvertToInternalUnits(settings.Excavation.WorkingMarginM, UnitTypeId.Meters);
                     double slope = UnitUtils.ConvertToInternalUnits(depthM * Math.Max(0, settings.Excavation.SlopeHorizontalPerVertical), UnitTypeId.Meters);
                     q.Parameters[Excavation3D.Parameter] = Excavation3D.Encode(new[]

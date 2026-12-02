@@ -489,7 +489,7 @@ namespace DanCI.BOQ.Tests
                 Q(3, QuantityKinds.Stripping, 200, BoqUnit.SquareMeter, "OST_Floors")
             };
             var notes = new List<BoqIssue>();
-            EarthworkBalance.Apply(list, new GeneralEarthworkSettings(), notes);
+            EarthworkBalance.Apply(list, new GeneralEarthworkSettings { Backfill = true, SpoilRemoval = true, BulkExcavation = true }, notes);
             Assert.Equal(2.7, list.Single(q => q.Kind == QuantityKinds.Backfill).Value, 6);                       // 4 - 1,2 - 0,1
             Assert.Equal((4.0 - 2.7) * 1.25, list.Single(q => q.Kind == QuantityKinds.SpoilRemoval && q.ElementId == 1).Value, 6);
             Assert.Equal(125, list.Single(q => q.Kind == QuantityKinds.SpoilRemoval && q.ElementId == 2).Value, 6);

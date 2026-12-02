@@ -112,7 +112,10 @@
     "solsParPiece": true
   },
 
-  // Fouilles des fondations : TOUJOURS ESTIMÉES (non modélisées). Fond = dessous de la
+  // RIEN N'EST ESTIMÉ PAR DÉFAUT dans les terrassements (fouilles, volumes enterrés, béton de propreté,
+  // remblai, évacuation) : seuls le coffrage et les armatures du béton armé sont estimés.
+  // Mettre fouillesFondations / volumesEnterres / actif à true pour les retrouver (marqués « Estimé »).
+  // Fouilles des fondations : ESTIMÉES (non modélisées). Fond = dessous de la
   // fondation (et du béton de propreté), tête = terrain naturel. Sans niveau de terrain naturel
   // désigné, les fouilles ne sont pas calculées et l'audit le signale.
   "terrassement": {
@@ -120,10 +123,11 @@
     "decalageM": 0,
     "surlargeurM": 0.30,
     "talusHsurV": 0,
+    "fouillesFondations": false,
     "inclureProprete": true,
     // Excavation des volumes enterrés : volume occupé par chaque élément (murs, dalles, poteaux, longrines,
     // réseaux…) situé sous le terrain naturel, hors fondations (leurs fouilles sont comptées à part).
-    "volumesEnterres": true
+    "volumesEnterres": false
   },
 
   // Fouilles en rigole sous les murs du niveau bas (murs qui partent du sol), sur tout leur tracé :
@@ -132,7 +136,7 @@
   // Un mur sur semelle filante modélisée n'est pas recreusé. Article 01.06 ; remblai et évacuation
   // en déduisent le volume enterré du mur (épaisseur × profondeur).
   "fouillesSousMurs": {
-    "actif": true,
+    "actif": false,
     "profondeurM": 0.80,
     "surlargeurParCoteM": 0.20,
     "largeurMinM": 0.40,
@@ -141,7 +145,7 @@
   },
 
   // Béton de propreté sous les fondations : face inférieure élargie du débord × épaisseur.
-  "betonProprete": { "epaisseurM": 0.05, "debordM": 0.05 },
+  "betonProprete": { "actif": false, "epaisseurM": 0.05, "debordM": 0.05 },
 
   // Pieux : fondations dont le nom de famille OU de type contient l'un de ces motifs.
   // Ils donnent : béton (02.06), longueur de forage (02.07, hauteur de l'enveloppe), nombre
@@ -220,9 +224,9 @@
     "decapage": false,
     "decapageEpaisseurM": 0.20,
     "decapageDebordM": 1.0,
-    "pleineMasse": true,
-    "remblai": true,
-    "evacuation": true,
+    "pleineMasse": false,
+    "remblai": false,
+    "evacuation": false,
     "coefficientFoisonnement": 1.25,
     "evacuerTerreVegetale": true
   },

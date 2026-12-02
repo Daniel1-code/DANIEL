@@ -805,8 +805,8 @@ namespace DanCI.BOQ.Export.Pdf
                 Note(col, "Seul ce qui est dans le modèle",
                     "Les désignations du BOQ, du bordereau des prix et du planning reprennent les familles, types et matériaux de VOTRE modèle Revit, et le BOQ descriptif " +
                     "reprend la Description et les Commentaires de vos types. Charpente métallique, assemblages, plomberie, électricité et climatisation ne sont JAMAIS estimés : " +
-                    "seuls les éléments présents dans la maquette entrent au BOQ. Les seuls ouvrages déduits des éléments sont signalés : coffrage et armatures des éléments " +
-                    "structurels en béton (sauf dallages : ni sous-face coffrée ni armatures), fouilles, béton de propreté, remblai et évacuation des terres. " +
+                    "seuls les éléments présents dans la maquette entrent au BOQ. Les SEULS ouvrages estimés sont le coffrage et les armatures des éléments porteurs " +
+                    "en béton armé (sauf dallages : ni sous-face coffrée ni armatures). Fouilles, béton de propreté, remblai et évacuation des terres ne sont pas estimés par défaut. " +
                     "Enduits, peintures, carrelages, plinthes, hérisson et polyane ne sont comptés QUE s'ils sont modélisés (couches des murs et des sols, plinthes en profils " +
                     "ou familles) : rien n'est estimé à leur place.", Blue);
                 Figure(col, WorkflowSvg(), "Le parcours type, du modèle au dossier d'exports (schéma).", 110);
@@ -965,14 +965,15 @@ namespace DanCI.BOQ.Export.Pdf
                     "Onglet Niveaux > éléments du niveau : chaque élément porte son corps d'état (colonne « Corps d'état ») et la liste suit le classement : " +
                     "gros œuvre d'abord, puis second œuvre (un mur et son enduit : « Gros œuvre + Second œuvre »).",
                     "Murs non structurels (architecturaux) : maçonnerie de blocs de ciment creux de 15 cm (jusqu'à 17,5 cm d'épaisseur) ou de 20 cm, même s'ils sont modélisés en béton ; ouvertures déduites.",
-                    "Terrassement : fouilles en rigole sous les murs du premier niveau (profondeur et surlargeur réglables), fouilles sous poteaux (semelles isolées), " +
-                    "fouilles sous semelles filantes, et excavation du volume occupé par chaque élément situé sous le terrain naturel.",
+                    "Terrassement (désactivé par défaut, à activer dans extraction.json) : fouilles en rigole sous les murs du premier niveau, fouilles sous poteaux et sous semelles, " +
+                    "excavation des volumes enterrés.",
                     "Gros œuvre détaillé d'après Revit : poteaux (section, hauteur, nombre), poutres (section, longueur totale, nombre), murs par type " +
                     "(épaisseur, longueur totale, hauteur), dalles (épaisseur, surface), fondations (dimensions, nombre).",
                     "Plomberie : tout ce qui est modélisé — canalisations et tuyaux souples par diamètre, calorifuges, appareils sanitaires, raccords, accessoires.",
-                    "Estimés (marqués Estimé) : béton de propreté sous fondations, remblai des fouilles et évacuation des terres foisonnées. Désactivés par défaut (rien n'est compté " +
-                    "s'il n'est pas modélisé) : finitions estimées, plinthes par périmètre des pièces, hérisson et polyane estimés, décapage (réactivables dans extraction.json).",
-                    "Terrassements : fouilles calculées sous les fondations depuis le terrain naturel, décapage, remblai, évacuation avec foisonnement.",
+                    "Estimés (marqués Estimé) : UNIQUEMENT le coffrage et les armatures (ratio kg/m³ quand elles ne sont pas modélisées) des éléments porteurs en béton armé. " +
+                    "Désactivés par défaut (rien n'est compté s'il n'est pas modélisé) : enduits, peintures, carrelages, faïence, plafonds et plinthes estimés, hérisson et polyane, " +
+                    "fouilles, béton de propreté, volumes enterrés, décapage, remblai et évacuation (réactivables dans extraction.json).",
+                    "Terrassements (si activés) : fouilles calculées sous les fondations depuis le terrain naturel, décapage, remblai, évacuation avec foisonnement.",
                     "Menuiseries, charpente métallique, couverture, étanchéité, réseaux : comptés selon les règles du catalogue.",
                     "Chaque quantité est rattachée à un article du catalogue (regles_mapping.json) ; ce qui ne correspond à aucun article va dans « Exclus » avec la raison.");
                 Note(col, "Phases et maquettes liées",

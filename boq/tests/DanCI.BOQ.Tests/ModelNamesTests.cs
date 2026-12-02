@@ -125,7 +125,7 @@ namespace DanCI.BOQ.Tests
             Assert.DoesNotContain(list, q => q.Kind == QuantityKinds.Backfill && q.ElementId == 2);
             Assert.Contains(list, q => q.Kind == QuantityKinds.SpoilRemoval && q.ElementId == 2 && System.Math.Abs(q.Value - 2.5) < 1e-9);
             BoqConfiguration c = ConfigurationLoader.LoadDirectory(TestData.ConfigDirectory()).Configuration;
-            Assert.True(c.Extraction.GeneralEarthworks.Backfill);
+            Assert.False(c.Extraction.GeneralEarthworks.Backfill);   // rien d'estime par defaut hors coffrage et armatures
             Assert.True(c.Extraction.Excavation.IncludeBlinding);
         }
     }

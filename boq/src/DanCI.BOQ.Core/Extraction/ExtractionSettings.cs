@@ -188,22 +188,28 @@ namespace DanCI.BOQ.Core.Extraction
         [JsonPropertyName("inclureProprete")] public bool IncludeBlinding { get; set; } = true;
 
         /// <summary>Excavation des volumes enterres : volume de chaque element situe sous le terrain naturel (hors fondations).</summary>
-        [JsonPropertyName("volumesEnterres")] public bool BuriedVolumes { get; set; } = true;
+        [JsonPropertyName("volumesEnterres")] public bool BuriedVolumes { get; set; }
+
+        /// <summary>
+        /// Fouilles des fondations (ESTIMEES, non modelisees) : desactive par defaut. Seuls le coffrage et les
+        /// armatures des elements porteurs en beton arme sont estimes ; rien d'autre qui ne soit dans le modele.
+        /// </summary>
+        [JsonPropertyName("fouillesFondations")] public bool FoundationPits { get; set; }
     }
 
     /// <summary>Beton de proprete sous les fondations : face inferieure x epaisseur, avec debord.</summary>
     public sealed class GeneralEarthworkSettings
     {
         /// <summary>Decapage de terre vegetale sous l'emprise (sols du niveau le plus bas + debord).</summary>
-        [JsonPropertyName("decapage")] public bool Stripping { get; set; } = true;
+        [JsonPropertyName("decapage")] public bool Stripping { get; set; }
         [JsonPropertyName("decapageEpaisseurM")] public double StrippingThicknessM { get; set; } = 0.20;
         [JsonPropertyName("decapageDebordM")] public double StrippingMarginM { get; set; } = 1.0;
         /// <summary>Fouille en pleine masse sous les sols situes sous le terrain naturel (sous-sols).</summary>
-        [JsonPropertyName("pleineMasse")] public bool BulkExcavation { get; set; } = true;
+        [JsonPropertyName("pleineMasse")] public bool BulkExcavation { get; set; }
         /// <summary>Remblai des fouilles = fouille - beton enterre - beton de proprete.</summary>
-        [JsonPropertyName("remblai")] public bool Backfill { get; set; } = true;
+        [JsonPropertyName("remblai")] public bool Backfill { get; set; }
         /// <summary>Evacuation des terres excedentaires, foisonnees.</summary>
-        [JsonPropertyName("evacuation")] public bool SpoilRemoval { get; set; } = true;
+        [JsonPropertyName("evacuation")] public bool SpoilRemoval { get; set; }
         [JsonPropertyName("coefficientFoisonnement")] public double BulkingFactor { get; set; } = 1.25;
         /// <summary>La terre vegetale decapee est evacuee (sinon : stockee et reutilisee sur place).</summary>
         [JsonPropertyName("evacuerTerreVegetale")] public bool RemoveTopsoil { get; set; } = true;
@@ -215,7 +221,7 @@ namespace DanCI.BOQ.Core.Extraction
     /// </summary>
     public sealed class WallTrenchSettings
     {
-        [JsonPropertyName("actif")] public bool Enabled { get; set; } = true;
+        [JsonPropertyName("actif")] public bool Enabled { get; set; }
         /// <summary>Profondeur du fond de fouille sous le terrain naturel (ou sous la base du mur sans TN), m.</summary>
         [JsonPropertyName("profondeurM")] public double DepthM { get; set; } = 0.80;
         /// <summary>Surlargeur de chaque cote du mur, m.</summary>
@@ -323,6 +329,8 @@ namespace DanCI.BOQ.Core.Extraction
 
     public sealed class BlindingSettings
     {
+        /// <summary>Beton de proprete ESTIME sous les fondations : desactive par defaut (rien d'estime hors coffrage et armatures).</summary>
+        [JsonPropertyName("actif")] public bool Enabled { get; set; }
         [JsonPropertyName("epaisseurM")] public double ThicknessM { get; set; } = 0.05;
         [JsonPropertyName("debordM")] public double OverhangM { get; set; } = 0.05;
     }

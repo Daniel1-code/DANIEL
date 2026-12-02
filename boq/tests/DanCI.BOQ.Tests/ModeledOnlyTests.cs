@@ -189,3 +189,34 @@ namespace DanCI.BOQ.Tests
         }
     }
 }
+
+namespace DanCI.BOQ.Tests
+{
+    using DanCI.BOQ.Core.Configuration;
+    using Xunit;
+
+    public class OnlyFormworkAndRebarEstimatedTests
+    {
+        [Fact]
+        public void Seuls_coffrage_et_armatures_sont_estimes_par_defaut()
+        {
+            var s = ConfigurationLoader.LoadDirectory(TestData.ConfigDirectory()).Configuration.Extraction;
+            Assert.False(s.EstimatedFinishes.Enabled);          // enduits, peinture, carrelage, faience, plafonds
+            Assert.False(s.SecondWork.Skirtings);               // plinthes par perimetre
+            Assert.False(s.SlabsOnGrade.Hardcore);
+            Assert.False(s.SlabsOnGrade.Polythene);
+            Assert.False(s.Excavation.FoundationPits);
+            Assert.False(s.Excavation.BuriedVolumes);
+            Assert.False(s.Blinding.Enabled);
+            Assert.False(s.WallTrenches.Enabled);
+            Assert.False(s.GeneralEarthworks.Stripping);
+            Assert.False(s.GeneralEarthworks.BulkExcavation);
+            Assert.False(s.GeneralEarthworks.Backfill);
+            Assert.False(s.GeneralEarthworks.SpoilRemoval);
+            // Memes valeurs sans fichier de reglages.
+            var d = new DanCI.BOQ.Core.Extraction.ExtractionSettings();
+            Assert.False(d.Excavation.FoundationPits || d.Excavation.BuriedVolumes || d.Blinding.Enabled || d.WallTrenches.Enabled ||
+                         d.GeneralEarthworks.BulkExcavation || d.GeneralEarthworks.Backfill || d.GeneralEarthworks.SpoilRemoval);
+        }
+    }
+}

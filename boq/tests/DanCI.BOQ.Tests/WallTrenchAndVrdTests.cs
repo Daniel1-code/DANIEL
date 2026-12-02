@@ -31,7 +31,7 @@ namespace DanCI.BOQ.Tests
             };
             var wallConcrete = new ElementQuantity { ElementId = 7, Kind = QuantityKinds.ConcreteVolume, Unit = BoqUnit.CubicMeter, Value = 6.0 };
             var list = new List<ElementQuantity> { trench, wallConcrete };
-            EarthworkBalance.Apply(list, new GeneralEarthworkSettings(), new List<BoqIssue>());
+            EarthworkBalance.Apply(list, new GeneralEarthworkSettings { Backfill = true, SpoilRemoval = true, BulkExcavation = true }, new List<BoqIssue>());
             ElementQuantity backfill = list.Single(q => q.Kind == QuantityKinds.Backfill);
             Assert.Equal(3.2, backfill.Value, 9);                  // 4,8 − 1,6 ; le beton du mur (6 m³) n'est pas enterre
         }
@@ -40,7 +40,7 @@ namespace DanCI.BOQ.Tests
         public void Fouilles_sous_murs_article_01_06()
         {
             BoqConfiguration config = ConfigurationLoader.LoadDirectory(TestData.ConfigDirectory()).Configuration;
-            Assert.True(config.Extraction.WallTrenches.Enabled);
+            Assert.False(config.Extraction.WallTrenches.Enabled);   // estimees : desactivees par defaut
             Assert.Equal(0.80, config.Extraction.WallTrenches.DepthM, 9);
             var q = new List<ElementQuantity>
             {
