@@ -91,6 +91,8 @@
       "quantitesDerivees": [ { "designation": "blocs 40×20×15", "unite": "U", "parUnite": 12.5,
         "source": "Bloc de 40 × 20 cm en face : 12,5 U/m², joints non déduits ; calculé sur la quantité brute (casse comprise)" } ] },
     { "code": "05.03", "lot": "05", "unite": "m2", "designation": "Maçonnerie (autres épaisseurs et matériaux)" },
+    { "code": "05.04", "lot": "05", "unite": "m2", "designation": "Murs non porteurs en béton (matériau du modèle)", "ventilerPar": "Type",
+      "description": "Murs non structurels dont l'âme est en béton dans le modèle : surface mesurée, matériau du modèle, sans coffrage ni armatures." },
 
     { "code": "06.01", "lot": "06", "unite": "m2", "designation": "Couverture (tôles ou matériau du modèle, surface réelle, pente incluse)" },
     { "code": "06.02", "lot": "06", "unite": "m2", "designation": "Étanchéité de toiture-terrasse, relevés compris" },
@@ -220,6 +222,8 @@
       "commentaire": "Assemblages MODÉLISÉS (extraction.json, acier.assemblagesModelises) : comptés par type ; leur masse va en 04.02." },
     { "id": "CM-BOULONNERIE-U", "ordre": 412, "si": { "nature": "Comptage", "parametres": { "Assemblage": "boulonnerie" } }, "article": "04.04" },
 
+    { "id": "MAC-AME-BETON", "ordre": 494, "si": { "nature": "Maconnerie", "parametres": { "AmeBeton": "oui" } }, "article": "05.04",
+      "commentaire": "Mur non structurel à âme béton : compté avec le matériau du modèle, jamais réinterprété en blocs." },
     { "id": "MAC-BLOC20-EP", "ordre": 495, "si": { "nature": "Maconnerie", "parametres": { "BlocCm": "20" } }, "article": "05.01",
       "commentaire": "Mur en blocs de ciment (ou mur non structurel modélisé en béton) d'épaisseur supérieure à 17,5 cm." },
     { "id": "MAC-BLOC15-EP", "ordre": 496, "si": { "nature": "Maconnerie", "parametres": { "BlocCm": "15" } }, "article": "05.02",

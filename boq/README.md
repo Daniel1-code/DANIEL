@@ -3849,6 +3849,12 @@ Le kit personnel de l'éditeur (hors dépôt) contient :
 - **Correction :** les réglages du projet portent maintenant une version. Ceux enregistrés avant 0.118.0 gardent tout (terrain naturel, ratios d'armatures, garde-corps…) SAUF ces cases « estimer », qui reprennent les valeurs de l'installation (désactivées). Une note « REGLAGES_PROJET_ANCIENS » l'indique dans l'audit. Une case cochée et enregistrée avec la nouvelle version est respectée.
 - La fenêtre « Réglages du métré » affiche ces cases décochées par défaut.
 
+## 4 sexagies-unum. Chaque mur avec le matériau du modèle (0.119.0)
+
+- **Avant :** un mur NON structurel dont l'âme est en béton était compté en « blocs de ciment creux » (matériau réinterprété) et marqué « estimé ».
+- **Maintenant :** il est compté avec **le matériau de son âme dans le modèle**, surface mesurée, **nouvel article 05.04** « Murs non porteurs en béton (matériau du modèle) », une ligne par type, sans coffrage ni armatures, statut « mesuré ». Une note de l'Audit (MUR_NON_STRUCTUREL_EN_BETON) liste ces types : si ce sont des blocs, mettez le matériau de l'âme à « Blocs de ciment creux 15 / 20 » dans Revit ; si ce sont des voiles porteurs, cochez « Structurel ».
+- Les murs dont l'âme est en blocs (nom du matériau ou du type : bloc, parpaing, agglo…) restent en 05.01 / 05.02 selon l'épaisseur.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

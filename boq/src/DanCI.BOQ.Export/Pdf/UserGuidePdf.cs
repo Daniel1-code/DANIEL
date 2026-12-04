@@ -964,7 +964,8 @@ namespace DanCI.BOQ.Export.Pdf
                     "modélisée, aucune charpente n'est inventée : seuls armatures et coffrages des éléments en béton armé sont estimés.",
                     "Onglet Niveaux > éléments du niveau : chaque élément porte son corps d'état (colonne « Corps d'état ») et la liste suit le classement : " +
                     "gros œuvre d'abord, puis second œuvre (un mur et son enduit : « Gros œuvre + Second œuvre »).",
-                    "Murs non structurels (architecturaux) : maçonnerie de blocs de ciment creux de 15 cm (jusqu'à 17,5 cm d'épaisseur) ou de 20 cm, même s'ils sont modélisés en béton ; ouvertures déduites.",
+                    "Murs non structurels (architecturaux) : comptés en m² avec le MATÉRIAU DE LEUR ÂME dans le modèle (blocs de ciment creux de 15 ou 20 cm selon l'épaisseur, " +
+                    "autre maçonnerie, ou béton : article 05.04, signalé dans l'Audit) ; ouvertures déduites. Rien n'est réinterprété : mettez le bon matériau dans Revit.",
                     "Terrassement (désactivé par défaut, à activer dans extraction.json) : fouilles en rigole sous les murs du premier niveau, fouilles sous poteaux et sous semelles, " +
                     "excavation des volumes enterrés.",
                     "Gros œuvre détaillé d'après Revit : poteaux (section, hauteur, nombre), poutres (section, longueur totale, nombre), murs par type " +

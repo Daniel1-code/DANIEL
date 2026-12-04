@@ -24,6 +24,9 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
 
         private readonly IProgressSink progress;
 
+        /// <summary>Types de murs NON structurels dont l'ame est en beton (comptes avec ce materiau, signales).</summary>
+        private readonly SortedSet<string> concreteCoreTypes = new SortedSet<string>(StringComparer.CurrentCulture);
+
         public MasonryExtractor(ElementDescriber describer, MaterialClassifier materials, ExtractionSettings settings, IProgressSink progress)
         {
             this.describer = describer;
@@ -68,6 +71,13 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                     report.Note(IssueSeverity.Error, "EXTRACTION_ECHEC",
                         "Surface illisible pour le mur " + wall.Id.Value + " : " + ex.Message, wall.Id.Value);
                 }
+            }
+            if (concreteCoreTypes.Count > 0)
+            {
+                report.Notes.Add(new BoqIssue(IssueSeverity.Info, "MUR_NON_STRUCTUREL_EN_BETON",
+                    "Murs non structurels dont l'âme est en béton dans le modèle : comptés en m² AVEC LEUR MATÉRIAU (article 05.04), sans coffrage ni armatures. " +
+                    "S'il s'agit de blocs, mettez le matériau de l'âme à « Blocs de ciment creux 15 / 20 » ; si ce sont des voiles porteurs, cochez « Structurel ». Types : " +
+                    string.Join(", ", concreteCoreTypes) + ".") { LinkInstanceId = report.CurrentLinkInstance });
             }
         }
 
@@ -141,20 +151,18 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                 q.Parameters[RevitValues.AreaM2] = RevitUnits.ToSquareMeters(area.AsDouble()).ToString("0.####", fr);
             // Murs en blocs de ciment (ou mur architectural modelise en beton) : blocs creux de 15 ou de 20 selon l'epaisseur.
             string materialName = q.Material ?? string.Empty;
-            bool cementBlocks = concreteCore || BlockMaterial(materialName) || BlockMaterial(wall.WallType?.Name);
+            if (concreteCore)
+            {
+                // Matériau DU MODÈLE : un mur non structurel à âme béton reste en béton (rien n'est réinterprété).
+                q.Parameters["AmeBeton"] = "oui";
+                concreteCoreTypes.Add(wall.WallType?.Name ?? "?");
+            }
+            bool cementBlocks = !concreteCore && (BlockMaterial(materialName) || BlockMaterial(wall.WallType?.Name));
             if (cementBlocks)
             {
                 double mm = RevitUnits.ToMillimeters(wall.Width);
                 int bloc = WallRules.BlockCm(mm, settings.Walls);
                 q.Parameters["BlocCm"] = bloc.ToString(fr);
-                if (concreteCore)
-                {
-                    q.Material = "Blocs de ciment creux de " + bloc + " cm";
-                    q.Assumption = (string.IsNullOrEmpty(q.Assumption) ? string.Empty : q.Assumption + " ; ") +
-                                   "mur NON structurel modélisé en « " + materialName + " » (" + mm.ToString("0", fr) + " mm) : métré en maçonnerie de blocs creux de " + bloc +
-                                   " cm, sans béton, coffrage ni armatures (cochez « Structurel » dans Revit pour un pied-droit / voile)";
-                    q.Reliability = Reliability.Estimated;
-                }
             }
             report.Quantities.Add(q);
         }

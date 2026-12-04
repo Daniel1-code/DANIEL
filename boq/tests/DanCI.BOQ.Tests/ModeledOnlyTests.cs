@@ -266,3 +266,32 @@ namespace DanCI.BOQ.Tests
         }
     }
 }
+
+namespace DanCI.BOQ.Tests
+{
+    using System.Collections.Generic;
+    using System.Linq;
+    using DanCI.BOQ.Core.Configuration;
+    using DanCI.BOQ.Core.Engine;
+    using DanCI.BOQ.Core.Model;
+    using Xunit;
+
+    public class ModelMaterialWallTests
+    {
+        [Fact]
+        public void Mur_non_structurel_ame_beton_garde_le_materiau_du_modele()
+        {
+            var q = new ElementQuantity
+            {
+                ElementId = 1, Category = "OST_Walls", Kind = QuantityKinds.Masonry, Unit = BoqUnit.SquareMeter, Value = 337.319,
+                Family = "Mur de base", TypeName = "Mur ext 20cm avec enduit", Material = "Béton", Level = "RDC", Reliability = Reliability.Measured,
+                Parameters = new Dictionary<string, string> { ["AmeBeton"] = "oui", ["EpaisseurMm"] = "190" }
+            };
+            BoqResult boq = new BoqEngine().Build(new[] { q }, ConfigurationLoader.LoadDirectory(TestData.ConfigDirectory()).Configuration);
+            BoqLine line = boq.AllLines.Single();
+            Assert.Equal("05.04", line.ArticleCode);                 // pas « blocs de 20 » malgré « 20 » dans le nom du type
+            Assert.Equal(Reliability.Measured, line.Reliability);   // rien d'estimé
+            Assert.DoesNotContain("Blocs", line.Designation);
+        }
+    }
+}
