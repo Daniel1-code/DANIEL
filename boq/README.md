@@ -3886,6 +3886,23 @@ Le kit personnel de l'éditeur (hors dépôt) contient :
 - **Devis illustré** (bouton « Devis illustré » et panneau du tableau de bord) : PDF court pour le client — page de garde (logo de l'entreprise et du client, projet, date, total TTC, vue 3D ou dessin du bâtiment), « le projet en un coup d'œil » (bâtiment étage par étage avec le montant de chaque niveau, tableau par niveau, barres par corps d'état), puis le détail lot par lot (quantité, P.U., montant), les totaux et les cases de signature. Un article sans prix est « à chiffrer », jamais estimé ; le total est alors marqué provisoire. Écrit dans le dossier des exports et ouvert aussitôt.
 - Tests : `AnalysisHistoryTests`, `IllustratedQuoteTests`. Exemple livré : `Exemple_Devis_illustre_DanCI_0.122.0.pdf`. Non testé dans Revit : seule la compilation est vérifiée (le PDF exemple, lui, a été généré et relu).
 
+## 4 sexagies-quinquies. Correctif : Revit ne doit plus se fermer après l'analyse (0.122.1)
+
+Signalement : sous Revit 2027.2, dès que l'analyse se termine sur le tableau de bord, Revit se ferme
+(« Rapport d'erreur Revit »). Cause la plus probable : le clignotement des alertes ⚠ de la bande DanCI LIVE
+animait une couleur figée, ce que WPF refuse ; l'erreur, non interceptée, fermait Revit.
+**Ce correctif n'a pas été testé dans Revit** (WPF ne s'affiche pas dans l'environnement de construction).
+
+- Bande LIVE : le clignotement des alertes passe par une surcouche dont seule l'opacité varie
+  (plus d'animation de couleur).
+- Garde-fou de la fenêtre : tant que la fenêtre DanCI est ouverte, une erreur d'affichage (animation,
+  dessin, liaison) est écrite dans le journal `%AppData%\DanCI\BOQ\logs\boq-AAAA-MM-JJ.log` et absorbée :
+  Revit reste ouvert, la barre d'état le signale.
+- Visuels du tableau de bord : chaque visuel est dessiné à part ; s'il échoue (ou si une coordonnée est
+  invalide), un message remplace le visuel, rien de partiel n'est envoyé à l'affichage.
+- Calcul des visuels et historique « Ce qui a changé » : toute erreur est journalisée, l'analyse reste affichée.
+- Titres de section : mise à jour et reflet protégés.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

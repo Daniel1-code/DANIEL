@@ -2207,10 +2207,19 @@ namespace DanCI.BOQ.UI.ViewModels
                     new DanCI.BOQ.Core.Dashboard.DashboardOptions { ExchangeRateDate = result.Configuration?.Settings?.ExchangeRate?.Date });
                 dash = DashboardViewModel.From(board, ProjectIdentity?.Name ?? result.DocumentTitle);
                 // Visuels du tableau de bord (0.121.0) : memes chiffres que le BOQ par niveau, le planning et la charte.
-                var visualBlocks = DanCI.BOQ.Core.Engine.LevelBreakdown.Build(result.Boq, levelOrder, null, null, null,
-                    DanCI.BOQ.Core.Engine.LevelBreakdown.GroundLevel(levelOrder, result.Configuration?.Extraction));
-                dash.Visuals = DanCI.BOQ.Core.Dashboard.DashboardVisuals.Build(visualBlocks, result.LevelElevations, board, WorkPlan,
-                    ModelCheck?.Score, result.Boq.Currency.ToString());
+                // Garde-fou (0.122.1) : un visuel qui ne se calcule pas ne doit jamais faire tomber l'analyse ni Revit.
+                try
+                {
+                    var visualBlocks = DanCI.BOQ.Core.Engine.LevelBreakdown.Build(result.Boq, levelOrder, null, null, null,
+                        DanCI.BOQ.Core.Engine.LevelBreakdown.GroundLevel(levelOrder, result.Configuration?.Extraction));
+                    dash.Visuals = DanCI.BOQ.Core.Dashboard.DashboardVisuals.Build(visualBlocks, result.LevelElevations, board, WorkPlan,
+                        ModelCheck?.Score, result.Boq.Currency.ToString());
+                }
+                catch (Exception ex)
+                {
+                    DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Visuels du tableau de bord non calculés.", ex);
+                    dash.Visuals = null;
+                }
             }
             Dashboard = dash;
             BuildTicker(result);

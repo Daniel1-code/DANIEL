@@ -2716,9 +2716,10 @@ namespace DanCI.BOQ.Addin.Analysis
                 Core.Revisions.AnalysisHistory.Save(path, history);
                 window.ViewModel.SetChanges(DanCI.BOQ.UI.ViewModels.ChangesViewModel.From(cmp, cmp == null ? note : null));
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is ArgumentException)
+            catch (Exception ex)
             {
-                BoqLog.Warn("Historique des analyses non enregistré : " + ex.Message);
+                // 0.122.1 : toute erreur (fichier, JSON, comparaison) est absorbee ; l'analyse reste affichee.
+                BoqLog.Error("Historique des analyses non enregistré.", ex);
                 window.ViewModel.SetChanges(DanCI.BOQ.UI.ViewModels.ChangesViewModel.From(null,
                     "Historique des analyses non enregistré (" + ex.Message + ") : la comparaison n'est pas disponible."));
             }

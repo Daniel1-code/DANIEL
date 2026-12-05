@@ -56,6 +56,47 @@ namespace DanCI.BOQ.UI.Views.Charts
 
         protected virtual double AnimationSeconds => 1.2;
 
+        private bool renderFailed;
+
+        /// <summary>Dessin du visuel. Appele par OnRender a travers un garde-fou.</summary>
+        protected abstract void Render(DrawingContext dc);
+
+        /// <summary>
+        /// Garde-fou (0.122.1) : le visuel est dessine dans un DrawingGroup a part ; si le dessin echoue,
+        /// rien de partiel n'est affiche, l'erreur est journalisee une fois et un message la remplace.
+        /// Une erreur de dessin ne doit jamais fermer Revit.
+        /// </summary>
+        protected sealed override void OnRender(DrawingContext dc)
+        {
+            var group = new DrawingGroup();
+            try
+            {
+                using (DrawingContext inner = group.Open()) Render(inner);
+            }
+            catch (Exception ex)
+            {
+                if (!renderFailed) DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Visuel du tableau de bord non dessiné (" + GetType().Name + ").", ex);
+                renderFailed = true;
+                dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, Math.Max(0, ActualWidth), Math.Max(0, ActualHeight)));
+                try { Empty(dc, "Ce visuel n'a pas pu être dessiné (détail dans le journal DanCI). Les chiffres restent justes dans les autres onglets."); }
+                catch (Exception) { /* message non affichable : zone laissee vide */ }
+                return;
+            }
+            // Un point NaN ou infini envoye au moteur d'affichage peut le faire tomber (et Revit avec) :
+            // dans ce cas le dessin n'est pas transmis.
+            Rect bounds = group.Bounds;
+            if (!bounds.IsEmpty && (double.IsNaN(bounds.X) || double.IsNaN(bounds.Y) || double.IsNaN(bounds.Width) || double.IsNaN(bounds.Height) ||
+                                    double.IsInfinity(bounds.X) || double.IsInfinity(bounds.Y) || double.IsInfinity(bounds.Width) || double.IsInfinity(bounds.Height)))
+            {
+                if (!renderFailed) DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Visuel du tableau de bord non affiché (" + GetType().Name + ") : coordonnées invalides.");
+                renderFailed = true;
+                try { Empty(dc, "Ce visuel n'a pas pu être dessiné (détail dans le journal DanCI). Les chiffres restent justes dans les autres onglets."); }
+                catch (Exception) { }
+                return;
+            }
+            dc.DrawDrawing(group);
+        }
+
         private void OnVisualsChanged() => Animate();
 
         /// <summary>Rejoue l'apparition (sauf si Windows demande de reduire les animations).</summary>
@@ -171,7 +212,7 @@ namespace DanCI.BOQ.UI.Views.Charts
             return t < 0.5 ? Mix(Bottom, Middle, t * 2) : Mix(Middle, Top, (t - 0.5) * 2);
         }
 
-        protected override void OnRender(DrawingContext dc)
+        protected override void Render(DrawingContext dc)
         {
             hits.Clear();
             double W = ActualWidth, H = ActualHeight;
@@ -382,7 +423,7 @@ namespace DanCI.BOQ.UI.Views.Charts
     /// <summary>Anneaux concentriques : un anneau par corps d'etat, longueur = part du montant.</summary>
     public sealed class TradeRingsChart : DashChart
     {
-        protected override void OnRender(DrawingContext dc)
+        protected override void Render(DrawingContext dc)
         {
             DashboardVisuals v = Visuals;
             if (v == null || !v.HasTrades)
@@ -444,7 +485,7 @@ namespace DanCI.BOQ.UI.Views.Charts
     /// <summary>Courbe en S : montant cumule du planning, mois par mois (repere « aujourd'hui »).</summary>
     public sealed class SCurveChart : DashChart
     {
-        protected override void OnRender(DrawingContext dc)
+        protected override void Render(DrawingContext dc)
         {
             DashboardVisuals v = Visuals;
             if (v == null || !v.HasSCurve)
@@ -512,7 +553,7 @@ namespace DanCI.BOQ.UI.Views.Charts
     /// <summary>Radar de sante : prix, fiabilite, note du devis, charte de la maquette, classement.</summary>
     public sealed class HealthRadarChart : DashChart
     {
-        protected override void OnRender(DrawingContext dc)
+        protected override void Render(DrawingContext dc)
         {
             DashboardVisuals v = Visuals;
             if (v == null || v.Health.Count < 3)
@@ -580,7 +621,7 @@ namespace DanCI.BOQ.UI.Views.Charts
     /// <summary>Beton par niveau : barres horizontales (m³ nets des lots 02 et 03), niveau du haut en haut.</summary>
     public sealed class ConcreteBarsChart : DashChart
     {
-        protected override void OnRender(DrawingContext dc)
+        protected override void Render(DrawingContext dc)
         {
             DashboardVisuals v = Visuals;
             if (v == null || !v.HasConcrete)

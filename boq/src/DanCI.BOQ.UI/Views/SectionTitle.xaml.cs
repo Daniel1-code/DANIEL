@@ -34,6 +34,12 @@ namespace DanCI.BOQ.UI.Views
 
         private void Refresh()
         {
+            try { RefreshCore(); }
+            catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Titre de section non mis à jour.", ex); }
+        }
+
+        private void RefreshCore()
+        {
             if (TitleText == null) return;
             Color c = Accent;
             TitleText.Text = Title ?? string.Empty;
@@ -54,6 +60,16 @@ namespace DanCI.BOQ.UI.Views
 
         /// <summary>Un reflet traverse la ligne toutes les 6 secondes.</summary>
         private void StartGlint()
+        {
+            try { StartGlintCore(); }
+            catch (Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Reflet du titre de section arrêté.", ex);
+                try { Glint.Visibility = Visibility.Collapsed; } catch (Exception) { }
+            }
+        }
+
+        private void StartGlintCore()
         {
             if (!DanciEmblem.AnimationsAllowed || ActualWidth < 10)
             {

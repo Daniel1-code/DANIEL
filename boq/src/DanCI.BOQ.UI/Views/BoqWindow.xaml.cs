@@ -22,6 +22,7 @@ namespace DanCI.BOQ.UI.Views
             Language = XmlLanguage.GetLanguage("fr-FR");
             DataContext = viewModel;
             Loaded += (s, e) => { ShowSplashOnce(); InitPageTitle(); };
+            GuardDispatcher();
             PreviewKeyDown += Window_PreviewKeyDown;
             // Le Gantt suit le curseur de date (simulation 4D) : defilement horizontal automatique.
             viewModel.PropertyChanged += (s, e) =>
@@ -259,6 +260,34 @@ namespace DanCI.BOQ.UI.Views
         }
 
         private void Splash_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => HideSplash();
+
+        // ---- Garde-fou (0.122.1) : la fenetre vit sur le fil de Revit. Une exception d'affichage non
+        // interceptee (animation, dessin, liaison) fermerait Revit sans prevenir. Tant que la fenetre est
+        // ouverte, ces exceptions sont journalisees (%AppData%\DanCI\BOQ\logs) et absorbees ; un message
+        // s'affiche dans la barre d'etat. Rien n'est absorbe une fois la fenetre fermee.
+        private int absorbed;
+
+        private void GuardDispatcher()
+        {
+            System.Windows.Threading.DispatcherUnhandledExceptionEventHandler handler = (s, e) =>
+            {
+                absorbed++;
+                if (absorbed <= 20)
+                    DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Fenêtre DanCI : exception d'affichage absorbée (Revit n'est pas fermé).", e.Exception);
+                e.Handled = true;
+                if (absorbed == 1 && DataContext is BoqWindowViewModel vm)
+                {
+                    try
+                    {
+                        vm.Status = "Un incident d'affichage a été évité (Revit reste ouvert). Détail dans le journal DanCI : " +
+                                    (e.Exception?.GetType().Name ?? "exception") + " — " + (e.Exception?.Message ?? string.Empty);
+                    }
+                    catch (System.Exception) { /* la barre d'etat elle-meme ne doit jamais relancer l'incident */ }
+                }
+            };
+            Dispatcher.UnhandledException += handler;
+            Closed += (s, e) => Dispatcher.UnhandledException -= handler;
+        }
 
         // ---- Bande defilante du tableau de bord : la liste est doublee, on la fait glisser de la moitie de sa
         // largeur puis on recommence (sans couture). Vitesse constante ; survol = pause.
