@@ -2687,6 +2687,36 @@ namespace DanCI.BOQ.Addin.Analysis
             BoqLog.Info("Analyse : résultat affiché ; enregistrement de l'historique « Ce qui a changé ».");
             RecordAnalysis(uidoc.Document, outcome);
             BoqLog.Info("Analyse : historique traité, fenêtre à jour.");
+            ShowRealBuilding(uidoc.Document, outcome);
+        }
+
+        /// <summary>
+        /// Le vrai batiment du tableau de bord (0.124.0) : les formes 3D de la maquette, colorees par niveau.
+        /// Lecture limitee a 20 s (au-dela : boites simplifiees). Tout echec laisse le dessin des niveaux.
+        /// </summary>
+        private void ShowRealBuilding(Document doc, AnalysisOutcome outcome)
+        {
+            if (window == null) return;
+            try
+            {
+                window.ViewModel.SetDashboardModel(null);
+                if (outcome?.Boq == null || outcome.Failure != null || doc == null || !doc.IsValidObject) return;
+                BoqLog.Info("Analyse : lecture des formes 3D pour le bâtiment du tableau de bord.");
+                List<ElementQuantity> quantities = outcome.Boq.AllLines.SelectMany(l => l.Contributions).Select(c => c.Element)
+                    .Where(q => q != null).ToList();
+                ModelGeometry geometry = ModelGeometryReader.Read(doc, quantities, TimeSpan.FromSeconds(20), DanCI.BOQ.Core.Dashboard.BuildingModel3D.MaxTriangles);
+                List<string> order = window.ViewModel.Dashboard?.Visuals?.Levels.Select(l => l.Level).ToList()
+                    ?? AnalysisService.LevelNames(doc).ToList();
+                var model = DanCI.BOQ.Core.Dashboard.BuildingModel3D.Build(geometry, quantities, order);
+                BoqLog.Info("Bâtiment 3D du tableau de bord : " + model.ElementCount + " élément(s), " + model.TriangleCount + " triangle(s)"
+                    + (model.SkippedElements > 0 ? ", " + model.SkippedElements + " non affiché(s)" : string.Empty) + ".");
+                window.ViewModel.SetDashboardModel(model.IsEmpty ? null : model);
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Bâtiment 3D du tableau de bord non lu : le dessin des niveaux reste affiché.", ex);
+                try { window.ViewModel.SetDashboardModel(null); } catch { }
+            }
         }
 
         /// <summary>
@@ -2799,6 +2829,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 lastIfcPath = path;
             }
             vm.SetLevels(outcome.LevelElevations.OrderBy(kv => kv.Value).Select(kv => kv.Key));
+            vm.SetDashboardModel(null);   // IFC : dessin des niveaux (pas de lecture 3D Revit)
             ShowOutcome(outcome);
             vm.SetChanges(DanCI.BOQ.UI.ViewModels.ChangesViewModel.From(null,
                 "Analyse d'un IFC : « Ce qui a changé » compare les analyses de la maquette Revit ouverte, pas les fichiers IFC."));

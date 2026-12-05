@@ -916,8 +916,10 @@ namespace DanCI.BOQ.Export.Pdf
                 P(col, "Premier onglet : note de santé du devis, répartition par lot, prix à saisir, voyants (problèmes à corriger), Pareto des articles qui font le devis, quantités clés. " +
                        "Chaque tuile est cliquable et mène à l'endroit à corriger.");
                 Bullets(col,
-                    "Le bâtiment, niveau par niveau : un étage avec ses fenêtres par niveau, du bas vers le haut. Survolez un étage : il s'allume et la fiche du niveau, à droite, " +
-                    "montre ses principaux ouvrages (quantité nette et origine « modèle » ou « estimé »). Cliquez : l'onglet Niveaux s'ouvre sur ce niveau.",
+                    "Votre bâtiment, niveau par niveau : la VRAIE maquette Revit en 3D, colorée par niveau (du cyan en bas à l'orange en haut). Glissez pour la faire tourner, " +
+                    "molette pour zoomer. Survolez un niveau : il s'allume et la fiche du niveau, à droite, montre ses principaux ouvrages (quantité nette et origine « modèle » " +
+                    "ou « estimé »). Cliquez : l'onglet Niveaux s'ouvre sur ce niveau. La lecture des formes 3D est limitée à 20 s (au-delà, boîtes simplifiées) ; " +
+                    "pour un IFC ou si la lecture échoue, un dessin des niveaux est affiché à la place.",
                     "Cartes chiffres : béton, armatures et coffrage (seulement s'ils sont dans le devis, avec leur origine) et éléments lus dans la maquette ; une petite barre par niveau.",
                     "Simulation 4D : faites glisser le curseur (ou ▶) pour voir le chantier semaine par semaine d'après le planning : niveau fantôme = pas commencé, contour orange = en chantier. Sans planning, la simulation l'écrit.",
                     "Béton par niveau : barres verticales, m³ NETS mesurés (articles en m³ des lots 02 Fondations et 03 Béton armé), sans pertes.",

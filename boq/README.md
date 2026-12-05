@@ -3934,6 +3934,21 @@ clignotement sans animation de couleur). Ajouts : survol du graphique béton pro
 boucle sans fin possible), calcul de la simulation 4D regroupé par niveau (rapide sur les grands projets). Toutes
 les liaisons en écriture visent des propriétés modifiables ; aucune liaison « Run » en écriture.
 
+## 4 sexagies-septies. Le vrai bâtiment dans le tableau de bord (0.124.0)
+
+Le bloc « Votre bâtiment, niveau par niveau » montre désormais **la maquette Revit elle-même en 3D** (mêmes formes que
+la maquette 3D exportée), colorée par niveau, au lieu d'un dessin schématique :
+
+- glisser = tourner, molette = zoom, rotation lente automatique (seulement avec carte graphique et animations Windows) ;
+- survol d'un niveau : il s'allume et la fiche du niveau suit ; clic : ouverture du niveau dans l'onglet Niveaux ;
+- simulation 4D : niveau pas commencé = caché, en chantier = orange, terminé = sa couleur ;
+- éléments sans niveau du devis : gris ; pièces non montrées (on montre la construction).
+
+Limites, honnêtement : la lecture des formes ajoute quelques secondes à l'analyse (plafond 20 s, au-delà boîtes
+simplifiées ; 400 000 triangles affichés au maximum, niveaux bas d'abord). Pour un IFC ou si la lecture échoue, le
+dessin des niveaux est affiché comme avant ; la raison est écrite dans le journal. Tout incident du bâtiment 3D est
+journalisé et n'arrête jamais Revit. **Non testé dans Revit à ce jour.**
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

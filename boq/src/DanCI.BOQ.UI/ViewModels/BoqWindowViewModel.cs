@@ -199,6 +199,24 @@ namespace DanCI.BOQ.UI.ViewModels
             }
         }
 
+        private DanCI.BOQ.Core.Dashboard.BuildingModel3D dashboardModel;
+
+        /// <summary>Vrai batiment (formes 3D de la maquette) ; null = dessin des niveaux en repli.</summary>
+        public DanCI.BOQ.Core.Dashboard.BuildingModel3D DashboardModel => dashboardModel;
+        public bool HasDashboardModel => dashboardModel != null;
+        public bool NoDashboardModel => dashboardModel == null;
+        public string DashboardModelText => dashboardModel == null ? string.Empty
+            : dashboardModel.ElementCount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) + " éléments de la maquette";
+
+        public void SetDashboardModel(DanCI.BOQ.Core.Dashboard.BuildingModel3D model)
+        {
+            dashboardModel = model;
+            Raise(nameof(DashboardModel));
+            Raise(nameof(HasDashboardModel));
+            Raise(nameof(NoDashboardModel));
+            Raise(nameof(DashboardModelText));
+        }
+
         public bool HasDashboardImage => dashboardImage != null;
         public bool HasNoDashboardImage => dashboardImage == null;
 

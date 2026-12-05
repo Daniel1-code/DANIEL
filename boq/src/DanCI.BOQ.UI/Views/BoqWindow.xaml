@@ -1443,11 +1443,25 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <v:SectionTitle Title="LE BÂTIMENT, NIVEAU PAR NIVEAU" Subtitle="Survolez un niveau pour voir ses ouvrages — cliquez pour l'ouvrir" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Levels}" Chip="{Binding Scene.LevelsChip}"/>
-                                        <ch:ExplodedBuilding Height="350" Visuals="{Binding Visuals}" ShowCard="False"
-                                                             SelectedLevel="{Binding Scene.SelectedLevel, Mode=TwoWay}"
-                                                             BuildProgress="{Binding Scene.BuildProgress}"
-                                                             LevelCommand="{Binding DataContext.DashboardLevelCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                        <v:SectionTitle Title="VOTRE BÂTIMENT, NIVEAU PAR NIVEAU" Subtitle="Votre maquette Revit en 3D — glissez pour tourner, molette pour zoomer, survolez un niveau" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Levels}" Chip="{Binding Scene.LevelsChip}"/>
+                                        <!-- 0.124.0 : le VRAI batiment (formes 3D de la maquette, colorees par niveau). Sans formes 3D
+                                             (IFC, lecture impossible) : le dessin des niveaux en repli. -->
+                                        <Grid>
+                                            <ch:RealBuilding3D Height="350"
+                                                               Model="{Binding DataContext.DashboardModel, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                               Visibility="{Binding DataContext.HasDashboardModel, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"
+                                                               SelectedLevel="{Binding Scene.SelectedLevel, Mode=TwoWay}"
+                                                               BuildProgress="{Binding Scene.BuildProgress}"
+                                                               LevelCommand="{Binding DataContext.DashboardLevelCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                            <TextBlock Text="{Binding DataContext.DashboardModelText, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"
+                                                       Visibility="{Binding DataContext.HasDashboardModel, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"
+                                                       Foreground="{DynamicResource Fx.Muted}" FontSize="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0" IsHitTestVisible="False"/>
+                                            <ch:ExplodedBuilding Height="350" Visuals="{Binding Visuals}" ShowCard="False"
+                                                                 Visibility="{Binding DataContext.NoDashboardModel, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"
+                                                                 SelectedLevel="{Binding Scene.SelectedLevel, Mode=TwoWay}"
+                                                                 BuildProgress="{Binding Scene.BuildProgress}"
+                                                                 LevelCommand="{Binding DataContext.DashboardLevelCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                        </Grid>
                                         <!-- Simulation 4D : le chantier semaine par semaine, d'apres le planning -->
                                         <Border CornerRadius="10" Padding="12,10" Margin="0,8,0,0" BorderThickness="1" BorderBrush="#66FF8A00">
                                             <Border.Background>

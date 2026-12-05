@@ -23,8 +23,9 @@ namespace DanCI.BOQ.Addin.Analysis
         /// <summary>Temps maximal de lecture (au-dela : boites englobantes) pour ne pas bloquer Revit sur un tres gros modele.</summary>
         private static readonly TimeSpan Budget = TimeSpan.FromSeconds(90);
 
-        public static ModelGeometry Read(Document doc, IEnumerable<ElementQuantity> quantities)
+        public static ModelGeometry Read(Document doc, IEnumerable<ElementQuantity> quantities, TimeSpan? budget = null, int maxTotalTriangles = ModelGeometry.MaxTotalTriangles)
         {
+            TimeSpan limit = budget ?? Budget;
             var geo = new ModelGeometry();
             if (doc == null || quantities == null) return geo;
             var sw = Stopwatch.StartNew();
@@ -56,7 +57,7 @@ namespace DanCI.BOQ.Addin.Analysis
                     Element e = src.GetElement(new ElementId(q.ElementId));
                     if (e == null) continue;
                     var g = new ElementGeometry { Key = key, Color = Color(src, e), IsSpace = e is SpatialElement };
-                    bool detailed = total < ModelGeometry.MaxTotalTriangles && sw.Elapsed < Budget;
+                    bool detailed = total < maxTotalTriangles && sw.Elapsed < limit;
                     if (detailed)
                     {
                         GeometryElement ge = e is SpatialElement room ? (room as Room)?.ClosedShell : e.get_Geometry(options);
