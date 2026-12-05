@@ -61,7 +61,7 @@ namespace DanCI.Studio.Common
     /// </summary>
     public static class StudioCatalog
     {
-        public static readonly StudioModule BimDoctor = new StudioModule("01", "bim-doctor", "BIM Doctor", "Audit et correction des maquettes", "BimDoctor", 1, ModuleStatus.Planned,
+        public static readonly StudioModule BimDoctor = new StudioModule("01", "bim-doctor", "BIM Doctor", "Audit et correction des maquettes", "BimDoctor", 1, ModuleStatus.InProgress,
             "Doublons, éléments mal connectés, paramètres manquants, incohérences, conformité à la charte BIM.");
         public static readonly StudioModule AutoDocumentation = new StudioModule("02", "auto-documentation", "Auto Documentation", "Plans automatiques", "AutoDocumentation", 2, ModuleStatus.Planned,
             "Cotations, coupes, élévations, annotations, détails, mise en page et export, avec gabarits réglables.");

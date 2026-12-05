@@ -1,5 +1,5 @@
 @echo off
-rem DanCI Studio - Change Tracker : desinstallation (double-cliquer).
+rem DanCI Studio (extension du paquet) : desinstallation (double-cliquer).
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Installer.ps1" -Uninstall
 echo.
 pause

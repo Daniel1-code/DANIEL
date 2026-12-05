@@ -5,6 +5,8 @@ using System.Windows.Controls;
 using DanCI.ChangeTracker.Core;
 using DanCI.Studio.Common;
 
+using DanCI.Studio.RevitCommon.Ui;
+
 namespace DanCI.ChangeTracker.Addin.Ui
 {
     /// <summary>« Prendre un instantane » : libelle, metre du BOQ ou non, fichier.</summary>

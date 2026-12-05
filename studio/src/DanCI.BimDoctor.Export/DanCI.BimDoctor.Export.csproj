@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    01 BIM Doctor - exports : classeur Excel (ClosedXML, meme version que le BOQ) et CSV.
+    Aucune dependance Revit.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(DanCIDotNet)</TargetFramework>
+    <RootNamespace>DanCI.BimDoctor.Export</RootNamespace>
+    <AssemblyName>DanCI.BimDoctor.Export</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DanCI.BimDoctor.Core\DanCI.BimDoctor.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Version FIGEE, identique a celle du BOQ (une seule copie de ClosedXML dans Revit). -->
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+  </ItemGroup>
+</Project>

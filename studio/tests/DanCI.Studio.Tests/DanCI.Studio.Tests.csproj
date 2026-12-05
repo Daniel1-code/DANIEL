@@ -16,5 +16,7 @@
     <ProjectReference Include="..\..\src\DanCI.Studio.Common\DanCI.Studio.Common.csproj" />
     <ProjectReference Include="..\..\src\DanCI.ChangeTracker.Core\DanCI.ChangeTracker.Core.csproj" />
     <ProjectReference Include="..\..\src\DanCI.ChangeTracker.Export\DanCI.ChangeTracker.Export.csproj" />
+    <ProjectReference Include="..\..\src\DanCI.BimDoctor.Core\DanCI.BimDoctor.Core.csproj" />
+    <ProjectReference Include="..\..\src\DanCI.BimDoctor.Export\DanCI.BimDoctor.Export.csproj" />
   </ItemGroup>
 </Project>

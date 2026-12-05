@@ -2,7 +2,8 @@
 
 **But :** comparer deux versions d'une maquette Revit et chiffrer l'écart avec les prix du BOQ.
 
-Version **0.1.0** — compilée pour Revit 2025, 2026 et 2027 et testée **hors de Revit** (tests
+Version **0.2.0** (0.1.0 + passage sur la base Revit commune du Studio, sans changement de
+fonctionnement) — compilée pour Revit 2025, 2026 et 2027 et testée **hors de Revit** (tests
 automatiques du calcul, de la comparaison, du chiffrage et des exports). **Pas encore essayée dans
 Revit** : voir § 5.
 

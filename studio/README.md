@@ -9,13 +9,14 @@ et le Sahel. Chaque extension a sa licence ; un pack ouvre les 10.
 * Organisation du package (base commune, licences, pays, langues, monnaies, règles) :
   [docs/ORGANISATION.md](docs/ORGANISATION.md)
 * Extension 06 Change Tracker : [docs/CHANGE-TRACKER.md](docs/CHANGE-TRACKER.md)
+* Extension 01 BIM Doctor : [docs/BIM-DOCTOR.md](docs/BIM-DOCTOR.md)
 
 ## État
 
 | N° | Extension | Version | État |
 |---|---|---|---|
-| 06 | Change Tracker | 0.1.0 | compilée 2025/2026/2027, tests automatiques OK, **pas encore essayée dans Revit** |
-| 01 | BIM Doctor | — | prochaine |
+| 06 | Change Tracker | 0.2.0 | compilée 2025/2026/2027, tests automatiques OK, **pas encore essayée dans Revit** |
+| 01 | BIM Doctor | 0.2.0 | compilée 2025/2026/2027, tests automatiques OK, **pas encore essayée dans Revit** |
 | autres | — | — | voir ORGANISATION.md § 5 |
 
 ## Compiler
@@ -32,5 +33,6 @@ Une seule version : `dotnet build DanCI.Studio.sln -c R2026`, puis
 
 ## Installer
 
-Dans le zip : `Installer.cmd` (Revit fermé). **Le BOQ doit être de la même livraison** (même version
-de `DanCI.BOQ.Core.dll`), sinon l'installateur et l'extension le signalent.
+Un zip par extension ; dans chaque zip : `Installer.cmd` (Revit fermé). **Le BOQ et toutes les
+extensions du Studio doivent être de la même livraison**, sinon l'installateur et l'extension le
+signalent.

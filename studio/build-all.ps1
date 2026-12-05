@@ -7,8 +7,8 @@
     Pour chaque configuration (R2025, R2026, R2027) :
       1. dotnet build DanCI.Studio.sln -c <config>
       2. dotnet test  (tests du Studio sur le framework de cette annee : net8.0 ou net10.0)
-      3. paquet assemble par la compilation dans studio\deploy\Revit<annee>\
-      4. studio\artifacts\ETAPE1_DanCI-Studio-ChangeTracker_<version>_Revit<annee>.zip
+      3. paquets assembles par la compilation dans studio\deploy\Revit<annee>\<Extension>\
+      4. studio\artifacts\ETAPE1_DanCI-Studio-<Extension>_<version>_Revit<annee>.zip (un par extension)
     S'arrete a la premiere erreur : un paquet n'est jamais produit a partir d'un build rouge.
     Les tests du BOQ (base commune) se lancent avec boq\build-all.ps1.
 
@@ -45,6 +45,11 @@ try {
     New-Item -ItemType Directory -Path $artifacts -Force | Out-Null
     $deployFlag = if ($NoDeploy) { 'false' } else { 'true' }
     $summary = @()
+    # Extensions livrees : dossier de paquet, nom du manifeste, fichiers propres a verifier.
+    $modules = @(
+        @{ Folder = 'ChangeTracker'; Name = 'DanCI.ChangeTracker'; Extra = @('DanCI.ChangeTracker\config\boq\regles_mapping.json', 'DanCI.ChangeTracker\config\change_tracker.json') },
+        @{ Folder = 'BimDoctor'; Name = 'DanCI.BimDoctor'; Extra = @('DanCI.BimDoctor\config\bim_doctor.json') }
+    )
 
     foreach ($year in $Versions) {
         $config = "R$year"
@@ -52,18 +57,20 @@ try {
         if (-not $SkipTests) {
             Invoke-Step "Tests $config" { dotnet test $tests -c $config --no-build -nologo --verbosity normal }
         }
-        $stage = Join-Path $root "deploy\Revit$year"
-        foreach ($required in @('DanCI.ChangeTracker.addin', 'DanCI.ChangeTracker\DanCI.ChangeTracker.Addin.dll', 'DanCI.ChangeTracker\DanCI.Studio.Common.dll',
-                                'DanCI.ChangeTracker\DanCI.BOQ.Core.dll', 'DanCI.ChangeTracker\ClosedXML.dll', 'DanCI.ChangeTracker\config\pays.json',
-                                'DanCI.ChangeTracker\config\langues\en.json', 'DanCI.ChangeTracker\config\boq\regles_mapping.json', 'Installer.cmd')) {
-            if (-not (Test-Path (Join-Path $stage $required))) { throw "Paquet $config incomplet : $required manquant dans $stage." }
+        foreach ($module in $modules) {
+            $stage = Join-Path $root "deploy\Revit$year\$($module.Folder)"
+            foreach ($required in @("$($module.Name).addin", "$($module.Name)\$($module.Name).Addin.dll", "$($module.Name)\DanCI.Studio.Common.dll",
+                                    "$($module.Name)\DanCI.Studio.RevitCommon.dll", "$($module.Name)\DanCI.BOQ.Core.dll", "$($module.Name)\ClosedXML.dll",
+                                    "$($module.Name)\config\pays.json", "$($module.Name)\config\langues\en.json", 'Installer.cmd') + $module.Extra) {
+                if (-not (Test-Path (Join-Path $stage $required))) { throw "Paquet $($module.Folder) $config incomplet : $required manquant dans $stage." }
+            }
+            if (Get-ChildItem $stage -Recurse -Filter 'RevitAPI*.dll') { throw "Paquet $($module.Folder) $config invalide : RevitAPI ne doit pas etre embarquee." }
+            if (Get-ChildItem $stage -Recurse -Include '*.pem', '*.danci-licence') { throw "Paquet $($module.Folder) $config invalide : cle ou licence dans le paquet." }
+            $zip = Join-Path $artifacts "ETAPE1_DanCI-Studio-$($module.Folder)_$($version)_Revit$year.zip"
+            if (Test-Path $zip) { Remove-Item $zip -Force }
+            Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
+            $summary += [pscustomobject]@{ Revit = $year; Extension = $module.Folder; Zip = $zip }
         }
-        if (Get-ChildItem $stage -Recurse -Filter 'RevitAPI*.dll') { throw "Paquet $config invalide : RevitAPI ne doit pas etre embarquee." }
-        if (Get-ChildItem $stage -Recurse -Include '*.pem', '*.danci-licence') { throw "Paquet $config invalide : cle ou licence dans le paquet." }
-        $zip = Join-Path $artifacts "ETAPE1_DanCI-Studio-ChangeTracker_$($version)_Revit$year.zip"
-        if (Test-Path $zip) { Remove-Item $zip -Force }
-        Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
-        $summary += [pscustomobject]@{ Revit = $year; Zip = $zip }
     }
     Write-Host ''
     Write-Host 'Termine.' -ForegroundColor Green

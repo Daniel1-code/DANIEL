@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  DanCI Studio - 01 BIM Doctor @VERSION@ : manifeste pour Revit @REVIT_VERSION@
+  Genere a la compilation (configuration @CONFIGURATION@, @TARGET_FRAMEWORK@) depuis
+  Manifests\DanCI.BimDoctor.addin.template. Ne pas modifier a la main : recompiler.
+
+  Emplacement : %AppData%\Autodesk\Revit\Addins\@REVIT_VERSION@\DanCI.BimDoctor.addin
+  Assembly    : chemin RELATIF au manifeste -> DanCI.BimDoctor\DanCI.BimDoctor.Addin.dll
+-->
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>DanCI Studio - BIM Doctor</Name>
+    <Assembly>DanCI.BimDoctor\DanCI.BimDoctor.Addin.dll</Assembly>
+    <AddInId>C3C12970-2F2A-4127-86D9-3F5105488571</AddInId>
+    <FullClassName>DanCI.BimDoctor.Addin.BimDoctorApp</FullClassName>
+    <VendorId>DANCI</VendorId>
+    <VendorDescription>DanCI (Dan Consult Intelligence), Kinshasa - DanCI Studio, diagnostic des maquettes</VendorDescription>
+  </AddIn>
+</RevitAddIns>

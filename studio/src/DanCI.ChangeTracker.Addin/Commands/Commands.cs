@@ -2,27 +2,15 @@ using System;
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
-using DanCI.BOQ.Core.Licensing;
 using DanCI.ChangeTracker.Addin.Revit;
 using DanCI.ChangeTracker.Addin.Ui;
 using DanCI.ChangeTracker.Core;
 using DanCI.Studio.Common;
+using DanCI.Studio.RevitCommon;
+using DanCI.Studio.RevitCommon.Ui;
 
 namespace DanCI.ChangeTracker.Addin.Commands
 {
-    /// <summary>Disponible meme sans projet ouvert (licence, reglages, a propos).</summary>
-    public sealed class AlwaysAvailable : IExternalCommandAvailability
-    {
-        public bool IsCommandAvailable(UIApplication applicationData, CategorySet selectedCategories) => true;
-    }
-
-    /// <summary>Disponible avec un projet ouvert (pas une famille).</summary>
-    public sealed class ProjectAvailable : IExternalCommandAvailability
-    {
-        public bool IsCommandAvailable(UIApplication app, CategorySet selectedCategories) =>
-            app?.ActiveUIDocument?.Document != null && !app.ActiveUIDocument.Document.IsFamilyDocument;
-    }
-
     /// <summary>« Instantane » : enregistre l'etat de la maquette ouverte (lecture seule de la maquette).</summary>
     [Transaction(TransactionMode.ReadOnly)]
     public sealed class SnapshotCommand : IExternalCommand
@@ -99,7 +87,7 @@ namespace DanCI.ChangeTracker.Addin.Commands
             Localizer tr = Host.Tr(doc);
             try
             {
-                new SettingsWindow(Host.Settings(doc), Host.SettingsPath(doc), tr).ShowDialog();
+                new SettingsWindow(Host.Shared, Host.Settings(doc), Host.SettingsPath(doc), tr).ShowDialog();
                 return Result.Succeeded;
             }
             catch (Exception ex)
@@ -137,18 +125,7 @@ namespace DanCI.ChangeTracker.Addin.Commands
     {
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
-            Localizer tr = Host.Tr(commandData.Application.ActiveUIDocument?.Document);
-            LicenseStatus s = LicenseGate.Refresh();
-            var td = new TaskDialog("DanCI Change Tracker")
-            {
-                MainInstruction = "DanCI Studio — " + Host.Module.Number + " " + Host.Module.Name + " " + Host.Version,
-                MainContent = tr.T("about.text", Host.Module.SummaryFr) + Environment.NewLine + Environment.NewLine +
-                              s.Title + Environment.NewLine + s.Detail + Environment.NewLine + Environment.NewLine +
-                              tr.T("about.pc", Host.MachineCode) + Environment.NewLine + tr.T("about.log", Host.Log.CurrentFile) + Environment.NewLine +
-                              tr.T("about.folder", Host.AddinFolder) + Environment.NewLine + Environment.NewLine + tr.T("about.untested"),
-                CommonButtons = TaskDialogCommonButtons.Close
-            };
-            td.Show();
+            StudioRibbon.ShowAbout(Host.Shared, Host.Tr(commandData.Application.ActiveUIDocument?.Document));
             return Result.Succeeded;
         }
     }

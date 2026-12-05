@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-    Installe une extension DanCI Studio (ici : 06 Change Tracker) pour l'utilisateur courant, sans droit administrateur.
+    Installe une extension DanCI Studio (celle du paquet) pour l'utilisateur courant, sans droit administrateur.
 
 .DESCRIPTION
-    A lancer depuis le dossier decompresse du paquet (ETAPE1_DanCI-Studio-ChangeTracker_<version>_Revit<annee>.zip).
-    L'annee de Revit est lue dans le manifeste du paquet. Copie :
-      DanCI.ChangeTracker.addin  -> %AppData%\Autodesk\Revit\Addins\<annee>\
-      DanCI.ChangeTracker\       -> %AppData%\Autodesk\Revit\Addins\<annee>\DanCI.ChangeTracker\
+    A lancer depuis le dossier decompresse du paquet (ETAPE1_DanCI-Studio-<Extension>_<version>_Revit<annee>.zip).
+    L'extension, sa version et l'annee de Revit sont lues dans le manifeste du paquet. Copie :
+      DanCI.<Nom>.addin  -> %AppData%\Autodesk\Revit\Addins\<annee>\
+      DanCI.<Nom>\       -> %AppData%\Autodesk\Revit\Addins\<annee>\DanCI.<Nom>\
     Les fichiers telecharges sont debloques (sinon Revit refuse de charger les DLL).
     Les licences, reglages, instantanes et regles saisies ne sont jamais touches.
 
@@ -25,16 +25,20 @@ if ([string]::IsNullOrWhiteSpace($Source) -and $MyInvocation.MyCommand.Path) { $
 if ([string]::IsNullOrWhiteSpace($Source)) { $Source = (Get-Location).Path }
 $Source = $Source.TrimEnd('\', '/')
 
-$name = 'DanCI.ChangeTracker'
-$manifestSrc = Join-Path $Source "$name.addin"
-$payloadSrc = Join-Path $Source $name
-if (-not (Test-Path $manifestSrc)) {
-    throw "$name.addin introuvable dans $Source. Decompressez d'abord le .zip, puis lancez Installer.cmd depuis le dossier obtenu."
+# Le paquet contient UNE extension : DanCI.<Nom>.addin + dossier DanCI.<Nom>\.
+$manifests = @(Get-ChildItem -LiteralPath $Source -Filter 'DanCI.*.addin' -File -ErrorAction SilentlyContinue)
+if ($manifests.Count -ne 1) {
+    throw "Manifeste DanCI.*.addin introuvable (ou plusieurs) dans $Source. Decompressez d'abord le .zip, puis lancez Installer.cmd depuis le dossier obtenu."
 }
-$match = Select-String -LiteralPath $manifestSrc -Pattern 'manifeste pour Revit (\d{4})' | Select-Object -First 1
-if (-not $match) { throw "Annee de Revit introuvable dans $manifestSrc." }
-$year = $match.Matches[0].Groups[1].Value
-$version = (Select-String -LiteralPath $manifestSrc -Pattern 'Change Tracker ([0-9.]+) : manifeste' | Select-Object -First 1).Matches[0].Groups[1].Value
+$manifestSrc = $manifests[0].FullName
+$name = [System.IO.Path]::GetFileNameWithoutExtension($manifestSrc)
+$payloadSrc = Join-Path $Source $name
+if (-not (Test-Path $payloadSrc)) { throw "Dossier $name absent a cote du manifeste : paquet incomplet." }
+$match = Select-String -LiteralPath $manifestSrc -Pattern 'DanCI Studio - (\d\d) (.+?) ([0-9.]+) : manifeste pour Revit (\d{4})' | Select-Object -First 1
+if (-not $match) { throw "En-tete du manifeste illisible dans $manifestSrc." }
+$title = $match.Matches[0].Groups[2].Value
+$version = $match.Matches[0].Groups[3].Value
+$year = $match.Matches[0].Groups[4].Value
 
 $appData = $env:APPDATA
 if ([string]::IsNullOrWhiteSpace($appData)) { $appData = [Environment]::GetFolderPath('ApplicationData') }
@@ -48,11 +52,11 @@ if (Get-Process -Name 'Revit' -ErrorAction SilentlyContinue) {
 if ($Uninstall) {
     Remove-Item (Join-Path $addins "$name.addin") -Force -ErrorAction SilentlyContinue
     Remove-Item (Join-Path $addins $name) -Recurse -Force -ErrorAction SilentlyContinue
-    Write-Host "DanCI Change Tracker desinstalle pour Revit $year (licences, reglages et instantanes conserves)." -ForegroundColor Green
+    Write-Host "DanCI $title desinstalle pour Revit $year (licences, reglages, instantanes et historiques conserves)." -ForegroundColor Green
     exit 0
 }
 
-Write-Host "DanCI Studio - Change Tracker $version pour Revit $year"
+Write-Host "DanCI Studio - $title $version pour Revit $year"
 New-Item -ItemType Directory -Path $addins -Force | Out-Null
 $target = Join-Path $addins $name
 if (Test-Path $target) { Remove-Item $target -Recurse -Force }
@@ -70,9 +74,25 @@ if (Test-Path $boqCore) {
     }
 }
 
-if (Test-Path (Join-Path $target 'DanCI.ChangeTracker.Addin.dll')) {
+# Base du Studio : les autres extensions installees doivent etre de la meme livraison (DLL partagees).
+$mine = Join-Path $target 'DanCI.Studio.RevitCommon.dll'
+if (Test-Path $mine) {
+    $mineVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($mine).FileVersion
+    Get-ChildItem $addins -Directory -Filter 'DanCI.*' | Where-Object { $_.Name -ne $name } | ForEach-Object {
+        $other = Join-Path $_.FullName 'DanCI.Studio.RevitCommon.dll'
+        if (Test-Path $other) {
+            $otherVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($other).FileVersion
+            if ($otherVersion -ne $mineVersion) {
+                Write-Host "ATTENTION : $($_.Name) est en version $otherVersion. Installez aussi sa version $mineVersion (meme livraison) avant d'ouvrir Revit." -ForegroundColor Yellow
+            }
+        }
+    }
+}
+
+$addinDll = Join-Path $target "$name.Addin.dll"
+if (Test-Path $addinDll) {
     Write-Host "Installe dans $addins" -ForegroundColor Green
-    Write-Host "Demarrez Revit $year : onglet DanCI > panneau Change Tracker."
+    Write-Host "Demarrez Revit $year : onglet DanCI > panneau $title."
 } else {
-    throw 'Installation incomplete : DanCI.ChangeTracker.Addin.dll absent.'
+    throw "Installation incomplete : $name.Addin.dll absent."
 }

@@ -1,26 +1,39 @@
-﻿DanCI Studio — 06 Change Tracker — installation
-===============================================
+﻿DanCI Studio — installation d'une extension
+===========================================
 
-Comparer deux versions d'une maquette Revit : éléments ajoutés, supprimés, modifiés,
-et coût de l'écart avec les prix de DanCI BOQ.
+Ce paquet contient UNE extension de DanCI Studio (son nom est dans le nom du .zip) :
+  - 06 Change Tracker : comparer deux versions d'une maquette et chiffrer l'écart
+                        avec les prix de DanCI BOQ.
+  - 01 BIM Doctor     : diagnostic de la maquette (avertissements, imports DAO,
+                        familles, vues, pièces, liens, niveaux…), note sur 100,
+                        conseils de correction, historique.
 
 1. Fermez Revit.
-2. Installez d'abord DanCI BOQ 0.132.0 (livré avec le Studio) si DanCI BOQ est sur ce PC :
-   le BOQ et le Studio partagent des fichiers, ils doivent être de la même livraison.
+2. Installez d'abord DanCI BOQ de la même livraison si DanCI BOQ est sur ce PC,
+   et TOUTES vos extensions DanCI Studio de la même livraison :
+   elles partagent des fichiers, Revit n'en charge qu'une copie.
 3. Décompressez ce .zip (clic droit > Extraire tout…). Ne lancez rien depuis le .zip ouvert.
 4. Dans le dossier obtenu, double-cliquez sur Installer.cmd.
-5. Démarrez Revit (l'année indiquée dans le nom du .zip) :
-   onglet DanCI > panneau Change Tracker.
+5. Démarrez Revit (l'année indiquée dans le nom du .zip) : onglet DanCI.
    Si Revit demande s'il faut charger l'extension : « Toujours charger ».
 
-Utilisation :
+Boutons communs à chaque extension :
+  - « Réglages » : pays, langue (français ou anglais), monnaie, référence normative.
+  - « Licence »  : essai de 15 jours, puis clé d'activation (de l'extension ou du pack Studio).
+  - « À propos » : version, code du PC, journal.
+
+Change Tracker :
   - « Instantané » : enregistre l'état de la maquette (à faire à chaque indice).
   - « Comparer »   : A = un instantané ; B = la maquette ouverte ou un autre instantané.
-  - « Réglages »   : pays, langue (français ou anglais), monnaie, référence normative.
-  - « Licence »    : essai de 15 jours, puis clé d'activation (Change Tracker ou pack Studio).
 
-Version 0.1 : compilée et testée hors de Revit. À valider dans Revit sur vos maquettes.
+BIM Doctor :
+  - « Diagnostic » : lit la maquette (sans la modifier) et donne une note sur 100.
+    Seul le bouton « Épingler » modifie la maquette (niveaux, quadrillages, liens),
+    annulable par Ctrl+Z. Seuils modifiables : DanCI.BimDoctor\config\bim_doctor.json
+    (ce sont des propositions DanCI, pas des normes).
+
+Versions 0.x : compilées et testées hors de Revit. À valider dans Revit sur vos maquettes.
 
 Installé dans : %AppData%\Autodesk\Revit\Addins\<année>\
-Désinstaller  : double-cliquer sur Desinstaller.cmd.
+Désinstaller  : double-cliquer sur Desinstaller.cmd (licences et réglages conservés).
 Journal       : %AppData%\DanCI\Studio\logs\

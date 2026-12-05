@@ -5,24 +5,26 @@ using System.Windows;
 using System.Windows.Controls;
 using DanCI.Studio.Common;
 
-namespace DanCI.ChangeTracker.Addin.Ui
+namespace DanCI.Studio.RevitCommon.Ui
 {
     /// <summary>
     /// Reglages du projet communs au Studio : pays, langue, monnaie, reference normative. Rien n'est impose ;
     /// enregistres a cote de la maquette et comme valeurs par defaut de l'utilisateur.
     /// </summary>
-    internal sealed class SettingsWindow : Window
+    public sealed class SettingsWindow : Window
     {
         private readonly StudioProjectSettings settings;
         private readonly string projectPath;
         private readonly Localizer tr;
+        private readonly ModuleHost host;
         private readonly ComboBox country = new ComboBox(), language = new ComboBox(), currency = new ComboBox(), standards = new ComboBox();
         private readonly TextBox detail = new TextBox();
 
         public bool Saved { get; private set; }
 
-        public SettingsWindow(StudioProjectSettings settings, string projectPath, Localizer tr)
+        public SettingsWindow(ModuleHost host, StudioProjectSettings settings, string projectPath, Localizer tr)
         {
+            this.host = host;
             this.settings = settings;
             this.projectPath = projectPath;
             this.tr = tr;
@@ -31,7 +33,7 @@ namespace DanCI.ChangeTracker.Addin.Ui
             SizeToContent = SizeToContent.Height;
             ResizeMode = ResizeMode.NoResize;
             UiKit.Themed(this);
-            MarketCatalog m = Host.Market;
+            MarketCatalog m = host.Market;
 
             var root = new StackPanel { Margin = new Thickness(22) };
             root.Children.Add(UiKit.Title(tr.T("settings.title")));
@@ -106,13 +108,13 @@ namespace DanCI.ChangeTracker.Addin.Ui
             try
             {
                 settings.Save(projectPath, StudioProjectSettings.UserDefaultPath);
-                Host.Log.Info("Réglages enregistrés : pays " + settings.Country + ", langue " + settings.Language + ", monnaie " + settings.Currency + ", référence " + settings.Standards + ".");
+                host.Log.Info("Réglages enregistrés : pays " + settings.Country + ", langue " + settings.Language + ", monnaie " + settings.Currency + ", référence " + settings.Standards + ".");
                 Saved = true;
                 Close();
             }
             catch (Exception ex)
             {
-                Host.Log.Error("Réglages non enregistrés.", ex);
+                host.Log.Error("Réglages non enregistrés.", ex);
                 UiKit.Message(Title, tr.T("settings.save_failed", ex.Message), true);
             }
         }

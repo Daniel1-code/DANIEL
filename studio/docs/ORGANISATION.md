@@ -24,12 +24,18 @@ DANIEL/ (dépôt)
     │   ├── references_normatives.json NF/DTU, Eurocodes, BS, texte national, autre
     │   ├── langues/fr.json, en.json  textes de l'interface (pt et es prévus)
     │   ├── regles/modele/*.json      ce que les outils savent vérifier, SANS valeur
-    │   └── change_tracker.json       tolérances et paramètres ignorés de la comparaison
+    │   ├── change_tracker.json       tolérances et paramètres ignorés de la comparaison
+    │   └── bim_doctor.json           seuils proposés de BIM Doctor (modifiables)
     ├── src/
     │   ├── DanCI.Studio.Common       base commune du Studio (sans Revit)
+    │   ├── DanCI.Studio.RevitCommon  base commune côté Revit : licence, réglages, style, ruban
     │   ├── DanCI.ChangeTracker.Core  06 : comparaison et coût (sans Revit)
     │   ├── DanCI.ChangeTracker.Export 06 : Excel et CSV (sans Revit)
-    │   └── DanCI.ChangeTracker.Addin 06 : ruban, lecture Revit, fenêtres
+    │   ├── DanCI.ChangeTracker.Addin 06 : ruban, lecture Revit, fenêtres
+    │   ├── DanCI.BimDoctor.Core      01 : contrôles, note, historique (sans Revit)
+    │   ├── DanCI.BimDoctor.Export    01 : Excel et CSV (sans Revit)
+    │   └── DanCI.BimDoctor.Addin     01 : ruban, lecture Revit, fenêtre
+    ├── build/StudioAddin.targets     paquet de chaque extension (un dossier, un zip)
     └── tests/DanCI.Studio.Tests
 ```
 
@@ -45,6 +51,7 @@ par les tests et par la CI, comme pour le BOQ.
 |---|---|---|
 | Licence RSA, essai 15 jours, plusieurs PC, délai de grâce, horloge reculée | `DanCI.BOQ.Core.Licensing` | oui, tel quel |
 | Licence **par extension** ou **pack** | `DanCI.Studio.Common.ModuleLicense` | nouveau, au-dessus du BOQ |
+| Contexte d'une extension dans Revit, porte de licence, fenêtre Réglages, boutons communs | `DanCI.Studio.RevitCommon` | nouveau (sorti de Change Tracker à l'arrivée de BIM Doctor) |
 | Style futuriste / classique | `DanCI.BOQ.UI.Themes.ThemeColors` | oui (le choix fait dans le BOQ s'applique au Studio) |
 | Fenêtre d'activation | `DanCI.BOQ.UI.Views.ActivationWindow` | oui, avec le nom de l'extension |
 | Fenêtre de progression annulable | `DanCI.BOQ.UI.Progress.ProgressDialog` | oui |
@@ -57,8 +64,10 @@ par les tests et par la CI, comme pour le BOQ.
 **Pourquoi réutiliser les projets du BOQ au lieu de les copier ?** Une seule version du code de
 licence et de métré : une correction profite à tous. Contrepartie : dans Revit, le BOQ et le Studio
 partagent `DanCI.BOQ.Core.dll`, et Revit n'en charge qu'une copie. **Le BOQ et le Studio doivent
-donc être installés depuis la même livraison.** Change Tracker vérifie au démarrage la version de
-cette DLL et prévient si le BOQ installé est trop ancien.
+donc être installés depuis la même livraison.** Même règle entre extensions du Studio, qui partagent
+`DanCI.Studio.Common.dll` et `DanCI.Studio.RevitCommon.dll`. Chaque extension vérifie au démarrage
+ces versions et prévient si un BOQ ou une autre extension installée est trop ancienne ; l'installateur
+le signale aussi.
 
 Plus tard (quand trois extensions seront livrées), on pourra sortir cette base dans un dossier
 `shared/` : ce sera un simple déplacement de fichiers, les noms de produits signés ne changent pas.
@@ -118,12 +127,13 @@ maquette (`<maquette>_DanCI_studio.json`) et comme valeurs par défaut du poste.
 
 ## 5. Les 10 extensions et l'ordre de développement
 
-Une extension terminée (validée dans Revit) avant de commencer la suivante.
+Une extension terminée (validée dans Revit) avant de commencer la suivante. À ta demande, BIM Doctor
+a été commencé avant la validation de Change Tracker dans Revit : les deux restent « à valider ».
 
 | Vague | N° | Extension | Ce qu'elle réutilise | État |
 |---|---|---|---|---|
-| 1 | 06 | Change Tracker | métré et prix du BOQ, « Ce qui a changé » | **0.1.0 livrée — à valider dans Revit** |
-| 1 | 01 | BIM Doctor | audit et charte de modélisation du BOQ | à faire |
+| 1 | 06 | Change Tracker | métré et prix du BOQ, « Ce qui a changé » | **0.2.0 livrée — à valider dans Revit** |
+| 1 | 01 | BIM Doctor | base commune, style de rapport du BOQ | **0.2.0 livrée — à valider dans Revit** |
 | 2 | 03 | BIM Planning 4D & 5D | Studio 4D, Gantt, courbe en S, situations du BOQ | à faire (présenté à part) |
 | 2 | 04 | Smart Coordination | — | à faire |
 | 2 | 02 | Auto Documentation | — | à faire |
@@ -138,7 +148,10 @@ Une extension terminée (validée dans Revit) avant de commencer la suivante.
 ## 6. Livraison
 
 * `studio/build-all.ps1` : compile 2025, 2026, 2027, lance les tests, produit un zip par extension
-  et par année (`ETAPE1_DanCI-Studio-ChangeTracker_<version>_Revit<année>.zip`).
+  et par année (`ETAPE1_DanCI-Studio-<Extension>_<version>_Revit<année>.zip`). Toutes les
+  extensions du Studio portent le même numéro de version (une livraison).
+* Un seul installateur (`install/Installer.ps1`) pour toutes les extensions : il lit le manifeste
+  du paquet.
 * Le BOQ se compile toujours avec `boq/build-all.ps1`.
 * Rien n'est publié sur GitHub Releases sans accord.
 * Jamais dans le dépôt : clé privée (`.pem`), registre des licences, clés des clients, fichiers

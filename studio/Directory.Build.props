@@ -54,7 +54,7 @@
     <Product>DanCI Studio</Product>
     <Copyright>DanCI, Kinshasa (RDC)</Copyright>
     <!-- Version du Studio (base commune et extensions livrees ensemble). -->
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

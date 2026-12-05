@@ -26,6 +26,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DanCI.Studio.Common\DanCI.Studio.Common.csproj" />
+    <ProjectReference Include="..\DanCI.Studio.RevitCommon\DanCI.Studio.RevitCommon.csproj" />
     <ProjectReference Include="..\DanCI.ChangeTracker.Core\DanCI.ChangeTracker.Core.csproj" />
     <ProjectReference Include="..\DanCI.ChangeTracker.Export\DanCI.ChangeTracker.Export.csproj" />
     <ProjectReference Include="..\..\..\boq\src\DanCI.BOQ.Core\DanCI.BOQ.Core.csproj" />
@@ -44,76 +45,14 @@
     </None>
   </ItemGroup>
 
+  <!-- Paquet et installation : cible commune du Studio (studio/build/StudioAddin.targets). -->
   <PropertyGroup>
-    <DanCIDeploy Condition="'$(DanCIDeploy)' == ''">true</DanCIDeploy>
-    <DanCIStageRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\deploy\Revit$(RevitVersion)'))</DanCIStageRoot>
-    <DanCIAddinsRoot>$(APPDATA)\Autodesk\Revit\Addins\$(RevitVersion)</DanCIAddinsRoot>
+    <DanCIModuleName>DanCI.ChangeTracker</DanCIModuleName>
+    <DanCIModuleFolder>ChangeTracker</DanCIModuleFolder>
+    <DanCIModuleTitle>DanCI Change Tracker</DanCIModuleTitle>
   </PropertyGroup>
-
-  <UsingTask TaskName="DanCIGenerateManifest" TaskFactory="RoslynCodeTaskFactory"
-             AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
-    <ParameterGroup>
-      <Template ParameterType="System.String" Required="true" />
-      <Output ParameterType="System.String" Required="true" />
-      <RevitVersion ParameterType="System.String" Required="true" />
-      <Configuration ParameterType="System.String" Required="true" />
-      <Version ParameterType="System.String" Required="true" />
-      <TargetFramework ParameterType="System.String" Required="true" />
-    </ParameterGroup>
-    <Task>
-      <Using Namespace="System.IO" />
-      <Using Namespace="System.Text" />
-      <Using Namespace="System.Text.RegularExpressions" />
-      <Code Type="Fragment" Language="cs"><![CDATA[
-        string text = File.ReadAllText(Template)
-            .Replace("@REVIT_VERSION@", RevitVersion)
-            .Replace("@CONFIGURATION@", Configuration)
-            .Replace("@VERSION@", Version)
-            .Replace("@TARGET_FRAMEWORK@", TargetFramework);
-        var leftover = Regex.Match(text, "@[A-Z_]+@");
-        if (leftover.Success)
-        {
-            Log.LogError("Jeton non remplace dans le manifeste : " + leftover.Value);
-            return false;
-        }
-        Directory.CreateDirectory(Path.GetDirectoryName(Output));
-        File.WriteAllText(Output, text, new UTF8Encoding(false));
-      ]]></Code>
-    </Task>
-  </UsingTask>
-
-  <!--
-    Paquet : studio\deploy\Revit<annee>\DanCI.ChangeTracker.addin + DanCI.ChangeTracker\*.dll + config\.
-    Sous Windows (et sauf -p:DanCIDeploy=false), copie dans %AppData%\Autodesk\Revit\Addins\<annee>\.
-  -->
-  <Target Name="DanCIStageAddin" AfterTargets="Build">
-    <RemoveDir Directories="$(DanCIStageRoot)" />
-    <DanCIGenerateManifest Template="$(MSBuildProjectDirectory)/Manifests/DanCI.ChangeTracker.addin.template"
-                           Output="$(DanCIStageRoot)/DanCI.ChangeTracker.addin"
-                           RevitVersion="$(RevitVersion)"
-                           Configuration="$(Configuration)"
-                           Version="$(Version)"
-                           TargetFramework="$(TargetFramework)" />
-    <ItemGroup>
-      <_DanCIPayload Include="$(OutDir)*.dll;$(OutDir)*.pdb;$(OutDir)*.deps.json" />
-      <_DanCIConfig Include="$(OutDir)config/**/*.json" />
-      <_DanCIInstaller Include="$(MSBuildProjectDirectory)/../../install/*.*" />
-    </ItemGroup>
-    <Copy SourceFiles="@(_DanCIPayload)" DestinationFolder="$(DanCIStageRoot)/DanCI.ChangeTracker" />
-    <Copy SourceFiles="@(_DanCIConfig)" DestinationFiles="@(_DanCIConfig->'$(DanCIStageRoot)/DanCI.ChangeTracker/config/%(RecursiveDir)%(Filename)%(Extension)')" />
-    <Copy SourceFiles="@(_DanCIInstaller)" DestinationFolder="$(DanCIStageRoot)" />
-    <Error Condition="!Exists('$(DanCIStageRoot)/DanCI.ChangeTracker/config/pays.json')" Text="Paquet incomplet : config/pays.json absent." />
-    <Error Condition="!Exists('$(DanCIStageRoot)/DanCI.ChangeTracker/config/boq/regles_mapping.json')" Text="Paquet incomplet : regles du metre du BOQ absentes." />
-    <Message Importance="high" Text="DanCI Change Tracker : paquet Revit $(RevitVersion) assemble dans $(DanCIStageRoot)" />
-  </Target>
-
-  <Target Name="DanCIDeployAddin" AfterTargets="DanCIStageAddin"
-          Condition="'$(OS)' == 'Windows_NT' And '$(DanCIDeploy)' == 'true'">
-    <ItemGroup>
-      <_DanCIStaged Include="$(DanCIStageRoot)\DanCI.ChangeTracker\**\*.*" />
-    </ItemGroup>
-    <Copy SourceFiles="$(DanCIStageRoot)\DanCI.ChangeTracker.addin" DestinationFolder="$(DanCIAddinsRoot)" ContinueOnError="WarnAndContinue" />
-    <Copy SourceFiles="@(_DanCIStaged)" DestinationFiles="@(_DanCIStaged->'$(DanCIAddinsRoot)\DanCI.ChangeTracker\%(RecursiveDir)%(Filename)%(Extension)')" ContinueOnError="WarnAndContinue" />
-    <Message Importance="high" Text="DanCI Change Tracker : installe dans $(DanCIAddinsRoot) (redemarrer Revit $(RevitVersion))." />
+  <Import Project="..\..\build\StudioAddin.targets" />
+  <Target Name="DanCICheckBoqRules" AfterTargets="DanCIStageAddin">
+    <Error Condition="!Exists('$(DanCIStageRoot)/$(DanCIModuleName)/config/boq/regles_mapping.json')" Text="Paquet incomplet : regles du metre du BOQ absentes." />
   </Target>
 </Project>

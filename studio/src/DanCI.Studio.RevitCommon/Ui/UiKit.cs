@@ -4,14 +4,16 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using DanCI.BOQ.UI.Themes;
 
-namespace DanCI.ChangeTracker.Addin.Ui
+namespace DanCI.Studio.RevitCommon.Ui
 {
     /// <summary>
-    /// Petits elements d'interface communs aux fenetres de l'extension, au style DanCI (futuriste ou classique,
+    /// Petits elements d'interface communs aux fenetres des extensions du Studio, au style DanCI (futuriste ou classique,
     /// choisi dans DanCI BOQ : Parametres &gt; Interface) par les ressources dynamiques Fx.* du BOQ.
     /// </summary>
-    internal static class UiKit
+    public static class UiKit
     {
+        private static readonly DanCI.Studio.Common.StudioLog Log = new DanCI.Studio.Common.StudioLog("Studio");
+
         /// <summary>Applique le style DanCI a une fenetre et la rattache a Revit.</summary>
         public static void Themed(Window w)
         {
@@ -22,7 +24,7 @@ namespace DanCI.ChangeTracker.Addin.Ui
             }
             catch (Exception ex)
             {
-                Host.Log.Warn("Thème non appliqué : " + ex.Message);
+                Log.Warn("Thème non appliqué : " + ex.Message);
             }
             w.SetResourceReference(Control.BackgroundProperty, "Fx.Night");
             w.SetResourceReference(Control.ForegroundProperty, "Fx.Text");
