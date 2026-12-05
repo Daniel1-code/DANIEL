@@ -50,11 +50,138 @@ namespace DanCI.BOQ.UI.Views.Charts
         protected DashChart()
         {
             SnapsToDevicePixels = true;
-            Loaded += (s, e) => Animate();
+            Loaded += (s, e) => { Animate(); if (IsLive) Join(this); };
+            Unloaded += (s, e) => Leave(this);
             IsVisibleChanged += (s, e) => { if (IsVisible) Animate(); };
         }
 
-        protected virtual double AnimationSeconds => 1.2;
+        // ---- Vie permanente (0.128.0, comme le prototype) : balayage radar, points qui pulsent, reflets qui
+        // parcourent courbes et barres. Une seule horloge (25 images/s) pour tous les visuels ; seuls les
+        // visuels affiches sont redessines ; toute erreur arrete l'horloge sans jamais toucher Revit.
+        private static readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
+        private static readonly List<WeakReference<DashChart>> LiveCharts = new List<WeakReference<DashChart>>();
+        private static System.Windows.Threading.DispatcherTimer liveTimer;
+
+        /// <summary>Temps (s) de l'horloge des effets vivants.</summary>
+        protected static double Phase => Clock.Elapsed.TotalSeconds;
+
+        /// <summary>Vrai : le visuel a des effets permanents (redessine 25 fois par seconde quand il est visible).</summary>
+        protected virtual bool IsLive => false;
+
+        private static void Join(DashChart chart)
+        {
+            if (!DanciEmblem.AnimationsAllowed) return;
+            LiveCharts.RemoveAll(w => !w.TryGetTarget(out DashChart c) || ReferenceEquals(c, chart));
+            LiveCharts.Add(new WeakReference<DashChart>(chart));
+            if (liveTimer != null) return;
+            liveTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(40) };
+            liveTimer.Tick += (s, e) =>
+            {
+                try
+                {
+                    LiveCharts.RemoveAll(w => !w.TryGetTarget(out _));
+                    if (LiveCharts.Count == 0)
+                    {
+                        liveTimer.Stop();
+                        liveTimer = null;
+                        return;
+                    }
+                    foreach (WeakReference<DashChart> w in LiveCharts)
+                    {
+                        if (!w.TryGetTarget(out DashChart c) || !c.IsVisible || c.renderFailed || c.ActualWidth <= 0) continue;
+                        Window win = Window.GetWindow(c);
+                        if (win != null && win.WindowState == WindowState.Minimized) continue;   // fenetre reduite : rien a redessiner
+                        c.InvalidateVisual();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Effets animés du tableau de bord arrêtés (Revit continue).", ex);
+                    liveTimer?.Stop();
+                    liveTimer = null;
+                    LiveCharts.Clear();
+                }
+            };
+            liveTimer.Start();
+        }
+
+        private static void Leave(DashChart chart)
+        {
+            LiveCharts.RemoveAll(w => !w.TryGetTarget(out DashChart c) || ReferenceEquals(c, chart));
+        }
+
+        /// <summary>Lueur (neon) : la forme est d'abord tracee large et transparente, deux fois.</summary>
+        protected static void Glow(DrawingContext dc, Geometry g, Color c, double width, byte strength = 255)
+        {
+            double k = strength / 255.0;
+            dc.DrawGeometry(null, new Pen(Brush(c, (byte)(20 * k)), width + 10) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }, g);
+            dc.DrawGeometry(null, new Pen(Brush(c, (byte)(45 * k)), width + 4.5) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }, g);
+        }
+
+        /// <summary>Point lumineux (halo + coeur blanc).</summary>
+        protected static void Spark(DrawingContext dc, Point p, Color c, double r)
+        {
+            dc.DrawEllipse(Brush(c, 40), null, p, r * 2.6, r * 2.6);
+            dc.DrawEllipse(Brush(c, 110), null, p, r * 1.6, r * 1.6);
+            dc.DrawEllipse(Brush(Colors.White, 235), null, p, r * 0.75, r * 0.75);
+        }
+
+        /// <summary>Onde qui s'agrandit et s'efface (repere vivant).</summary>
+        protected static void Pulse(DrawingContext dc, Point p, Color c, double r, double period = 1.4, double offset = 0)
+        {
+            if (!DanciEmblem.AnimationsAllowed) return;
+            double k = ((Phase + offset) % period) / period;
+            dc.DrawEllipse(null, new Pen(Brush(c, (byte)(210 * (1 - k))), 1.6), p, r * (1 + 2.2 * k), r * (1 + 2.2 * k));
+        }
+
+        private static readonly Brush GridFade = Freeze(new RadialGradientBrush(Color.FromArgb(255, 0, 0, 0), Color.FromArgb(0, 0, 0, 0))
+        {
+            Center = new Point(0.5, 0.6), GradientOrigin = new Point(0.5, 0.6), RadiusX = 0.7, RadiusY = 0.8
+        });
+        private static readonly Pen GridLine = Freeze(new Pen(Freeze(new SolidColorBrush(Color.FromArgb(22, 0x22, 0xE4, 0xFF))), 1));
+
+        /// <summary>Fond quadrille discret qui s'efface vers les bords (comme les cartes du prototype).</summary>
+        protected void Backdrop(DrawingContext dc)
+        {
+            double W = ActualWidth, H = ActualHeight;
+            if (W < 10 || H < 10) return;
+            dc.PushOpacityMask(GridFade);
+            dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, W, H));
+            int cols = Math.Min(200, (int)(W / 22)), rows = Math.Min(200, (int)(H / 22));
+            for (int i = 1; i <= cols; i++) dc.DrawLine(GridLine, new Point(i * 22 + 0.5, 0), new Point(i * 22 + 0.5, H));
+            for (int j = 1; j <= rows; j++) dc.DrawLine(GridLine, new Point(0, j * 22 + 0.5), new Point(W, j * 22 + 0.5));
+            dc.Pop();
+        }
+
+        /// <summary>Arc de cercle (degres, 0 = en haut, sens horaire).</summary>
+        protected static Geometry ArcGeo(Point c, double r, double startDeg, double sweepDeg)
+        {
+            sweepDeg = Math.Max(0.01, Math.Min(359.9, sweepDeg));
+            double a0 = (startDeg - 90) * Math.PI / 180, a1 = (startDeg + sweepDeg - 90) * Math.PI / 180;
+            var g = new StreamGeometry();
+            using (StreamGeometryContext ctx = g.Open())
+            {
+                ctx.BeginFigure(new Point(c.X + r * Math.Cos(a0), c.Y + r * Math.Sin(a0)), false, false);
+                ctx.ArcTo(new Point(c.X + r * Math.Cos(a1), c.Y + r * Math.Sin(a1)), new Size(r, r), 0, sweepDeg > 180, SweepDirection.Clockwise, true, false);
+            }
+            g.Freeze();
+            return g;
+        }
+
+        protected static Point OnCircle(Point c, double r, double deg)
+        {
+            double a = (deg - 90) * Math.PI / 180;
+            return new Point(c.X + r * Math.Cos(a), c.Y + r * Math.Sin(a));
+        }
+
+        /// <summary>Apparition decalee d'un element (index i) : 0 -> 1, avec douceur.</summary>
+        protected double Stagger(int i, double step = 0.12)
+        {
+            double t = Clamp01(Progress * (1 + step * 4) - i * step);
+            return 1 - Math.Pow(1 - t, 3);
+        }
+
+        protected virtual double AnimationSeconds => 1.8;
 
         private bool renderFailed;
 
@@ -495,9 +622,14 @@ namespace DanCI.BOQ.UI.Views.Charts
         }
     }
 
-    /// <summary>Anneaux concentriques : un anneau par corps d'etat, longueur = part du montant.</summary>
+    /// <summary>
+    /// Anneaux concentriques : un anneau par corps d'etat, longueur = part du montant. Les anneaux se dessinent
+    /// l'un apres l'autre avec une lueur ; une comete parcourt chaque piste ; le total compte jusqu'a sa valeur.
+    /// </summary>
     public sealed class TradeRingsChart : DashChart
     {
+        protected override bool IsLive => true;
+
         protected override void Render(DrawingContext dc)
         {
             DashboardVisuals v = Visuals;
@@ -506,63 +638,87 @@ namespace DanCI.BOQ.UI.Views.Charts
                 Empty(dc, "Aucun article par corps d'état pour l'instant.");
                 return;
             }
+            Backdrop(dc);
             double W = ActualWidth, H = ActualHeight;
-            double R = Math.Max(30, Math.Min(H / 2 - 6, W * 0.24));
-            var center = new Point(R + 8, H / 2);
+            double R = Math.Max(30, Math.Min(H / 2 - 10, W * 0.24));
+            var center = new Point(R + 12, H / 2);
             List<TradeRing> trades = v.Trades.Take(5).ToList();
             double ringW = Math.Max(5, Math.Min(12, R / (trades.Count * 1.6 + 1)));
             bool anyAmount = trades.Any(t => t.Amount > 0m);
             int maxArticles = trades.Max(t => t.ArticleCount);
+            bool live = DanciEmblem.AnimationsAllowed;
             for (int i = 0; i < trades.Count; i++)
             {
                 double r = R - i * ringW * 1.55 - ringW / 2;
                 if (r <= 4) break;
                 Color c = Palette[i % Palette.Length];
-                dc.DrawEllipse(null, new Pen(Faint, ringW), center, r, r);
+                dc.DrawEllipse(null, new Pen(Brush(c, 26), ringW), center, r, r);   // piste teintee
+                if (live)
+                {
+                    // Comete qui fait le tour de la piste (vitesse differente par anneau).
+                    double head = (Phase * (40 + i * 9) + i * 70) % 360;
+                    for (int k = 0; k < 6; k++)
+                    {
+                        dc.DrawGeometry(null, new Pen(Brush(c, (byte)(60 - k * 10)), ringW) { StartLineCap = PenLineCap.Flat, EndLineCap = PenLineCap.Flat },
+                            ArcGeo(center, r, head - (k + 1) * 6, 6));
+                    }
+                }
                 // Sans prix : la longueur suit le nombre d'articles (et la legende le dit).
                 double share = anyAmount ? (double)trades[i].Share : (double)trades[i].ArticleCount / Math.Max(1, maxArticles);
-                double sweep = Clamp01(share) * 359.9 * Progress;
-                if (sweep > 0.5) dc.DrawGeometry(null, new Pen(Brush(c), ringW) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, Arc(center, r, sweep));
+                double sweep = Clamp01(share) * 359.9 * Stagger(i);
+                if (sweep <= 0.5) continue;
+                Geometry arc = ArcGeo(center, r, 0, sweep);
+                Glow(dc, arc, c, ringW, 200);
+                var grad = Freeze(new LinearGradientBrush(Mix(c, Colors.White, 0.35), c, 45));
+                dc.DrawGeometry(null, new Pen(grad, ringW) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, arc);
+                Point end = OnCircle(center, r, sweep);
+                Spark(dc, end, c, ringW * 0.32);
+                if (live && Progress >= 1) Pulse(dc, end, c, ringW * 0.45, 1.8, i * 0.3);
             }
             int total = trades.Sum(t => t.ArticleCount);
-            var big = Text(total.ToString("N0", Fr), 16, Ink, true);
-            dc.DrawText(big, new Point(center.X - big.Width / 2, center.Y - big.Height / 2 - 5));
+            var big = Text(((int)Math.Round(total * Clamp01(Progress))).ToString("N0", Fr), 18, Ink, true);
+            dc.DrawText(big, new Point(center.X - big.Width / 2, center.Y - big.Height / 2 - 6));
             var lbl = Text("articles", 9, Sub);
-            dc.DrawText(lbl, new Point(center.X - lbl.Width / 2, center.Y + 6));
+            dc.DrawText(lbl, new Point(center.X - lbl.Width / 2, center.Y + 7));
 
-            double x = center.X + R + 14, lw = W - x - 4, rowH = Math.Min(30, (H - 8) / trades.Count), y = (H - rowH * trades.Count) / 2;
+            double x = center.X + R + 16, lw = W - x - 4, rowH = Math.Min(32, (H - 8) / trades.Count), y = (H - rowH * trades.Count) / 2;
             if (lw < 60) return;
             for (int i = 0; i < trades.Count; i++)
             {
                 Color c = Palette[i % Palette.Length];
+                double appear = Stagger(i);
+                dc.PushOpacity(appear);
+                dc.DrawRoundedRectangle(Brush(c, 50), null, new Rect(x - 2, y + 2, 12, 12), 4, 4);
                 dc.DrawRoundedRectangle(Brush(c), null, new Rect(x, y + 4, 8, 8), 2, 2);
-                dc.DrawText(Text(trades[i].Trade, 11, Ink, true, lw - 14), new Point(x + 14, y));
+                dc.DrawText(Text(trades[i].Trade, 11, Ink, true, lw - 14), new Point(x + 16 + 8 * (1 - appear), y));
                 string detail = trades[i].ArticleCount + " article(s)" + (anyAmount ? " · " + Money(trades[i].Amount) + " " + v.Currency + " · " + (trades[i].Share * 100m).ToString("0", Fr) + " %" : " · sans prix");
-                dc.DrawText(Text(detail, 9.5, Sub, false, lw - 14), new Point(x + 14, y + 14));
+                dc.DrawText(Text(detail, 9.5, Sub, false, lw - 16), new Point(x + 16 + 8 * (1 - appear), y + 14));
+                dc.Pop();
                 y += rowH;
             }
-        }
-
-        private static Geometry Arc(Point c, double r, double sweepDeg)
-        {
-            double a0 = -90 * Math.PI / 180, a1 = (sweepDeg - 90) * Math.PI / 180;
-            var g = new StreamGeometry();
-            using (StreamGeometryContext ctx = g.Open())
-            {
-                ctx.BeginFigure(new Point(c.X + r * Math.Cos(a0), c.Y + r * Math.Sin(a0)), false, false);
-                ctx.ArcTo(new Point(c.X + r * Math.Cos(a1), c.Y + r * Math.Sin(a1)), new Size(r, r), 0, sweepDeg > 180, SweepDirection.Clockwise, true, false);
-            }
-            g.Freeze();
-            return g;
         }
     }
 
     /// <summary>Courbe en S : montant cumule du planning, mois par mois (repere « aujourd'hui »).</summary>
     public sealed class SCurveChart : DashChart
     {
+        protected override bool IsLive => true;
+
+        /// <summary>Point lumineux qui parcourt la courbe (toutes les 4 s).</summary>
+        private static void Traveller(DrawingContext dc, List<Point> pts, Color c)
+        {
+            if (!DanciEmblem.AnimationsAllowed || pts.Count < 2) return;
+            double f = (Phase % 4.0) / 4.0 * (pts.Count - 1);
+            int i = Math.Min(pts.Count - 2, (int)f);
+            double t = f - i;
+            var p = new Point(pts[i].X + (pts[i + 1].X - pts[i].X) * t, pts[i].Y + (pts[i + 1].Y - pts[i].Y) * t);
+            Spark(dc, p, c, 2.6);
+        }
+
         protected override void Render(DrawingContext dc)
         {
             DashboardVisuals v = Visuals;
+            Backdrop(dc);
             if (v != null && v.HasWeeks)
             {
                 RenderWeeks(dc, v);
@@ -609,7 +765,9 @@ namespace DanCI.BOQ.UI.Views.Charts
                 g.PolyLineTo(pts.Skip(1).ToList(), true, true);
             }
             line.Freeze();
+            Glow(dc, line, Col("#FF22E4FF"), 2.2, 180);
             dc.DrawGeometry(null, new Pen(Freeze(new LinearGradientBrush(Col("#FF22E4FF"), Col("#FFFF8A00"), 0)), 2.2) { LineJoin = PenLineJoin.Round }, line);
+            if (Progress >= 1) Traveller(dc, pts, Col("#FF22E4FF"));
             dc.Pop();
 
             // Repere « aujourd'hui » s'il tombe dans le planning
@@ -620,6 +778,7 @@ namespace DanCI.BOQ.UI.Views.Charts
                 double x = L + pw * f;
                 dc.DrawLine(new Pen(Brush(Col("#FFFFC233"), 200), 1) { DashStyle = DashStyles.Dash }, new Point(x, T), new Point(x, T + ph));
                 dc.DrawText(Text("aujourd'hui", 9, Brush(Col("#FFFFC233"))), new Point(Math.Min(x + 3, W - 60), T));
+                Pulse(dc, new Point(x, T + ph), Col("#FFFFC233"), 3.5);
             }
             var a = Text(first.ToString("MMM yy", Fr), 9, Sub);
             dc.DrawText(a, new Point(L, H - a.Height));
@@ -627,6 +786,19 @@ namespace DanCI.BOQ.UI.Views.Charts
             dc.DrawText(z, new Point(L + pw - z.Width, H - z.Height));
             var tot = Text(Money(v.SCurve[n - 1].Cumulative) + " " + v.Currency, 10, Ink, true);
             dc.DrawText(tot, new Point(L + pw - tot.Width, T + 2));
+        }
+
+        /// <summary>Part prevue a une position fractionnaire de semaine (-1 = depart a 0).</summary>
+        private static double InterpolatePlanned(DashboardVisuals v, double w)
+        {
+            int n = v.Weeks.Count;
+            if (n == 0) return 0;
+            if (w <= -1) return 0;
+            int i = (int)Math.Floor(w);
+            double t = w - i;
+            double a = i < 0 ? 0 : v.Weeks[Math.Min(n - 1, i)].Planned;
+            double b = v.Weeks[Math.Max(0, Math.Min(n - 1, i + 1))].Planned;
+            return a + (b - a) * t;
         }
 
         private void RenderWeeks(DrawingContext dc, DashboardVisuals v)
@@ -665,7 +837,10 @@ namespace DanCI.BOQ.UI.Views.Charts
                 g.PolyLineTo(pts.Skip(1).ToList(), true, true);
             }
             line.Freeze();
+            Glow(dc, line, Col("#FF22E4FF"), 2.4, 190);
             dc.DrawGeometry(null, new Pen(Freeze(new LinearGradientBrush(Col("#FFFF8A00"), Col("#FF22E4FF"), 0)), 2.4) { LineJoin = PenLineJoin.Round }, line);
+            if (Progress >= 1) Traveller(dc, pts, Col("#FF22E4FF"));
+            else if (Progress > 0.02) Spark(dc, new Point(L + pw * Progress, Y(InterpolatePlanned(v, (L + pw * Progress - L) / pw * n - 1))), Col("#FF22E4FF"), 3);
             dc.Pop();
 
             // Semaines en abscisse : S1, ... (5 reperes au plus)
@@ -682,13 +857,17 @@ namespace DanCI.BOQ.UI.Views.Charts
                 double planned = v.Weeks[v.TodayWeek].Planned;
                 dc.DrawLine(new Pen(Brush(Colors.White, 120), 1) { DashStyle = DashStyles.Dash }, new Point(x, T), new Point(x, T + ph));
                 dc.DrawText(Text("Aujourd'hui", 9.5, Ink, true), new Point(Math.Min(x + 4, W - 70), T));
-                dc.DrawEllipse(Brush(Col("#FF22E4FF")), new Pen(Brushes.White, 1.2), new Point(x, Y(planned)), 4.5, 4.5);
+                Pulse(dc, new Point(x, Y(planned)), Col("#FF22E4FF"), 4.5);
+                Spark(dc, new Point(x, Y(planned)), Col("#FF22E4FF"), 3.2);
                 dc.DrawText(Text("Prévu " + (planned * 100).ToString("0", Fr) + " %", 10, Brush(Col("#FF22E4FF")), true), new Point(Math.Min(x + 7, W - 80), Y(planned) - 16));
                 if (v.ActualProgress.HasValue)
                 {
                     double ar = v.ActualProgress.Value;
-                    dc.DrawLine(new Pen(Brush(Col("#FFFF8A00"), 200), 1.6) { DashStyle = DashStyles.Dot }, new Point(L, T + ph), new Point(x, Y(ar)));
-                    dc.DrawEllipse(Brush(Col("#FFFF8A00")), new Pen(Brushes.White, 1.2), new Point(x, Y(ar)), 4.5, 4.5);
+                    var real = Freeze(new LineGeometry(new Point(L, T + ph), new Point(x, Y(ar))));
+                    Glow(dc, real, Col("#FFFF8A00"), 1.6, 160);
+                    dc.DrawGeometry(null, new Pen(Brush(Col("#FFFF8A00"), 220), 1.8) { DashStyle = DashStyles.Dot }, real);
+                    Pulse(dc, new Point(x, Y(ar)), Col("#FFFF8A00"), 4.5, 1.4, 0.7);
+                    Spark(dc, new Point(x, Y(ar)), Col("#FFFF8A00"), 3.2);
                     dc.DrawText(Text("Réel " + (ar * 100).ToString("0", Fr) + " %", 10, Brush(Col("#FFFF8A00")), true), new Point(Math.Min(x + 7, W - 70), Y(ar) + 4));
                 }
             }
@@ -703,6 +882,8 @@ namespace DanCI.BOQ.UI.Views.Charts
     /// <summary>Radar de sante : prix, fiabilite, note du devis, charte de la maquette, classement.</summary>
     public sealed class HealthRadarChart : DashChart
     {
+        protected override bool IsLive => true;
+
         protected override void Render(DrawingContext dc)
         {
             DashboardVisuals v = Visuals;
@@ -733,6 +914,27 @@ namespace DanCI.BOQ.UI.Views.Charts
             }
             for (int i = 0; i < n; i++) dc.DrawLine(new Pen(Grid, 1), c, At(i, R));
 
+            // Balayage radar (un tour en 4 s) : secteur degrade qui suit un rayon lumineux.
+            if (DanciEmblem.AnimationsAllowed)
+            {
+                double head = (Phase * 90) % 360;
+                Color cy = Col("#FF22E4FF");
+                for (int k = 0; k < 8; k++)
+                {
+                    double a0 = head - (k + 1) * 6;
+                    var wedge = new StreamGeometry();
+                    using (StreamGeometryContext ctx = wedge.Open())
+                    {
+                        ctx.BeginFigure(c, true, true);
+                        ctx.LineTo(OnCircle(c, R, a0), false, false);
+                        ctx.ArcTo(OnCircle(c, R, a0 + 6.3), new Size(R, R), 0, false, SweepDirection.Clockwise, false, false);
+                    }
+                    wedge.Freeze();
+                    dc.DrawGeometry(Brush(cy, (byte)(46 - k * 5)), null, wedge);
+                }
+                dc.DrawLine(new Pen(Brush(cy, 150), 1.2), c, OnCircle(c, R, head));
+            }
+
             var poly = new StreamGeometry();
             using (StreamGeometryContext ctx = poly.Open())
             {
@@ -740,6 +942,7 @@ namespace DanCI.BOQ.UI.Views.Charts
                 ctx.PolyLineTo(Enumerable.Range(1, n - 1).Select(i => At(i, R * (v.Health[i].Value ?? 0) * Progress)).ToList(), true, true);
             }
             poly.Freeze();
+            Glow(dc, poly, Col("#FF22E4FF"), 1.8, 200);
             dc.DrawGeometry(Freeze(new RadialGradientBrush(Color.FromArgb(70, 34, 228, 255), Color.FromArgb(140, 139, 108, 255))),
                 new Pen(Brush(Col("#FF22E4FF")), 1.8) { LineJoin = PenLineJoin.Round }, poly);
             if (v.HealthScore.HasValue)
@@ -755,7 +958,8 @@ namespace DanCI.BOQ.UI.Views.Charts
                 HealthAxis axis = v.Health[i];
                 double val = axis.Value ?? 0;
                 Color dot = !axis.Value.HasValue ? Col("#FF6B7A90") : val >= 0.85 ? Col("#FF38E0A0") : val >= 0.6 ? Col("#FFFFC233") : Col("#FFFF4F6E");
-                dc.DrawEllipse(Brush(dot), new Pen(Brushes.White, 1), At(i, R * val * Progress), 3.5, 3.5);
+                if (Progress >= 1) Pulse(dc, At(i, R * val), dot, 3.5, 2.2, i * 0.37);
+                Spark(dc, At(i, R * val * Progress), dot, 2.6);
                 Point lp = At(i, R + 12);
                 var name = Text(axis.Label, 10, Ink, true);
                 var value = Text(axis.Value.HasValue ? (val * 100).ToString("0", Fr) + " %" : "—", 9.5, Brush(dot));
@@ -782,6 +986,7 @@ namespace DanCI.BOQ.UI.Views.Charts
     /// <summary>Beton par niveau : barres verticales (m³ nets des lots 02 et 03), du niveau bas a gauche au niveau haut a droite.</summary>
     public sealed class ConcreteBarsChart : DashChart
     {
+        protected override bool IsLive => true;
         private int hover = -1;
         private readonly List<Rect> bars = new List<Rect>();
 
@@ -796,6 +1001,7 @@ namespace DanCI.BOQ.UI.Views.Charts
             }
             double W = ActualWidth, H = ActualHeight;
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, W, H));
+            Backdrop(dc);
             List<LevelSlab> cols = v.Levels;
             int n = cols.Count;
             decimal max = cols.Max(r => r.ConcreteM3);
@@ -823,17 +1029,31 @@ namespace DanCI.BOQ.UI.Views.Charts
                 double t = n <= 1 ? 0 : (double)i / (n - 1);
                 Color c = t < 0.5 ? Mix(Col("#FF22E4FF"), Col("#FF8B6CFF"), t * 2) : Mix(Col("#FF8B6CFF"), Col("#FFFF8A00"), (t - 0.5) * 2);
                 bool lit = i == hover;
-                double h = axisMax <= 0 ? 0 : ph * (double)s.ConcreteM3 / axisMax * Clamp01(Progress * 1.15 - i * 0.05);
+                double h = axisMax <= 0 ? 0 : ph * (double)s.ConcreteM3 / axisMax * Stagger(i, 0.08);
                 double x = L + slot * i + (slot - bw) / 2;
                 var r = new Rect(x, T + ph - h, bw, Math.Max(0, h));
                 bars.Add(new Rect(L + slot * i, T, slot, ph + B));
                 if (h > 0.5)
                 {
+                    // Halo, barre en degrade, reflet qui monte dans la barre (toutes les 3,2 s), sommet lumineux.
+                    dc.DrawRoundedRectangle(Brush(c, (byte)(lit ? 60 : 30)), null, new Rect(x - 4, r.Y - 4, bw + 8, r.Height + 4), 6, 6);
                     dc.DrawRoundedRectangle(Freeze(new LinearGradientBrush(c, Color.FromArgb((byte)(lit ? 200 : 110), c.R, c.G, c.B), 90)),
                         new Pen(Brush(c, (byte)(lit ? 255 : 160)), lit ? 1.4 : 0.8), r, 3, 3);
-                    dc.DrawRectangle(Brush(Colors.White, (byte)(lit ? 230 : 160)), null, new Rect(x, r.Y, bw, 2));
+                    if (DanciEmblem.AnimationsAllowed && Progress >= 1)
+                    {
+                        double k = ((Phase + i * 0.25) % 3.2) / 3.2;
+                        double band = 26, by = r.Bottom - k * (r.Height + band);
+                        dc.PushClip(Freeze(new RectangleGeometry(r, 3, 3)));
+                        dc.DrawRectangle(Freeze(new LinearGradientBrush(Color.FromArgb(0, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90)
+                        {
+                            GradientStops = { new GradientStop(Color.FromArgb(0, 255, 255, 255), 0), new GradientStop(Color.FromArgb(90, 255, 255, 255), 0.5), new GradientStop(Color.FromArgb(0, 255, 255, 255), 1) }
+                        }), null, new Rect(x, by, bw, band));
+                        dc.Pop();
+                    }
+                    dc.DrawRectangle(Brush(c, 90), null, new Rect(x - 2, r.Y - 2, bw + 4, 5));
+                    dc.DrawRectangle(Brush(Colors.White, (byte)(lit ? 240 : 190)), null, new Rect(x, r.Y, bw, 2));
                 }
-                var val = Text(s.ConcreteM3 > 0m ? s.ConcreteM3.ToString("N1", Fr) : "—", 10, lit ? Brush(c) : Ink, true);
+                var val = Text(s.ConcreteM3 > 0m ? ((double)s.ConcreteM3 * Stagger(i, 0.08)).ToString("N1", Fr) : "—", 10, lit ? Brush(c) : Ink, true);
                 dc.DrawText(val, new Point(x + bw / 2 - val.Width / 2, Math.Max(0, r.Y - val.Height - 1)));
                 var name = Text(s.Level, 9.5, lit ? Brush(c) : Sub, false, slot - 2);
                 dc.DrawText(name, new Point(L + slot * i + (slot - name.Width) / 2, T + ph + 4));
@@ -877,6 +1097,8 @@ namespace DanCI.BOQ.UI.Views.Charts
     /// <summary>Anneau de la note de sante du devis (0..100), en haut du tableau de bord.</summary>
     public sealed class ScoreRing : DashChart
     {
+        protected override bool IsLive => true;
+
         protected override void Render(DrawingContext dc)
         {
             double W = ActualWidth, H = ActualHeight;
@@ -889,6 +1111,7 @@ namespace DanCI.BOQ.UI.Views.Charts
             Color col = v.HealthScore.Value >= 85 ? Col("#FF21E6A1") : v.HealthScore.Value >= 60 ? Col("#FFFFC233") : Col("#FFFF4D6D");
             if (f >= 0.999)
             {
+                dc.DrawEllipse(null, new Pen(Brush(col, 40), 10), c, r, r);
                 dc.DrawEllipse(null, new Pen(Brush(col), 5), c, r, r);
             }
             else if (f > 0.001)
@@ -901,9 +1124,16 @@ namespace DanCI.BOQ.UI.Views.Charts
                     ctx.ArcTo(new Point(c.X + r * Math.Cos(a), c.Y + r * Math.Sin(a)), new Size(r, r), 0, f > 0.5, SweepDirection.Clockwise, true, false);
                 }
                 g.Freeze();
+                Glow(dc, g, col, 5, 160);
                 dc.DrawGeometry(null, new Pen(Brush(col), 5) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, g);
+                if (Progress >= 1) Spark(dc, OnCircle(c, r, f * 360), col, 2.2);
             }
-            var t = Text(v.HealthScore.Value.ToString(Fr), 12, Ink, true);
+            if (DanciEmblem.AnimationsAllowed && Progress >= 1)
+            {
+                // Etincelle qui fait le tour de l'anneau (un tour en 3 s).
+                Spark(dc, OnCircle(c, r, (Phase * 120) % 360), col, 1.6);
+            }
+            var t = Text(((int)Math.Round(v.HealthScore.Value * Clamp01(Progress))).ToString(Fr), 12, Ink, true);
             dc.DrawText(t, new Point(c.X - t.Width / 2, c.Y - t.Height / 2));
         }
     }

@@ -3968,6 +3968,15 @@ reflet compris, et change en direct avec Paramètres > Interface. Même correcti
 sélectionné (la couleur de l'onglet reste sur le liseré et la pastille) et pour le texte des pastilles de filtre
 cochées. Le tableau de bord reste volontairement sombre dans les deux styles. **Non testé dans Revit.**
 
+**0.128.0 (graphiques vivants, comme le prototype)** : les « Graphiques en direct » ne sont plus figés après leur
+apparition. Anneaux des corps d'état dessinés l'un après l'autre avec lueur, comète qui fait le tour de chaque piste,
+total qui compte ; courbe d'avancement avec lueur, point lumineux qui la parcourt et repère « aujourd'hui » qui pulse ;
+radar de santé avec balayage tournant et sommets qui pulsent ; barres béton qui montent l'une après l'autre avec halo
+et reflet qui monte dans chaque barre ; note de santé qui compte et étincelle qui tourne. Fond quadrillé discret.
+Une seule horloge (25 images/s) redessine seulement les visuels affichés (rien quand la fenêtre est réduite) ; toute
+erreur l'arrête sans toucher Revit. Les animations DanCI ne sont plus coupées par le réglage « réduire les animations »
+de Windows (seulement par le mode contraste élevé). Les valeurs affichées restent celles de l'analyse. **Non testé dans Revit.**
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

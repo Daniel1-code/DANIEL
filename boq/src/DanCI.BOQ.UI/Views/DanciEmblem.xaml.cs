@@ -18,12 +18,16 @@ namespace DanCI.BOQ.UI.Views
             Loaded += (s, e) => StartIdle();
         }
 
-        /// <summary>Vrai si Windows autorise les animations (accessibilite : « afficher les animations »).</summary>
+        /// <summary>
+        /// Animations DanCI (0.128.0) : toujours, sauf en mode « contraste eleve » de Windows. Avant, elles
+        /// etaient coupees des que Windows reduisait ses propres animations (reglage « performances » ou bureau
+        /// a distance), si bien que l'ecran d'ouverture et les graphiques restaient figes chez certains.
+        /// </summary>
         internal static bool AnimationsAllowed
         {
             get
             {
-                try { return SystemParameters.ClientAreaAnimation; }
+                try { return !SystemParameters.HighContrast; }
                 catch { return true; }
             }
         }

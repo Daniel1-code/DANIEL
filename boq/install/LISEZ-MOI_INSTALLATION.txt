@@ -1,10 +1,10 @@
-﻿DanCI — MÉTRÉ & BOQ — INSTALLATION (version 0.127.0)
+﻿DanCI — MÉTRÉ & BOQ — INSTALLATION (version 0.128.0)
 ==================================================
 
 1. Télécharger dans le MÊME dossier (par exemple Téléchargements), sans les ouvrir :
 
-  ETAPE1_Extension_DanCI-BOQ_0.127.0_Revit2026.zip   <- votre version de Revit
-  ETAPE1_Extension_DanCI-BOQ_0.127.0_Revit2027.zip   <- seulement si vous avez aussi Revit 2027
+  ETAPE1_Extension_DanCI-BOQ_0.128.0_Revit2026.zip   <- votre version de Revit
+  ETAPE1_Extension_DanCI-BOQ_0.128.0_Revit2027.zip   <- seulement si vous avez aussi Revit 2027
   ETAPE2_Composants-PDF_partie1.zip                  <- une seule fois (déjà installés : inutile)
   ETAPE3_Composants-PDF_partie2.zip                  <- une seule fois
 
@@ -16,7 +16,7 @@
        avant de revenir à une version plus ancienne ;
      - installe les composants PDF (ETAPE2 et ETAPE3) trouvés dans le dossier,
        et le paquet de l'autre version de Revit s'il est téléchargé ;
-     - contrôle le résultat : message vert « version 0.127.0 en place » et
+     - contrôle le résultat : message vert « version 0.128.0 en place » et
        « Composants PDF COMPLETS ».
 
 3. Ouvrir Revit (si possible avec un projet ouvert) : onglet DanCI > panneau Métré & BOQ.
