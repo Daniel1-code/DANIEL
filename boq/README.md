@@ -3949,6 +3949,12 @@ simplifiées ; 400 000 triangles affichés au maximum, niveaux bas d'abord). Pou
 dessin des niveaux est affiché comme avant ; la raison est écrite dans le journal. Tout incident du bâtiment 3D est
 journalisé et n'arrête jamais Revit. **Non testé dans Revit à ce jour.**
 
+**0.125.0 (aspect visuel du bâtiment 3D)** : fond « plan bleu », sol quadrillé (pas de 1, 2, 5, 10… m) avec ombre douce
+et emprise du bâtiment en contour cyan lumineux, éclairage plus soigné (lumière chaude, contre-jour bleu) et léger reflet
+des matériaux, légende des niveaux cliquable en haut à gauche, étiquette au survol (niveau + nombre d'éléments), boutons
+de vue « 3D », « Face », « Dessus », « ⟲ Recentrer », entrée animée (seulement avec carte graphique et animations
+Windows). Rien n'est ajouté à la maquette : seules la présentation et la lumière changent. **Non testé dans Revit.**
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

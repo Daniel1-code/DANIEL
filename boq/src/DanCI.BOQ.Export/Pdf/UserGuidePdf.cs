@@ -917,7 +917,7 @@ namespace DanCI.BOQ.Export.Pdf
                        "Chaque tuile est cliquable et mène à l'endroit à corriger.");
                 Bullets(col,
                     "Votre bâtiment, niveau par niveau : la VRAIE maquette Revit en 3D, colorée par niveau (du cyan en bas à l'orange en haut). Glissez pour la faire tourner, " +
-                    "molette pour zoomer. Survolez un niveau : il s'allume et la fiche du niveau, à droite, montre ses principaux ouvrages (quantité nette et origine « modèle » " +
+                    "molette pour zoomer, boutons 3D / Face / Dessus / ⟲ pour changer de vue, légende des niveaux cliquable en haut à gauche. Survolez un niveau : il s'allume et la fiche du niveau, à droite, montre ses principaux ouvrages (quantité nette et origine « modèle » " +
                     "ou « estimé »). Cliquez : l'onglet Niveaux s'ouvre sur ce niveau. La lecture des formes 3D est limitée à 20 s (au-delà, boîtes simplifiées) ; " +
                     "pour un IFC ou si la lecture échoue, un dessin des niveaux est affiché à la place.",
                     "Cartes chiffres : béton, armatures et coffrage (seulement s'ils sont dans le devis, avec leur origine) et éléments lus dans la maquette ; une petite barre par niveau.",
