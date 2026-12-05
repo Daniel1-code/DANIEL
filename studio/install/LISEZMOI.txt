@@ -7,6 +7,9 @@ Ce paquet contient UNE extension de DanCI Studio (son nom est dans le nom du .zi
   - 01 BIM Doctor     : diagnostic de la maquette (avertissements, imports DAO,
                         familles, vues, pièces, liens, niveaux…), note sur 100,
                         conseils de correction, historique.
+  - 03 BIM Planning   : importer un planning (Primavera P6 .xer, MS Project .xml,
+                        CSV), rattacher les éléments aux activités, colorer la
+                        vue à une date (4D).
 
 1. Fermez Revit.
 2. Installez d'abord DanCI BOQ de la même livraison si DanCI BOQ est sur ce PC,
@@ -31,6 +34,13 @@ BIM Doctor :
     Seul le bouton « Épingler » modifie la maquette (niveaux, quadrillages, liens),
     annulable par Ctrl+Z. Seuils modifiables : DanCI.BimDoctor\config\bim_doctor.json
     (ce sont des propositions DanCI, pas des normes).
+
+BIM Planning :
+  - « Planning 4D » : importer le planning, rattacher les éléments, choisir une date.
+    « Colorer la vue » change seulement les couleurs de la vue active
+    (Ctrl+Z ou « Effacer les couleurs »). Le métré, le Gantt et le suivi financier
+    restent dans DanCI BOQ. Fichier gardé à côté de la maquette :
+    <maquette>_DanCI_planning4d.json
 
 Versions 0.x : compilées et testées hors de Revit. À valider dans Revit sur vos maquettes.
 

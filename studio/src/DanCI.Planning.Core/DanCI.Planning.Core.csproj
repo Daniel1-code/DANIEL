@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    03 BIM Planning - coeur : import d'un planning (Primavera P6 .xer, MS Project XML, CSV), rattachement
+    des elements de la maquette aux taches, etat 4D a une date. ZERO dependance Revit : tout se teste sans Revit.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(DanCIDotNet)</TargetFramework>
+    <RootNamespace>DanCI.Planning.Core</RootNamespace>
+    <AssemblyName>DanCI.Planning.Core</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DanCI.Studio.Common\DanCI.Studio.Common.csproj" />
+  </ItemGroup>
+</Project>

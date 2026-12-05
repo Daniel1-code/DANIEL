@@ -34,7 +34,10 @@ DANIEL/ (dépôt)
     │   ├── DanCI.ChangeTracker.Addin 06 : ruban, lecture Revit, fenêtres
     │   ├── DanCI.BimDoctor.Core      01 : contrôles, note, historique (sans Revit)
     │   ├── DanCI.BimDoctor.Export    01 : Excel et CSV (sans Revit)
-    │   └── DanCI.BimDoctor.Addin     01 : ruban, lecture Revit, fenêtre
+    │   ├── DanCI.BimDoctor.Addin     01 : ruban, lecture Revit, fenêtre
+    │   ├── DanCI.Planning.Core       03 : import P6 / MS Project / CSV, rattachement, 4D (sans Revit)
+    │   ├── DanCI.Planning.Export     03 : Excel et CSV (sans Revit)
+    │   └── DanCI.Planning.Addin      03 : ruban, lecture Revit, couleurs 4D, fenêtre
     ├── build/StudioAddin.targets     paquet de chaque extension (un dossier, un zip)
     └── tests/DanCI.Studio.Tests
 ```
@@ -128,13 +131,14 @@ maquette (`<maquette>_DanCI_studio.json`) et comme valeurs par défaut du poste.
 ## 5. Les 10 extensions et l'ordre de développement
 
 Une extension terminée (validée dans Revit) avant de commencer la suivante. À ta demande, BIM Doctor
-a été commencé avant la validation de Change Tracker dans Revit : les deux restent « à valider ».
+puis BIM Planning ont été commencés avant la validation des précédentes dans Revit : les trois
+restent « à valider ».
 
 | Vague | N° | Extension | Ce qu'elle réutilise | État |
 |---|---|---|---|---|
-| 1 | 06 | Change Tracker | métré et prix du BOQ, « Ce qui a changé » | **0.2.0 livrée — à valider dans Revit** |
-| 1 | 01 | BIM Doctor | base commune, style de rapport du BOQ | **0.2.0 livrée — à valider dans Revit** |
-| 2 | 03 | BIM Planning 4D & 5D | Studio 4D, Gantt, courbe en S, situations du BOQ | à faire (présenté à part) |
+| 1 | 06 | Change Tracker | métré et prix du BOQ, « Ce qui a changé » | **0.3.0 livrée — à valider dans Revit** |
+| 1 | 01 | BIM Doctor | base commune, style de rapport du BOQ | **0.3.0 livrée — à valider dans Revit** |
+| 2 | 03 | BIM Planning 4D & 5D | n'ajoute que ce que le BOQ n'a pas : import P6 / MS Project / CSV, rattachement, couleurs 4D dans Revit (Gantt, courbe en S, 5D restent dans le BOQ) | **0.3.0 livrée — à valider dans Revit** |
 | 2 | 04 | Smart Coordination | — | à faire |
 | 2 | 02 | Auto Documentation | — | à faire |
 | 3 | 05 | Structural Detailing | DanCI Structural Studio (racine du dépôt) | à faire — règles validées par un ingénieur |

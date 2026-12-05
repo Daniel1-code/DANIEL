@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    03 BIM Planning - exports : classeur Excel (ClosedXML, meme version que le BOQ) et CSV.
+    Aucune dependance Revit.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(DanCIDotNet)</TargetFramework>
+    <RootNamespace>DanCI.Planning.Export</RootNamespace>
+    <AssemblyName>DanCI.Planning.Export</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DanCI.Planning.Core\DanCI.Planning.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Version FIGEE, identique a celle du BOQ (une seule copie de ClosedXML dans Revit). -->
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+  </ItemGroup>
+</Project>

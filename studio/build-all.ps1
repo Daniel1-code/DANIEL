@@ -48,7 +48,8 @@ try {
     # Extensions livrees : dossier de paquet, nom du manifeste, fichiers propres a verifier.
     $modules = @(
         @{ Folder = 'ChangeTracker'; Name = 'DanCI.ChangeTracker'; Extra = @('DanCI.ChangeTracker\config\boq\regles_mapping.json', 'DanCI.ChangeTracker\config\change_tracker.json') },
-        @{ Folder = 'BimDoctor'; Name = 'DanCI.BimDoctor'; Extra = @('DanCI.BimDoctor\config\bim_doctor.json') }
+        @{ Folder = 'BimDoctor'; Name = 'DanCI.BimDoctor'; Extra = @('DanCI.BimDoctor\config\bim_doctor.json') },
+        @{ Folder = 'Planning'; Name = 'DanCI.Planning'; Extra = @() }
     )
 
     foreach ($year in $Versions) {

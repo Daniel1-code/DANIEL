@@ -25,7 +25,7 @@ jobs:
         shell: pwsh
         run: |
           $failed = $false
-          foreach ($dir in 'src/DanCI.Studio.Common', 'src/DanCI.ChangeTracker.Core', 'src/DanCI.ChangeTracker.Export', 'src/DanCI.BimDoctor.Core', 'src/DanCI.BimDoctor.Export') {
+          foreach ($dir in 'src/DanCI.Studio.Common', 'src/DanCI.ChangeTracker.Core', 'src/DanCI.ChangeTracker.Export', 'src/DanCI.BimDoctor.Core', 'src/DanCI.BimDoctor.Export', 'src/DanCI.Planning.Core', 'src/DanCI.Planning.Export') {
             $usings = Get-ChildItem $dir -Recurse -Filter *.cs | Select-String -Pattern '^\s*using\s+Autodesk'
             if ($usings) { $usings | ForEach-Object { Write-Host "::error::$($_.Path):$($_.LineNumber) $($_.Line.Trim())" }; $failed = $true }
             if (Get-ChildItem $dir -Filter *.csproj | Select-String -Pattern 'Include="(Nice3point|RevitAPI|Autodesk)') { Write-Host "::error::$dir reference un paquet Revit."; $failed = $true }

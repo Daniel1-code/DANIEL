@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  DanCI Studio - 03 BIM Planning @VERSION@ : manifeste pour Revit @REVIT_VERSION@
+  Genere a la compilation (configuration @CONFIGURATION@, @TARGET_FRAMEWORK@) depuis
+  Manifests\DanCI.Planning.addin.template. Ne pas modifier a la main : recompiler.
+
+  Emplacement : %AppData%\Autodesk\Revit\Addins\@REVIT_VERSION@\DanCI.Planning.addin
+  Assembly    : chemin RELATIF au manifeste -> DanCI.Planning\DanCI.Planning.Addin.dll
+-->
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>DanCI Studio - BIM Planning</Name>
+    <Assembly>DanCI.Planning\DanCI.Planning.Addin.dll</Assembly>
+    <AddInId>78842C13-C9C9-4196-8CDD-9613D015C367</AddInId>
+    <FullClassName>DanCI.Planning.Addin.PlanningApp</FullClassName>
+    <VendorId>DANCI</VendorId>
+    <VendorDescription>DanCI (Dan Consult Intelligence), Kinshasa - DanCI Studio, planning 4D</VendorDescription>
+  </AddIn>
+</RevitAddIns>

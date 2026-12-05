@@ -78,12 +78,7 @@ namespace DanCI.BimDoctor.Core
     /// <summary>Mise en texte des resultats dans la langue choisie.</summary>
     public static class HealthText
     {
-        public static string Render(LocalText t, Localizer tr)
-        {
-            if (t == null) return string.Empty;
-            object[] args = (t.Args ?? new object[0]).Select(a => a is LocalText inner ? Render(inner, tr) : a).ToArray();
-            return tr.T(t.Key, args);
-        }
+        public static string Render(LocalText t, Localizer tr) => t == null ? string.Empty : t.Render(tr);
 
         public static string Title(string id, Localizer tr) => tr.T("bd.check." + id + ".title");
         public static string Why(string id, Localizer tr) => tr.T("bd.check." + id + ".why");

@@ -342,6 +342,8 @@ namespace DanCI.Studio.Tests
         [InlineData(typeof(ChangeReport))]
         [InlineData(typeof(DanCI.BimDoctor.Core.HealthChecker))]
         [InlineData(typeof(DanCI.BimDoctor.Export.HealthWorkbook))]
+        [InlineData(typeof(DanCI.Planning.Core.Linker))]
+        [InlineData(typeof(DanCI.Planning.Export.PlanningWorkbook))]
         public void Aucune_reference_a_l_API_Revit_hors_de_l_extension(Type t)
         {
             AssemblyName[] refs = t.Assembly.GetReferencedAssemblies();

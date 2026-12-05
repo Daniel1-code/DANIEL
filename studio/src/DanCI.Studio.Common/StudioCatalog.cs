@@ -65,7 +65,7 @@ namespace DanCI.Studio.Common
             "Doublons, éléments mal connectés, paramètres manquants, incohérences, conformité à la charte BIM.");
         public static readonly StudioModule AutoDocumentation = new StudioModule("02", "auto-documentation", "Auto Documentation", "Plans automatiques", "AutoDocumentation", 2, ModuleStatus.Planned,
             "Cotations, coupes, élévations, annotations, détails, mise en page et export, avec gabarits réglables.");
-        public static readonly StudioModule Planning = new StudioModule("03", "bim-planning", "BIM Planning 4D & 5D", "Planning et suivi financier", "Planning", 2, ModuleStatus.Planned,
+        public static readonly StudioModule Planning = new StudioModule("03", "bim-planning", "BIM Planning 4D & 5D", "Planning et suivi financier", "Planning", 2, ModuleStatus.InProgress,
             "Planning depuis la maquette, ressources, simulation, suivi financier, prévu / réel (repris de DanCI BOQ).");
         public static readonly StudioModule Coordination = new StudioModule("04", "smart-coordination", "Smart Coordination", "Coordination des corps d'état", "Coordination", 2, ModuleStatus.Planned,
             "Conflits architecture / structure / MEP, réservations automatiques pour les réseaux.");

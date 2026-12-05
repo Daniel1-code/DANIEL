@@ -10,13 +10,15 @@ et le Sahel. Chaque extension a sa licence ; un pack ouvre les 10.
   [docs/ORGANISATION.md](docs/ORGANISATION.md)
 * Extension 06 Change Tracker : [docs/CHANGE-TRACKER.md](docs/CHANGE-TRACKER.md)
 * Extension 01 BIM Doctor : [docs/BIM-DOCTOR.md](docs/BIM-DOCTOR.md)
+* Extension 03 BIM Planning : [docs/BIM-PLANNING.md](docs/BIM-PLANNING.md)
 
 ## État
 
 | N° | Extension | Version | État |
 |---|---|---|---|
-| 06 | Change Tracker | 0.2.0 | compilée 2025/2026/2027, tests automatiques OK, **pas encore essayée dans Revit** |
-| 01 | BIM Doctor | 0.2.0 | compilée 2025/2026/2027, tests automatiques OK, **pas encore essayée dans Revit** |
+| 06 | Change Tracker | 0.3.0 | compilée 2025/2026/2027, tests automatiques OK, **pas encore essayée dans Revit** |
+| 01 | BIM Doctor | 0.3.0 | compilée 2025/2026/2027, tests automatiques OK, **pas encore essayée dans Revit** |
+| 03 | BIM Planning | 0.3.0 | compilée 2025/2026/2027, tests automatiques OK, **pas encore essayée dans Revit ni avec de vrais fichiers P6 / MS Project** |
 | autres | — | — | voir ORGANISATION.md § 5 |
 
 ## Compiler

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using DanCI.Studio.Common;
 
 namespace DanCI.BimDoctor.Core
 {
@@ -47,21 +48,6 @@ namespace DanCI.BimDoctor.Core
         NotAvailable,
         /// <summary>Desactive ou non configure (ex. conventions de nommage vides) : hors note.</summary>
         NotConfigured
-    }
-
-    /// <summary>Texte a traduire : cle du fichier de langue et arguments.</summary>
-    public sealed class LocalText
-    {
-        public LocalText() { }
-
-        public LocalText(string key, params object[] args)
-        {
-            Key = key;
-            Args = args ?? new object[0];
-        }
-
-        public string Key { get; set; }
-        public object[] Args { get; set; } = new object[0];
     }
 
     /// <summary>Resultat d'un controle.</summary>
