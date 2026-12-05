@@ -33,13 +33,28 @@ namespace DanCI.BOQ.UI.Views
         /// <summary>Vrai si DanCI peut s'ouvrir en sortie (licence activee, ou essai poursuivi).</summary>
         public bool CanOpen { get; private set; }
 
+        private readonly string product, tagline, version;
+
         /// <param name="status">Etat actuel de la licence (titre, detail, essai restant, blocage).</param>
         /// <param name="activate">Activation : (cle, nom, e-mail) vers l'etat obtenu ; la licence est enregistree si elle est valide.</param>
         public ActivationWindow(LicenseStatus status, string machineCode, Func<string, string, string, LicenseStatus> activate)
+            : this(status, machineCode, activate, null, null, null)
+        {
+        }
+
+        /// <summary>
+        /// Fenetre d'activation d'un autre produit DanCI (extensions du Studio, 0.132.0) : product = nom signe
+        /// (ex. « DanCI Studio — 06 Change Tracker »), tagline = bandeau sous le titre, version = version du produit.
+        /// </summary>
+        public ActivationWindow(LicenseStatus status, string machineCode, Func<string, string, string, LicenseStatus> activate,
+            string product, string tagline, string version)
         {
             this.activate = activate;
             this.machineCode = machineCode;
-            Title = "Activer DanCI — Métré & BOQ";
+            this.product = product;
+            this.tagline = tagline;
+            this.version = version;
+            Title = "Activer " + (product ?? "DanCI — Métré & BOQ");
             Width = 760;
             SizeToContent = SizeToContent.Height;
             ResizeMode = ResizeMode.NoResize;
@@ -140,7 +155,7 @@ namespace DanCI.BOQ.UI.Views
             Content = root;
         }
 
-        private static UIElement Header()
+        private UIElement Header()
         {
             var band = new Border { Padding = new Thickness(26, 16, 26, 16) };
             band.Background = new LinearGradientBrush((Color)ColorConverter.ConvertFromString("#FF1B3A6B"), (Color)ColorConverter.ConvertFromString("#FF0E1F42"), 90);
@@ -156,7 +171,7 @@ namespace DanCI.BOQ.UI.Views
             row.Children.Add(tile);
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             text.Children.Add(new TextBlock { Text = "Activer DanCI", FontSize = 24, FontWeight = FontWeights.Light, Foreground = Brushes.White });
-            text.Children.Add(new TextBlock { Text = "MÉTRÉ & BOQ  ·  Dan Consult Intelligence  ·  activation sans Internet", FontSize = 11, Foreground = Label, FontWeight = FontWeights.SemiBold });
+            text.Children.Add(new TextBlock { Text = (tagline ?? "MÉTRÉ & BOQ") + "  ·  Dan Consult Intelligence  ·  activation sans Internet", FontSize = 11, Foreground = Label, FontWeight = FontWeights.SemiBold });
             row.Children.Add(text);
             band.Child = row;
             return band;
@@ -198,9 +213,9 @@ namespace DanCI.BOQ.UI.Views
             return true;
         }
 
-        private string Subject() => "Demande d'activation DanCI — " + nameBox.Text.Trim();
+        private string Subject() => "Demande d'activation " + (product ?? "DanCI") + " — " + nameBox.Text.Trim();
 
-        private string Request() => LicenseManager.RequestText(nameBox.Text, emailBox.Text, machineCode);
+        private string Request() => LicenseManager.RequestText(nameBox.Text, emailBox.Text, machineCode, product, version);
 
         /// <summary>Ouvre le lien (Gmail, WhatsApp, messagerie) ; a defaut, la demande est copiee.</summary>
         private void Open(string uri, string ok)

@@ -289,5 +289,48 @@ namespace DanCI.BOQ.Tests
                 Assert.Equal("Expirée", ws.Cell(6, 10).GetString());
             }
         }
+
+        [Fact]
+        public void Produit_signe_une_licence_n_ouvre_que_son_produit()
+        {
+            var (priv, pub) = Keys();
+            string boq = Issue(priv);
+            string tracker = Issue(priv, l => l.Product = LicenseProducts.Studio("06", "Change Tracker"));
+            string pack = Issue(priv, l => l.Product = LicenseProducts.StudioPack);
+            var onlyBoq = new[] { LicenseProducts.Boq };
+            var trackerOrPack = new[] { LicenseProducts.Studio("06", "Change Tracker"), LicenseProducts.StudioPack };
+
+            // Toutes les licences emises avant 0.132.0 portent le nom du BOQ : elles restent valides pour le BOQ.
+            Assert.Equal(LicenseProducts.Boq, new LicenseInfo().Product);
+            Assert.Equal(LicenseState.Licensed, LicenseManager.Evaluate(boq, "X", Today, Today, pub, null, null, onlyBoq).State);
+            // Sans liste de produits (ancien appel), rien ne change.
+            Assert.Equal(LicenseState.Licensed, LicenseManager.Evaluate(tracker, "X", Today, Today, pub).State);
+
+            LicenseStatus wrong = LicenseManager.Evaluate(tracker, "X", Today, Today, pub, null, null, onlyBoq);
+            Assert.Equal(LicenseState.WrongProduct, wrong.State);
+            Assert.Contains("Change Tracker", wrong.Detail);
+            Assert.False(wrong.IsBlocked); // essai encore en cours
+            Assert.True(LicenseManager.Evaluate(tracker, "X", Today, Today.AddDays(-30), pub, null, null, onlyBoq).IsBlocked);
+
+            Assert.Equal(LicenseState.Licensed, LicenseManager.Evaluate(tracker, "X", Today, Today, pub, null, null, trackerOrPack).State);
+            Assert.Equal(LicenseState.Licensed, LicenseManager.Evaluate(pack, "X", Today, Today, pub, null, null, trackerOrPack).State);
+            Assert.Equal(LicenseState.WrongProduct, LicenseManager.Evaluate(pack, "X", Today, Today, pub, null, null, onlyBoq).State);
+            Assert.Equal(LicenseState.WrongProduct, LicenseManager.Evaluate(boq, "X", Today, Today, pub, null, null, trackerOrPack).State);
+
+            // Le nom du produit est signe : le changer rend la licence invalide.
+            string forged = tracker.Replace("06 Change Tracker", "Pack complet");
+            Assert.Equal(LicenseState.Invalid, LicenseManager.Evaluate(forged, "X", Today, Today, pub, null, null, trackerOrPack).State);
+        }
+
+        [Fact]
+        public void Demande_d_activation_nomme_le_produit()
+        {
+            string boq = LicenseManager.RequestText("A", "a@b.c", "1111-2222-3333-4444");
+            Assert.StartsWith("DEMANDE D'ACTIVATION — DanCI Métré & BOQ", boq);
+            Assert.DoesNotContain("Produit :", boq);
+            string ct = LicenseManager.RequestText("A", "a@b.c", "1111-2222-3333-4444", LicenseProducts.Studio("06", "Change Tracker"), "1.0.0");
+            Assert.Contains("Produit : DanCI Studio — 06 Change Tracker", ct);
+            Assert.Contains("Version : 1.0.0", ct);
+        }
     }
 }

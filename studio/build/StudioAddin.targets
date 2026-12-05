@@ -1,0 +1,81 @@
+<Project>
+  <!--
+    DanCI Studio : paquet et installation d'une extension, commun a toutes les extensions.
+    Le projet de l'extension definit avant l'import :
+      DanCIModuleName   ex. DanCI.BimDoctor (nom du manifeste et du dossier des DLL)
+      DanCIModuleFolder ex. BimDoctor (sous-dossier de studio\deploy\Revit<annee>\ : un paquet par extension)
+      DanCIModuleTitle  ex. DanCI BIM Doctor (messages)
+    Manifeste : Manifests\$(DanCIModuleName).addin.template.
+  -->
+  <PropertyGroup>
+    <DanCIDeploy Condition="'$(DanCIDeploy)' == ''">true</DanCIDeploy>
+    <DanCIStageRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\deploy\Revit$(RevitVersion)\$(DanCIModuleFolder)'))</DanCIStageRoot>
+    <DanCIAddinsRoot>$(APPDATA)\Autodesk\Revit\Addins\$(RevitVersion)</DanCIAddinsRoot>
+  </PropertyGroup>
+
+  <UsingTask TaskName="DanCIGenerateManifest" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Template ParameterType="System.String" Required="true" />
+      <Output ParameterType="System.String" Required="true" />
+      <RevitVersion ParameterType="System.String" Required="true" />
+      <Configuration ParameterType="System.String" Required="true" />
+      <Version ParameterType="System.String" Required="true" />
+      <TargetFramework ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        string text = File.ReadAllText(Template)
+            .Replace("@REVIT_VERSION@", RevitVersion)
+            .Replace("@CONFIGURATION@", Configuration)
+            .Replace("@VERSION@", Version)
+            .Replace("@TARGET_FRAMEWORK@", TargetFramework);
+        var leftover = Regex.Match(text, "@[A-Z_]+@");
+        if (leftover.Success)
+        {
+            Log.LogError("Jeton non remplace dans le manifeste : " + leftover.Value);
+            return false;
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(Output));
+        File.WriteAllText(Output, text, new UTF8Encoding(false));
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!--
+    Paquet : studio\deploy\Revit<annee>\<Extension>\<Nom>.addin + $(DanCIModuleName)\*.dll + config\.
+    Sous Windows (et sauf -p:DanCIDeploy=false), copie dans %AppData%\Autodesk\Revit\Addins\<annee>\.
+  -->
+  <Target Name="DanCIStageAddin" AfterTargets="Build">
+    <RemoveDir Directories="$(DanCIStageRoot)" />
+    <DanCIGenerateManifest Template="$(MSBuildProjectDirectory)/Manifests/$(DanCIModuleName).addin.template"
+                           Output="$(DanCIStageRoot)/$(DanCIModuleName).addin"
+                           RevitVersion="$(RevitVersion)"
+                           Configuration="$(Configuration)"
+                           Version="$(Version)"
+                           TargetFramework="$(TargetFramework)" />
+    <ItemGroup>
+      <_DanCIPayload Include="$(OutDir)*.dll;$(OutDir)*.pdb;$(OutDir)*.deps.json" />
+      <_DanCIConfig Include="$(OutDir)config/**/*.json" />
+      <_DanCIInstaller Include="$(MSBuildProjectDirectory)/../../install/*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_DanCIPayload)" DestinationFolder="$(DanCIStageRoot)/$(DanCIModuleName)" />
+    <Copy SourceFiles="@(_DanCIConfig)" DestinationFiles="@(_DanCIConfig->'$(DanCIStageRoot)/$(DanCIModuleName)/config/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(_DanCIInstaller)" DestinationFolder="$(DanCIStageRoot)" />
+    <Error Condition="!Exists('$(DanCIStageRoot)/$(DanCIModuleName)/config/pays.json')" Text="Paquet incomplet : config/pays.json absent." />
+    <Message Importance="high" Text="$(DanCIModuleTitle) : paquet Revit $(RevitVersion) assemble dans $(DanCIStageRoot)" />
+  </Target>
+
+  <Target Name="DanCIDeployAddin" AfterTargets="DanCIStageAddin"
+          Condition="'$(OS)' == 'Windows_NT' And '$(DanCIDeploy)' == 'true'">
+    <ItemGroup>
+      <_DanCIStaged Include="$(DanCIStageRoot)\$(DanCIModuleName)\**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="$(DanCIStageRoot)\$(DanCIModuleName).addin" DestinationFolder="$(DanCIAddinsRoot)" ContinueOnError="WarnAndContinue" />
+    <Copy SourceFiles="@(_DanCIStaged)" DestinationFiles="@(_DanCIStaged->'$(DanCIAddinsRoot)\$(DanCIModuleName)\%(RecursiveDir)%(Filename)%(Extension)')" ContinueOnError="WarnAndContinue" />
+    <Message Importance="high" Text="$(DanCIModuleTitle) : installe dans $(DanCIAddinsRoot) (redemarrer Revit $(RevitVersion))." />
+  </Target>
+</Project>

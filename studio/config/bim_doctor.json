@@ -1,0 +1,33 @@
+{
+  "_info": "DanCI Studio - 01 BIM Doctor. Seuils PROPOSES par DanCI (pratique courante des bureaux d'etudes), ce ne sont pas des normes : ajustez-les a votre entreprise. Valeur >= fail : a corriger ; >= warn : a verifier. weight : poids dans la note sur 100. enabled false : controle ignore.",
+  "goodScore": 85,
+  "fairScore": 60,
+  "checks": {
+    "avertissements":       { "enabled": true, "weight": 15, "warn": 1,   "fail": 5,   "_unite": "avertissements Revit pour 100 elements" },
+    "taille_fichier":       { "enabled": true, "weight": 5,  "warn": 200, "fail": 400, "_unite": "Mo" },
+    "imports_dao":          { "enabled": true, "weight": 10, "warn": 1,   "fail": 5,   "_unite": "fichiers DAO importes (non lies)" },
+    "familles_in_situ":     { "enabled": true, "weight": 8,  "warn": 5,   "fail": 20,  "_unite": "elements in situ" },
+    "familles_inutilisees": { "enabled": true, "weight": 5,  "warn": 20,  "fail": 80,  "_unite": "familles chargeables sans instance" },
+    "elements_purgeables":  { "enabled": true, "weight": 5,  "warn": 100, "fail": 500, "_unite": "elements purgeables" },
+    "vues_hors_feuilles":   { "enabled": true, "weight": 6,  "warn": 40,  "fail": 70,  "_unite": "% des vues" },
+    "vues_sans_gabarit":    { "enabled": true, "weight": 4,  "warn": 50,  "fail": 80,  "_unite": "% des plans, coupes, elevations" },
+    "pieces":               { "enabled": true, "weight": 8,  "warn": 1,   "fail": 10,  "_unite": "pieces non placees, non fermees ou en double" },
+    "liens":                { "enabled": true, "weight": 8,  "warn": 1,   "fail": 1,   "_unite": "liens Revit decharges" },
+    "epinglage":            { "enabled": true, "weight": 5,  "warn": 1,   "fail": 10,  "_unite": "niveaux, quadrillages, liens non epingles" },
+    "niveaux":              { "enabled": true, "weight": 4,  "warn": 1,   "fail": 3,   "_unite": "niveaux en double (altitude ou nom)" },
+    "groupes":              { "enabled": true, "weight": 3,  "warn": 5,   "fail": 20,  "_unite": "types de groupes inutilises" },
+    "modeles_generiques":   { "enabled": true, "weight": 5,  "warn": 5,   "fail": 15,  "_unite": "% des elements" },
+    "infos_projet":         { "enabled": true, "weight": 4,  "warn": 1,   "fail": 3,   "_unite": "informations du projet manquantes" },
+    "sous_projets":         { "enabled": true, "weight": 3,  "warn": 1,   "fail": null, "_unite": "1 si un seul sous-projet utilise (maquette partagee)" },
+    "nommage":              { "enabled": true, "weight": 5,  "warn": 1,   "fail": 20,  "_unite": "noms non conformes" }
+  },
+  "projectInfoRequired": [ "name", "number", "client", "address" ],
+  "_projectInfoPlaceholders": "Valeurs laissees par le gabarit Revit, comptees comme manquantes. Ajoutez celles de votre gabarit (francais ou autre).",
+  "projectInfoPlaceholders": [ "Project Name", "Project Number", "Owner", "Enter address here", "Project Status", "Issue Date" ],
+  "naming": {
+    "_info": "Conventions de nommage de VOTRE entreprise (expressions regulieres .NET). Vide = non controle. Exemple pour les feuilles : ^[A-Z]{2,4}-\\d{3} - .+$",
+    "views": "",
+    "sheets": "",
+    "levels": ""
+  }
+}

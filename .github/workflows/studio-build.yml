@@ -1,0 +1,40 @@
+name: Studio - Build
+
+# DanCI Studio (dossier studio/) : base commune et extensions. Reutilise le coeur du BOQ (boq/).
+on:
+  push:
+    paths: ['studio/**', 'boq/src/DanCI.BOQ.Core/**', 'boq/src/DanCI.BOQ.UI/**', 'boq/src/DanCI.BOQ.RevitAdapter/**', 'boq/config/**', '.github/workflows/studio-build.yml']
+  pull_request:
+    paths: ['studio/**', 'boq/src/DanCI.BOQ.Core/**', 'boq/src/DanCI.BOQ.UI/**', 'boq/src/DanCI.BOQ.RevitAdapter/**', 'boq/config/**', '.github/workflows/studio-build.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Regle de dependance - la base commune et le coeur des extensions ne connaissent pas Revit
+        shell: pwsh
+        run: |
+          $failed = $false
+          foreach ($dir in 'src/DanCI.Studio.Common', 'src/DanCI.ChangeTracker.Core', 'src/DanCI.ChangeTracker.Export', 'src/DanCI.BimDoctor.Core', 'src/DanCI.BimDoctor.Export', 'src/DanCI.Planning.Core', 'src/DanCI.Planning.Export') {
+            $usings = Get-ChildItem $dir -Recurse -Filter *.cs | Select-String -Pattern '^\s*using\s+Autodesk'
+            if ($usings) { $usings | ForEach-Object { Write-Host "::error::$($_.Path):$($_.LineNumber) $($_.Line.Trim())" }; $failed = $true }
+            if (Get-ChildItem $dir -Filter *.csproj | Select-String -Pattern 'Include="(Nice3point|RevitAPI|Autodesk)') { Write-Host "::error::$dir reference un paquet Revit."; $failed = $true }
+          }
+          if ($failed) { exit 1 }
+      - name: Compilation et tests 2025 / 2026 / 2027
+        shell: pwsh
+        run: ./build-all.ps1 -NoDeploy
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DanCI-Studio-paquets
+          path: studio/artifacts/*.zip

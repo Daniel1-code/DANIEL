@@ -1,0 +1,49 @@
+﻿DanCI Studio — installation d'une extension
+===========================================
+
+Ce paquet contient UNE extension de DanCI Studio (son nom est dans le nom du .zip) :
+  - 06 Change Tracker : comparer deux versions d'une maquette et chiffrer l'écart
+                        avec les prix de DanCI BOQ.
+  - 01 BIM Doctor     : diagnostic de la maquette (avertissements, imports DAO,
+                        familles, vues, pièces, liens, niveaux…), note sur 100,
+                        conseils de correction, historique.
+  - 03 BIM Planning   : importer un planning (Primavera P6 .xer, MS Project .xml,
+                        CSV), rattacher les éléments aux activités, colorer la
+                        vue à une date (4D).
+
+1. Fermez Revit.
+2. Installez d'abord DanCI BOQ de la même livraison si DanCI BOQ est sur ce PC,
+   et TOUTES vos extensions DanCI Studio de la même livraison :
+   elles partagent des fichiers, Revit n'en charge qu'une copie.
+3. Décompressez ce .zip (clic droit > Extraire tout…). Ne lancez rien depuis le .zip ouvert.
+4. Dans le dossier obtenu, double-cliquez sur Installer.cmd.
+5. Démarrez Revit (l'année indiquée dans le nom du .zip) : onglet DanCI.
+   Si Revit demande s'il faut charger l'extension : « Toujours charger ».
+
+Boutons communs à chaque extension :
+  - « Réglages » : pays, langue (français ou anglais), monnaie, référence normative.
+  - « Licence »  : essai de 15 jours, puis clé d'activation (de l'extension ou du pack Studio).
+  - « À propos » : version, code du PC, journal.
+
+Change Tracker :
+  - « Instantané » : enregistre l'état de la maquette (à faire à chaque indice).
+  - « Comparer »   : A = un instantané ; B = la maquette ouverte ou un autre instantané.
+
+BIM Doctor :
+  - « Diagnostic » : lit la maquette (sans la modifier) et donne une note sur 100.
+    Seul le bouton « Épingler » modifie la maquette (niveaux, quadrillages, liens),
+    annulable par Ctrl+Z. Seuils modifiables : DanCI.BimDoctor\config\bim_doctor.json
+    (ce sont des propositions DanCI, pas des normes).
+
+BIM Planning :
+  - « Planning 4D » : importer le planning, rattacher les éléments, choisir une date.
+    « Colorer la vue » change seulement les couleurs de la vue active
+    (Ctrl+Z ou « Effacer les couleurs »). Le métré, le Gantt et le suivi financier
+    restent dans DanCI BOQ. Fichier gardé à côté de la maquette :
+    <maquette>_DanCI_planning4d.json
+
+Versions 0.x : compilées et testées hors de Revit. À valider dans Revit sur vos maquettes.
+
+Installé dans : %AppData%\Autodesk\Revit\Addins\<année>\
+Désinstaller  : double-cliquer sur Desinstaller.cmd (licences et réglages conservés).
+Journal       : %AppData%\DanCI\Studio\logs\

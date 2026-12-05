@@ -45,7 +45,7 @@ namespace DanCI.LicenseTool
 
         private static void Help()
         {
-            Console.WriteLine("DanCI-Licences creer --titulaire \"Entreprise X\" --type entreprise|poste|evaluation [--postes 5] [--fin AAAA-MM-JJ]");
+            Console.WriteLine("DanCI-Licences creer [--produit boq|pack|01..10] --titulaire \"Entreprise X\" --type entreprise|poste|evaluation [--postes 5] [--fin AAAA-MM-JJ]");
             Console.WriteLine("                     [--code-poste XXXX-XXXX-XXXX-XXXX ...] [--contact ...] [--cle " + DefaultKey + "] [--sortie fichier" + LicenseManager.FileExtension + "]");
             Console.WriteLine("DanCI-Licences verifier fichier" + LicenseManager.FileExtension);
         }
@@ -74,6 +74,35 @@ namespace DanCI.LicenseTool
             return p;
         }
 
+        /// <summary>
+        /// Produit de la licence : vide ou « boq » = DanCI — Metre &amp; BOQ ; « pack » = pack complet du Studio ;
+        /// « 06 » ou « change tracker » = l'extension correspondante ; un nom complet est accepte tel quel s'il est connu.
+        /// </summary>
+        internal static string ProductName(string given)
+        {
+            string g = (given ?? string.Empty).Trim();
+            if (g.Length == 0 || g.Equals("boq", StringComparison.OrdinalIgnoreCase)) return LicenseProducts.Boq;
+            if (g.Equals("pack", StringComparison.OrdinalIgnoreCase)) return LicenseProducts.StudioPack;
+            foreach (string p in StudioProducts)
+            {
+                string tail = p.Substring(LicenseProducts.StudioPrefix.Length); // « 06 Change Tracker »
+                if (p == g || tail.Equals(g, StringComparison.OrdinalIgnoreCase) || tail.StartsWith(g + " ", StringComparison.Ordinal) ||
+                    tail.Substring(3).Equals(g, StringComparison.OrdinalIgnoreCase)) return p;
+            }
+            if (g == LicenseProducts.Boq || g == LicenseProducts.StudioPack) return g;
+            throw new ArgumentException("--produit inconnu : « " + g + " ». Valeurs : boq, pack, 01 à 10 ou le nom de l'extension.");
+        }
+
+        /// <summary>Les 10 extensions du Studio (meme liste que DanCI.Studio.Common.StudioCatalog).</summary>
+        internal static readonly string[] StudioProducts =
+        {
+            LicenseProducts.Studio("01", "BIM Doctor"), LicenseProducts.Studio("02", "Auto Documentation"),
+            LicenseProducts.Studio("03", "BIM Planning 4D & 5D"), LicenseProducts.Studio("04", "Smart Coordination"),
+            LicenseProducts.Studio("05", "Structural Detailing"), LicenseProducts.Studio("06", "Change Tracker"),
+            LicenseProducts.Studio("07", "Family Generator"), LicenseProducts.Studio("08", "Energy & Carbon"),
+            LicenseProducts.Studio("09", "Facility Management"), LicenseProducts.Studio("10", "Regulatory Checker")
+        };
+
         private static int Create(Dictionary<string, List<string>> o, out string key)
         {
             key = null;
@@ -84,6 +113,8 @@ namespace DanCI.LicenseTool
                 throw new ArgumentException("--type : entreprise, poste ou evaluation.");
             var l = new LicenseInfo
             {
+                // Produit (0.132.0) : DanCI — Metre & BOQ par defaut ; « DanCI Studio — Pack complet » ou une extension du Studio.
+                Product = ProductName(One(o, "produit")),
                 Id = One(o, "numero", "DANCI-" + DateTime.Today.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N").Substring(0, 6).ToUpperInvariant()),
                 Licensee = licensee.Trim(),
                 Contact = One(o, "contact"),
@@ -202,6 +233,8 @@ namespace DanCI.LicenseTool
             var req = basis == null
                 ? ParseRequest(ReadBlock("Collez la DEMANDE du client (le texte « DEMANDE D'ACTIVATION … »), puis Entrée deux fois :"))
                 : (basis.Licensee, basis.Email, basis.MachineCodes.ToList());
+            string product = ProductName(Ask("Produit (boq, pack, 01 à 10 — repris de la demande)", basis?.Product ?? lastRequestProduct ?? "boq"));
+            Console.WriteLine("Produit : " + product);
             string name = Ask("Nom exact du titulaire", req.Item1);
             string email = Ask("E-mail exact", req.Item2);
             var codes = req.Item3 ?? new List<string>();
@@ -224,6 +257,7 @@ namespace DanCI.LicenseTool
             }
             var o = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
             {
+                ["produit"] = new List<string> { product },
                 ["titulaire"] = new List<string> { name },
                 ["email"] = new List<string> { email },
                 ["contact"] = new List<string> { email },
@@ -234,7 +268,7 @@ namespace DanCI.LicenseTool
             };
             if (end != "") o["fin"] = new List<string> { end };
             Console.WriteLine();
-            Console.WriteLine("Récapitulatif : " + name + " / " + email + " / " + codes.Count + " PC (" + string.Join(", ", codes) + ") / fin : " + (end == "" ? "à vie" : end));
+            Console.WriteLine("Récapitulatif : " + product + " / " + name + " / " + email + " / " + codes.Count + " PC (" + string.Join(", ", codes) + ") / fin : " + (end == "" ? "à vie" : end));
             if (!Ask("Créer la clé ? (o/n)", "o").StartsWith("o", StringComparison.OrdinalIgnoreCase)) { Console.WriteLine("Annulé."); return; }
             Create(o, out _);
         }
@@ -255,13 +289,16 @@ namespace DanCI.LicenseTool
             var codes = string.IsNullOrWhiteSpace(oldCode) ? new List<string>()
                 : old.MachineCodes.Where(x => LicenseManager.NormalizeCode(x) != LicenseManager.NormalizeCode(oldCode)).ToList();
             codes.AddRange(req.Item3);
-            var basis = new LicenseInfo { Licensee = old.Licensee, Email = old.Email, MachineCodes = codes, Expires = old.Expires };
+            var basis = new LicenseInfo { Product = old.Product, Licensee = old.Licensee, Email = old.Email, MachineCodes = codes, Expires = old.Expires };
             NewLicense("transfert", basis, true, "transfert de " + old.Id + (string.IsNullOrWhiteSpace(oldCode) ? "" : " (ancien PC " + oldCode + ")"));
         }
 
         /// <summary>Lit le nom, l'e-mail et le code du PC dans le texte de demande colle.</summary>
+        private static string lastRequestProduct;
+
         private static (string, string, List<string>) ParseRequest(string text)
         {
+            lastRequestProduct = null;
             string name = null, email = null;
             var codes = new List<string>();
             foreach (string raw in (text ?? string.Empty).Split('\n'))
@@ -270,7 +307,8 @@ namespace DanCI.LicenseTool
                 int i = line.IndexOf(':');
                 if (i < 0) continue;
                 string k = line.Substring(0, i).Trim().ToLowerInvariant(), v = line.Substring(i + 1).Trim();
-                if (k == "nom") name = v;
+                if (k == "produit") lastRequestProduct = v;
+                else if (k == "nom") name = v;
                 else if (k.Replace("-", "") == "email") email = v;
                 else if (k.StartsWith("code", StringComparison.Ordinal)) codes.AddRange(Split(v));
             }

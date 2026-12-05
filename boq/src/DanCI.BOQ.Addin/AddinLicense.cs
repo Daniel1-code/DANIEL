@@ -10,6 +10,9 @@ namespace DanCI.BOQ.Addin
     internal static class AddinLicense
     {
         private static LicenseStatus current;
+
+        /// <summary>Licences acceptees par le BOQ (0.132.0) : celles du BOQ seulement (une cle d'une extension du Studio est refusee).</summary>
+        private static readonly string[] Products = { LicenseProducts.Boq };
         private static string machineCode;
 
         /// <summary>Code du poste, a communiquer pour une licence « poste ».</summary>
@@ -30,7 +33,7 @@ namespace DanCI.BOQ.Addin
             {
                 (DateTime start, DateTime? seen) = TrialDates();
                 current = LicenseManager.Evaluate(LicenseManager.ReadInstalled(), MachineCode, DateTime.Today, start, null,
-                    LicenseManager.ReadIdentity(), seen);
+                    LicenseManager.ReadIdentity(), seen, Products);
                 // La date du jour devient la derniere utilisation (jamais en arriere) : un recul d'horloge sera detecte.
                 if (current.State != LicenseState.ClockBack) WriteMarkers(start, seen.HasValue && seen.Value > DateTime.Today ? seen.Value : DateTime.Today);
             }
@@ -133,7 +136,7 @@ namespace DanCI.BOQ.Addin
         {
             var w = new DanCI.BOQ.UI.Views.ActivationWindow(s ?? Current, MachineCode, (key, name, email) =>
             {
-                LicenseStatus r = LicenseManager.Activate(key, name, email, MachineCode, DateTime.Today);
+                LicenseStatus r = LicenseManager.Activate(key, name, email, MachineCode, DateTime.Today, null, null, Products);
                 if (r.State == LicenseState.Licensed || r.State == LicenseState.Grace)
                     DanCI.BOQ.Core.Diagnostics.BoqLog.Info("Licence activée : " + r.License?.Id + " (" + r.License?.Licensee + ").");
                 return r;

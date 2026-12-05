@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Base commune de DanCI Studio : catalogue des extensions, licences par extension ou pack,
+    pays, monnaies, langues, fichiers de regles par pays, journal.
+    ZERO dependance Revit (verifie par les tests d'architecture).
+    Reutilise le coeur du BOQ (boq/src/DanCI.BOQ.Core) : signature RSA des licences, marques d'essai.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(DanCIDotNet)</TargetFramework>
+    <RootNamespace>DanCI.Studio.Common</RootNamespace>
+    <AssemblyName>DanCI.Studio.Common</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\boq\src\DanCI.BOQ.Core\DanCI.BOQ.Core.csproj" />
+  </ItemGroup>
+</Project>

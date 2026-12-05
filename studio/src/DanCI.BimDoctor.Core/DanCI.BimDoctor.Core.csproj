@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    01 BIM Doctor - coeur : faits lus dans la maquette, controles de sante (seuils modifiables dans
+    config/bim_doctor.json), note sur 100, historique. ZERO dependance Revit : tout se teste sans Revit.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(DanCIDotNet)</TargetFramework>
+    <RootNamespace>DanCI.BimDoctor.Core</RootNamespace>
+    <AssemblyName>DanCI.BimDoctor.Core</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DanCI.Studio.Common\DanCI.Studio.Common.csproj" />
+  </ItemGroup>
+</Project>

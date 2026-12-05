@@ -22,6 +22,31 @@ namespace DanCI.BOQ.Core.Licensing
     }
 
     /// <summary>
+    /// Produits DanCI (0.132.0). Le nom du produit fait partie du texte SIGNE de la licence : une licence
+    /// n'ouvre que le produit qu'elle nomme. Ces textes ne doivent JAMAIS changer une fois des licences emises.
+    /// </summary>
+    public static class LicenseProducts
+    {
+        /// <summary>DanCI — Metre &amp; BOQ (nom de toutes les licences emises avant 0.132.0).</summary>
+        public const string Boq = "DanCI — Métré & BOQ";
+        /// <summary>Pack complet DanCI Studio : ouvre les 10 extensions du Studio (pas le BOQ).</summary>
+        public const string StudioPack = "DanCI Studio — Pack complet";
+        /// <summary>Prefixe des extensions du Studio : « DanCI Studio — 06 Change Tracker ».</summary>
+        public const string StudioPrefix = "DanCI Studio — ";
+
+        /// <summary>Nom signe d'une extension du Studio, ex. Studio("06", "Change Tracker").</summary>
+        public static string Studio(string number, string name) => StudioPrefix + number + " " + name;
+
+        /// <summary>Licence sans nom de produit (impossible en pratique : le nom par defaut est celui du BOQ).</summary>
+        public static bool Covers(LicenseInfo l, IEnumerable<string> accepted)
+        {
+            if (accepted == null) return true;
+            string p = string.IsNullOrWhiteSpace(l?.Product) ? Boq : l.Product.Trim();
+            return accepted.Any(a => string.Equals(a, p, StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>
     /// Licence DanCI : fichier texte « .danci-licence » (JSON) signe par l'editeur (RSA 3072, SHA-256).
     /// La signature couvre tous les champs : modifier un caractere la rend invalide.
     /// </summary>
@@ -86,7 +111,9 @@ namespace DanCI.BOQ.Core.Licensing
         /// <summary>Nom ou e-mail saisis differents de ceux de la licence.</summary>
         IdentityMismatch,
         /// <summary>L'horloge du poste a ete reculee : DanCI refuse de s'ouvrir tant que la date n'est pas corrigee.</summary>
-        ClockBack
+        ClockBack,
+        /// <summary>Licence valide, mais pour un autre produit DanCI (ex. cle Change Tracker collee dans le BOQ).</summary>
+        WrongProduct
     }
 
     /// <summary>Nom et e-mail saisis par le client a l'activation.</summary>
@@ -123,7 +150,7 @@ namespace DanCI.BOQ.Core.Licensing
         /// apres le delai de grace, horloge reculee, ou licence refusee une fois l'essai termine.
         /// </summary>
         public bool IsBlocked => State == LicenseState.TrialExpired || State == LicenseState.Expired || State == LicenseState.ClockBack ||
-                                 ((State == LicenseState.Invalid || State == LicenseState.WrongMachine || State == LicenseState.IdentityMismatch) && DaysLeft <= 0);
+                                 ((State == LicenseState.Invalid || State == LicenseState.WrongMachine || State == LicenseState.IdentityMismatch || State == LicenseState.WrongProduct) && DaysLeft <= 0);
 
         /// <summary>Rappel de renouvellement (30 derniers jours, puis delai de grace) ; null sinon.</summary>
         public string Reminder => State == LicenseState.Grace ? Title
@@ -226,7 +253,7 @@ namespace DanCI.BOQ.Core.Licensing
 
         /// <summary>Etat de la licence. licenseText null = pas de licence ; trialStart = premier lancement.</summary>
         public static LicenseStatus Evaluate(string licenseText, string machineCode, DateTime today, DateTime trialStart, string publicKey = null,
-            LicenseIdentity identity = null, DateTime? lastSeen = null)
+            LicenseIdentity identity = null, DateTime? lastSeen = null, IEnumerable<string> acceptedProducts = null)
         {
             today = today.Date;
             if (lastSeen.HasValue && today < lastSeen.Value.Date.AddDays(-ClockToleranceDays))
@@ -242,6 +269,9 @@ namespace DanCI.BOQ.Core.Licensing
                 try { l = Parse(licenseText); } catch (Exception) { l = null; }
                 if (l == null || !Verify(l, publicKey))
                     return Trial(trialStart, today, LicenseState.Invalid, "Licence invalide (modifiée, illisible ou non signée par l'éditeur).");
+                if (!LicenseProducts.Covers(l, acceptedProducts))
+                    return Trial(trialStart, today, LicenseState.WrongProduct, "Cette licence est celle de « " + l.Product + " » : elle n'ouvre pas « " +
+                                 string.Join(" » ni « ", acceptedProducts) + " ».");
                 if (l.Format >= 2 && (identity == null || !identity.Matches(l)))
                     return Trial(trialStart, today, LicenseState.IdentityMismatch, "Le nom ou l'e-mail saisis ne sont pas ceux de la licence : saisissez-les exactement comme dans votre demande d'activation.");
                 if (l.Type == LicenseTypes.Workstation &&
@@ -277,7 +307,8 @@ namespace DanCI.BOQ.Core.Licensing
             if (left > TrialDays) left = TrialDays;
             if (problem.HasValue)
                 return new LicenseStatus { State = problem.Value, DaysLeft = Math.Max(0, left),
-                                           Title = problem == LicenseState.WrongMachine ? "Licence d'un autre PC" : problem == LicenseState.IdentityMismatch ? "Nom ou e-mail incorrect" : "Licence invalide",
+                                           Title = problem == LicenseState.WrongMachine ? "Licence d'un autre PC" : problem == LicenseState.IdentityMismatch ? "Nom ou e-mail incorrect"
+                                                 : problem == LicenseState.WrongProduct ? "Licence d'un autre produit DanCI" : "Licence invalide",
                                            Detail = why + (left > 0 ? " Essai : " + left + " jour(s) restant(s)." : " Période d'essai terminée : DanCI ne s'ouvre pas sans licence valide.") };
             if (left > 0)
                 return new LicenseStatus { State = LicenseState.Trial, DaysLeft = left, Title = "Période d'essai — " + left + " jour(s) restant(s)",
@@ -362,13 +393,13 @@ namespace DanCI.BOQ.Core.Licensing
         /// si tout est bon, enregistre la licence et l'identite pour cet utilisateur.
         /// </summary>
         public static LicenseStatus Activate(string keyText, string name, string email, string machineCode, DateTime today,
-            string folder = null, string publicKey = null)
+            string folder = null, string publicKey = null, IEnumerable<string> acceptedProducts = null)
         {
             string text = DecodeKey(keyText);
             var id = new LicenseIdentity { Name = (name ?? string.Empty).Trim(), Email = (email ?? string.Empty).Trim() };
             if (string.IsNullOrWhiteSpace(text))
                 return new LicenseStatus { State = LicenseState.Invalid, Title = "Clé illisible", Detail = "Collez la clé reçue en entier, de « " + KeyPrefix + " » jusqu'à la dernière ligne." };
-            LicenseStatus s = Evaluate(text, machineCode, today, today.AddDays(-TrialDays), publicKey, id);
+            LicenseStatus s = Evaluate(text, machineCode, today, today.AddDays(-TrialDays), publicKey, id, null, acceptedProducts);
             if (s.State == LicenseState.Licensed || s.State == LicenseState.Grace)
             {
                 folder = folder ?? UserFolder;
@@ -420,12 +451,13 @@ namespace DanCI.BOQ.Core.Licensing
         }
 
         /// <summary>Texte de la demande d'activation a envoyer a l'editeur.</summary>
-        public static string RequestText(string name, string email, string machineCode) =>
-            "DEMANDE D'ACTIVATION — DanCI Métré & BOQ\n" +
+        public static string RequestText(string name, string email, string machineCode, string product = null, string version = null) =>
+            "DEMANDE D'ACTIVATION — " + (product ?? "DanCI Métré & BOQ") + "\n" +
+            (product == null ? string.Empty : "Produit : " + product + "\n") +
             "Nom : " + (name ?? string.Empty).Trim() + "\n" +
             "E-mail : " + (email ?? string.Empty).Trim() + "\n" +
             "Code du PC : " + machineCode + "\n" +
-            "Version : " + DanCI.BOQ.Core.ProductInfo.ApplicationVersion + "\n" +
+            "Version : " + (version ?? DanCI.BOQ.Core.ProductInfo.ApplicationVersion) + "\n" +
             "Date : " + DateTime.Today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
     }
 

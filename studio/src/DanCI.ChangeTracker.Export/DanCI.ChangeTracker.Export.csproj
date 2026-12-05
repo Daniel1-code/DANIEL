@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    06 Change Tracker - exports : classeur Excel (ClosedXML, meme version que le BOQ) et CSV.
+    Aucune dependance Revit. Le PDF viendra avec les composants PDF partages du BOQ (QuestPDF).
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(DanCIDotNet)</TargetFramework>
+    <RootNamespace>DanCI.ChangeTracker.Export</RootNamespace>
+    <AssemblyName>DanCI.ChangeTracker.Export</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DanCI.ChangeTracker.Core\DanCI.ChangeTracker.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Version FIGEE, identique a celle du BOQ (une seule copie de ClosedXML dans Revit). -->
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+  </ItemGroup>
+</Project>

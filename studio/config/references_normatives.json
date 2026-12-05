@@ -1,0 +1,31 @@
+{
+  "_commentaire": "Références proposées dans les réglages du projet. Aucune n'est imposée : chaque projet choisit la sienne (ajoutez-en si besoin).",
+  "schemaVersion": 1,
+  "references": [
+    {
+      "code": "nf-dtu",
+      "libelle": "Normes françaises (NF, DTU)",
+      "libelleEn": "French standards (NF, DTU)"
+    },
+    {
+      "code": "eurocodes",
+      "libelle": "Eurocodes",
+      "libelleEn": "Eurocodes"
+    },
+    {
+      "code": "bs",
+      "libelle": "Normes britanniques (BS)",
+      "libelleEn": "British Standards (BS)"
+    },
+    {
+      "code": "nationale",
+      "libelle": "Texte national du pays (à préciser)",
+      "libelleEn": "National regulation of the country (to be specified)"
+    },
+    {
+      "code": "autre",
+      "libelle": "Autre référence (à préciser)",
+      "libelleEn": "Other reference (to be specified)"
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "_commentaire": "Monnaies proposées. Aucun taux de change n'est livré : le Studio ne convertit jamais automatiquement un montant.",
+  "schemaVersion": 1,
+  "monnaies": [
+    {
+      "code": "XAF",
+      "nom": "franc CFA (BEAC, Afrique centrale)",
+      "nomEn": "Central African CFA franc",
+      "symbole": "FCFA",
+      "decimales": 0
+    },
+    {
+      "code": "XOF",
+      "nom": "franc CFA (BCEAO, Afrique de l'Ouest)",
+      "nomEn": "West African CFA franc",
+      "symbole": "FCFA",
+      "decimales": 0
+    },
+    {
+      "code": "CDF",
+      "nom": "franc congolais",
+      "nomEn": "Congolese franc",
+      "symbole": "FC",
+      "decimales": 2
+    },
+    {
+      "code": "NGN",
+      "nom": "naira",
+      "nomEn": "Nigerian naira",
+      "symbole": "₦",
+      "decimales": 2
+    },
+    {
+      "code": "GHS",
+      "nom": "cedi",
+      "nomEn": "Ghanaian cedi",
+      "symbole": "GH₵",
+      "decimales": 2
+    },
+    {
+      "code": "GNF",
+      "nom": "franc guinéen",
+      "nomEn": "Guinean franc",
+      "symbole": "FG",
+      "decimales": 0
+    },
+    {
+      "code": "BIF",
+      "nom": "franc burundais",
+      "nomEn": "Burundian franc",
+      "symbole": "FBu",
+      "decimales": 0
+    },
+    {
+      "code": "RWF",
+      "nom": "franc rwandais",
+      "nomEn": "Rwandan franc",
+      "symbole": "FRw",
+      "decimales": 0
+    },
+    {
+      "code": "AOA",
+      "nom": "kwanza",
+      "nomEn": "Angolan kwanza",
+      "symbole": "Kz",
+      "decimales": 2
+    },
+    {
+      "code": "STN",
+      "nom": "dobra",
+      "nomEn": "São Tomé and Príncipe dobra",
+      "symbole": "Db",
+      "decimales": 2
+    },
+    {
+      "code": "CVE",
+      "nom": "escudo cap-verdien",
+      "nomEn": "Cape Verdean escudo",
+      "symbole": "CVE",
+      "decimales": 2
+    },
+    {
+      "code": "GMD",
+      "nom": "dalasi",
+      "nomEn": "Gambian dalasi",
+      "symbole": "D",
+      "decimales": 2
+    },
+    {
+      "code": "LRD",
+      "nom": "dollar libérien",
+      "nomEn": "Liberian dollar",
+      "symbole": "L$",
+      "decimales": 2
+    },
+    {
+      "code": "SLE",
+      "nom": "leone",
+      "nomEn": "Sierra Leonean leone",
+      "symbole": "Le",
+      "decimales": 2
+    },
+    {
+      "code": "MRU",
+      "nom": "ouguiya",
+      "nomEn": "Mauritanian ouguiya",
+      "symbole": "UM",
+      "decimales": 2
+    },
+    {
+      "code": "USD",
+      "nom": "dollar américain",
+      "nomEn": "US dollar",
+      "symbole": "$",
+      "decimales": 2
+    },
+    {
+      "code": "EUR",
+      "nom": "euro",
+      "nomEn": "Euro",
+      "symbole": "€",
+      "decimales": 2
+    }
+  ]
+}
