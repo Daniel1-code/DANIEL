@@ -890,6 +890,11 @@ namespace DanCI.BOQ.Export.Pdf
                 P(col, "La fenêtre Métré & BOQ reste ouverte à côté de Revit : vous pouvez continuer à travailler dans la maquette pendant qu'elle est affichée. " +
                        "En haut, le bandeau DanCI et les actions principales, puis la barre « Périmètre » (ce qui est métré). À gauche, la navigation par étape du travail " +
                        "et deux cartes (bibliothèque de prix, outils dans Revit) ; au centre, la page choisie ; en bas, les totaux du devis.");
+                P(col, "Repères visuels : au premier lancement de la session, un écran d'accueil s'affiche 3 secondes (un clic le ferme). " +
+                       "En haut de la page, le grand titre rappelle le groupe et l'onglet ouvert. Dans le menu de gauche, la case « Rechercher… » (raccourci Ctrl+K) " +
+                       "filtre les onglets ; Entrée ouvre le premier trouvé, Échap efface. Sur le tableau de bord, la bande « DanCI LIVE » a, à droite, " +
+                       "un bouton pause / lecture, un bouton de vitesse (1×, 2×, ½×) et l'heure ; les alertes (⚠) clignotent en orange. " +
+                       "Si Windows demande de réduire les animations, elles sont coupées.");
                 Screen(col, GuideMockups.MainWindow(), "Figure — La fenêtre Métré & BOQ", 300, "fenetre");
                 Callouts(col,
                     "Portée (barre « Périmètre ») : modèle entier, vue active, sélection ou niveaux choisis (liste Niveaux).",

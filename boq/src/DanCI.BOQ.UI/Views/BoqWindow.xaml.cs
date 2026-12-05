@@ -21,6 +21,8 @@ namespace DanCI.BOQ.UI.Views
             // Formats francais (1 234,56) dans toutes les liaisons.
             Language = XmlLanguage.GetLanguage("fr-FR");
             DataContext = viewModel;
+            Loaded += (s, e) => { ShowSplashOnce(); InitPageTitle(); };
+            PreviewKeyDown += Window_PreviewKeyDown;
             // Le Gantt suit le curseur de date (simulation 4D) : defilement horizontal automatique.
             viewModel.PropertyChanged += (s, e) =>
             {
@@ -35,14 +37,248 @@ namespace DanCI.BOQ.UI.Views
 
         public BoqWindowViewModel ViewModel => (BoqWindowViewModel)DataContext;
 
+        // ---- Ecran d'ouverture (0.120.0) : une fois par session Revit, ~2,6 s, un clic le passe.
+        private static bool splashShown;
+        private System.Windows.Threading.DispatcherTimer splashTimer;
+
+        private void ShowSplashOnce()
+        {
+            if (splashShown || !DanciEmblem.AnimationsAllowed) return;
+            splashShown = true;
+            Splash.Visibility = Visibility.Visible;
+            Splash.Opacity = 1;
+            SplashEmblem.PlayBuild();
+            var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+            int i = 0;
+            foreach (var child in SplashLetters.Children)
+            {
+                if (!(child is System.Windows.Controls.TextBlock letter)) continue;
+                var t = new System.Windows.Media.TranslateTransform(0, 30);
+                letter.RenderTransform = t;
+                letter.Opacity = 0;
+                var begin = System.TimeSpan.FromSeconds(0.45 + 0.09 * i++);
+                t.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty,
+                    new System.Windows.Media.Animation.DoubleAnimation(30, 0, new Duration(System.TimeSpan.FromSeconds(0.6))) { BeginTime = begin, EasingFunction = ease });
+                letter.BeginAnimation(OpacityProperty,
+                    new System.Windows.Media.Animation.DoubleAnimation(0, 1, new Duration(System.TimeSpan.FromSeconds(0.5))) { BeginTime = begin });
+            }
+            SplashBar.BeginAnimation(WidthProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(0, 240, new Duration(System.TimeSpan.FromSeconds(2.1)))
+                { BeginTime = System.TimeSpan.FromSeconds(0.3), EasingFunction = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut } });
+            var halo = new System.Windows.Media.Animation.DoubleAnimation(0.75, 1.3, new Duration(System.TimeSpan.FromSeconds(1.6))) { RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
+            SplashHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, halo);
+            SplashHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, halo);
+            splashTimer = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromSeconds(2.7) };
+            splashTimer.Tick += (s, e) => HideSplash();
+            splashTimer.Start();
+        }
+
+        private void HideSplash()
+        {
+            splashTimer?.Stop();
+            splashTimer = null;
+            if (Splash.Visibility != Visibility.Visible) return;
+            var fade = new System.Windows.Media.Animation.DoubleAnimation(0, new Duration(System.TimeSpan.FromSeconds(0.6)));
+            fade.Completed += (s, e) =>
+            {
+                Splash.Visibility = Visibility.Collapsed;
+                SplashHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, null);
+                SplashHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, null);
+            };
+            Splash.BeginAnimation(OpacityProperty, fade);
+        }
+
+        // ---- Grand titre de la page (0.120.0) : decodage des lettres, tuile qui se retourne, trait qui s'allonge.
+        private System.Windows.Threading.DispatcherTimer titleTimer;
+        private static readonly System.Random TitleRandom = new System.Random();
+        private const string TitleGlyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&";
+
+        private void InitPageTitle()
+        {
+            var vm = ViewModel;
+            if (vm == null) return;
+            PageTitleText.Text = vm.PageTitle;
+            vm.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(BoqWindowViewModel.PageTitle)) AnimatePageTitle(vm.PageTitle);
+            };
+            if (DanciEmblem.AnimationsAllowed)
+            {
+                var breathe = new System.Windows.Media.Animation.DoubleAnimation(1, 1.12, new Duration(System.TimeSpan.FromSeconds(1.3)))
+                {
+                    AutoReverse = true,
+                    RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever,
+                    EasingFunction = new System.Windows.Media.Animation.SineEase()
+                };
+                PageHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, breathe);
+                PageHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, breathe);
+            }
+            SizeUnderline(vm.PageTitle, false);
+        }
+
+        private void AnimatePageTitle(string title)
+        {
+            title = title ?? string.Empty;
+            titleTimer?.Stop();
+            if (!DanciEmblem.AnimationsAllowed || title.Length == 0)
+            {
+                PageTitleText.Text = title;
+                SizeUnderline(title, false);
+                return;
+            }
+            // Tuile : retournement rapide avec petit rebond.
+            PageTileFlip.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(-1, 1, new Duration(System.TimeSpan.FromSeconds(0.55)))
+                { EasingFunction = new System.Windows.Media.Animation.BackEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut, Amplitude = 0.4 } });
+            // Lettres : chaque caractere defile au hasard puis se pose, de gauche a droite.
+            int frame = 0;
+            titleTimer = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromMilliseconds(24) };
+            titleTimer.Tick += (s, e) =>
+            {
+                frame++;
+                double settled = frame / 1.4;
+                var chars = new char[title.Length];
+                for (int i = 0; i < title.Length; i++)
+                {
+                    char c = title[i];
+                    chars[i] = c == ' ' || i < settled ? c : TitleGlyphs[TitleRandom.Next(TitleGlyphs.Length)];
+                }
+                PageTitleText.Text = new string(chars);
+                if (settled >= title.Length)
+                {
+                    titleTimer.Stop();
+                    PageTitleText.Text = title;
+                }
+            };
+            titleTimer.Start();
+            SizeUnderline(title, true);
+        }
+
+        private void SizeUnderline(string title, bool animate)
+        {
+            double target = System.Math.Max(40, System.Math.Min(260, 30 + (title ?? string.Empty).Length * 7));
+            if (!animate || !DanciEmblem.AnimationsAllowed)
+            {
+                PageUnderline.BeginAnimation(WidthProperty, null);
+                PageUnderline.Width = target;
+                return;
+            }
+            PageUnderline.BeginAnimation(WidthProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(0, target, new Duration(System.TimeSpan.FromSeconds(0.7)))
+                { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } });
+        }
+
+        // ---- Recherche d'onglet dans la navigation (0.120.0) : filtre sans accents ni majuscules.
+        private static string Fold(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return string.Empty;
+            var d = text.Normalize(System.Text.NormalizationForm.FormD);
+            var sb = new System.Text.StringBuilder(d.Length);
+            foreach (char c in d)
+            {
+                if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark) sb.Append(char.ToLowerInvariant(c));
+            }
+            return sb.ToString();
+        }
+
+        private void NavSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        {
+            string q = Fold(NavSearch.Text.Trim());
+            bool filtering = q.Length > 0;
+            NavSearchHint.Visibility = NavSearch.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            var groupStyle = TryFindResource("Fx.NavGroup");
+            UIElement header = null;
+            bool headerHasMatch = false, any = false;
+            void CloseHeader()
+            {
+                if (header != null) header.Visibility = !filtering || headerHasMatch ? Visibility.Visible : Visibility.Collapsed;
+            }
+            // Les deux premiers enfants sont la recherche et le message « aucun onglet ».
+            for (int i = 2; i < NavStack.Children.Count; i++)
+            {
+                var child = NavStack.Children[i];
+                if (child is System.Windows.Controls.StackPanel sp && sp.Style == groupStyle)
+                {
+                    CloseHeader();
+                    header = sp;
+                    headerHasMatch = false;
+                }
+                else if (child is System.Windows.Controls.RadioButton rb)
+                {
+                    bool match = !filtering || Fold(System.Convert.ToString(rb.Content)).Contains(q);
+                    rb.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
+                    headerHasMatch |= match && filtering;
+                    any |= match;
+                }
+                else
+                {
+                    child.Visibility = filtering ? Visibility.Collapsed : Visibility.Visible;
+                }
+            }
+            CloseHeader();
+            NavSearchEmpty.Visibility = filtering && !any ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void NavSearch_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Escape)
+            {
+                NavSearch.Clear();
+                e.Handled = true;
+            }
+            else if (e.Key == System.Windows.Input.Key.Enter)
+            {
+                foreach (var child in NavStack.Children)
+                {
+                    if (child is System.Windows.Controls.RadioButton rb && rb.Visibility == Visibility.Visible)
+                    {
+                        rb.IsChecked = true;
+                        NavSearch.Clear();
+                        break;
+                    }
+                }
+                e.Handled = true;
+            }
+        }
+
+        private void NavSearch_Focus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e)
+        {
+            NavSearchFrame.BorderBrush = NavSearch.IsKeyboardFocusWithin
+                ? (System.Windows.Media.Brush)(TryFindResource("Fx.Cyan") ?? System.Windows.Media.Brushes.Cyan)
+                : (System.Windows.Media.Brush)TryFindResource("Fx.Line");
+        }
+
+        private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.K && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0)
+            {
+                NavSearch.Focus();
+                NavSearch.SelectAll();
+                e.Handled = true;
+            }
+        }
+
+        private void Splash_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => HideSplash();
+
         // ---- Bande defilante du tableau de bord : la liste est doublee, on la fait glisser de la moitie de sa
         // largeur puis on recommence (sans couture). Vitesse constante ; survol = pause.
         private System.Windows.Media.Animation.AnimationClock tickerClock;
-        private const double TickerSpeed = 55.0; // pixels par seconde
+        // Vitesses proposees par le bouton « 1× » (pixels par seconde) : normale, rapide, lente.
+        private static readonly (double Speed, string Label)[] TickerSpeeds = { (55.0, "1×"), (110.0, "2×"), (28.0, "½×") };
+        private int tickerSpeedIndex;
+        private bool tickerPaused;          // pause demandee par le bouton (le survol ne la leve pas)
+        private System.Windows.Threading.DispatcherTimer tickerClockTimer;
 
         private void TickerStrip_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             if (!e.WidthChanged) return;
+            RestartTicker();
+            StartTickerClock();
+        }
+
+        /// <summary>Relance le defilement a la vitesse choisie (et le laisse en pause si l'utilisateur l'a demande).</summary>
+        private void RestartTicker()
+        {
             double half = TickerStrip.ActualWidth / 2;
             tickerClock?.Controller?.Stop();
             if (half < 10)
@@ -50,17 +286,49 @@ namespace DanCI.BOQ.UI.Views
                 TickerShift.ApplyAnimationClock(System.Windows.Media.TranslateTransform.XProperty, null);
                 return;
             }
-            var anim = new System.Windows.Media.Animation.DoubleAnimation(0, -half, new Duration(System.TimeSpan.FromSeconds(half / TickerSpeed)))
+            var anim = new System.Windows.Media.Animation.DoubleAnimation(0, -half,
+                new Duration(System.TimeSpan.FromSeconds(half / TickerSpeeds[tickerSpeedIndex].Speed)))
             {
                 RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
             };
             tickerClock = anim.CreateClock();
             TickerShift.ApplyAnimationClock(System.Windows.Media.TranslateTransform.XProperty, tickerClock);
+            if (tickerPaused) tickerClock.Controller?.Pause();
+        }
+
+        /// <summary>Horloge de la bande LIVE : mise a jour chaque seconde, arretee a la fermeture.</summary>
+        private void StartTickerClock()
+        {
+            if (tickerClockTimer != null) return;
+            tickerClockTimer = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromSeconds(1) };
+            tickerClockTimer.Tick += (s, e) => TickerClock.Text = System.DateTime.Now.ToString("HH:mm:ss");
+            TickerClock.Text = System.DateTime.Now.ToString("HH:mm:ss");
+            tickerClockTimer.Start();
+            Closed += (s, e) => tickerClockTimer?.Stop();
+        }
+
+        private void TickerPause_Click(object sender, RoutedEventArgs e)
+        {
+            tickerPaused = !tickerPaused;
+            if (tickerPaused) tickerClock?.Controller?.Pause(); else tickerClock?.Controller?.Resume();
+            // Icone : deux barres = pause ; triangle = lecture.
+            TickerPauseIcon.Data = System.Windows.Media.Geometry.Parse(tickerPaused ? "M7,4 L19,12 L7,20 Z" : "M6,4 H10 V20 H6 Z M14,4 H18 V20 H14 Z");
+            TickerPauseButton.ToolTip = tickerPaused ? "Reprendre le défilement" : "Mettre en pause le défilement";
+        }
+
+        private void TickerSpeed_Click(object sender, RoutedEventArgs e)
+        {
+            tickerSpeedIndex = (tickerSpeedIndex + 1) % TickerSpeeds.Length;
+            TickerSpeedButton.Content = TickerSpeeds[tickerSpeedIndex].Label;
+            RestartTicker();
         }
 
         private void Ticker_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e) => tickerClock?.Controller?.Pause();
 
-        private void Ticker_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e) => tickerClock?.Controller?.Resume();
+        private void Ticker_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (!tickerPaused) tickerClock?.Controller?.Resume();
+        }
 
         // ---- Guide illustre : vraies captures des onglets, puis guide PDF genere par l'extension.
         private static readonly (int Tab, string Key)[] GuideScreens =

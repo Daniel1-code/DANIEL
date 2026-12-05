@@ -3855,6 +3855,17 @@ Le kit personnel de l'éditeur (hors dépôt) contient :
 - **Maintenant :** il est compté avec **le matériau de son âme dans le modèle**, surface mesurée, **nouvel article 05.04** « Murs non porteurs en béton (matériau du modèle) », une ligne par type, sans coffrage ni armatures, statut « mesuré ». Une note de l'Audit (MUR_NON_STRUCTUREL_EN_BETON) liste ces types : si ce sont des blocs, mettez le matériau de l'âme à « Blocs de ciment creux 15 / 20 » dans Revit ; si ce sont des voiles porteurs, cochez « Structurel ».
 - Les murs dont l'âme est en blocs (nom du matériau ou du type : bloc, parpaing, agglo…) restent en 05.01 / 05.02 selon l'épaisseur.
 
+## 4 sexagies-bis. Nouvelle présentation : emblème, accueil, titre, menu, bande LIVE (0.120.0)
+
+Étape 1 de la nouvelle présentation (aucun calcul ni aucune quantité n'est modifié) :
+
+- **Emblème DanCI** en haut à gauche : hexagone, trois dalles (cyan, violet, orange), anneau qui tourne, étoile qui scintille.
+- **Écran d'accueil** au premier lancement de la session (environ 3 s, un clic le ferme) : l'emblème se construit, les lettres D-a-n-C-I montent, barre de progression.
+- **Grand titre de la page** : tuile d'icône à la couleur de l'onglet, fil d'Ariane (groupe › onglet), titre qui se « décode » à chaque changement d'onglet, trait lumineux.
+- **Menu de gauche** : case « Rechercher… » (Ctrl+K ; Entrée ouvre le premier onglet trouvé, Échap efface) ; l'icône d'un onglet grossit au survol.
+- **Bande DanCI LIVE** : barres qui dansent et ondes dans le badge ; à droite, pause / lecture, vitesse (1×, 2×, ½×) et horloge ; les alertes (⚠) clignotent en orange.
+- Les animations sont coupées si Windows demande de les réduire. Non testé dans Revit dans cet environnement : la compilation seule est vérifiée.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

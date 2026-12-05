@@ -34,6 +34,8 @@ namespace DanCI.BOQ.UI.ViewModels
         public string Label { get; set; }
         public string Value { get; set; }
         public string Color { get; set; } = Neon.Cyan;
+        /// <summary>Voyant d'alerte (libelle en « ⚠ ») : la pastille clignote dans la bande.</summary>
+        public bool IsAlert => Label != null && Label.StartsWith("⚠", System.StringComparison.Ordinal);
     }
 
     public sealed class KpiTile

@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:DanCI.BOQ.UI.ViewModels"
+        xmlns:v="clr-namespace:DanCI.BOQ.UI.Views"
         xmlns:th="clr-namespace:DanCI.BOQ.UI.Themes"
         xmlns:core="clr-namespace:DanCI.BOQ.Core;assembly=DanCI.BOQ.Core"
         Title="DanCI — Métré &amp; BOQ" Width="1280" Height="800" MinWidth="900" MinHeight="560"
@@ -460,7 +461,9 @@
                                                 BorderBrush="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
                                         <Path x:Name="ico" Width="15" Height="15" Stretch="Uniform"
                                               Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"
-                                              Data="{Binding Path=(vm:NavIcons.Icon), RelativeSource={RelativeSource TemplatedParent}}"/>
+                                              Data="{Binding Path=(vm:NavIcons.Icon), RelativeSource={RelativeSource TemplatedParent}}" RenderTransformOrigin="0.5,0.5">
+                                            <Path.RenderTransform><TransformGroup><ScaleTransform x:Name="icoScale"/><RotateTransform x:Name="icoTurn"/></TransformGroup></Path.RenderTransform>
+                                        </Path>
                                     </Grid>
                                     <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="False"/>
                                 </DockPanel>
@@ -470,6 +473,25 @@
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
+                                <!-- 0.120.0 : l'icone grossit et pivote un peu au survol. -->
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="icoScale" Storyboard.TargetProperty="ScaleX" To="1.2" Duration="0:0:0.25"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.6"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="icoScale" Storyboard.TargetProperty="ScaleY" To="1.2" Duration="0:0:0.25"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.6"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="icoTurn" Storyboard.TargetProperty="Angle" To="-8" Duration="0:0:0.25"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="icoScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.2"/>
+                                            <DoubleAnimation Storyboard.TargetName="icoScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.2"/>
+                                            <DoubleAnimation Storyboard.TargetName="icoTurn" Storyboard.TargetProperty="Angle" To="0" Duration="0:0:0.2"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
                                 <Setter TargetName="bg" Property="Background" Value="{DynamicResource Fx.Chic.Chip}"/>
                                 <Setter TargetName="tile" Property="Opacity" Value="0.3"/>
                                 <Setter TargetName="tileEdge" Property="Opacity" Value="0.7"/>
@@ -553,6 +575,7 @@
         </Style>
     </Window.Resources>
 
+    <Grid>
     <DockPanel Margin="8">
         <!-- EN-TETE : marque, projet, licence, etat ; actions principales a droite. -->
         <Border DockPanel.Dock="Top" Background="{StaticResource Fx.RibbonBand}" CornerRadius="10" Margin="0,0,0,6">
@@ -588,21 +611,8 @@
                 </Grid>
                 <DockPanel Margin="16,9,12,9">
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                        <!-- Marque : tuile degradee cyan / violet, batiment a etages. -->
-                        <Grid Width="40" Height="40" Margin="0,0,12,0" VerticalAlignment="Center">
-                            <Border CornerRadius="11">
-                                <Border.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                        <GradientStop Color="#FF00E5FF" Offset="0"/>
-                                        <GradientStop Color="#FF7C5CFF" Offset="1"/>
-                                    </LinearGradientBrush>
-                                </Border.Background>
-                                <Border.Effect>
-                                    <DropShadowEffect Color="#FF00E5FF" BlurRadius="16" ShadowDepth="0" Opacity="0.45"/>
-                                </Border.Effect>
-                            </Border>
-                            <Path Width="20" Height="20" Stretch="Uniform" Fill="#FF0B1730" Data="{x:Static vm:NavIcons.Levels}"/>
-                        </Grid>
+                        <!-- Marque : embleme DanCI (hexagone, dalles empilees, anneau qui tourne). -->
+                        <v:DanciEmblem Width="44" Height="44" Margin="0,0,12,0" VerticalAlignment="Center" ToolTip="DanCI — Dan Consult Intelligence"/>
                         <TextBlock Text="DanCI" FontSize="26" FontWeight="Light" Foreground="White" VerticalAlignment="Center"/>
                         <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="MÉTRÉ &amp; BOQ" FontSize="11" FontWeight="Bold" Foreground="#FF6FD3E6"/>
@@ -732,7 +742,21 @@
             <!-- NAVIGATION par etape du travail -->
             <Border Grid.Column="0" Background="{DynamicResource Fx.Chic.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="8" Padding="8,2,8,10">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel>
+                    <StackPanel x:Name="NavStack">
+                        <!-- RECHERCHE D'ONGLET (0.120.0) : tapez « prix », « niveau »... ; Entrée ouvre le premier ; Ctrl+K y place le curseur. -->
+                        <Grid Margin="2,10,2,0" ToolTip="Rechercher un onglet (Ctrl+K). Entrée ouvre le premier trouvé, Échap efface.">
+                            <Border x:Name="NavSearchFrame" CornerRadius="9" Background="{DynamicResource Fx.Field}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1"/>
+                            <Path Width="13" Height="13" Stretch="Uniform" HorizontalAlignment="Left" Margin="11,0,0,0" Fill="{DynamicResource Fx.Muted}" IsHitTestVisible="False"
+                                  Data="M10,3 A7,7 0 1 1 10,17 A7,7 0 1 1 10,3 Z M10,5.5 A4.5,4.5 0 1 0 10,14.5 A4.5,4.5 0 1 0 10,5.5 Z M14.6,16.2 L16.2,14.6 L21,19.4 L19.4,21 Z"/>
+                            <TextBox x:Name="NavSearch" Style="{x:Null}" Height="32" Margin="30,0,52,0" Background="Transparent" BorderThickness="0" FontSize="12.5"
+                                     VerticalContentAlignment="Center" Foreground="{DynamicResource Fx.Text}" CaretBrush="{DynamicResource Fx.Cyan}"
+                                     TextChanged="NavSearch_TextChanged" PreviewKeyDown="NavSearch_PreviewKeyDown" GotKeyboardFocus="NavSearch_Focus" LostKeyboardFocus="NavSearch_Focus"/>
+                            <TextBlock x:Name="NavSearchHint" Text="Rechercher…" IsHitTestVisible="False" Margin="33,0,0,0" VerticalAlignment="Center" FontSize="12.5" Foreground="{DynamicResource Fx.Muted}"/>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" Padding="5,1" CornerRadius="5" BorderThickness="1" BorderBrush="{DynamicResource Fx.Line}" IsHitTestVisible="False">
+                                <TextBlock Text="Ctrl K" FontSize="10" Foreground="{DynamicResource Fx.Muted}"/>
+                            </Border>
+                        </Grid>
+                        <TextBlock x:Name="NavSearchEmpty" Text="Aucun onglet ne correspond." Visibility="Collapsed" Margin="8,10,4,0" FontSize="11.5" Foreground="{DynamicResource Fx.Muted}"/>
                         <StackPanel Style="{StaticResource Fx.NavGroup}">
                             <TextBlock Text="PILOTAGE" Style="{StaticResource Fx.NavStepText}" Margin="2,0,0,0"/>
                         </StackPanel>
@@ -996,20 +1020,70 @@
 
             <!-- PAGE : fil d'Ariane (etape > page, a quoi elle sert) puis contenu -->
             <DockPanel Grid.Column="1" Margin="8,0,0,0">
-                <Border DockPanel.Dock="Top" Background="{DynamicResource Fx.Chic.Hero}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="8" Padding="12,6" Margin="0,0,0,6">
+                <Border DockPanel.Dock="Top" Background="{DynamicResource Fx.Chic.Hero}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="8" Padding="14,9" Margin="0,0,0,6">
                     <DockPanel>
-                        <Grid DockPanel.Dock="Left" Width="30" Height="30" Margin="0,0,12,0">
-                            <Border CornerRadius="8" Background="{Binding PageAccent}">
+                        <!-- Tuile de la page (0.120.0) : couleur de la page, halo qui respire, reflet ; se retourne au changement de page. -->
+                        <Grid DockPanel.Dock="Left" Width="46" Height="46" Margin="0,0,14,0" VerticalAlignment="Center">
+                            <Border CornerRadius="16" BorderThickness="1" BorderBrush="{Binding PageAccent}" Margin="-4" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                                <Border.RenderTransform><ScaleTransform x:Name="PageHaloScale"/></Border.RenderTransform>
+                            </Border>
+                            <Grid x:Name="PageTile" RenderTransformOrigin="0.5,0.5">
+                                <Grid.RenderTransform><ScaleTransform x:Name="PageTileFlip"/></Grid.RenderTransform>
+                                <Border CornerRadius="13" Background="{Binding PageAccent}">
+                                    <Border.Effect>
+                                        <DropShadowEffect Color="{Binding PageAccent}" BlurRadius="22" ShadowDepth="0" Opacity="0.55"/>
+                                    </Border.Effect>
+                                </Border>
+                                <Border CornerRadius="13" BorderThickness="0,1,0,0" BorderBrush="#66FFFFFF">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#33FFFFFF" Offset="0"/>
+                                            <GradientStop Color="#00FFFFFF" Offset="0.6"/>
+                                            <GradientStop Color="#40000814" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Path Width="22" Height="22" Stretch="Uniform" Fill="#FF0B1730" Data="{Binding PageIcon}"/>
+                            </Grid>
+                        </Grid>
+                        <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+                            <!-- Fil d'Ariane : etape > page -->
+                            <TextBlock FontSize="10.5">
+                                <Run Text="{Binding PageGroup, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}"/><Run Text="  ›  " Foreground="{DynamicResource Fx.Chic.Sub}"/><Run Text="{Binding PageTitle, Mode=OneWay}" Foreground="{Binding PageAccent}"/>
+                            </TextBlock>
+                            <!-- Grand titre : reflet lumineux qui passe ; les lettres se « decodent » au changement de page. -->
+                            <TextBlock x:Name="PageTitleText" FontSize="23" FontWeight="SemiBold" Margin="0,1,0,0">
+                                <TextBlock.Foreground>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <LinearGradientBrush.RelativeTransform><TranslateTransform X="-1"/></LinearGradientBrush.RelativeTransform>
+                                        <GradientStop Color="#FFFFFFFF" Offset="0.35"/>
+                                        <GradientStop Color="#FFBFF6FF" Offset="0.5"/>
+                                        <GradientStop Color="#FFFFFFFF" Offset="0.65"/>
+                                    </LinearGradientBrush>
+                                </TextBlock.Foreground>
+                                <TextBlock.Triggers>
+                                    <EventTrigger RoutedEvent="Loaded">
+                                        <BeginStoryboard>
+                                            <Storyboard RepeatBehavior="Forever" Duration="0:0:5">
+                                                <DoubleAnimation Storyboard.TargetProperty="(TextBlock.Foreground).(Brush.RelativeTransform).(TranslateTransform.X)"
+                                                                 From="-1" To="1" Duration="0:0:1.8" BeginTime="0:0:1.5"/>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </EventTrigger>
+                                </TextBlock.Triggers>
+                            </TextBlock>
+                            <!-- Trait lumineux de la couleur de la page -->
+                            <Border x:Name="PageUnderline" Height="3" Width="70" HorizontalAlignment="Left" CornerRadius="2" Margin="0,3,0,0" Background="{Binding PageAccent}">
+                                <Border.OpacityMask>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#FF000000" Offset="0"/>
+                                        <GradientStop Color="#00000000" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.OpacityMask>
                                 <Border.Effect>
-                                    <DropShadowEffect Color="#FF000814" BlurRadius="8" ShadowDepth="1.5" Opacity="0.4"/>
+                                    <DropShadowEffect Color="{Binding PageAccent}" BlurRadius="10" ShadowDepth="0" Opacity="0.8"/>
                                 </Border.Effect>
                             </Border>
-                            <Path Width="16" Height="16" Stretch="Uniform" Fill="#FF0B1730" Data="{Binding PageIcon}"/>
-                        </Grid>
-                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding PageGroup}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/>
-                            <TextBlock Text="›" Margin="8,0,8,0" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center"/>
-                            <TextBlock Text="{Binding PageTitle}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,2,0"
                                     Visibility="{Binding HasPageStep, Converter={StaticResource BoolToVis}}" ToolTip="Où vous en êtes dans le travail : maquette, métré, prix et devis, planning, chantier.">
@@ -1085,7 +1159,7 @@
                     </Border.BorderBrush>
                     <Grid>
                         <!-- Rail des informations -->
-                        <Canvas x:Name="TickerCanvas" ClipToBounds="True" Margin="132,0,0,0">
+                        <Canvas x:Name="TickerCanvas" ClipToBounds="True" Margin="158,0,152,0">
                             <ItemsControl x:Name="TickerStrip" ItemsSource="{Binding TickerLoop}" Canvas.Top="0" Height="36" SizeChanged="TickerStrip_SizeChanged">
                                 <ItemsControl.RenderTransform>
                                     <TranslateTransform x:Name="TickerShift"/>
@@ -1097,7 +1171,24 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" Height="36" Margin="0,0,30,0">
+                                        <Border Height="26" Margin="0,5,16,5" Padding="10,0,12,0" CornerRadius="13" BorderThickness="1" BorderBrush="#16FFFFFF" Background="#08FFFFFF">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsAlert}" Value="True">
+                                                            <Setter Property="BorderBrush" Value="#66FFC233"/>
+                                                            <DataTrigger.EnterActions>
+                                                                <BeginStoryboard>
+                                                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                                        <ColorAnimation Storyboard.TargetProperty="(Border.Background).(SolidColorBrush.Color)" From="#08FFC233" To="#40FFC233" Duration="0:0:0.7"/>
+                                                                    </Storyboard>
+                                                                </BeginStoryboard>
+                                                            </DataTrigger.EnterActions>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <StackPanel Orientation="Horizontal">
                                             <!-- Losange lumineux a la couleur de l'information -->
                                             <Rectangle Width="7" Height="7" Fill="{Binding Color}" VerticalAlignment="Center" Margin="0,0,10,0" RenderTransformOrigin="0.5,0.5">
                                                 <Rectangle.RenderTransform>
@@ -1110,12 +1201,13 @@
                                             <TextBlock Text="{Binding Label}" FontSize="10.5" FontWeight="Bold" Foreground="#FF8FA6C8" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                             <TextBlock Text="{Binding Value}" FontSize="13.5" FontWeight="SemiBold" Foreground="{Binding Color}" VerticalAlignment="Center"/>
                                         </StackPanel>
+                                        </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </Canvas>
                         <!-- Fondus aux deux bords -->
-                        <Rectangle Width="60" HorizontalAlignment="Left" Margin="132,0,0,0" IsHitTestVisible="False">
+                        <Rectangle Width="60" HorizontalAlignment="Left" Margin="158,0,0,0" IsHitTestVisible="False">
                             <Rectangle.Fill>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                     <GradientStop Color="#FF081530" Offset="0"/>
@@ -1123,7 +1215,7 @@
                                 </LinearGradientBrush>
                             </Rectangle.Fill>
                         </Rectangle>
-                        <Rectangle Width="60" HorizontalAlignment="Right" IsHitTestVisible="False">
+                        <Rectangle Width="60" HorizontalAlignment="Right" Margin="0,0,152,0" IsHitTestVisible="False">
                             <Rectangle.Fill>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                     <GradientStop Color="#00081530" Offset="0"/>
@@ -1132,7 +1224,7 @@
                             </Rectangle.Fill>
                         </Rectangle>
                         <!-- Badge « EN DIRECT » a gauche -->
-                        <Border HorizontalAlignment="Left" Width="132" Padding="12,0,0,0">
+                        <Border HorizontalAlignment="Left" Width="158" Padding="12,0,0,0">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                                     <GradientStop Color="#FF00B8D4" Offset="0"/>
@@ -1140,27 +1232,76 @@
                                 </LinearGradientBrush>
                             </Border.Background>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Ellipse Width="8" Height="8" Fill="White" Margin="0,0,8,0">
-                                    <Ellipse.Effect><DropShadowEffect Color="White" BlurRadius="8" ShadowDepth="0" Opacity="0.9"/></Ellipse.Effect>
-                                    <Ellipse.Triggers>
-                                        <EventTrigger RoutedEvent="Loaded">
-                                            <BeginStoryboard>
-                                                <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.3" Duration="0:0:0.9"/>
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </EventTrigger>
-                                    </Ellipse.Triggers>
-                                </Ellipse>
+                                <!-- Barres qui dansent : signal en direct (0.120.0) -->
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Height="16" Margin="0,0,9,0">
+                                    <Rectangle Width="3" Height="16" Margin="0,0,2,0" Fill="White" RadiusX="1.5" RadiusY="1.5" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,1">
+                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.4"/></Rectangle.RenderTransform>
+                                        <Rectangle.Triggers><EventTrigger RoutedEvent="Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" AutoReverse="True" BeginTime="0:0:0.0">
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.25" To="1" Duration="0:0:0.8"/>
+                                        </Storyboard></BeginStoryboard></EventTrigger></Rectangle.Triggers>
+                                    </Rectangle>
+                                    <Rectangle Width="3" Height="16" Margin="0,0,2,0" Fill="White" RadiusX="1.5" RadiusY="1.5" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,1">
+                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.9"/></Rectangle.RenderTransform>
+                                        <Rectangle.Triggers><EventTrigger RoutedEvent="Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" AutoReverse="True" BeginTime="0:0:0.25">
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.25" To="1" Duration="0:0:0.6"/>
+                                        </Storyboard></BeginStoryboard></EventTrigger></Rectangle.Triggers>
+                                    </Rectangle>
+                                    <Rectangle Width="3" Height="16" Margin="0,0,2,0" Fill="White" RadiusX="1.5" RadiusY="1.5" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,1">
+                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.6"/></Rectangle.RenderTransform>
+                                        <Rectangle.Triggers><EventTrigger RoutedEvent="Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" AutoReverse="True" BeginTime="0:0:0.1">
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.25" To="1" Duration="0:0:0.9"/>
+                                        </Storyboard></BeginStoryboard></EventTrigger></Rectangle.Triggers>
+                                    </Rectangle>
+                                    <Rectangle Width="3" Height="16" Margin="0,0,2,0" Fill="White" RadiusX="1.5" RadiusY="1.5" VerticalAlignment="Bottom" RenderTransformOrigin="0.5,1">
+                                        <Rectangle.RenderTransform><ScaleTransform ScaleY="0.8"/></Rectangle.RenderTransform>
+                                        <Rectangle.Triggers><EventTrigger RoutedEvent="Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" AutoReverse="True" BeginTime="0:0:0.4">
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.25" To="1" Duration="0:0:0.7"/>
+                                        </Storyboard></BeginStoryboard></EventTrigger></Rectangle.Triggers>
+                                    </Rectangle>
+                                </StackPanel>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="DanCI LIVE" FontSize="12" FontWeight="Bold" Foreground="White"/>
                                     <TextBlock Text="infos du projet" FontSize="9.5" Foreground="#FFD6E4F7"/>
                                 </StackPanel>
+                                <!-- Ondes radio qui partent du badge -->
+                                <Grid Width="14" Height="14" Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <Ellipse Stroke="White" StrokeThickness="1.5" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                                        <Ellipse.RenderTransform><ScaleTransform/></Ellipse.RenderTransform>
+                                        <Ellipse.Triggers><EventTrigger RoutedEvent="Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" BeginTime="0:0:0" Duration="0:0:1.8">
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.2" To="1.6" Duration="0:0:1.8"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.2" To="1.6" Duration="0:0:1.8"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.9" To="0" Duration="0:0:1.8"/>
+                                        </Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers>
+                                    </Ellipse>
+                                    <Ellipse Stroke="White" StrokeThickness="1.5" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                                        <Ellipse.RenderTransform><ScaleTransform/></Ellipse.RenderTransform>
+                                        <Ellipse.Triggers><EventTrigger RoutedEvent="Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" BeginTime="0:0:0.9" Duration="0:0:1.8">
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" From="0.2" To="1.6" Duration="0:0:1.8"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" From="0.2" To="1.6" Duration="0:0:1.8"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.9" To="0" Duration="0:0:1.8"/>
+                                        </Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers>
+                                    </Ellipse>
+                                </Grid>
                             </StackPanel>
                         </Border>
                         <!-- Pointe du badge -->
-                        <Path HorizontalAlignment="Left" Margin="132,0,0,0" Data="M0,0 L10,18 L0,36 Z" Fill="#FF5B3FD6" VerticalAlignment="Center" IsHitTestVisible="False"/>
-                    </Grid>
+                        <Path HorizontalAlignment="Left" Margin="158,0,0,0" Data="M0,0 L10,18 L0,36 Z" Fill="#FF5B3FD6" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                            <!-- Commandes a droite (0.120.0) : pause / reprise, vitesse, horloge. -->
+                        <Border HorizontalAlignment="Right" Width="152" Background="#FF081530" BorderBrush="#16FFFFFF" BorderThickness="1,0,0,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                <Button x:Name="TickerPauseButton" Style="{x:Null}" Width="28" Height="26" Margin="0,0,4,0" Click="TickerPause_Click" ToolTip="Mettre en pause le défilement" Cursor="Hand"
+                                        Background="#14FFFFFF" BorderBrush="#26FFFFFF" Foreground="#FFD6E4F7" Padding="0">
+                                    <Path x:Name="TickerPauseIcon" Width="10" Height="10" Stretch="Uniform" Fill="#FFD6E4F7" Data="M6,4 H10 V20 H6 Z M14,4 H18 V20 H14 Z"/>
+                                </Button>
+                                <Button x:Name="TickerSpeedButton" Style="{x:Null}" Width="30" Height="26" Margin="0,0,8,0" Click="TickerSpeed_Click" ToolTip="Vitesse du défilement" Cursor="Hand"
+                                        Background="#14FFFFFF" BorderBrush="#26FFFFFF" Foreground="#FFD6E4F7" FontSize="11" FontWeight="SemiBold" Padding="0" Content="1×"/>
+                                <Ellipse Width="7" Height="7" Fill="#FF38E0A0" Margin="0,0,6,0" VerticalAlignment="Center">
+                                    <Ellipse.Effect><DropShadowEffect Color="#FF38E0A0" BlurRadius="8" ShadowDepth="0" Opacity="0.9"/></Ellipse.Effect>
+                                </Ellipse>
+                                <TextBlock x:Name="TickerClock" Text="--:--:--" FontSize="13" FontWeight="SemiBold" Foreground="#FFBFF6FF" VerticalAlignment="Center" ToolTip="Heure actuelle"/>
+                            </StackPanel>
+                        </Border>
+</Grid>
                 </Border>
                 <Grid>
                 <!-- Planche dessinee (meme rendu que le PDF et Excel), sur demande. -->
@@ -4128,4 +4269,47 @@
             </DockPanel>
         </Grid>
     </DockPanel>
+    <!--
+      ECRAN D'OUVERTURE (0.120.0) : l'embleme se construit (les trois dalles tombent), les lettres DanCI
+      montent une a une, une barre de chargement se remplit, puis l'ecran s'efface (environ 2,6 s).
+      Un clic le passe. Montre une seule fois par session Revit ; jamais si Windows reduit les animations.
+    -->
+    <Grid x:Name="Splash" Visibility="Collapsed" Cursor="Hand" MouseLeftButtonDown="Splash_Click" ToolTip="Cliquez pour entrer">
+        <Grid.Background>
+            <RadialGradientBrush Center="0.5,0.45" GradientOrigin="0.5,0.45" RadiusX="0.75" RadiusY="0.75">
+                <GradientStop Color="#FF10285A" Offset="0"/>
+                <GradientStop Color="#FF03060E" Offset="1"/>
+            </RadialGradientBrush>
+        </Grid.Background>
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Grid Width="180" Height="180" HorizontalAlignment="Center">
+                <Ellipse Stroke="#5522E4FF" StrokeThickness="1" RenderTransformOrigin="0.5,0.5">
+                    <Ellipse.RenderTransform><ScaleTransform x:Name="SplashHaloScale"/></Ellipse.RenderTransform>
+                </Ellipse>
+                <v:DanciEmblem x:Name="SplashEmblem" Width="140" Height="140"/>
+            </Grid>
+            <StackPanel x:Name="SplashLetters" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0" TextElement.FontSize="64" TextElement.FontWeight="SemiBold">
+                <TextBlock Text="D" Foreground="White"/>
+                <TextBlock Text="a" Foreground="White"/>
+                <TextBlock Text="n" Foreground="White"/>
+                <TextBlock Text="C" Foreground="#FF22E4FF"><TextBlock.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="24" ShadowDepth="0" Opacity="0.7"/></TextBlock.Effect></TextBlock>
+                <TextBlock Text="I" Foreground="#FF22E4FF"><TextBlock.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="24" ShadowDepth="0" Opacity="0.7"/></TextBlock.Effect></TextBlock>
+            </StackPanel>
+            <TextBlock Text="Métré &amp; BOQ depuis votre maquette Revit" FontSize="16" Foreground="#FFB9CBE6" HorizontalAlignment="Center" Margin="0,6,0,18"/>
+            <Border Width="240" Height="3" CornerRadius="2" Background="#1FFFFFFF" HorizontalAlignment="Center" ClipToBounds="True">
+                <Border x:Name="SplashBar" Width="0" HorizontalAlignment="Left" CornerRadius="2">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#FF22E4FF" Offset="0"/>
+                            <GradientStop Color="#FF8B6CFF" Offset="0.5"/>
+                            <GradientStop Color="#FFFF8A00" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Border.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="10" ShadowDepth="0" Opacity="0.8"/></Border.Effect>
+                </Border>
+            </Border>
+            <TextBlock Text="Préparation de l'espace de travail…" FontSize="12.5" Foreground="#FF5F7AA3" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+        </StackPanel>
+    </Grid>
+    </Grid>
 </Window>
