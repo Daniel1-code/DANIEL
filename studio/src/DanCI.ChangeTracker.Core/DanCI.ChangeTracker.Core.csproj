@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    06 Change Tracker - coeur : instantane d'une maquette, comparaison de deux versions, cout de l'ecart
+    avec le moteur et les prix du BOQ. ZERO dependance Revit : tout se teste sans Revit.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(DanCIDotNet)</TargetFramework>
+    <RootNamespace>DanCI.ChangeTracker.Core</RootNamespace>
+    <AssemblyName>DanCI.ChangeTracker.Core</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DanCI.Studio.Common\DanCI.Studio.Common.csproj" />
+    <ProjectReference Include="..\..\..\boq\src\DanCI.BOQ.Core\DanCI.BOQ.Core.csproj" />
+  </ItemGroup>
+</Project>

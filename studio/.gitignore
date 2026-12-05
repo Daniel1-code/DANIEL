@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+*.user
+artifacts/
+deploy/
+TestResults/
+
+# Cles et licences : jamais dans le depot
+*.pem
+*.pfx
+*.danci-licence

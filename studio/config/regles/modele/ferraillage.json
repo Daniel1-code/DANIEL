@@ -1,0 +1,44 @@
+{
+  "_commentaire": "MODÈLE SANS VALEUR. Il liste ce que les outils DanCI savent vérifier. Les valeurs de chaque pays sont saisies et validées par l'utilisateur (Réglages > Règles du pays), avec leur source officielle. DanCI ne livre aucune valeur réglementaire.",
+  "schemaVersion": 1,
+  "domaine": "ferraillage",
+  "libelle": "Ferraillage (à valider par un ingénieur)",
+  "libelleEn": "Reinforcement (to be validated by an engineer)",
+  "regles": [
+    {
+      "id": "enrobage.min_interieur",
+      "libelle": "Enrobage minimal en ambiance intérieure",
+      "libelleEn": "Minimum cover, interior exposure",
+      "unite": "mm",
+      "sens": "min"
+    },
+    {
+      "id": "enrobage.min_exterieur",
+      "libelle": "Enrobage minimal en ambiance extérieure",
+      "libelleEn": "Minimum cover, exterior exposure",
+      "unite": "mm",
+      "sens": "min"
+    },
+    {
+      "id": "poteau.diametre_longitudinal_min",
+      "libelle": "Diamètre minimal des armatures longitudinales de poteau",
+      "libelleEn": "Minimum column longitudinal bar diameter",
+      "unite": "mm",
+      "sens": "min"
+    },
+    {
+      "id": "poutre.pourcentage_min",
+      "libelle": "Pourcentage minimal d'armatures tendues de poutre",
+      "libelleEn": "Minimum tension reinforcement ratio of a beam",
+      "unite": "%",
+      "sens": "min"
+    },
+    {
+      "id": "recouvrement.longueur_min_diametres",
+      "libelle": "Longueur minimale de recouvrement (en diamètres)",
+      "libelleEn": "Minimum lap length (in bar diameters)",
+      "unite": "Ø",
+      "sens": "min"
+    }
+  ]
+}

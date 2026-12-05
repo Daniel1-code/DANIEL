@@ -3988,6 +3988,14 @@ du devis. **Non testé dans Revit.**
 
 **0.131.0 — Le tableau de bord suit le style blanc.** Jusqu'ici le tableau de bord était volontairement forcé en sombre (fond bleu nuit), même quand on choisissait le style classique (blanc) dans Paramètres > Interface. Il suit maintenant le style choisi : fond clair, bandeau d'information clair, textes foncés, fond de la vue 3D du bâtiment clair et graphiques redessinés avec des textes foncés. Le changement s'applique en direct, sans fermer la fenêtre. En style futuriste, rien ne change. Le Studio 4D et la fenêtre d'activation restent sombres. Non vérifié dans Revit ici : à contrôler à l'écran.
 
+**0.132.0 — Licences par produit, base commune de DanCI Studio.** Le nom du produit, qui fait déjà partie du texte signé de
+chaque licence, est maintenant vérifié : le BOQ n'accepte que les licences « DanCI — Métré & BOQ » (toutes les licences déjà
+émises portent ce nom : rien ne change pour les clients). Une clé d'une extension DanCI Studio (ex. « DanCI Studio — 06 Change
+Tracker ») ou du pack Studio collée dans le BOQ est refusée avec un message clair (état `WrongProduct`). La fenêtre d'activation
+accepte le nom du produit (réutilisée par les extensions du Studio) et la demande d'activation indique le produit. L'outil de
+licences de l'éditeur reçoit l'option `--produit boq|pack|01..10` (et lit la ligne « Produit : » d'une demande). Aucun autre
+changement pour l'utilisateur du BOQ. Testé hors de Revit (574 tests sur 2025, 2026, 2027) ; non vérifié dans Revit ici.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

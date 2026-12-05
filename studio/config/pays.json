@@ -1,0 +1,340 @@
+{
+  "_commentaire": "Pays du marché visé. Modifiable : langues proposées par défaut et monnaie proposée par défaut (l'utilisateur choisit celle de chaque projet). Aucune règle officielle ici : voir regles/.",
+  "schemaVersion": 1,
+  "pays": [
+    {
+      "code": "CM",
+      "nom": "Cameroun",
+      "nomEn": "Cameroon",
+      "zones": [
+        "afrique-centrale"
+      ],
+      "langues": [
+        "fr",
+        "en"
+      ],
+      "monnaie": "XAF"
+    },
+    {
+      "code": "GA",
+      "nom": "Gabon",
+      "nomEn": "Gabon",
+      "zones": [
+        "afrique-centrale"
+      ],
+      "langues": [
+        "fr"
+      ],
+      "monnaie": "XAF"
+    },
+    {
+      "code": "CG",
+      "nom": "Congo",
+      "nomEn": "Republic of the Congo",
+      "zones": [
+        "afrique-centrale"
+      ],
+      "langues": [
+        "fr"
+      ],
+      "monnaie": "XAF"
+    },
+    {
+      "code": "CD",
+      "nom": "République démocratique du Congo",
+      "nomEn": "Democratic Republic of the Congo",
+      "zones": [
+        "afrique-centrale"
+      ],
+      "langues": [
+        "fr"
+      ],
+      "monnaie": "CDF"
+    },
+    {
+      "code": "CF",
+      "nom": "Centrafrique",
+      "nomEn": "Central African Republic",
+      "zones": [
+        "afrique-centrale"
+      ],
+      "langues": [
+        "fr"
+      ],
+      "monnaie": "XAF"
+    },
+    {
+      "code": "TD",
+      "nom": "Tchad",
+      "nomEn": "Chad",
+      "zones": [
+        "afrique-centrale",
+        "sahel"
+      ],
+      "langues": [
+        "fr"
+      ],
+      "monnaie": "XAF"
+    },
+    {
+      "code": "GQ",
+      "nom": "Guinée équatoriale",
+      "nomEn": "Equatorial Guinea",
+      "zones": [
+        "afrique-centrale"
+      ],
+      "langues": [
+        "es",
+        "fr",
+        "pt"
+      ],
+      "monnaie": "XAF"
+    },
+    {
+      "code": "ST",
+      "nom": "Sao Tomé-et-Principe",
+      "nomEn": "São Tomé and Príncipe",
+      "zones": [
+        "afrique-centrale"
+      ],
+      "langues": [
+        "pt"
+      ],
+      "monnaie": "STN"
+    },
+    {
+      "code": "BI",
+      "nom": "Burundi",
+      "nomEn": "Burundi",
+      "zones": [
+        "afrique-centrale"
+      ],
+      "langues": [
+        "fr",
+        "en"
+      ],
+      "monnaie": "BIF"
+    },
+    {
+      "code": "RW",
+      "nom": "Rwanda",
+      "nomEn": "Rwanda",
+      "zones": [
+        "afrique-centrale"
+      ],
+      "langues": [
+        "en",
+        "fr"
+      ],
+      "monnaie": "RWF"
+    },
+    {
+      "code": "AO",
+      "nom": "Angola",
+      "nomEn": "Angola",
+      "zones": [
+        "afrique-centrale"
+      ],
+      "langues": [
+        "pt"
+      ],
+      "monnaie": "AOA"
+    },
+    {
+      "code": "SN",
+      "nom": "Sénégal",
+      "nomEn": "Senegal",
+      "zones": [
+        "afrique-ouest",
+        "sahel"
+      ],
+      "langues": [
+        "fr"
+      ],
+      "monnaie": "XOF"
+    },
+    {
+      "code": "CI",
+      "nom": "Côte d'Ivoire",
+      "nomEn": "Côte d'Ivoire",
+      "zones": [
+        "afrique-ouest"
+      ],
+      "langues": [
+        "fr"
+      ],
+      "monnaie": "XOF"
+    },
+    {
+      "code": "ML",
+      "nom": "Mali",
+      "nomEn": "Mali",
+      "zones": [
+        "afrique-ouest",
+        "sahel"
+      ],
+      "langues": [
+        "fr"
+      ],
+      "monnaie": "XOF"
+    },
+    {
+      "code": "BF",
+      "nom": "Burkina Faso",
+      "nomEn": "Burkina Faso",
+      "zones": [
+        "afrique-ouest",
+        "sahel"
+      ],
+      "langues": [
+        "fr"
+      ],
+      "monnaie": "XOF"
+    },
+    {
+      "code": "NE",
+      "nom": "Niger",
+      "nomEn": "Niger",
+      "zones": [
+        "afrique-ouest",
+        "sahel"
+      ],
+      "langues": [
+        "fr"
+      ],
+      "monnaie": "XOF"
+    },
+    {
+      "code": "BJ",
+      "nom": "Bénin",
+      "nomEn": "Benin",
+      "zones": [
+        "afrique-ouest"
+      ],
+      "langues": [
+        "fr"
+      ],
+      "monnaie": "XOF"
+    },
+    {
+      "code": "TG",
+      "nom": "Togo",
+      "nomEn": "Togo",
+      "zones": [
+        "afrique-ouest"
+      ],
+      "langues": [
+        "fr"
+      ],
+      "monnaie": "XOF"
+    },
+    {
+      "code": "GN",
+      "nom": "Guinée",
+      "nomEn": "Guinea",
+      "zones": [
+        "afrique-ouest"
+      ],
+      "langues": [
+        "fr"
+      ],
+      "monnaie": "GNF"
+    },
+    {
+      "code": "GW",
+      "nom": "Guinée-Bissau",
+      "nomEn": "Guinea-Bissau",
+      "zones": [
+        "afrique-ouest"
+      ],
+      "langues": [
+        "pt"
+      ],
+      "monnaie": "XOF"
+    },
+    {
+      "code": "CV",
+      "nom": "Cap-Vert",
+      "nomEn": "Cabo Verde",
+      "zones": [
+        "afrique-ouest"
+      ],
+      "langues": [
+        "pt"
+      ],
+      "monnaie": "CVE"
+    },
+    {
+      "code": "GM",
+      "nom": "Gambie",
+      "nomEn": "The Gambia",
+      "zones": [
+        "afrique-ouest"
+      ],
+      "langues": [
+        "en"
+      ],
+      "monnaie": "GMD"
+    },
+    {
+      "code": "GH",
+      "nom": "Ghana",
+      "nomEn": "Ghana",
+      "zones": [
+        "afrique-ouest"
+      ],
+      "langues": [
+        "en"
+      ],
+      "monnaie": "GHS"
+    },
+    {
+      "code": "NG",
+      "nom": "Nigeria",
+      "nomEn": "Nigeria",
+      "zones": [
+        "afrique-ouest"
+      ],
+      "langues": [
+        "en"
+      ],
+      "monnaie": "NGN"
+    },
+    {
+      "code": "LR",
+      "nom": "Libéria",
+      "nomEn": "Liberia",
+      "zones": [
+        "afrique-ouest"
+      ],
+      "langues": [
+        "en"
+      ],
+      "monnaie": "LRD"
+    },
+    {
+      "code": "SL",
+      "nom": "Sierra Leone",
+      "nomEn": "Sierra Leone",
+      "zones": [
+        "afrique-ouest"
+      ],
+      "langues": [
+        "en"
+      ],
+      "monnaie": "SLE"
+    },
+    {
+      "code": "MR",
+      "nom": "Mauritanie",
+      "nomEn": "Mauritania",
+      "zones": [
+        "sahel"
+      ],
+      "langues": [
+        "fr"
+      ],
+      "monnaie": "MRU"
+    }
+  ]
+}

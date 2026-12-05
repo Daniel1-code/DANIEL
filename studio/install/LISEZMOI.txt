@@ -1,0 +1,26 @@
+﻿DanCI Studio — 06 Change Tracker — installation
+===============================================
+
+Comparer deux versions d'une maquette Revit : éléments ajoutés, supprimés, modifiés,
+et coût de l'écart avec les prix de DanCI BOQ.
+
+1. Fermez Revit.
+2. Installez d'abord DanCI BOQ 0.132.0 (livré avec le Studio) si DanCI BOQ est sur ce PC :
+   le BOQ et le Studio partagent des fichiers, ils doivent être de la même livraison.
+3. Décompressez ce .zip (clic droit > Extraire tout…). Ne lancez rien depuis le .zip ouvert.
+4. Dans le dossier obtenu, double-cliquez sur Installer.cmd.
+5. Démarrez Revit (l'année indiquée dans le nom du .zip) :
+   onglet DanCI > panneau Change Tracker.
+   Si Revit demande s'il faut charger l'extension : « Toujours charger ».
+
+Utilisation :
+  - « Instantané » : enregistre l'état de la maquette (à faire à chaque indice).
+  - « Comparer »   : A = un instantané ; B = la maquette ouverte ou un autre instantané.
+  - « Réglages »   : pays, langue (français ou anglais), monnaie, référence normative.
+  - « Licence »    : essai de 15 jours, puis clé d'activation (Change Tracker ou pack Studio).
+
+Version 0.1 : compilée et testée hors de Revit. À valider dans Revit sur vos maquettes.
+
+Installé dans : %AppData%\Autodesk\Revit\Addins\<année>\
+Désinstaller  : double-cliquer sur Desinstaller.cmd.
+Journal       : %AppData%\DanCI\Studio\logs\

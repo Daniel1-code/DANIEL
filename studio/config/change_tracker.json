@@ -1,0 +1,40 @@
+{
+  "_commentaire": "Réglages de la comparaison (06 Change Tracker). Modifiable : tolérances, paramètres ignorés, paramètres de dimensions, catégories ignorées (codes internes Revit).",
+  "toleranceMm": 1.0,
+  "toleranceDegres": 0.1,
+  "parametresIgnores": [
+    "Modifié par",
+    "Edited by"
+  ],
+  "parametresGeometrie": [
+    "Longueur",
+    "Length",
+    "Surface",
+    "Area",
+    "Volume",
+    "Hauteur",
+    "Height",
+    "Largeur",
+    "Width",
+    "Épaisseur",
+    "Thickness",
+    "Hauteur non contrainte",
+    "Unconnected Height",
+    "Décalage supérieur",
+    "Top Offset",
+    "Décalage inférieur",
+    "Base Offset",
+    "Longueur de coupe",
+    "Cut Length",
+    "Périmètre",
+    "Perimeter"
+  ],
+  "categoriesIgnorees": [
+    "OST_Cameras",
+    "OST_Viewers",
+    "OST_Lines",
+    "OST_SketchLines",
+    "OST_IOSSketchGrid"
+  ],
+  "partCommuneMin": 0.2
+}
