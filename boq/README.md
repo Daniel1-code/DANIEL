@@ -3928,6 +3928,12 @@ Retour de l'utilisateur (0.122.2 : l'analyse passe, Revit reste ouvert) : il man
 - **Extrait du BOQ** : 6 premières lignes avec l'origine (bord coloré) et « Ouvrir le BOQ ».
 - En-tête : note de santé en anneau, bouton **Mode présentation** (plein écran sans le menu).
 
+**0.123.1 (vérification demandée : la cause du plantage ne doit pas revenir)** : les garde-fous de la 0.122.x sont
+tous présents (fenêtre, dessin isolé de chaque graphique — y compris les nouveaux —, boîte noire, repères du journal,
+clignotement sans animation de couleur). Ajouts : survol du graphique béton protégé, graduations limitées (aucune
+boucle sans fin possible), calcul de la simulation 4D regroupé par niveau (rapide sur les grands projets). Toutes
+les liaisons en écriture visent des propriétés modifiables ; aucune liaison « Run » en écriture.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

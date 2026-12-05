@@ -342,13 +342,15 @@ namespace DanCI.BOQ.Core.Dashboard
             if (plan == null || plan.Tasks.Count == 0 || plan.TotalDays <= 0) return;
             int per = plan.WorkingDaysPerWeek == 5 ? 5 : 6;
             var weekly = plan.WeeklyAmounts();
+            // Taches de chaque niveau, regroupees une seule fois (grands projets : calcul rapide).
+            var byLevel = ordered.Select(b => plan.Tasks.Where(t => string.Equals(t.Level, b.Level, StringComparison.Ordinal)).ToList()).ToList();
             for (int w = 0; w < weekly.Count; w++)
             {
                 int day = Math.Min(plan.TotalDays, (w + 1) * per);
                 var progress = new double[ordered.Count];
                 for (int i = 0; i < ordered.Count; i++)
                 {
-                    var tasks = plan.Tasks.Where(t => string.Equals(t.Level, ordered[i].Level, StringComparison.Ordinal)).ToList();
+                    var tasks = byLevel[i];
                     if (tasks.Count == 0) continue;
                     double weightSum = tasks.Sum(t => t.Amount > 0m ? (double)t.Amount : Math.Max(1, t.DurationDays));
                     double done = tasks.Sum(t => (t.Amount > 0m ? (double)t.Amount : Math.Max(1, t.DurationDays)) * WorkPlan.ProgressAt(t, day - 1));

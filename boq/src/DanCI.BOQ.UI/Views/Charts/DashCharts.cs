@@ -806,8 +806,10 @@ namespace DanCI.BOQ.UI.Views.Charts
             double top = (double)max;
             double stepV = NiceStep(top / 4);
             double axisMax = Math.Max(stepV, Math.Ceiling(top / stepV) * stepV);
-            for (double g = 0; g <= axisMax + 1e-9; g += stepV)
+            for (int gi = 0; gi <= 12; gi++)   // 12 graduations au plus : jamais de boucle sans fin
             {
+                double g = gi * stepV;
+                if (g > axisMax + 1e-9) break;
                 double gy = T + ph * (1 - g / axisMax);
                 dc.DrawLine(new Pen(Grid, 1), new Point(L, gy), new Point(L + pw, gy));
                 var t = Text(g.ToString("0", Fr), 9, Sub);
@@ -850,13 +852,17 @@ namespace DanCI.BOQ.UI.Views.Charts
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            Point p = e.GetPosition(this);
-            int i = bars.FindIndex(b => b.Contains(p));
-            if (i == hover) return;
-            hover = i;
-            DashboardVisuals v = Visuals;
-            ToolTip = i >= 0 && v != null && i < v.Levels.Count ? v.Levels[i].Label + " : " + v.Levels[i].ConcreteM3.ToString("N2", Fr) + " m³ nets de béton" : null;
-            InvalidateVisual();
+            try
+            {
+                Point p = e.GetPosition(this);
+                int i = bars.FindIndex(b => b.Contains(p));
+                if (i == hover) return;
+                hover = i;
+                DashboardVisuals v = Visuals;
+                ToolTip = i >= 0 && v != null && i < v.Levels.Count ? v.Levels[i].Label + " : " + v.Levels[i].ConcreteM3.ToString("N2", Fr) + " m³ nets de béton" : null;
+                InvalidateVisual();
+            }
+            catch (Exception) { ToolTip = null; }
         }
 
         protected override void OnMouseLeave(MouseEventArgs e)
