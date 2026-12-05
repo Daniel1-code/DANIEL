@@ -558,9 +558,14 @@ namespace DanCI.BOQ.UI.Studio
             SendFrame(true);
         }
 
+        /// <summary>Lecture en cours : la fenetre principale DanCI se met en pause (Revit garde toute la puissance).</summary>
+        private bool calm;
+        private void SyncCalm() => UiCalm.Set(ref calm, timer.IsEnabled);
+
         public void Close()
         {
             timer.Stop();
+            UiCalm.Set(ref calm, false);
             recordPath = null;
             Boq.PropertyChanged -= OnBoqChanged;
             DanCI.BOQ.UI.Chart.ViewChartViewModel.Current.PropertyChanged -= OnPanelChanged;
@@ -591,7 +596,7 @@ namespace DanCI.BOQ.UI.Studio
                 holdFrames = 0; // apres une pause, la 3D finit d'abord de rattraper la date
                 timer.Start();
             }
-            Raise(nameof(IsPlaying));
+            Raise(nameof(IsPlaying)); SyncCalm();
             Raise(nameof(PlayLabel));
         }
 
@@ -608,7 +613,7 @@ namespace DanCI.BOQ.UI.Studio
             if (!timer.IsEnabled)
             {
                 timer.Start();
-                Raise(nameof(IsPlaying));
+                Raise(nameof(IsPlaying)); SyncCalm();
                 Raise(nameof(PlayLabel));
             }
         }

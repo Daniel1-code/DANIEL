@@ -3984,6 +3984,8 @@ retiré (il répétait le graphique des corps d'état et la répartition par lot
 saisir » se partagent la rangée ; barres de la répartition par lot à la largeur de la carte. Aucune donnée retirée
 du devis. **Non testé dans Revit.**
 
+**0.130.0 — Simulation 4D fluide (mode calme).** Depuis la 0.124.0, le tableau de bord anime en permanence ses graphiques et son bâtiment 3D ; ces animations tournent dans le même fil que Revit et ralentissaient la lecture du Studio 4D. Désormais, pendant la lecture (ou l'enregistrement) du Studio 4D, la fenêtre DanCI se met en pause : plus aucune animation ni aucun dessin, un simple message « Simulation 4D en cours » (bouton « Afficher quand même »). Tout revient seul à l'arrêt de la lecture. Les effets vivants des graphiques passent aussi en priorité « arrière-plan » : Revit passe toujours avant eux. Aucun calcul, aucune quantité ni aucun prix ne change.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

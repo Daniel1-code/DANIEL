@@ -74,7 +74,8 @@ namespace DanCI.BOQ.UI.Views.Charts
             LiveCharts.RemoveAll(w => !w.TryGetTarget(out DashChart c) || ReferenceEquals(c, chart));
             LiveCharts.Add(new WeakReference<DashChart>(chart));
             if (liveTimer != null) return;
-            liveTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(40) };
+            // Priorite « arriere-plan » (0.130.0) : Revit passe toujours avant les effets decoratifs.
+            liveTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(40) };
             liveTimer.Tick += (s, e) =>
             {
                 try
@@ -86,6 +87,7 @@ namespace DanCI.BOQ.UI.Views.Charts
                         liveTimer = null;
                         return;
                     }
+                    if (UiCalm.Active) return;   // Studio 4D en lecture : Revit d'abord, aucun dessin decoratif
                     foreach (WeakReference<DashChart> w in LiveCharts)
                     {
                         if (!w.TryGetTarget(out DashChart c) || !c.IsVisible || c.renderFailed || c.ActualWidth <= 0) continue;

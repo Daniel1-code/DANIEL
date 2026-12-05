@@ -19,6 +19,8 @@ namespace DanCI.BOQ.UI.Views
             System.EventHandler onStyle = (s, e) => { ApplyTheme(); PaintPageTitle(); };
             DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged += onStyle;
             Closed += (s, e) => DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= onStyle;
+            UiCalm.Changed += OnCalm;
+            Closed += (s, e) => UiCalm.Changed -= OnCalm;
             // Formats francais (1 234,56) dans toutes les liaisons.
             Language = XmlLanguage.GetLanguage("fr-FR");
             DataContext = viewModel;
@@ -42,6 +44,33 @@ namespace DanCI.BOQ.UI.Views
         }
 
         public BoqWindowViewModel ViewModel => (BoqWindowViewModel)DataContext;
+
+        // ---- Mode calme (0.130.0) : pendant la lecture du Studio 4D, la fenetre ne dessine plus rien
+        // (graphiques vivants, batiment 3D, halos...) ; Revit garde toute la puissance. « Afficher quand meme »
+        // la reaffiche jusqu'a la fin de cette lecture.
+        private bool calmOverride;
+
+        private void OnCalm(object sender, System.EventArgs e)
+        {
+            try
+            {
+                if (!UiCalm.Active) calmOverride = false;
+                bool pause = UiCalm.Active && !calmOverride;
+                MainArea.Visibility = pause ? Visibility.Collapsed : Visibility.Visible;
+                CalmPanel.Visibility = pause ? Visibility.Visible : Visibility.Collapsed;
+            }
+            catch (System.Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Mode calme de la fenêtre (Revit continue).", ex);
+            }
+        }
+
+        private void CalmShow_Click(object sender, RoutedEventArgs e)
+        {
+            calmOverride = true;
+            MainArea.Visibility = Visibility.Visible;
+            CalmPanel.Visibility = Visibility.Collapsed;
+        }
 
         // ---- Ecran d'ouverture (0.120.0 ; 0.126.0 : a chaque ouverture de la fenetre, apres le premier dessin,
         // meme si Windows reduit les animations — il dure ~2,6 s et un clic le passe).

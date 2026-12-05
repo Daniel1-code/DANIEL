@@ -136,8 +136,8 @@ namespace DanCI.BOQ.UI.Views.Charts
                 catch (Exception ex) { intro.Stop(); Fail("entrée", ex); }
             };
             IsVisibleChanged += (s, e) => Spin();
-            Unloaded += (s, e) => { spin.Stop(); intro.Stop(); };
-            Loaded += (s, e) => Spin();
+            Unloaded += (s, e) => { UiCalm.Changed -= OnCalm; spin.Stop(); intro.Stop(); };
+            Loaded += (s, e) => { UiCalm.Changed -= OnCalm; UiCalm.Changed += OnCalm; Spin(); };
         }
 
         private static bool Smooth => DanciEmblem.AnimationsAllowed && (RenderCapability.Tier >> 16) >= 2;
@@ -145,8 +145,18 @@ namespace DanCI.BOQ.UI.Views.Charts
         /// <summary>Rotation lente seulement avec une carte graphique (pas en rendu logiciel) et si Windows autorise les animations.</summary>
         private void Spin()
         {
-            bool on = IsVisible && !failed && meshes.Count > 0 && Smooth;
+            bool on = IsVisible && !failed && meshes.Count > 0 && Smooth && !UiCalm.Active;   // pause pendant le Studio 4D
             if (on) spin.Start(); else spin.Stop();
+        }
+
+        private void OnCalm(object sender, EventArgs e)
+        {
+            try
+            {
+                if (UiCalm.Active) intro.Stop();
+                Spin();
+            }
+            catch (Exception ex) { Fail("pause", ex); }
         }
 
         private void Fail(string what, Exception ex)

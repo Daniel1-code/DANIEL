@@ -577,7 +577,7 @@
     </Window.Resources>
 
     <Grid>
-    <DockPanel Margin="8">
+    <DockPanel x:Name="MainArea" Margin="8">
         <!-- EN-TETE : marque, projet, licence, etat ; actions principales a droite. -->
         <Border DockPanel.Dock="Top" Background="{StaticResource Fx.RibbonBand}" CornerRadius="10" Margin="0,0,0,6">
             <Border.Effect>
@@ -4565,6 +4565,19 @@
             </DockPanel>
         </Grid>
     </DockPanel>
+    <!--
+      MODE CALME (0.130.0) : pendant la lecture du Studio 4D, la fenetre ne dessine plus rien (aucune
+      animation) pour laisser toute la puissance a Revit ; elle reprend seule a l'arret de la lecture.
+    -->
+    <Grid x:Name="CalmPanel" Visibility="Collapsed" Background="{DynamicResource Fx.Night}">
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560">
+            <TextBlock Text="Simulation 4D en cours" FontSize="22" FontWeight="SemiBold" Foreground="#FF22E4FF" HorizontalAlignment="Center"/>
+            <TextBlock TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,0" FontSize="13.5" Foreground="#FFC9D6EA"
+                       Text="Le tableau de bord se met en pause pendant la lecture : Revit garde toute la puissance pour dessiner le chantier. Il revient tout seul dès que vous arrêtez la lecture."/>
+            <Button Content="Afficher quand même" Margin="0,18,0,0" Padding="16,6" HorizontalAlignment="Center" Click="CalmShow_Click"
+                    ToolTip="Réafficher la fenêtre pendant la lecture (la simulation peut alors ralentir)"/>
+        </StackPanel>
+    </Grid>
     <!--
       ECRAN D'OUVERTURE (0.120.0) : l'embleme se construit (les trois dalles tombent), les lettres DanCI
       montent une a une, une barre de chargement se remplit, puis l'ecran s'efface (environ 2,6 s).
