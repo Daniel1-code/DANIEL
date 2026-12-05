@@ -111,6 +111,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public const int TrackingTab = 9;
         public const int SituationsTab = 10;
         public const int SettingsTab = 11;
+        public const int AmendmentsTab = 16;
 
         private int selectedTab = BoqTab;
 
@@ -155,6 +156,7 @@ namespace DanCI.BOQ.UI.ViewModels
             ("ÉTAPE 2 · MÉTRÉ", "BOQ descriptif", "Descriptions tirées des types Revit et composition réelle de chaque article.", "#FF9AD0FF"),
             ("ÉTAPE 3 · PRIX & DEVIS", "Temps unitaires de main-d'œuvre", "Heures-homme par unité et par article : la base des durées du planning.", "#FFFFB86B"),
             ("ÉTAPE 3 · PRIX & DEVIS", "Sous-détail des prix", "Déboursé sec (main-d'œuvre, matériaux, matériel), coefficient K et comparaison avec le PU.", "#FF8BE28B"),
+            ("ÉTAPE 5 · CHANTIER", "Avenants", "Écarts entre la maquette actuelle et le marché signé, chiffrés aux prix du marché ; « prix à saisir » pour tout article nouveau.", "#FFFF6B9A"),
         };
 
         private (string Group, string Title, string Hint, string Accent) Page =>
@@ -168,10 +170,10 @@ namespace DanCI.BOQ.UI.ViewModels
         private static readonly System.Windows.Media.Geometry[] PageIcons =
         {
             NavIcons.Dashboard, NavIcons.Boq, NavIcons.Audit, NavIcons.Lumpsum, NavIcons.Validation, NavIcons.Excluded, NavIcons.Materials, NavIcons.Levels,
-            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail
+            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail, NavIcons.Amendments
         };
 
-        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3 };
+        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3, 5 };
 
         /// <summary>Etape du travail de la page affichee : 1 maquette ... 5 chantier ; 0 pour le pilotage et le projet.</summary>
         public int PageStep => selectedTab >= 0 && selectedTab < PageSteps.Length ? PageSteps[selectedTab] : 0;
@@ -184,6 +186,11 @@ namespace DanCI.BOQ.UI.ViewModels
         public System.Windows.Media.Geometry PageIcon => selectedTab >= 0 && selectedTab < PageIcons.Length ? PageIcons[selectedTab] : NavIcons.Dashboard;
 
         public SettingsViewModel Settings { get; } = new SettingsViewModel();
+
+        private AmendmentsViewModel amendments;
+
+        /// <summary>Onglet « Avenants » (0.132.0) : écarts avec le marché signé.</summary>
+        public AmendmentsViewModel Amendments => amendments ?? (amendments = new AmendmentsViewModel(Select));
 
         private DashboardViewModel dashboard = DashboardViewModel.Empty;
 
@@ -804,6 +811,7 @@ namespace DanCI.BOQ.UI.ViewModels
             ProjectFilePath = projectPath;
             PriceLibraryPath = project?.ResolvePriceLibrary(projectPath);
             LoadPriceRegion(project?.PriceRegion);
+            Amendments.Refresh(outcome, projectPath, null);   // 0.132.0 : marche de reference du projet
         }
 
         public ProjectFile BuildProjectFile() => new ProjectFile
@@ -2222,6 +2230,7 @@ namespace DanCI.BOQ.UI.ViewModels
             LoadDescriptiveAndTimes(result);
             LoadSubDetail(result, fillInputs: true);
             LoadPlanning(result);
+            Amendments.Refresh(result, ProjectFilePath, ProjectIdentity);   // 0.132.0 (erreurs absorbees)
             DashboardViewModel dash = DashboardViewModel.Empty;
             if (result.Boq != null)
             {

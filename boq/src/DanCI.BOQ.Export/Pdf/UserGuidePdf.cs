@@ -1355,6 +1355,22 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Note(col, "Les clauses du marché prévalent",
                     "DanCI applique des règles simples et explicites (retenue en % du cumul révisé, avance remboursée linéairement entre deux % d'exécution, révision par un coefficient K sur les travaux de la période). " +
                     "Vérifiez qu'elles correspondent au CCAP du marché avant d'émettre la situation.", Blue);
+                H2(col, "Avenants (écarts avec le marché signé)");
+                P(col, "L'onglet « Avenants » compare la maquette actuelle au marché signé et chiffre les écarts aux prix unitaires DU MARCHÉ.");
+                Steps(col,
+                    "Analysez la maquette telle qu'elle était au moment de la signature, puis cliquez « Figer comme marché signé » : le métré et les prix sont enregistrés " +
+                    "dans « <projet>_DanCI_marche.json », à côté du fichier projet. La maquette n'est jamais modifiée.",
+                    "Quand la maquette change (mur rallongé, dalle plus épaisse, niveau ajouté…), relancez l'analyse avec la même portée : l'onglet montre l'écart chiffré, " +
+                    "les travaux en plus, les travaux en moins et les articles changés.",
+                    "Les tableaux « Par lot » et « Par niveau » résument les écarts ; la liste du bas donne chaque élément ajouté, supprimé ou modifié, avec sa valeur avant et maintenant.",
+                    "Double-cliquez un article (ou « Voir dans Revit ») pour sélectionner ses éléments actuels dans Revit.");
+                Bullets(col,
+                    "Un article nouveau (absent du marché) ou sans prix au marché n'est jamais chiffré : il est marqué « PRIX À SAISIR » (prix nouveau à convenir). Le PU du devis actuel est montré pour information seulement.",
+                    "Un article dont seul le PU a changé dans le devis actuel n'entre pas dans l'avenant : les prix du marché restent ceux du contrat.",
+                    "Figer à nouveau remplace le marché de référence (après confirmation) ; l'ancien fichier est gardé en copie « .ancien.json ».");
+                Note(col, "Montants à lire avec soin",
+                    "Les écarts sont des montants HT de travaux, aux prix unitaires du marché, avant frais et marges éventuels du devis. " +
+                    "Analysez toujours la même portée que le marché (modèle entier, ou la même vue) : sinon l'onglet le signale.", Blue);
             };
             // 14 -----------------------------------------------------------------------------------------------
             yield return col =>

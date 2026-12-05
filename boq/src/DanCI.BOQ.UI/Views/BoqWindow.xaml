@@ -963,6 +963,8 @@
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=9}"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Situations}" Tag="#FF5CC8FF" Content="Situations de travaux"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=10}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Amendments}" Tag="#FFFF6B9A" Content="Avenants"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=16}"/>
 
                         <Border Height="1" Background="{DynamicResource Fx.Line}" Margin="4,14,4,8"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Settings}" Tag="#FFFF8A00" Content="Paramètres du projet"
@@ -4546,6 +4548,145 @@
                                 <DataGridTextColumn Header="À renseigner" Binding="{Binding MissingText}" Width="2*"/>
                             </DataGrid.Columns>
                         </DataGrid>
+                    </Grid>
+                </DockPanel>
+                </DockPanel>
+            </TabItem>
+
+            <!-- AVENANTS (0.132.0) : ecarts entre la maquette actuelle et le marche signe, aux PU du marche. -->
+            <TabItem Header="Avenants" Tag="#FFFF6B9A">
+                <DockPanel DataContext="{Binding Amendments}">
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Figer comme marché signé" Command="{Binding FreezeCommand}" Tag="primary" Padding="10,4"
+                                        ToolTip="Enregistre l'analyse actuelle (métré et prix unitaires) comme marché de référence, à côté du fichier projet. La maquette n'est pas modifiée."/>
+                                <Button Content="Voir dans Revit" Command="{Binding SelectLineCommand}" Margin="6,0,0,0" Padding="10,4"
+                                        ToolTip="Sélectionne dans Revit les éléments actuels de l'article choisi dans la liste."/>
+                            </StackPanel>
+                            <TextBlock Text="Avenants" Style="{StaticResource Chic.Title}"/>
+                        </DockPanel>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="{Binding BaselineText}" Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <DockPanel Margin="8">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF6B9A" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="ÉCART CHIFFRÉ (HT, PRIX DU MARCHÉ)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding DeltaText}" FontFamily="Segoe UI Light" FontSize="22" Foreground="{Binding DeltaColor, Converter={StaticResource Ink}}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFFC233" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="TRAVAUX EN PLUS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding IncreaseText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF21E6A1" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="TRAVAUX EN MOINS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding DecreaseText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,0,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="PRIX NOUVEAUX À SAISIR" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding ToPriceText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{DynamicResource Fx.Ink.Amber}"
+                               Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}"/>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="3*"/>
+                            <RowDefinition Height="2*"/>
+                        </Grid.RowDefinitions>
+                        <!-- Articles changes -->
+                        <DockPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,6">
+                            <TextBlock DockPanel.Dock="Top" Text="Articles changés depuis le marché (double-clic : voir dans Revit)" FontWeight="Bold" Margin="0,0,0,4"/>
+                            <DataGrid ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" AutoGenerateColumns="False" IsReadOnly="True"
+                                      CanUserAddRows="False" HeadersVisibility="Column">
+                                <DataGrid.InputBindings>
+                                    <MouseBinding Gesture="LeftDoubleClick" Command="{Binding SelectLineCommand}"/>
+                                </DataGrid.InputBindings>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="N°" Binding="{Binding Code}" Width="60"/>
+                                    <DataGridTextColumn Header="Désignation" Binding="{Binding Designation}" Width="2*"/>
+                                    <DataGridTextColumn Header="Changement" Binding="{Binding Cause}" Width="*"/>
+                                    <DataGridTextColumn Header="Qté marché" Binding="{Binding ContractQuantity}" Width="85"/>
+                                    <DataGridTextColumn Header="Qté actuelle" Binding="{Binding CurrentQuantity}" Width="85"/>
+                                    <DataGridTextColumn Header="Écart qté" Binding="{Binding DeltaQuantity}" Width="80"/>
+                                    <DataGridTextColumn Header="PU marché" Binding="{Binding ContractUnitPrice}" Width="75"/>
+                                    <DataGridTemplateColumn Header="Écart HT" Width="105">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Amount}" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="{Binding Color, Converter={StaticResource Ink}}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Remarque" Binding="{Binding Note}" Width="2*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                        <!-- Par lot et par niveau -->
+                        <DockPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,6">
+                            <TextBlock DockPanel.Dock="Top" Text="Par lot" FontWeight="Bold" Margin="0,0,0,4"/>
+                            <DataGrid DockPanel.Dock="Top" ItemsSource="{Binding Lots}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="220">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Lot" Binding="{Binding Lot}" Width="2*"/>
+                                    <DataGridTextColumn Header="Articles" Binding="{Binding Lines}" Width="55"/>
+                                    <DataGridTemplateColumn Header="Écart HT" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Amount}" HorizontalAlignment="Right" Foreground="{Binding Color, Converter={StaticResource Ink}}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="À saisir" Binding="{Binding ToPrice}" Width="55"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock DockPanel.Dock="Top" Text="Par niveau (nombre d'éléments)" FontWeight="Bold" Margin="0,8,0,4"/>
+                            <DataGrid ItemsSource="{Binding Levels}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Niveau" Binding="{Binding Level}" Width="*"/>
+                                    <DataGridTextColumn Header="Ajoutés" Binding="{Binding Added}" Width="60"/>
+                                    <DataGridTextColumn Header="Supprimés" Binding="{Binding Removed}" Width="70"/>
+                                    <DataGridTextColumn Header="Modifiés" Binding="{Binding Modified}" Width="65"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                        <!-- Elements -->
+                        <DockPanel Grid.Row="1" Grid.ColumnSpan="2">
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding ElementsHeader}" FontWeight="Bold" Margin="0,0,0,4"/>
+                            <DataGrid ItemsSource="{Binding Elements}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" EnableRowVirtualization="True">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="Changement" Width="85">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Change}" FontWeight="SemiBold" Foreground="{Binding Color, Converter={StaticResource Ink}}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Niveau" Binding="{Binding Level}" Width="*"/>
+                                    <DataGridTextColumn Header="Catégorie" Binding="{Binding Category}" Width="*"/>
+                                    <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="1.5*"/>
+                                    <DataGridTextColumn Header="Article" Binding="{Binding Article}" Width="65"/>
+                                    <DataGridTextColumn Header="Avant (marché)" Binding="{Binding Before}" Width="95"/>
+                                    <DataGridTextColumn Header="Maintenant" Binding="{Binding After}" Width="95"/>
+                                    <DataGridTextColumn Header="Écart" Binding="{Binding Delta}" Width="90"/>
+                                    <DataGridTextColumn Header="Id Revit" Binding="{Binding ElementId}" Width="75"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
                     </Grid>
                 </DockPanel>
                 </DockPanel>

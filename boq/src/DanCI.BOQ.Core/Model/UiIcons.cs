@@ -22,6 +22,8 @@ namespace DanCI.BOQ.Core.Model
         public const string Planning = "M3,4 H13 V7.5 H3 Z M7,10.25 H19 V13.75 H7 Z M11,16.5 H21 V20 H11 Z";
         public const string Tracking = "M3,16.5 H21 V19.5 H3 Z M5,15 A7,7.5 0 0 1 19,15 Z M11,4 H13 V9 H11 Z";
         public const string Situations = "M5,2 H19 V22 L16.5,20 L14,22 L11.5,20 L9,22 L6.5,20 L5,21.2 Z M8,6 V7.5 H16 V6 Z M8,10 V11.5 H16 V10 Z M8,14 V15.5 H13 V14 Z";
+        /// <summary>Avenants (0.132.0) : document avec un signe plus.</summary>
+        public const string Amendments = "M5,2 H15 L19,6 V22 H5 Z M14,3.5 V7 H17.5 Z M8,11 H11 V8 H13 V11 H16 V13 H13 V16 H11 V13 H8 Z M8,18 H16 V19.5 H8 Z";
         public const string Settings = "M4,5 H20 V7 H4 Z M4,11 H20 V13 H4 Z M4,17 H20 V19 H4 Z M7,3.5 H10.5 V8.5 H7 Z M13.5,9.5 H17 V14.5 H13.5 Z M9,15.5 H12.5 V20.5 H9 Z";
         public const string Eye = "M12,5 C17,5 21,9 22.5,12 C21,15 17,19 12,19 C7,19 3,15 1.5,12 C3,9 7,5 12,5 Z M12,8.5 A3.5,3.5 0 0 0 12,15.5 A3.5,3.5 0 0 0 12,8.5 Z";
         public const string Download = "M11,3 H13 V13.2 L16.6,9.6 L18,11 L12,17 L6,11 L7.4,9.6 L11,13.2 Z M4,19 H20 V21 H4 Z";

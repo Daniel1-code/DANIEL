@@ -3988,6 +3988,8 @@ du devis. **Non testé dans Revit.**
 
 **0.131.0 — Le tableau de bord suit le style blanc.** Jusqu'ici le tableau de bord était volontairement forcé en sombre (fond bleu nuit), même quand on choisissait le style classique (blanc) dans Paramètres > Interface. Il suit maintenant le style choisi : fond clair, bandeau d'information clair, textes foncés, fond de la vue 3D du bâtiment clair et graphiques redessinés avec des textes foncés. Le changement s'applique en direct, sans fermer la fenêtre. En style futuriste, rien ne change. Le Studio 4D et la fenêtre d'activation restent sombres. Non vérifié dans Revit ici : à contrôler à l'écran.
 
+**0.132.0 — Avenants (étape 1).** Nouvel onglet « Avenants » (menu Chantier). On fige l'analyse du marché signé (« Figer comme marché signé » : métré, prix unitaires et éléments enregistrés dans « <projet>_DanCI_marche.json », à côté du fichier projet ; la maquette n'est jamais modifiée). Ensuite, chaque analyse est comparée à ce marché : articles changés (quantité du marché, quantité actuelle, écart), écart chiffré aux PU DU MARCHÉ, travaux en plus et en moins, résumé par lot et par niveau, et liste des éléments ajoutés, supprimés ou modifiés. Un article nouveau ou sans prix au marché n'est jamais chiffré : « PRIX À SAISIR ». Double-clic sur un article : ses éléments sont sélectionnés dans Revit. Rien n'a été changé dans les autres onglets ni dans les exports. Étape suivante (0.133.0) : avenants numérotés et validés, PDF/Excel, lien avec les situations et le tableau de bord. Non vérifié dans Revit ici : à contrôler à l'écran.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
