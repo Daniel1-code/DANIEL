@@ -3866,6 +3866,18 @@ Le kit personnel de l'éditeur (hors dépôt) contient :
 - **Bande DanCI LIVE** : barres qui dansent et ondes dans le badge ; à droite, pause / lecture, vitesse (1×, 2×, ½×) et horloge ; les alertes (⚠) clignotent en orange.
 - Les animations sont coupées si Windows demande de les réduire. Non testé dans Revit dans cet environnement : la compilation seule est vérifiée.
 
+## 4 sexagies-ter. Tableau de bord : bâtiment étage par étage et 4 graphiques animés (0.121.0)
+
+Étape 2 de la nouvelle présentation. Aucun calcul n'est modifié : les visuels relisent l'analyse.
+
+- **Le bâtiment, étage par étage** : un étage par niveau (classés par altitude), qui tombent l'un après l'autre à l'ouverture ; un rayon lumineux les balaye. Survol : l'étage s'allume et sa fiche s'affiche (montant HT, part du devis, éléments, articles, béton, 3 lots principaux, « * » si des prix manquent). Clic : onglet Niveaux sur ce niveau. Le bloc « sans niveau / forfaits » est indiqué en bas.
+- **Béton par niveau** : m³ nets des articles en m³ des lots 02 et 03 (sans pertes).
+- **Santé du devis et de la maquette** (radar) : prix renseignés, fiabilité, note de santé, score de la charte, lignes classées ; « — » si l'information manque.
+- **Articles par corps d'état** (anneaux) : part du montant ; sans aucun prix, part du nombre d'articles (la légende l'indique).
+- **Courbe en S des dépenses** : cumul du planning mois par mois, repère « aujourd'hui ». Sans planning chiffré : message, aucune courbe inventée.
+- **Titres de section** : tuile d'icône à la couleur de la section, sous-titre, étiquette (« clic = … ») et ligne lumineuse.
+- Calcul dans `DashboardVisuals` (Core), testé (`DashboardVisualsTests`). Non testé dans Revit : seule la compilation est vérifiée.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

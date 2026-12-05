@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:DanCI.BOQ.UI.ViewModels"
         xmlns:v="clr-namespace:DanCI.BOQ.UI.Views"
+        xmlns:ch="clr-namespace:DanCI.BOQ.UI.Views.Charts"
         xmlns:th="clr-namespace:DanCI.BOQ.UI.Themes"
         xmlns:core="clr-namespace:DanCI.BOQ.Core;assembly=DanCI.BOQ.Core"
         Title="DanCI — Métré &amp; BOQ" Width="1280" Height="800" MinWidth="900" MinHeight="560"
@@ -1408,6 +1409,61 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
+                            <!-- VISUELS (0.121.0) : batiment eclate par niveau, beton par niveau, sante, corps d'etat, courbe en S.
+                                 Tout est dessine a partir de l'analyse ; une donnee absente est ecrite, jamais inventee. -->
+                            <Grid Margin="0,6,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="3*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="2*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource Chic.Panel}">
+                                    <StackPanel>
+                                        <v:SectionTitle Title="LE BÂTIMENT, ÉTAGE PAR ÉTAGE" Subtitle="Montant et part de chaque niveau — survolez un étage, cliquez pour l'ouvrir" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Levels}" Chip="3D"/>
+                                        <ch:ExplodedBuilding Height="372" Visuals="{Binding Visuals}"
+                                                             LevelCommand="{Binding DataContext.DashboardLevelCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Grid Grid.Column="2">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="10"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <Border Style="{StaticResource Chic.Panel}">
+                                        <StackPanel>
+                                            <v:SectionTitle Title="BÉTON PAR NIVEAU" Subtitle="m³ nets mesurés (lots 02 et 03)" Accent="#FF8B6CFF" Icon="{x:Static vm:NavIcons.Materials}"/>
+                                            <ch:ConcreteBarsChart Height="140" Visuals="{Binding Visuals}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Row="2" Style="{StaticResource Chic.Panel}">
+                                        <StackPanel>
+                                            <v:SectionTitle Title="SANTÉ DU DEVIS ET DE LA MAQUETTE" Subtitle="Prix, fiabilité, note, charte, classement" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Validation}"/>
+                                            <ch:HealthRadarChart Height="160" Visuals="{Binding Visuals}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Grid>
+                            <Grid Margin="0,6,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource Chic.Panel}">
+                                    <StackPanel>
+                                        <v:SectionTitle Title="ARTICLES PAR CORPS D'ÉTAT" Subtitle="Un anneau par corps d'état : part du montant" Accent="#FFFF8A00" Icon="{x:Static vm:NavIcons.Dashboard}"/>
+                                        <ch:TradeRingsChart Height="180" Visuals="{Binding Visuals}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
+                                    <StackPanel>
+                                        <v:SectionTitle Title="COURBE EN S DES DÉPENSES" Subtitle="Montant cumulé du planning, mois par mois" Accent="#FFFF4FA3" Icon="{x:Static vm:NavIcons.Planning}"/>
+                                        <ch:SCurveChart Height="180" Visuals="{Binding Visuals}"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
                             <!-- Anneau par lot · origine des montants · articles sans prix -->
                             <Grid Margin="0,6,0,4">
                                 <Grid.ColumnDefinitions>
@@ -1419,7 +1475,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <TextBlock Text="ANNEAU DES LOTS" Foreground="{DynamicResource Fx.Ink.Cyan}" FontWeight="SemiBold" FontSize="11.5" Margin="0,0,0,6"/>
+                                        <v:SectionTitle Title="ANNEAU DES LOTS" Subtitle="Part de chaque lot dans le montant" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Boq}"/>
                                         <Grid Width="170" Height="170" HorizontalAlignment="Center">
                                             <Ellipse Stroke="{DynamicResource Fx.Line}" StrokeThickness="28" Margin="2"/>
                                             <ItemsControl ItemsSource="{Binding Lots}">
@@ -1457,7 +1513,7 @@
 
                                 <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <TextBlock Text="ORIGINE DES MONTANTS" Foreground="{DynamicResource Fx.Ink.Green}" FontWeight="SemiBold" FontSize="11.5" Margin="0,0,0,8"/>
+                                        <v:SectionTitle Title="ORIGINE DES MONTANTS" Subtitle="Mesuré, estimé ou saisi à la main" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Target}"/>
                                         <TextBlock Text="D'où viennent les quantités qui font le devis ? Cliquez sur une part pour la vérifier." Foreground="{DynamicResource Fx.Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                         <Border Background="{DynamicResource Fx.Line}" CornerRadius="6" Height="22" Width="360" HorizontalAlignment="Left" ClipToBounds="True">
                                             <ItemsControl ItemsSource="{Binding Origins}">
@@ -1492,10 +1548,7 @@
 
                                 <Border Grid.Column="4" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <DockPanel Margin="0,0,0,6">
-                                            <TextBlock DockPanel.Dock="Right" Text="clic = saisir le prix" Foreground="{DynamicResource Fx.Muted}" FontSize="10" VerticalAlignment="Center"/>
-                                            <TextBlock Text="PRIX À SAISIR" Foreground="{DynamicResource Fx.Ink.Red}" FontWeight="SemiBold" FontSize="11.5"/>
-                                        </DockPanel>
+                                        <v:SectionTitle Title="PRIX À SAISIR" Subtitle="Articles sans prix unitaire" Accent="#FFFF4F6E" Icon="{x:Static vm:NavIcons.Prices}" Chip="clic = saisir le prix"/>
                                         <TextBlock Text="{Binding MissingPricesHeader}" Foreground="{DynamicResource Fx.Muted}" FontSize="11" Style="{StaticResource Optional}" Margin="0,0,0,4"/>
                                         <ItemsControl ItemsSource="{Binding MissingPriceRows}">
                                             <ItemsControl.ItemTemplate>
@@ -1530,10 +1583,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Grid.Column="0" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <DockPanel Margin="0,0,0,6">
-                                            <TextBlock DockPanel.Dock="Right" Text="clic = BOQ filtré sur le lot" Foreground="{DynamicResource Fx.Muted}" FontSize="10" VerticalAlignment="Center"/>
-                                            <TextBlock Text="RÉPARTITION PAR LOT" Foreground="{DynamicResource Fx.Ink.Cyan}" FontWeight="SemiBold" FontSize="11.5"/>
-                                        </DockPanel>
+                                        <v:SectionTitle Title="RÉPARTITION PAR LOT" Subtitle="Montant HT de chaque lot" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Boq}" Chip="clic = BOQ filtré"/>
                                         <ItemsControl ItemsSource="{Binding Lots}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -1569,10 +1619,7 @@
                                 </Border>
                                 <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <DockPanel Margin="0,0,0,6">
-                                            <TextBlock DockPanel.Dock="Right" Text="clic = aller corriger" Foreground="{DynamicResource Fx.Muted}" FontSize="10" VerticalAlignment="Center"/>
-                                            <TextBlock Text="VOYANTS" Foreground="{DynamicResource Fx.Ink.Amber}" FontWeight="SemiBold" FontSize="11.5"/>
-                                        </DockPanel>
+                                        <v:SectionTitle Title="VOYANTS" Subtitle="Ce qui demande votre attention" Accent="#FFFFC233" Icon="{x:Static vm:NavIcons.Audit}" Chip="clic = aller corriger"/>
                                         <ItemsControl ItemsSource="{Binding Signals}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -1605,10 +1652,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Grid.Column="0" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <DockPanel Margin="0,0,0,6">
-                                            <TextBlock DockPanel.Dock="Right" Text="clic = détail du métré" Foreground="{DynamicResource Fx.Muted}" FontSize="10" VerticalAlignment="Center"/>
-                                            <TextBlock Text="PARETO — LES ARTICLES QUI FONT LE DEVIS" Foreground="{DynamicResource Fx.Ink.Orange}" FontWeight="Bold"/>
-                                        </DockPanel>
+                                        <v:SectionTitle Title="PARETO — LES ARTICLES QUI FONT LE DEVIS" Subtitle="Les articles les plus chers, cumulés" Accent="#FFFF8A00" Icon="{x:Static vm:NavIcons.Descriptive}" Chip="clic = détail du métré"/>
                                         <ItemsControl ItemsSource="{Binding Pareto}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -1645,10 +1689,7 @@
                                 </Border>
                                 <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <DockPanel Margin="0,0,0,6">
-                                            <TextBlock DockPanel.Dock="Right" Text="⊙ = voir dans Revit" Foreground="{DynamicResource Fx.Muted}" FontSize="10" VerticalAlignment="Center"/>
-                                            <TextBlock Text="QUANTITÉS CLÉS (NETTES)" Foreground="{DynamicResource Fx.Ink.Green}" FontWeight="Bold"/>
-                                        </DockPanel>
+                                        <v:SectionTitle Title="QUANTITÉS CLÉS (NETTES)" Subtitle="Béton, acier, maçonnerie… mesurés dans la maquette" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Materials}" Chip="⊙ = voir dans Revit"/>
                                         <ItemsControl ItemsSource="{Binding KeyQuantities}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>

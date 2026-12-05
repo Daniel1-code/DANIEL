@@ -79,6 +79,7 @@ namespace DanCI.BOQ.UI.ViewModels
             InitPriceCommands();
             SaveSettingsCommand = new RelayCommand(_ => SaveSettings(), _ => !IsBusy);
             DashboardNavigateCommand = new RelayCommand(DashboardNavigate);
+            DashboardLevelCommand = new RelayCommand(OpenDashboardLevel);
             ShowChartCommand = new RelayCommand(_ => host.RequestShowChart());
             SchedulesCommand = new RelayCommand(_ => host.RequestSchedules(), _ => !IsBusy && outcome?.Boq != null);
             DashboardSelectCommand = new RelayCommand(DashboardSelect, p => p != null && outcome?.Boq != null);
@@ -220,6 +221,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public string BoardToggleLabel => showBoard ? "◧ Tableau de bord interactif" : "▣ Planche (aperçu du PDF)";
 
         public ICommand DashboardNavigateCommand { get; }
+        public ICommand DashboardLevelCommand { get; }
         public ICommand DashboardSelectCommand { get; }
         public ICommand ClearLotFilterCommand { get; }
         public ICommand ToggleBoardCommand { get; }
@@ -329,7 +331,17 @@ namespace DanCI.BOQ.UI.ViewModels
             }
         }
 
-        private void Navigate(string target)
+        /// <summary>Clic sur un etage du batiment eclate : ouvre l'onglet Niveaux sur ce niveau.</summary>
+        private void OpenDashboardLevel(object p)
+        {
+            string level = p as string;
+            if (string.IsNullOrEmpty(level)) return;
+            SelectedTab = LevelsTab;
+            LevelBlockRow row = LevelBlocks.FirstOrDefault(b => b.Name == level);
+            if (row != null) SelectedLevelBlock = row;
+        }
+
+                private void Navigate(string target)
         {
             switch (target)
             {
@@ -2158,10 +2170,19 @@ namespace DanCI.BOQ.UI.ViewModels
             LoadDescriptiveAndTimes(result);
             LoadSubDetail(result, fillInputs: true);
             LoadPlanning(result);
-            Dashboard = result.Boq == null ? DashboardViewModel.Empty : DashboardViewModel.From(
-                DanCI.BOQ.Core.Dashboard.BoqDashboard.Build(result.Boq, result.Audit, result.Quantities, ProjectIdentity,
-                    new DanCI.BOQ.Core.Dashboard.DashboardOptions { ExchangeRateDate = result.Configuration?.Settings?.ExchangeRate?.Date }),
-                ProjectIdentity?.Name ?? result.DocumentTitle);
+            DashboardViewModel dash = DashboardViewModel.Empty;
+            if (result.Boq != null)
+            {
+                var board = DanCI.BOQ.Core.Dashboard.BoqDashboard.Build(result.Boq, result.Audit, result.Quantities, ProjectIdentity,
+                    new DanCI.BOQ.Core.Dashboard.DashboardOptions { ExchangeRateDate = result.Configuration?.Settings?.ExchangeRate?.Date });
+                dash = DashboardViewModel.From(board, ProjectIdentity?.Name ?? result.DocumentTitle);
+                // Visuels du tableau de bord (0.121.0) : memes chiffres que le BOQ par niveau, le planning et la charte.
+                var visualBlocks = DanCI.BOQ.Core.Engine.LevelBreakdown.Build(result.Boq, levelOrder, null, null, null,
+                    DanCI.BOQ.Core.Engine.LevelBreakdown.GroundLevel(levelOrder, result.Configuration?.Extraction));
+                dash.Visuals = DanCI.BOQ.Core.Dashboard.DashboardVisuals.Build(visualBlocks, result.LevelElevations, board, WorkPlan,
+                    ModelCheck?.Score, result.Boq.Currency.ToString());
+            }
+            Dashboard = dash;
             BuildTicker(result);
             if (result.Failure == null)
             {
