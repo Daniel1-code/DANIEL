@@ -3977,6 +3977,13 @@ Une seule horloge (25 images/s) redessine seulement les visuels affichés (rien 
 erreur l'arrête sans toucher Revit. Les animations DanCI ne sont plus coupées par le réglage « réduire les animations »
 de Windows (seulement par le mode contraste élevé). Les valeurs affichées restent celles de l'analyse. **Non testé dans Revit.**
 
+**0.129.0 (tableau de bord sans vides)** : tuiles du haut étirées sur toute la largeur en rangées équilibrées (9 tuiles
+= 5 + 4, plus de trou à droite), jauges à la largeur de la tuile ; le bâtiment 3D remplit toute la hauteur de sa
+rangée et la fiche du niveau, à droite, descend jusqu'en bas (plus de vide sous l'une ou l'autre) ; « Anneau des lots »
+retiré (il répétait le graphique des corps d'état et la répartition par lot) : « Origine des montants » et « Prix à
+saisir » se partagent la rangée ; barres de la répartition par lot à la largeur de la carte. Aucune donnée retirée
+du devis. **Non testé dans Revit.**
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

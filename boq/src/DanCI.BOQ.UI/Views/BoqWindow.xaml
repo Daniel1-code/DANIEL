@@ -1387,11 +1387,12 @@
                                 </StackPanel>
                             </DockPanel>
 
-                            <ItemsControl ItemsSource="{Binding Tiles}">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl ItemsSource="{Binding Tiles}" Margin="0,0,-8,0">
+                                <!-- 0.129.0 : tuiles etirees sur toute la largeur, rangees equilibrees (plus de trou a droite). -->
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><v:BalancedPanel MinItemWidth="190" MaxColumns="8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Style="{StaticResource Hit}" Margin="0,0,8,8" Width="204"
+                                        <Button Style="{StaticResource Hit}" Margin="0,0,8,8" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                                 Command="{Binding DataContext.DashboardNavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
                                                 ToolTip="{Binding Hint, TargetNullValue='Cliquer pour ouvrir le détail'}">
                                         <Border Padding="12,10" BorderBrush="{Binding Accent}" BorderThickness="0,2,0,0" CornerRadius="10">
@@ -1403,10 +1404,12 @@
                                                     <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10" FontWeight="SemiBold"/>
                                                 </DockPanel>
                                                 <TextBlock Text="{Binding Value}" Foreground="{Binding Color}" FontFamily="Segoe UI Light" FontSize="23" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
-                                                <Border Height="4" Width="180" HorizontalAlignment="Left" Background="{DynamicResource Fx.Chic.Track}" CornerRadius="2" Margin="0,4,0,3"
-                                                        Visibility="{Binding HasGauge, Converter={StaticResource BoolToVis}}">
-                                                    <Border Height="4" Width="{Binding GaugeWidth}" HorizontalAlignment="Left" Background="{Binding Color}" CornerRadius="2"/>
-                                                </Border>
+                                                <!-- Jauge a la largeur de la tuile (proportion conservee : 180 = plein). -->
+                                                <Viewbox Stretch="Fill" Height="4" Margin="0,4,0,3" Visibility="{Binding HasGauge, Converter={StaticResource BoolToVis}}">
+                                                    <Border Height="4" Width="180" Background="{DynamicResource Fx.Chic.Track}" CornerRadius="2">
+                                                        <Border Height="4" Width="{Binding GaugeWidth}" HorizontalAlignment="Left" Background="{Binding Color}" CornerRadius="2"/>
+                                                    </Border>
+                                                </Viewbox>
                                                 <TextBlock Text="{Binding Sub}" Foreground="{DynamicResource Fx.Muted}" FontSize="10" TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>
                                         </Border>
@@ -1424,28 +1427,20 @@
                                     <ColumnDefinition Width="2*"/>
                                 </Grid.ColumnDefinitions>
                                 <Border Style="{StaticResource Chic.Panel}">
-                                    <StackPanel>
-                                        <v:SectionTitle Title="VOTRE BÂTIMENT, NIVEAU PAR NIVEAU" Subtitle="Votre maquette Revit en 3D — glissez pour tourner, molette pour zoomer, survolez un niveau" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Levels}" Chip="{Binding Scene.LevelsChip}"/>
-                                        <!-- 0.124.0 : le VRAI batiment (formes 3D de la maquette, colorees par niveau). Sans formes 3D
-                                             (IFC, lecture impossible) : le dessin des niveaux en repli. -->
-                                        <Grid>
-                                            <ch:RealBuilding3D Height="350"
-                                                               Model="{Binding DataContext.DashboardModel, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                               Visibility="{Binding DataContext.HasDashboardModel, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"
-                                                               SelectedLevel="{Binding Scene.SelectedLevel, Mode=TwoWay}"
-                                                               BuildProgress="{Binding Scene.BuildProgress}"
-                                                               LevelCommand="{Binding DataContext.DashboardLevelCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
-                                            <TextBlock Text="{Binding DataContext.DashboardModelText, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"
-                                                       Visibility="{Binding DataContext.HasDashboardModel, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"
-                                                       Foreground="{DynamicResource Fx.Muted}" FontSize="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0" IsHitTestVisible="False"/>
-                                            <ch:ExplodedBuilding Height="350" Visuals="{Binding Visuals}" ShowCard="False"
-                                                                 Visibility="{Binding DataContext.NoDashboardModel, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"
-                                                                 SelectedLevel="{Binding Scene.SelectedLevel, Mode=TwoWay}"
-                                                                 BuildProgress="{Binding Scene.BuildProgress}"
-                                                                 LevelCommand="{Binding DataContext.DashboardLevelCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
-                                        </Grid>
+                                    <!-- 0.129.0 : la 3D remplit la hauteur de la rangee (plus de vide sous la simulation). -->
+                                    <DockPanel LastChildFill="True">
+                                        <v:SectionTitle DockPanel.Dock="Top" Title="VOTRE BÂTIMENT, NIVEAU PAR NIVEAU" Subtitle="Votre maquette Revit en 3D — glissez pour tourner, molette pour zoomer, survolez un niveau" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Levels}" Chip="{Binding Scene.LevelsChip}"/>
+                                        <TextBlock DockPanel.Dock="Bottom" Text="Tout vient de la maquette ; « estimé » = calculé par ratio (coffrage, armatures)." Foreground="{DynamicResource Fx.Muted}" FontSize="10" Margin="2,6,0,0"/>
+                                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="2,8,0,0">
+                                            <Rectangle Width="9" Height="9" Fill="#FF22E4FF" RadiusX="2" RadiusY="2" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                            <TextBlock Text="Niveau sélectionné" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5" Margin="0,0,14,0"/>
+                                            <Rectangle Width="9" Height="9" Fill="#FF4F6BB0" RadiusX="2" RadiusY="2" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                            <TextBlock Text="Autres niveaux" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5" Margin="0,0,14,0"/>
+                                            <Rectangle Width="9" Height="9" Fill="#FFFF8A00" RadiusX="2" RadiusY="2" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                            <TextBlock Text="En chantier (simulation)" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5"/>
+                                        </StackPanel>
                                         <!-- Simulation 4D : le chantier semaine par semaine, d'apres le planning -->
-                                        <Border CornerRadius="10" Padding="12,10" Margin="0,8,0,0" BorderThickness="1" BorderBrush="#66FF8A00">
+                                        <Border DockPanel.Dock="Bottom" CornerRadius="10" Padding="12,10" Margin="0,8,0,0" BorderThickness="1" BorderBrush="#66FF8A00">
                                             <Border.Background>
                                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                                                     <GradientStop Color="#22FF8A00" Offset="0"/>
@@ -1479,18 +1474,28 @@
                                                 </Border>
                                             </Grid>
                                         </Border>
-                                        <StackPanel Orientation="Horizontal" Margin="2,8,0,0">
-                                            <Rectangle Width="9" Height="9" Fill="#FF22E4FF" RadiusX="2" RadiusY="2" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                            <TextBlock Text="Niveau sélectionné" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5" Margin="0,0,14,0"/>
-                                            <Rectangle Width="9" Height="9" Fill="#FF4F6BB0" RadiusX="2" RadiusY="2" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                            <TextBlock Text="Autres niveaux" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5" Margin="0,0,14,0"/>
-                                            <Rectangle Width="9" Height="9" Fill="#FFFF8A00" RadiusX="2" RadiusY="2" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                            <TextBlock Text="En chantier (simulation)" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5"/>
-                                        </StackPanel>
-                                        <TextBlock Text="Tout vient de la maquette ; « estimé » = calculé par ratio (coffrage, armatures)." Foreground="{DynamicResource Fx.Muted}" FontSize="10" Margin="2,6,0,0"/>
-                                    </StackPanel>
+                                        <!-- 0.124.0 : le VRAI batiment (formes 3D de la maquette, colorees par niveau). Sans formes 3D
+                                             (IFC, lecture impossible) : le dessin des niveaux en repli. -->
+                                        <Grid>
+                                            <ch:RealBuilding3D MinHeight="350"
+                                                               Model="{Binding DataContext.DashboardModel, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                               Visibility="{Binding DataContext.HasDashboardModel, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"
+                                                               SelectedLevel="{Binding Scene.SelectedLevel, Mode=TwoWay}"
+                                                               BuildProgress="{Binding Scene.BuildProgress}"
+                                                               LevelCommand="{Binding DataContext.DashboardLevelCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                            <TextBlock Text="{Binding DataContext.DashboardModelText, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"
+                                                       Visibility="{Binding DataContext.HasDashboardModel, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"
+                                                       Foreground="{DynamicResource Fx.Muted}" FontSize="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0" IsHitTestVisible="False"/>
+                                            <ch:ExplodedBuilding MinHeight="350" Visuals="{Binding Visuals}" ShowCard="False"
+                                                                 Visibility="{Binding DataContext.NoDashboardModel, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"
+                                                                 SelectedLevel="{Binding Scene.SelectedLevel, Mode=TwoWay}"
+                                                                 BuildProgress="{Binding Scene.BuildProgress}"
+                                                                 LevelCommand="{Binding DataContext.DashboardLevelCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                        </Grid>
+                                    </DockPanel>
                                 </Border>
-                                <StackPanel Grid.Column="2">
+                                <Grid Grid.Column="2">
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                                     <!-- Cartes chiffres : beton, armatures, coffrage, elements lus (une barre par niveau) -->
                                     <ItemsControl ItemsSource="{Binding Scene.Kpis}">
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -1518,8 +1523,8 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <!-- Fiche du niveau survole -->
-                                    <Border Style="{StaticResource Chic.Panel}" Margin="0,0,8,0" BorderBrush="#6622E4FF">
+                                    <!-- Fiche du niveau survole : remplit la hauteur restante (0.129.0) -->
+                                    <Border Grid.Row="1" Style="{StaticResource Chic.Panel}" Margin="0,0,8,0" BorderBrush="#6622E4FF">
                                         <StackPanel>
                                             <StackPanel Orientation="Horizontal">
                                                 <Border Background="#FF22E4FF" CornerRadius="6" Padding="7,1" VerticalAlignment="Center" Margin="0,0,10,0">
@@ -1550,7 +1555,7 @@
                                             </Button>
                                         </StackPanel>
                                     </Border>
-                                </StackPanel>
+                                </Grid>
                             </Grid>
 
                             <!-- CE QUI A CHANGE · DEVIS ILLUSTRE (0.122.0) -->
@@ -1751,53 +1756,16 @@
                                 </StackPanel>
                             </Border>
 
-                            <!-- Anneau par lot · origine des montants · articles sans prix -->
+                            <!-- Origine des montants · articles sans prix (0.129.0 : l'anneau des lots, doublon des
+                                 « Graphiques en direct » et de la repartition par lot, est retire) -->
                             <Grid Margin="0,6,0,4">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="0"/>
+                                    <ColumnDefinition Width="0"/>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="10"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Style="{StaticResource Chic.Panel}">
-                                    <StackPanel>
-                                        <v:SectionTitle Title="ANNEAU DES LOTS" Subtitle="Part de chaque lot dans le montant" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Boq}"/>
-                                        <Grid Width="170" Height="170" HorizontalAlignment="Center">
-                                            <Ellipse Stroke="{DynamicResource Fx.Line}" StrokeThickness="28" Margin="2"/>
-                                            <ItemsControl ItemsSource="{Binding Lots}">
-                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><Grid/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Button Cursor="Hand" ToolTip="{Binding Tooltip}"
-                                                                Command="{Binding DataContext.DashboardNavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
-                                                            <Button.Template>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Path x:Name="Seg" Data="{Binding Arc, Converter={StaticResource PathGeo}}" Fill="{Binding Color}" Opacity="0.88">
-                                                                        <Path.Effect><DropShadowEffect Color="#FF00E5FF" BlurRadius="6" ShadowDepth="0" Opacity="0.35"/></Path.Effect>
-                                                                    </Path>
-                                                                    <ControlTemplate.Triggers>
-                                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                                            <Setter TargetName="Seg" Property="Opacity" Value="1"/>
-                                                                            <Setter TargetName="Seg" Property="Stroke" Value="#FFFFFFFF"/>
-                                                                            <Setter TargetName="Seg" Property="StrokeThickness" Value="1.5"/>
-                                                                        </Trigger>
-                                                                    </ControlTemplate.Triggers>
-                                                                </ControlTemplate>
-                                                            </Button.Template>
-                                                        </Button>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
-                                                <TextBlock Text="{Binding DonutCenterValue}" Foreground="{DynamicResource Fx.Text}" FontSize="26" FontWeight="Bold" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="{Binding DonutCenterLabel}" Foreground="{DynamicResource Fx.Muted}" FontSize="10" HorizontalAlignment="Center"/>
-                                            </StackPanel>
-                                        </Grid>
-                                        <TextBlock Text="survol = montant · clic = BOQ du lot" Foreground="{DynamicResource Fx.Muted}" FontSize="10" HorizontalAlignment="Center" Margin="0,6,0,0"/>
-                                    </StackPanel>
-                                </Border>
-
                                 <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
                                         <v:SectionTitle Title="ORIGINE DES MONTANTS" Subtitle="Mesuré, estimé ou saisi à la main" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Target}"/>
@@ -1883,17 +1851,17 @@
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="36"/>
                                                             <ColumnDefinition Width="*"/>
-                                                            <ColumnDefinition Width="270"/>
+                                                            <ColumnDefinition Width="1.3*"/>
                                                             <ColumnDefinition Width="110"/>
                                                             <ColumnDefinition Width="56"/>
                                                         </Grid.ColumnDefinitions>
                                                         <TextBlock Text="{Binding Code}" Foreground="{Binding Color}" FontWeight="Bold"/>
                                                         <TextBlock Grid.Column="1" Text="{Binding Designation}" Foreground="{DynamicResource Fx.Text}" TextTrimming="CharacterEllipsis"/>
-                                                        <Border Grid.Column="2" Height="8" Width="260" HorizontalAlignment="Left" Background="{DynamicResource Fx.Line}" CornerRadius="4">
-                                                            <Border Height="8" Width="{Binding BarWidth}" HorizontalAlignment="Left" Background="{Binding Color}" CornerRadius="4">
-                                                                <Border.Effect><DropShadowEffect Color="#FF00E5FF" BlurRadius="8" ShadowDepth="0" Opacity="0.5"/></Border.Effect>
+                                                        <Viewbox Grid.Column="2" Stretch="Fill" Height="8" Margin="0,0,10,0" VerticalAlignment="Center">
+                                                            <Border Height="8" Width="260" Background="{DynamicResource Fx.Line}" CornerRadius="4">
+                                                                <Border Height="8" Width="{Binding BarWidth}" HorizontalAlignment="Left" Background="{Binding Color}" CornerRadius="4"/>
                                                             </Border>
-                                                        </Border>
+                                                        </Viewbox>
                                                         <TextBlock Grid.Column="3" Text="{Binding Amount}" Foreground="{DynamicResource Fx.Text}" HorizontalAlignment="Right"/>
                                                         <TextBlock Grid.Column="4" Text="{Binding Share}" Foreground="{Binding Color}" HorizontalAlignment="Right"/>
                                                     </Grid>
