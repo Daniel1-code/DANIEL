@@ -916,9 +916,13 @@ namespace DanCI.BOQ.Export.Pdf
                 P(col, "Premier onglet : note de santé du devis, répartition par lot, prix à saisir, voyants (problèmes à corriger), Pareto des articles qui font le devis, quantités clés. " +
                        "Chaque tuile est cliquable et mène à l'endroit à corriger.");
                 Bullets(col,
-                    "Le bâtiment, étage par étage : un étage par niveau, du bas vers le haut. Survolez un étage : il s'allume et sa fiche s'affiche (montant HT, part du devis, " +
-                    "éléments, articles, béton, trois lots principaux). Cliquez : l'onglet Niveaux s'ouvre sur ce niveau.",
-                    "Béton par niveau : m³ NETS mesurés (articles en m³ des lots 02 Fondations et 03 Béton armé), sans pertes.",
+                    "Le bâtiment, niveau par niveau : un étage avec ses fenêtres par niveau, du bas vers le haut. Survolez un étage : il s'allume et la fiche du niveau, à droite, " +
+                    "montre ses principaux ouvrages (quantité nette et origine « modèle » ou « estimé »). Cliquez : l'onglet Niveaux s'ouvre sur ce niveau.",
+                    "Cartes chiffres : béton, armatures et coffrage (seulement s'ils sont dans le devis, avec leur origine) et éléments lus dans la maquette ; une petite barre par niveau.",
+                    "Simulation 4D : faites glisser le curseur (ou ▶) pour voir le chantier semaine par semaine d'après le planning : niveau fantôme = pas commencé, contour orange = en chantier. Sans planning, la simulation l'écrit.",
+                    "Béton par niveau : barres verticales, m³ NETS mesurés (articles en m³ des lots 02 Fondations et 03 Béton armé), sans pertes.",
+                    "Avancement du chantier : courbe prévue semaine par semaine (part du montant), repère « Aujourd'hui » ; le point « Réel » n'apparaît que si l'avancement est saisi dans le suivi de chantier.",
+                    "Extrait du BOQ : les premières lignes du bordereau avec leur origine ; « Ouvrir le BOQ » mène au bordereau complet. « Mode présentation » : plein écran sans le menu.",
                     "Santé du devis et de la maquette : prix renseignés, fiabilité (part mesurée), note de santé, score de la charte de modélisation, lignes classées. « — » = information absente.",
                     "Articles par corps d'état : un anneau par corps d'état, longueur = part du montant (sans aucun prix : part du nombre d'articles, et la légende l'indique).",
                     "Courbe en S des dépenses : montant cumulé du planning mois par mois, avec le repère « aujourd'hui ». Sans planning chiffré, le graphique l'écrit au lieu de dessiner.",

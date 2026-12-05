@@ -81,6 +81,8 @@ namespace DanCI.BOQ.UI.ViewModels
             SaveSettingsCommand = new RelayCommand(_ => SaveSettings(), _ => !IsBusy);
             DashboardNavigateCommand = new RelayCommand(DashboardNavigate);
             DashboardLevelCommand = new RelayCommand(OpenDashboardLevel);
+            DashboardPlayCommand = new RelayCommand(_ => Dashboard?.Scene?.TogglePlay());
+            OpenBoqCommand = new RelayCommand(_ => { LotFilter = null; SelectedTab = BoqTab; });
             ChangedLineCommand = new RelayCommand(OpenChangedLine);
             ShowChartCommand = new RelayCommand(_ => host.RequestShowChart());
             SchedulesCommand = new RelayCommand(_ => host.RequestSchedules(), _ => !IsBusy && outcome?.Boq != null);
@@ -224,6 +226,8 @@ namespace DanCI.BOQ.UI.ViewModels
 
         public ICommand DashboardNavigateCommand { get; }
         public ICommand DashboardLevelCommand { get; }
+        public ICommand DashboardPlayCommand { get; }
+        public ICommand OpenBoqCommand { get; }
         public ICommand ChangedLineCommand { get; }
         public ICommand DashboardSelectCommand { get; }
         public ICommand ClearLotFilterCommand { get; }
@@ -2220,7 +2224,14 @@ namespace DanCI.BOQ.UI.ViewModels
                     DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Visuels du tableau de bord non calculés.", ex);
                     dash.Visuals = null;
                 }
+                try { dash.Scene = dash.Visuals == null ? DashboardScene.Empty : new DashboardScene(dash.Visuals); }
+                catch (Exception ex)
+                {
+                    DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Cartes du tableau de bord non calculées.", ex);
+                    dash.Scene = DashboardScene.Empty;
+                }
             }
+            if (Dashboard != null && !ReferenceEquals(Dashboard.Scene, dash.Scene)) Dashboard.Scene?.Stop();
             Dashboard = dash;
             BuildTicker(result);
             if (result.Failure == null)

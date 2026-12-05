@@ -132,6 +132,8 @@ namespace DanCI.BOQ.UI.ViewModels
         public bool HasData { get; private set; }
         /// <summary>Visuels (0.121.0) : batiment eclate, corps d'etat, courbe en S, radar, beton par niveau.</summary>
         public DanCI.BOQ.Core.Dashboard.DashboardVisuals Visuals { get; set; }
+        /// <summary>Cartes chiffres, fiche du niveau, simulation 4D, extrait du BOQ (0.123.0).</summary>
+        public DashboardScene Scene { get; set; } = DashboardScene.Empty;
         public string Title { get; private set; } = "Lancez l'analyse : le tableau de bord se remplit à partir du BOQ, de l'audit et du métré.";
         public int Score { get; private set; }
         public string ScoreText => HasData ? Score + " / 100" : "—";

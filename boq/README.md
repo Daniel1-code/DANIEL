@@ -3912,6 +3912,22 @@ animait une couleur figée, ce que WPF refuse ; l'erreur, non interceptée, ferm
 - « Ce qui a changé » : clic sur une ligne sans cause renseignée ne provoque plus d'erreur.
 - La cause exacte du plantage n'est pas confirmée tant que le journal de l'utilisateur n'a pas été lu.
 
+## 4 sexagies-sexies. Tableau de bord fidèle à la maquette validée (0.123.0)
+
+Retour de l'utilisateur (0.122.2 : l'analyse passe, Revit reste ouvert) : il manquait des éléments de la maquette validée.
+**Non testé dans Revit** (WPF ne s'affiche pas dans l'environnement de construction).
+
+- **Le bâtiment, niveau par niveau** : étages épais avec fenêtres ; à droite, 4 cartes chiffres (béton, armatures,
+  coffrage — seulement s'ils sont dans le devis, avec leur origine « modèle » / « estimé » — et éléments lus) avec
+  une barre par niveau, puis la **fiche du niveau survolé** (5 principaux ouvrages, quantité nette, origine).
+- **Simulation 4D** dans le tableau de bord : curseur semaine par semaine et lecture ▶ ; avancement prévu de chaque
+  niveau d'après le planning (tâches du niveau pondérées par leur montant). Niveau fantôme = pas commencé,
+  contour orange = en chantier.
+- **Graphiques en direct** (2 × 2) : corps d'état, **avancement du chantier** (prévu par semaine, « Aujourd'hui »,
+  « Réel » seulement si saisi dans le suivi), santé avec la note au centre, **béton par niveau en barres verticales**.
+- **Extrait du BOQ** : 6 premières lignes avec l'origine (bord coloré) et « Ouvrir le BOQ ».
+- En-tête : note de santé en anneau, bouton **Mode présentation** (plein écran sans le menu).
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

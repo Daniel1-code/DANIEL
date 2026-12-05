@@ -1,0 +1,276 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Globalization;
+using System.Linq;
+using DanCI.BOQ.Core.Dashboard;
+
+namespace DanCI.BOQ.UI.ViewModels
+{
+    /// <summary>Carte chiffre du tableau de bord (beton, armatures, coffrage, elements lus).</summary>
+    public sealed class KpiCard
+    {
+        public string Label { get; set; }
+        public string ValueText { get; set; }
+        public string Unit { get; set; }
+        public string Origin { get; set; }
+        public bool HasOrigin => !string.IsNullOrEmpty(Origin);
+        public string OriginColor { get; set; }
+        public string Color { get; set; }
+        /// <summary>Une barre par niveau (hauteur en pixels, 2..34).</summary>
+        public List<KpiBar> Bars { get; } = new List<KpiBar>();
+    }
+
+    public sealed class KpiBar
+    {
+        public double Height { get; set; }
+        public string Tip { get; set; }
+        public double Opacity { get; set; } = 1.0;
+    }
+
+    /// <summary>Un ouvrage de la fiche du niveau selectionne.</summary>
+    public sealed class LevelCardItem
+    {
+        public string Designation { get; set; }
+        public string QuantityText { get; set; }
+        public string Origin { get; set; }
+        public string OriginColor { get; set; }
+        public double BarWidth { get; set; }
+    }
+
+    /// <summary>Ligne de l'extrait du BOQ.</summary>
+    public sealed class ExtractRow
+    {
+        public string Code { get; set; }
+        public string Designation { get; set; }
+        public string Origin { get; set; }
+        public string OriginColor { get; set; }
+        public string Unit { get; set; }
+        public string QuantityText { get; set; }
+    }
+
+    /// <summary>
+    /// Partie vivante du tableau de bord (0.123.0) : cartes chiffres, fiche du niveau survole, simulation
+    /// 4D semaine par semaine, extrait du BOQ. Tout vient de <see cref="DashboardVisuals"/> (l'analyse) :
+    /// rien n'est invente ; une donnee absente est ecrite.
+    /// </summary>
+    public sealed class DashboardScene : INotifyPropertyChanged
+    {
+        private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+        private static readonly string[] KpiColors = { "#FF22E4FF", "#FFFF8A00", "#FFFFC233", "#FF8B6CFF" };
+        public const double CardBarMax = 34.0;
+        public const double ItemBarMax = 220.0;
+
+        public static DashboardScene Empty { get; } = new DashboardScene(null);
+
+        private readonly DashboardVisuals visuals;
+        private string selectedLevel;
+        private int week;
+        private System.Windows.Threading.DispatcherTimer player;
+
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        public DashboardScene(DashboardVisuals v)
+        {
+            visuals = v;
+            if (v == null) return;
+            for (int k = 0; k < v.Kpis.Count; k++)
+            {
+                DanCI.BOQ.Core.Dashboard.KpiTile t = v.Kpis[k];
+                var card = new KpiCard
+                {
+                    Label = t.Label,
+                    ValueText = t.Value.ToString(t.Unit == "t" ? "N1" : t.Unit == "m³" ? "N1" : "N0", Fr),
+                    Unit = t.Unit,
+                    Origin = t.Origin,
+                    OriginColor = OriginColorOf(t.Origin),
+                    Color = KpiColors[k % KpiColors.Length]
+                };
+                decimal max = t.PerLevel.Count == 0 ? 0m : t.PerLevel.Max();
+                for (int i = 0; i < t.PerLevel.Count; i++)
+                {
+                    string level = i < v.Levels.Count ? v.Levels[i].Label : string.Empty;
+                    card.Bars.Add(new KpiBar
+                    {
+                        Height = max <= 0m ? 2 : Math.Max(2, (double)(t.PerLevel[i] / max) * CardBarMax),
+                        Tip = level + " : " + t.PerLevel[i].ToString("N1", Fr) + " " + t.Unit
+                    });
+                }
+                Kpis.Add(card);
+            }
+            foreach (ExtractLine e in v.Extract)
+            {
+                Extract.Add(new ExtractRow
+                {
+                    Code = e.Code,
+                    Designation = e.Designation,
+                    Origin = e.Origin,
+                    OriginColor = OriginColorOf(e.Origin),
+                    Unit = e.Unit,
+                    QuantityText = e.Quantity.ToString(e.Unit == "kg" || e.Unit == "U" ? "N0" : "N1", Fr)
+                });
+            }
+            LevelSlab largest = v.Levels.OrderByDescending(l => l.Amount).FirstOrDefault();
+            selectedLevel = largest?.Level;
+            week = v.HasWeeks ? v.Weeks.Count - 1 : 0;
+        }
+
+        public bool HasData => visuals != null;
+        public List<KpiCard> Kpis { get; } = new List<KpiCard>();
+        public bool HasKpis => Kpis.Count > 0;
+        public List<ExtractRow> Extract { get; } = new List<ExtractRow>();
+        public bool HasExtract => Extract.Count > 0;
+        public bool NoExtract => Extract.Count == 0;
+        public string ExtractChip => visuals == null ? string.Empty : visuals.ExtractTotal + " article(s)";
+        public string LevelsChip => visuals == null ? "—" : visuals.Levels.Count + " niveau(x)";
+        public string HealthText => visuals?.HealthScore.HasValue == true ? visuals.HealthScore.Value.ToString(Fr) : "—";
+        public double HealthAngle => visuals?.HealthScore.HasValue == true ? visuals.HealthScore.Value * 3.6 : 0;
+
+        public static string OriginColorOf(string origin)
+        {
+            if (string.IsNullOrEmpty(origin)) return Neon.Muted;
+            if (origin == OriginText.Model) return Neon.Green;
+            if (origin == OriginText.Estimated) return Neon.Orange;
+            if (origin == OriginText.Manual) return "#FF8B6CFF";
+            if (origin.EndsWith(OriginText.Model, StringComparison.Ordinal)) return Neon.Yellow;
+            return Neon.Red;
+        }
+
+        // ---- Fiche du niveau (survol du batiment)
+
+        /// <summary>Niveau affiche dans la fiche (nom Revit). Le batiment le met a jour au survol.</summary>
+        public string SelectedLevel
+        {
+            get => selectedLevel;
+            set
+            {
+                if (value == null || value == selectedLevel) return;
+                selectedLevel = value;
+                Raise(nameof(SelectedLevel));
+                Raise(nameof(LevelName));
+                Raise(nameof(LevelSubtitle));
+                Raise(nameof(LevelItems));
+                Raise(nameof(HasLevelItems));
+            }
+        }
+
+        private LevelSlab Slab => visuals?.Levels.FirstOrDefault(l => l.Level == selectedLevel);
+
+        public string LevelName => Slab?.Label ?? "Aucun niveau";
+        public string LevelSubtitle
+        {
+            get
+            {
+                LevelSlab s = Slab;
+                if (s == null) return "Lancez l'analyse : la fiche montre les ouvrages du niveau survolé.";
+                return s.ItemCount + " ouvrage(s) sur ce niveau · " + s.Amount.ToString("N2", Fr) + " " + visuals.Currency +
+                       " · " + (s.Share * 100m).ToString("0", Fr) + " % du devis";
+            }
+        }
+
+        public List<LevelCardItem> LevelItems
+        {
+            get
+            {
+                LevelSlab s = Slab;
+                if (s == null) return new List<LevelCardItem>();
+                return s.Items.Select(i => new LevelCardItem
+                {
+                    Designation = i.Designation,
+                    QuantityText = i.Quantity.ToString(i.Unit == "kg" || i.Unit == "U" ? "N0" : "N1", Fr) + " " + i.Unit,
+                    Origin = i.Origin,
+                    OriginColor = OriginColorOf(i.Origin),
+                    BarWidth = Math.Max(4, i.Bar * ItemBarMax)
+                }).ToList();
+            }
+        }
+
+        public bool HasLevelItems => LevelItems.Count > 0;
+
+        // ---- Simulation 4D
+
+        public bool HasWeeks => visuals?.HasWeeks == true;
+        public bool NoWeeks => !HasWeeks;
+        public int WeekMax => HasWeeks ? visuals.Weeks.Count - 1 : 0;
+
+        public int Week
+        {
+            get => week;
+            set
+            {
+                int v = Math.Max(0, Math.Min(WeekMax, value));
+                if (v == week) return;
+                week = v;
+                Raise(nameof(Week));
+                Raise(nameof(BuildProgress));
+                Raise(nameof(WeekText));
+                Raise(nameof(WeekDetail));
+            }
+        }
+
+        /// <summary>Avancement de chaque niveau a la semaine choisie (null = batiment complet / pas de planning).</summary>
+        public double[] BuildProgress => HasWeeks && week < WeekMax ? visuals.Weeks[week].LevelProgress : null;
+
+        public string WeekText
+        {
+            get
+            {
+                if (!HasWeeks) return "Pas de planning";
+                if (week >= WeekMax) return "Bâtiment complet";
+                return "Semaine " + (week + 1) + " / " + (WeekMax + 1);
+            }
+        }
+
+        public string WeekDetail
+        {
+            get
+            {
+                if (!HasWeeks) return "Le planning n'est pas encore calculé : la simulation apparaîtra avec lui.";
+                BuildWeek w = visuals.Weeks[Math.Min(week, WeekMax)];
+                return "Semaine du " + w.Date.ToString("dd/MM/yyyy", Fr) + " · chantier prévu à " + (w.Planned * 100).ToString("0", Fr) + " %";
+            }
+        }
+
+        public bool IsPlaying => player != null;
+        public string PlayGlyph => IsPlaying ? "M6,4 H10 V20 H6 Z M14,4 H18 V20 H14 Z" : "M7,4 L19,12 L7,20 Z";
+
+        /// <summary>Lecture / pause de la simulation : une semaine toutes les 0,35 s, puis arret sur le batiment complet.</summary>
+        public void TogglePlay()
+        {
+            if (!HasWeeks) return;
+            if (player != null)
+            {
+                Stop();
+                return;
+            }
+            if (week >= WeekMax) Week = 0;
+            player = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
+            player.Tick += (s, e) =>
+            {
+                try
+                {
+                    if (week >= WeekMax) Stop();
+                    else Week = week + 1;
+                }
+                catch (Exception ex)
+                {
+                    DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Simulation 4D du tableau de bord arrêtée.", ex);
+                    Stop();
+                }
+            };
+            player.Start();
+            Raise(nameof(IsPlaying));
+            Raise(nameof(PlayGlyph));
+        }
+
+        public void Stop()
+        {
+            player?.Stop();
+            player = null;
+            Raise(nameof(IsPlaying));
+            Raise(nameof(PlayGlyph));
+        }
+
+        private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    }
+}

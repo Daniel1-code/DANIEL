@@ -738,7 +738,7 @@
 
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="238"/>
+                <ColumnDefinition x:Name="NavColumn" Width="238"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
@@ -1380,14 +1380,21 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel DataContext="{Binding Dashboard}">
                             <DockPanel Margin="0,0,0,10">
-                                <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
-                                    <TextBlock Text="NOTE DE SANTÉ" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Right"/>
-                                    <TextBlock Text="{Binding ScoreText}" Foreground="{Binding ScoreColor}" FontFamily="Segoe UI Light" FontSize="34" HorizontalAlignment="Right">
-                                        <TextBlock.Effect><DropShadowEffect Color="#FF00E5FF" BlurRadius="14" ShadowDepth="0" Opacity="0.6"/></TextBlock.Effect>
-                                    </TextBlock>
-                                    <Border Height="5" Width="180" Background="{DynamicResource Fx.Chic.Track}" CornerRadius="2.5" HorizontalAlignment="Right">
-                                        <Border Height="5" Width="{Binding ScoreAngleWidth}" Background="{Binding ScoreColor}" CornerRadius="2.5" HorizontalAlignment="Left"/>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <!-- Note de sante en anneau (0.123.0) -->
+                                    <Border CornerRadius="24" Padding="6,4,16,4" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ch:ScoreRing Width="44" Height="44" Visuals="{Binding Visuals}" Margin="0,0,10,0"/>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding ScoreText}" Foreground="{Binding ScoreColor}" FontSize="17" FontWeight="SemiBold"/>
+                                                <TextBlock Text="note de santé du devis" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10"/>
+                                            </StackPanel>
+                                        </StackPanel>
                                     </Border>
+                                    <Button x:Name="PresentationButton" Click="PresentationMode_Click" Tag="violet" Margin="10,0,0,0" VerticalAlignment="Center"
+                                            ToolTip="Plein écran, sans le menu : pour présenter le tableau de bord au client. Cliquer à nouveau pour revenir.">
+                                        <TextBlock x:Name="PresentationText" Text="▣  Mode présentation"/>
+                                    </Button>
                                 </StackPanel>
                                 <StackPanel>
                                     <TextBlock Text="Tableau de bord de pilotage" Style="{StaticResource Chic.Title}" FontSize="30">
@@ -1426,8 +1433,8 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <!-- VISUELS (0.121.0) : batiment eclate par niveau, beton par niveau, sante, corps d'etat, courbe en S.
-                                 Tout est dessine a partir de l'analyse ; une donnee absente est ecrite, jamais inventee. -->
+                            <!-- LE BATIMENT (0.123.0, comme la maquette validee) : batiment par niveau + simulation 4D a gauche ;
+                                 cartes chiffres et fiche du niveau survole a droite. Tout vient de l'analyse ; rien n'est invente. -->
                             <Grid Margin="0,6,0,4">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="3*"/>
@@ -1436,49 +1443,118 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <v:SectionTitle Title="LE BÂTIMENT, ÉTAGE PAR ÉTAGE" Subtitle="Montant et part de chaque niveau — survolez un étage, cliquez pour l'ouvrir" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Levels}" Chip="3D"/>
-                                        <ch:ExplodedBuilding Height="372" Visuals="{Binding Visuals}"
+                                        <v:SectionTitle Title="LE BÂTIMENT, NIVEAU PAR NIVEAU" Subtitle="Survolez un niveau pour voir ses ouvrages — cliquez pour l'ouvrir" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Levels}" Chip="{Binding Scene.LevelsChip}"/>
+                                        <ch:ExplodedBuilding Height="350" Visuals="{Binding Visuals}" ShowCard="False"
+                                                             SelectedLevel="{Binding Scene.SelectedLevel, Mode=TwoWay}"
+                                                             BuildProgress="{Binding Scene.BuildProgress}"
                                                              LevelCommand="{Binding DataContext.DashboardLevelCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                        <!-- Simulation 4D : le chantier semaine par semaine, d'apres le planning -->
+                                        <Border CornerRadius="10" Padding="12,10" Margin="0,8,0,0" BorderThickness="1" BorderBrush="#66FF8A00">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                    <GradientStop Color="#22FF8A00" Offset="0"/>
+                                                    <GradientStop Color="#0AFF8A00" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Button Style="{StaticResource Hit}" Command="{Binding DataContext.DashboardPlayCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        IsEnabled="{Binding Scene.HasWeeks}" ToolTip="Lire / mettre en pause la simulation" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                    <Grid Width="38" Height="38">
+                                                        <Ellipse Fill="#FFFF8A00">
+                                                            <Ellipse.Effect><DropShadowEffect Color="#FFFF8A00" BlurRadius="14" ShadowDepth="0" Opacity="0.7"/></Ellipse.Effect>
+                                                        </Ellipse>
+                                                        <Path Width="13" Height="13" Stretch="Uniform" Fill="#FF1A0F00" Data="{Binding Scene.PlayGlyph}" Margin="2,0,0,0"/>
+                                                    </Grid>
+                                                </Button>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="Simulation 4D" Foreground="#FFFFC233" FontWeight="Bold" FontSize="12"/>
+                                                    <TextBlock Text="Faites glisser pour voir le chantier semaine par semaine" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5"/>
+                                                    <Slider Minimum="0" Maximum="{Binding Scene.WeekMax}" Value="{Binding Scene.Week, Mode=TwoWay}" IsSnapToTickEnabled="True" TickFrequency="1"
+                                                            IsEnabled="{Binding Scene.HasWeeks}" Margin="0,4,0,0"/>
+                                                    <TextBlock Text="{Binding Scene.WeekDetail}" Foreground="{DynamicResource Fx.Muted}" FontSize="10" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                                <Border Grid.Column="2" VerticalAlignment="Center" CornerRadius="8" Padding="10,5" Margin="12,0,0,0" BorderBrush="#33FFFFFF" BorderThickness="1" Background="#14FFFFFF">
+                                                    <TextBlock Text="{Binding Scene.WeekText}" Foreground="{DynamicResource Fx.Chic.Label}" FontSize="11"/>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                        <StackPanel Orientation="Horizontal" Margin="2,8,0,0">
+                                            <Rectangle Width="9" Height="9" Fill="#FF22E4FF" RadiusX="2" RadiusY="2" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                            <TextBlock Text="Niveau sélectionné" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5" Margin="0,0,14,0"/>
+                                            <Rectangle Width="9" Height="9" Fill="#FF4F6BB0" RadiusX="2" RadiusY="2" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                            <TextBlock Text="Autres niveaux" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5" Margin="0,0,14,0"/>
+                                            <Rectangle Width="9" Height="9" Fill="#FFFF8A00" RadiusX="2" RadiusY="2" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                            <TextBlock Text="En chantier (simulation)" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5"/>
+                                        </StackPanel>
+                                        <TextBlock Text="Tout vient de la maquette ; « estimé » = calculé par ratio (coffrage, armatures)." Foreground="{DynamicResource Fx.Muted}" FontSize="10" Margin="2,6,0,0"/>
                                     </StackPanel>
                                 </Border>
-                                <Grid Grid.Column="2">
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="*"/>
-                                        <RowDefinition Height="10"/>
-                                        <RowDefinition Height="*"/>
-                                    </Grid.RowDefinitions>
-                                    <Border Style="{StaticResource Chic.Panel}">
+                                <StackPanel Grid.Column="2">
+                                    <!-- Cartes chiffres : beton, armatures, coffrage, elements lus (une barre par niveau) -->
+                                    <ItemsControl ItemsSource="{Binding Scene.Kpis}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource Chic.Panel}" Margin="0,0,8,8" Padding="12,10">
+                                                    <StackPanel>
+                                                        <TextBlock FontSize="10.5" TextTrimming="CharacterEllipsis">
+                                                            <Run Text="{Binding Label, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Sub}"/><Run Text="  "/><Run Text="{Binding Origin, Mode=OneWay}" Foreground="{Binding OriginColor, Mode=OneWay}"/>
+                                                        </TextBlock>
+                                                        <TextBlock Margin="0,2,0,4">
+                                                            <Run Text="{Binding ValueText, Mode=OneWay}" Foreground="{Binding Color, Mode=OneWay}" FontFamily="Segoe UI Light" FontSize="26"/><Run Text=" "/><Run Text="{Binding Unit, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11"/>
+                                                        </TextBlock>
+                                                        <ItemsControl ItemsSource="{Binding Bars}" Height="36">
+                                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Bottom"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Border Width="16" Height="{Binding Height}" Margin="0,0,3,0" VerticalAlignment="Bottom" CornerRadius="2,2,0,0" ToolTip="{Binding Tip}"
+                                                                            Background="{Binding DataContext.Color, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Opacity="0.85"/>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <!-- Fiche du niveau survole -->
+                                    <Border Style="{StaticResource Chic.Panel}" Margin="0,0,8,0" BorderBrush="#6622E4FF">
                                         <StackPanel>
-                                            <v:SectionTitle Title="BÉTON PAR NIVEAU" Subtitle="m³ nets mesurés (lots 02 et 03)" Accent="#FF8B6CFF" Icon="{x:Static vm:NavIcons.Materials}"/>
-                                            <ch:ConcreteBarsChart Height="140" Visuals="{Binding Visuals}"/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border Background="#FF22E4FF" CornerRadius="6" Padding="7,1" VerticalAlignment="Center" Margin="0,0,10,0">
+                                                    <TextBlock Text="Niveau" Foreground="#FF06131F" FontSize="10.5" FontWeight="Bold"/>
+                                                </Border>
+                                                <TextBlock Text="{Binding Scene.LevelName}" Foreground="{DynamicResource Fx.Chic.Label}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Scene.LevelSubtitle}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,8"/>
+                                            <ItemsControl ItemsSource="{Binding Scene.LevelItems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Margin="0,0,0,8">
+                                                            <DockPanel>
+                                                                <TextBlock DockPanel.Dock="Right" Text="{Binding QuantityText}" Foreground="{DynamicResource Fx.Chic.Label}" FontSize="11.5" FontWeight="SemiBold" Margin="8,0,0,0"/>
+                                                                <Border DockPanel.Dock="Right" CornerRadius="6" Padding="6,0" BorderThickness="1" BorderBrush="{Binding OriginColor}" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding Origin}" Foreground="{Binding OriginColor}" FontSize="9.5"/>
+                                                                </Border>
+                                                                <TextBlock Text="{Binding Designation}" Foreground="{DynamicResource Fx.Chic.Label}" FontSize="11.5" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                                                            </DockPanel>
+                                                            <Border Height="3" Width="{Binding BarWidth}" HorizontalAlignment="Left" CornerRadius="1.5" Margin="0,3,0,0" Background="{Binding OriginColor}"/>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Button Style="{StaticResource Hit}" HorizontalAlignment="Left" Command="{Binding DataContext.DashboardLevelCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding Scene.SelectedLevel}">
+                                                <TextBlock Text="Ouvrir ce niveau dans l'onglet Niveaux ›" Foreground="#FF22E4FF" FontSize="10.5"/>
+                                            </Button>
                                         </StackPanel>
                                     </Border>
-                                    <Border Grid.Row="2" Style="{StaticResource Chic.Panel}">
-                                        <StackPanel>
-                                            <v:SectionTitle Title="SANTÉ DU DEVIS ET DE LA MAQUETTE" Subtitle="Prix, fiabilité, note, charte, classement" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Validation}"/>
-                                            <ch:HealthRadarChart Height="160" Visuals="{Binding Visuals}"/>
-                                        </StackPanel>
-                                    </Border>
-                                </Grid>
-                            </Grid>
-                            <Grid Margin="0,6,0,4">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="10"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Border Style="{StaticResource Chic.Panel}">
-                                    <StackPanel>
-                                        <v:SectionTitle Title="ARTICLES PAR CORPS D'ÉTAT" Subtitle="Un anneau par corps d'état : part du montant" Accent="#FFFF8A00" Icon="{x:Static vm:NavIcons.Dashboard}"/>
-                                        <ch:TradeRingsChart Height="180" Visuals="{Binding Visuals}"/>
-                                    </StackPanel>
-                                </Border>
-                                <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
-                                    <StackPanel>
-                                        <v:SectionTitle Title="COURBE EN S DES DÉPENSES" Subtitle="Montant cumulé du planning, mois par mois" Accent="#FFFF4FA3" Icon="{x:Static vm:NavIcons.Planning}"/>
-                                        <ch:SCurveChart Height="180" Visuals="{Binding Visuals}"/>
-                                    </StackPanel>
-                                </Border>
+                                </StackPanel>
                             </Grid>
 
                             <!-- CE QUI A CHANGE · DEVIS ILLUSTRE (0.122.0) -->
@@ -1583,6 +1659,101 @@
                                     </StackPanel>
                                 </Border>
                             </Grid>
+
+                            <!-- GRAPHIQUES EN DIRECT (0.123.0) : 4 graphiques, comme la maquette validee -->
+                            <Border Style="{StaticResource Chic.Panel}" Margin="0,6,0,4">
+                                <StackPanel>
+                                    <v:SectionTitle Title="GRAPHIQUES EN DIRECT" Subtitle="Mis à jour à chaque analyse et pendant la simulation 4D" Accent="#FF8B6CFF" Icon="{x:Static vm:NavIcons.Dashboard}" Chip="4 graphiques · en direct"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="10"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <Border CornerRadius="10" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
+                                            <StackPanel>
+                                                <v:SectionTitle Title="ARTICLES PAR CORPS D'ÉTAT" Subtitle="Un anneau par corps d'état : part du montant" Accent="#FFFF8A00" Icon="{x:Static vm:NavIcons.Dashboard}"/>
+                                                <ch:TradeRingsChart Height="200" Visuals="{Binding Visuals}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="2" CornerRadius="10" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
+                                            <StackPanel>
+                                                <v:SectionTitle Title="AVANCEMENT DU CHANTIER" Subtitle="Prévu et réel, en % cumulé du montant" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Planning}"/>
+                                                <ch:SCurveChart Height="200" Visuals="{Binding Visuals}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Row="2" CornerRadius="10" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
+                                            <StackPanel>
+                                                <v:SectionTitle Title="SANTÉ DU DEVIS ET DE LA MAQUETTE" Subtitle="Prix, fiabilité, note, charte, classement" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Validation}"/>
+                                                <ch:HealthRadarChart Height="200" Visuals="{Binding Visuals}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Row="2" Grid.Column="2" CornerRadius="10" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
+                                            <StackPanel>
+                                                <v:SectionTitle Title="BÉTON PAR NIVEAU" Subtitle="m³ nets lus dans la maquette (lots 02 et 03)" Accent="#FF8B6CFF" Icon="{x:Static vm:NavIcons.Materials}"/>
+                                                <ch:ConcreteBarsChart Height="200" Visuals="{Binding Visuals}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- EXTRAIT DU BOQ (0.123.0) : premieres lignes du bordereau avec leur origine -->
+                            <Border Style="{StaticResource Chic.Panel}" Margin="0,6,0,4">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Command="{Binding DataContext.OpenBoqCommand, RelativeSource={RelativeSource AncestorType=Window}}" Tag="violet" VerticalAlignment="Top" Margin="8,4,0,0">
+                                            <TextBlock Text="Ouvrir le BOQ ›"/>
+                                        </Button>
+                                        <v:SectionTitle Title="EXTRAIT DU BOQ" Subtitle="Les premières lignes du bordereau, avec leur origine" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Boq}" Chip="{Binding Scene.ExtractChip}"/>
+                                    </DockPanel>
+                                    <Grid Margin="10,0,10,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="110"/>
+                                            <ColumnDefinition Width="60"/>
+                                            <ColumnDefinition Width="90"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Article" Foreground="{DynamicResource Fx.Muted}" FontSize="10.5"/>
+                                        <TextBlock Grid.Column="1" Text="Désignation" Foreground="{DynamicResource Fx.Muted}" FontSize="10.5"/>
+                                        <TextBlock Grid.Column="2" Text="Origine" Foreground="{DynamicResource Fx.Muted}" FontSize="10.5"/>
+                                        <TextBlock Grid.Column="3" Text="Unité" Foreground="{DynamicResource Fx.Muted}" FontSize="10.5"/>
+                                        <TextBlock Grid.Column="4" Text="Quantité" Foreground="{DynamicResource Fx.Muted}" FontSize="10.5" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <TextBlock Text="Lancez l'analyse : les premières lignes du BOQ s'affichent ici." Foreground="{DynamicResource Fx.Muted}" FontSize="11" Margin="10,4,0,4"
+                                               Visibility="{Binding Scene.NoExtract, Converter={StaticResource BoolToVis}}"/>
+                                    <ItemsControl ItemsSource="{Binding Scene.Extract}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="8" Margin="0,0,0,5" Padding="10,7" Background="#0DFFFFFF" BorderBrush="{Binding OriginColor}" BorderThickness="3,0,0,0">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="87"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="110"/>
+                                                            <ColumnDefinition Width="60"/>
+                                                            <ColumnDefinition Width="90"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Code}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding Designation}" Foreground="{DynamicResource Fx.Chic.Label}" FontSize="11.5" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                                                        <Border Grid.Column="2" HorizontalAlignment="Left" CornerRadius="6" Padding="7,0" BorderThickness="1" BorderBrush="{Binding OriginColor}">
+                                                            <TextBlock Text="{Binding Origin}" Foreground="{Binding OriginColor}" FontSize="10"/>
+                                                        </Border>
+                                                        <TextBlock Grid.Column="3" Text="{Binding Unit}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5"/>
+                                                        <TextBlock Grid.Column="4" Text="{Binding QuantityText}" Foreground="{DynamicResource Fx.Chic.Label}" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
 
                             <!-- Anneau par lot · origine des montants · articles sans prix -->
                             <Grid Margin="0,6,0,4">

@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using DanCI.BOQ.Core.Dashboard;
 using DanCI.BOQ.Core.Engine;
 using DanCI.BOQ.Core.Model;
+using DanCI.BOQ.Core.Planning;
 using DanCI.BOQ.Export;
 using Xunit;
 
@@ -83,6 +85,66 @@ namespace DanCI.BOQ.Tests
             Assert.All(v.Health.Where(h => h.Value.HasValue), h => Assert.InRange(h.Value.Value, 0.0, 1.0));
             DashboardVisuals withCharter = DashboardVisuals.Build(blocks, null, d, null, 72, "USD");
             Assert.Equal(0.72, withCharter.Health.First(h => h.Label == "Charte").Value.Value, 6);
+        }
+            [Fact]
+        public void Cartes_chiffres_et_fiche_des_niveaux_viennent_du_metre()
+        {
+            var (ctx, blocks) = Data();
+            BoqDashboard d = BoqDashboard.Build(ctx.Boq, ctx.Audit, ctx.Quantities, ctx.Project);
+            DashboardVisuals v = DashboardVisuals.Build(blocks, null, d, null, null, "USD");
+            KpiTile beton = v.Kpis.FirstOrDefault(k => k.Label == "Béton");
+            KeyQuantity key = d.KeyQuantities.FirstOrDefault(k => k.Kind == QuantityKinds.ConcreteVolume && k.Unit == BoqUnit.CubicMeter);
+            if (key != null)
+            {
+                Assert.NotNull(beton);
+                Assert.Equal(key.Value, beton.Value);
+                Assert.Equal(v.Levels.Count, beton.PerLevel.Count);
+            }
+            KpiTile count = v.Kpis.Last();
+            Assert.Equal("Éléments lus dans la maquette", count.Label);
+            Assert.Equal(d.ElementCount > 0 ? d.ElementCount : count.PerLevel.Sum(), count.Value);
+            foreach (LevelSlab s in v.Levels)
+            {
+                Assert.InRange(s.Items.Count, 0, 5);
+                Assert.All(s.Items, i => Assert.InRange(i.Bar, 0.0, 1.0));
+                Assert.All(s.Items, i => Assert.Contains(i.Origin, new[] { OriginText.Model, OriginText.Estimated, OriginText.Manual, "manquant" }));
+            }
+            Assert.InRange(v.Extract.Count, 1, DashboardVisuals.ExtractSize);
+            Assert.Equal(v.Extract.Select(e => e.Code).OrderBy(c => c, StringComparer.Ordinal), v.Extract.Select(e => e.Code));
+            Assert.Equal(d.HealthScore, v.HealthScore);
+        }
+
+        [Fact]
+        public void Origine_en_clair()
+        {
+            Assert.Equal("modèle", OriginText.OfShare(1m));
+            Assert.Equal("estimé", OriginText.OfShare(0m));
+            Assert.Equal("64 % modèle", OriginText.OfShare(0.64m));
+            Assert.Equal("estimé", OriginText.Of(Reliability.Estimated));
+        }
+
+        [Fact]
+        public void Simulation_4D_semaine_par_semaine_et_reel_seulement_si_saisi()
+        {
+            BoqResult boq = WorkPlanTests.RealisticBoqPublic();
+            WorkPlan plan = WorkPlanner.Build(boq, WorkPlanTests.LevelsPublic, "RDC", WorkPlanTests.SettingsPublic(), new DateTime(2027, 1, 4));
+            List<LevelBlock> blocks = LevelBreakdown.Build(boq, WorkPlanTests.LevelsPublic);
+            DashboardVisuals v = DashboardVisuals.Build(blocks, null, null, plan, null, "USD", new DateTime(2027, 2, 10));
+            Assert.True(v.HasWeeks);
+            Assert.Null(v.ActualProgress);
+            Assert.True(v.TodayWeek >= 0);
+            for (int w = 1; w < v.Weeks.Count; w++)
+            {
+                Assert.True(v.Weeks[w].Planned >= v.Weeks[w - 1].Planned);
+                for (int i = 0; i < v.Levels.Count; i++) Assert.True(v.Weeks[w].LevelProgress[i] >= v.Weeks[w - 1].LevelProgress[i] - 1e-9);
+            }
+            Assert.Equal(1.0, v.Weeks.Last().Planned, 6);
+            Assert.All(v.Weeks.Last().LevelProgress.Where((p, i) => plan.Tasks.Any(t => t.Level == v.Levels[i].Level)), p => Assert.Equal(1.0, p, 6));
+            plan.Tasks[0].ActualPercent = 100;
+            DashboardVisuals withActual = DashboardVisuals.Build(blocks, null, null, plan, null, "USD", new DateTime(2027, 2, 10));
+            Assert.NotNull(withActual.ActualProgress);
+            Assert.InRange(withActual.ActualProgress.Value, 0.0, 1.0);
+            Assert.Equal(-1, DashboardVisuals.Build(blocks, null, null, plan, null, "USD", new DateTime(2030, 1, 1)).TodayWeek);
         }
     }
 }

@@ -261,6 +261,32 @@ namespace DanCI.BOQ.UI.Views
 
         private void Splash_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => HideSplash();
 
+        // ---- Mode presentation (0.123.0) : plein ecran sans le menu de gauche ; un second clic revient.
+        private bool presenting;
+        private WindowState stateBeforePresenting;
+
+        private void PresentationMode_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                presenting = !presenting;
+                if (presenting)
+                {
+                    stateBeforePresenting = WindowState;
+                    NavColumn.Width = new GridLength(0);
+                    WindowState = WindowState.Maximized;
+                    PresentationText.Text = "✕  Quitter la présentation";
+                }
+                else
+                {
+                    NavColumn.Width = new GridLength(238);
+                    WindowState = stateBeforePresenting;
+                    PresentationText.Text = "▣  Mode présentation";
+                }
+            }
+            catch (System.Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Mode présentation.", ex); }
+        }
+
         // ---- Garde-fou (0.122.1) : la fenetre vit sur le fil de Revit. Une exception d'affichage non
         // interceptee (animation, dessin, liaison) fermerait Revit sans prevenir. Tant que la fenetre est
         // ouverte, ces exceptions sont journalisees (%AppData%\DanCI\BOQ\logs) et absorbees ; un message
