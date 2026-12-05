@@ -3903,6 +3903,15 @@ animait une couleur figée, ce que WPF refuse ; l'erreur, non interceptée, ferm
 - Calcul des visuels et historique « Ce qui a changé » : toute erreur est journalisée, l'analyse reste affichée.
 - Titres de section : mise à jour et reflet protégés.
 
+**0.122.2 (seconde vérification)** :
+- Boîte noire : si .NET doit malgré tout fermer Revit, la cause est d'abord écrite dans le journal DanCI
+  (« ERREUR FATALE signalée par .NET »). Rien n'est modifié, on ne fait que noter.
+- Repères dans le journal à chaque étape de fin d'analyse (affichage, historique, fin) : la dernière étape
+  atteinte avant un incident est visible.
+- Survol et clic sur le bâtiment, info-bulle du radar : protégés.
+- « Ce qui a changé » : clic sur une ligne sans cause renseignée ne provoque plus d'erreur.
+- La cause exacte du plantage n'est pas confirmée tant que le journal de l'utilisateur n'a pas été lu.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

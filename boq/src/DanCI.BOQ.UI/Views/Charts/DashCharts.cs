@@ -391,7 +391,9 @@ namespace DanCI.BOQ.UI.Views.Charts
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            int i = HitIndex(e.GetPosition(this));
+            int i;
+            try { i = HitIndex(e.GetPosition(this)); }
+            catch (Exception) { i = -1; }
             if (i != hover)
             {
                 hover = i;
@@ -412,11 +414,15 @@ namespace DanCI.BOQ.UI.Views.Charts
         protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
         {
             base.OnMouseLeftButtonUp(e);
-            int i = HitIndex(e.GetPosition(this));
-            DashboardVisuals v = Visuals;
-            if (i < 0 || v == null || i >= v.Levels.Count) return;
-            string level = v.Levels[i].Level;
-            if (LevelCommand?.CanExecute(level) == true) LevelCommand.Execute(level);
+            try
+            {
+                int i = HitIndex(e.GetPosition(this));
+                DashboardVisuals v = Visuals;
+                if (i < 0 || v == null || i >= v.Levels.Count) return;
+                string level = v.Levels[i].Level;
+                if (LevelCommand?.CanExecute(level) == true) LevelCommand.Execute(level);
+            }
+            catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Clic sur un étage du bâtiment.", ex); }
         }
     }
 
@@ -613,8 +619,12 @@ namespace DanCI.BOQ.UI.Views.Charts
         {
             base.OnMouseMove(e);
             DashboardVisuals v = Visuals;
-            ToolTip = v == null || v.Health.Count == 0 ? null : string.Join(Environment.NewLine, v.Health.Select(h =>
-                h.Label + " : " + (h.Value.HasValue ? (h.Value.Value * 100).ToString("0", Fr) + " %" : "—") + " — " + h.Detail));
+            try
+            {
+                ToolTip = v == null || v.Health == null || v.Health.Count == 0 ? null : string.Join(Environment.NewLine, v.Health.Select(h =>
+                    h.Label + " : " + (h.Value.HasValue ? (h.Value.Value * 100).ToString("0", Fr) + " %" : "—") + " — " + h.Detail));
+            }
+            catch (Exception) { ToolTip = null; }
         }
     }
 

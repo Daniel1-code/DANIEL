@@ -357,7 +357,7 @@ namespace DanCI.BOQ.UI.ViewModels
             LotFilter = null;
             SelectedTab = BoqTab;
             SelectedLine = Lines.FirstOrDefault(l => l.Code == row.Code);
-            Status = "Article " + row.Code + " : " + row.Cause.ToLowerInvariant() + " (avant " + row.Before + ", maintenant " + row.After + ").";
+            Status = "Article " + row.Code + " : " + (row.Cause ?? "changement").ToLowerInvariant() + " (avant " + row.Before + ", maintenant " + row.After + ").";
         }
 
         /// <summary>Clic sur un etage du batiment eclate : ouvre l'onglet Niveaux sur ce niveau.</summary>

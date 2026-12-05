@@ -36,6 +36,17 @@ namespace DanCI.BOQ.Addin
             }
 
             BoqLog.Info("==== Démarrage de " + ProductInfo.Name + " ====");
+            // Boite noire (0.122.1) : si Revit doit se fermer sur une erreur .NET, la cause est d'abord
+            // ecrite dans le journal DanCI (rien n'est intercepte ni modifie : on ne fait que noter).
+            try
+            {
+                AppDomain.CurrentDomain.UnhandledException += (s, e) =>
+                {
+                    try { BoqLog.Error("ERREUR FATALE signalée par .NET (Revit va se fermer) — fin de journal.", e.ExceptionObject as Exception); }
+                    catch (Exception) { /* le journal lui-meme ne doit rien relancer */ }
+                };
+            }
+            catch (Exception ex) { BoqLog.Warn("Boîte noire non installée : " + ex.Message); }
             foreach (string line in RuntimeReport.Build(host))
             {
                 BoqLog.Info(line);

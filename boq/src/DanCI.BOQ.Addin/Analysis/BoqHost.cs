@@ -2681,8 +2681,12 @@ namespace DanCI.BOQ.Addin.Analysis
                 lastIfcPath = null;
             }
             window?.ViewModel.SetLevels(AnalysisService.LevelNames(uidoc.Document));
+            // Reperes dans le journal (0.122.1) : en cas d'incident, la derniere etape atteinte y est visible.
+            BoqLog.Info("Analyse terminée : affichage du résultat dans la fenêtre.");
             ShowOutcome(outcome);
+            BoqLog.Info("Analyse : résultat affiché ; enregistrement de l'historique « Ce qui a changé ».");
             RecordAnalysis(uidoc.Document, outcome);
+            BoqLog.Info("Analyse : historique traité, fenêtre à jour.");
         }
 
         /// <summary>
