@@ -453,6 +453,51 @@ namespace DanCI.BOQ.Addin.Analysis
             return path;
         }
 
+        /// <summary>Devis illustre (PDF client court) dans le dossier des exports ; vue 3D du modele en page de garde.</summary>
+        public static string ExportIllustrated(Document doc, AnalysisOutcome outcome, DanCI.BOQ.Core.Model.ProjectInfo identity = null, CoverSettings cover = null,
+            DanCI.BOQ.Core.Planning.ProjectSchedule schedule = null)
+        {
+            DanCI.BOQ.Export.ExportContext ctx = BuildExportContext(doc, outcome, identity, cover, schedule);
+            string folder = OutputFolder(doc);
+            Directory.CreateDirectory(folder);
+            string stem = SafeName(doc.Title) + "_DanCI_" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+            try
+            {
+                ctx.DesignImages = DesignCapture.Capture(doc, Path.Combine(folder, stem + "_conception"), new List<string>()).Where(i => i.Is3D).ToList();
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Warn("Image du modèle non produite pour le devis illustré : " + ex.Message);
+            }
+            string path = Path.Combine(folder, stem + "_Devis_illustre.pdf");
+            DanCI.BOQ.Export.Pdf.IllustratedQuotePdf.Write(ctx, path);
+            BoqLog.Info("Devis illustré : " + path);
+            return path;
+        }
+
+        /// <summary>Devis illustre d'une analyse IFC : a cote du fichier IFC s'il est inscriptible, sinon Documents\DanCI\BOQ.</summary>
+        public static string ExportIfcIllustrated(string ifcPath, AnalysisOutcome outcome, DanCI.BOQ.Core.Model.ProjectInfo identity, CoverSettings cover,
+            DanCI.BOQ.Core.Planning.ProjectSchedule schedule)
+        {
+            DanCI.BOQ.Export.ExportContext ctx = BuildIfcExportContext(outcome, identity, cover, schedule);
+            string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "DanCI", "BOQ");
+            try
+            {
+                string dir = Path.GetDirectoryName(ifcPath);
+                string probe = Path.Combine(dir, ".danci-ecriture-" + Guid.NewGuid().ToString("N"));
+                File.WriteAllText(probe, string.Empty);
+                File.Delete(probe);
+                folder = dir;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { BoqLog.Warn("Dossier de l'IFC non inscriptible : " + ex.Message); }
+            Directory.CreateDirectory(folder);
+            string path = Path.Combine(folder, SafeName(Path.GetFileNameWithoutExtension(ifcPath)) + "_DanCI_IFC_" +
+                DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "_Devis_illustre.pdf");
+            DanCI.BOQ.Export.Pdf.IllustratedQuotePdf.Write(ctx, path);
+            BoqLog.Info("Devis illustré (IFC) : " + path);
+            return path;
+        }
+
         /// <summary>Devis Word d'une analyse IFC : a cote du fichier IFC s'il est inscriptible, sinon Documents\DanCI\BOQ.</summary>
         public static string ExportIfcWord(string ifcPath, AnalysisOutcome outcome, DanCI.BOQ.Core.Model.ProjectInfo identity, CoverSettings cover,
             DanCI.BOQ.Core.Planning.ProjectSchedule schedule)

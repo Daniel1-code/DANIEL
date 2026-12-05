@@ -1687,6 +1687,46 @@ namespace DanCI.BOQ.Addin.Analysis
 
         public void RequestExportWord() => Enqueue(ExportWord);
 
+        public void RequestExportIllustrated() => Enqueue(ExportIllustrated);
+
+        /// <summary>Devis illustre (0.122.0) : PDF client court, ecrit dans le dossier des exports puis ouvert.</summary>
+        private void ExportIllustrated(UIApplication app)
+        {
+            string path;
+            try
+            {
+                if (last != null && lastIfcPath != null && lastDocument == null)
+                {
+                    if (last.Boq == null) { SetStatus("Rien à exporter : le BOQ n'a pas été calculé (voir l'onglet Audit)."); return; }
+                    DanCI.BOQ.Core.Model.ProjectInfo id = window?.ViewModel.ProjectIdentity ?? new DanCI.BOQ.Core.Model.ProjectInfo();
+                    id.Name = last.DocumentTitle;
+                    path = AnalysisService.ExportIfcIllustrated(lastIfcPath, last, id, window?.ViewModel.ProjectCover, window?.ViewModel.ProjectSchedule);
+                }
+                else
+                {
+                    if (last == null || lastDocument == null || !lastDocument.IsValidObject) { SetStatus("Rien à exporter : lancez d'abord une analyse."); return; }
+                    if (last.Boq == null) { SetStatus("Rien à exporter : le BOQ n'a pas été calculé (configuration invalide, voir l'onglet Audit)."); return; }
+                    path = AnalysisService.ExportIllustrated(lastDocument, last, window?.ViewModel.ProjectIdentity, window?.ViewModel.ProjectCover, window?.ViewModel.ProjectSchedule);
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is ArgumentException)
+            {
+                BoqLog.Warn("Devis illustré en échec : " + ex);
+                SetStatus("Devis illustré en échec : " + ex.Message + " (PDF ouvert dans un lecteur ? fermez-le puis recommencez).");
+                return;
+            }
+            SetStatus("Devis illustré écrit : " + path);
+            try
+            {
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException)
+            {
+                SetStatus("Devis illustré écrit (aucun lecteur PDF sur ce poste) : " + path);
+                Process.Start(new ProcessStartInfo(Path.GetDirectoryName(path)) { UseShellExecute = true });
+            }
+        }
+
         public void RequestPreview() => Enqueue(Preview);
 
         /// <summary>Guide utilisateur PDF : maquettes annotees + vraies captures des onglets + tableau de bord et Gantt du projet analyse.</summary>
@@ -2642,6 +2682,46 @@ namespace DanCI.BOQ.Addin.Analysis
             }
             window?.ViewModel.SetLevels(AnalysisService.LevelNames(uidoc.Document));
             ShowOutcome(outcome);
+            RecordAnalysis(uidoc.Document, outcome);
+        }
+
+        /// <summary>
+        /// « Ce qui a changé » (0.122.0) : memorise l'analyse dans « &lt;projet&gt;_DanCI_analyses.json » (a cote du
+        /// fichier projet, jamais dans la maquette) et affiche les ecarts avec la precedente analyse differente.
+        /// Un echec d'ecriture n'empeche jamais l'analyse : il est signale dans le panneau et le journal.
+        /// </summary>
+        private void RecordAnalysis(Document doc, AnalysisOutcome outcome)
+        {
+            if (window == null) return;
+            if (outcome?.Boq == null || outcome.Failure != null)
+            {
+                window.ViewModel.SetChanges(null);
+                return;
+            }
+            try
+            {
+                string path = Core.Revisions.AnalysisHistory.PathFor(AnalysisService.ProjectFilePath(doc));
+                var issues = new List<BoqIssue>();
+                Core.Revisions.AnalysisHistoryFile history = Core.Revisions.AnalysisHistory.Load(path, issues);
+                DanCI.BOQ.Core.Model.ProjectInfo identity = window.ViewModel.ProjectIdentity ?? AnalysisService.ReadProjectInfo(doc);
+                Core.Revisions.BoqSnapshot current = Core.Revisions.BoqSnapshot.From(outcome.Boq, identity,
+                    Core.Validation.QuantityFingerprint.Compute(outcome.Quantities), DateTime.Now);
+                Core.Revisions.RevisionComparison cmp = Core.Revisions.AnalysisHistory.Record(history, current, outcome.ScopeDescription);
+                string note = null;
+                if (issues.Count > 0)
+                {
+                    note = "Historique des analyses illisible (" + issues[0].Message + ") : un nouvel historique commence.";
+                    BoqLog.Warn(note);
+                }
+                Core.Revisions.AnalysisHistory.Save(path, history);
+                window.ViewModel.SetChanges(DanCI.BOQ.UI.ViewModels.ChangesViewModel.From(cmp, cmp == null ? note : null));
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is ArgumentException)
+            {
+                BoqLog.Warn("Historique des analyses non enregistré : " + ex.Message);
+                window.ViewModel.SetChanges(DanCI.BOQ.UI.ViewModels.ChangesViewModel.From(null,
+                    "Historique des analyses non enregistré (" + ex.Message + ") : la comparaison n'est pas disponible."));
+            }
         }
 
         private void Select(UIApplication app, IReadOnlyCollection<ElementRef> refs)
@@ -2715,6 +2795,8 @@ namespace DanCI.BOQ.Addin.Analysis
             }
             vm.SetLevels(outcome.LevelElevations.OrderBy(kv => kv.Value).Select(kv => kv.Key));
             ShowOutcome(outcome);
+            vm.SetChanges(DanCI.BOQ.UI.ViewModels.ChangesViewModel.From(null,
+                "Analyse d'un IFC : « Ce qui a changé » compare les analyses de la maquette Revit ouverte, pas les fichiers IFC."));
             SetStatus("IFC analysé : " + outcome.ScopeDescription + ". Prix et paramètres : ceux du projet ouvert. Exporter crée les fichiers à côté de l'IFC.");
         });
 

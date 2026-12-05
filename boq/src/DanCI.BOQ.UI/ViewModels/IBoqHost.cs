@@ -25,6 +25,8 @@ namespace DanCI.BOQ.UI.ViewModels
 
         /// <summary>Devis Word (.docx) seul, ouvert aussitot dans Word.</summary>
         void RequestExportWord();
+        /// <summary>Devis illustré (PDF client court : garde, coup d'œil par niveau, détail) ; l'ouvre aussitôt.</summary>
+        void RequestExportIllustrated();
 
         /// <summary>Apercu avant export : pages du PDF et feuilles du classeur, sans rien ecrire.</summary>
         void RequestPreview();

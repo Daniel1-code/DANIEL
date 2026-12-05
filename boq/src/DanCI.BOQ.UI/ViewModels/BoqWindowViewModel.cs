@@ -50,6 +50,7 @@ namespace DanCI.BOQ.UI.ViewModels
             AnalyzeCommand = new RelayCommand(_ => Analyze(), _ => !IsBusy);
             ExportCommand = new RelayCommand(_ => host.RequestExport(), _ => !IsBusy && outcome?.Boq != null);
             ExportWordCommand = new RelayCommand(_ => host.RequestExportWord(), _ => !IsBusy && outcome?.Boq != null);
+            ExportIllustratedCommand = new RelayCommand(_ => host.RequestExportIllustrated(), _ => !IsBusy && outcome?.Boq != null);
             PreviewCommand = new RelayCommand(_ =>
             {
                 Status = "Préparation de l'aperçu (PDF et Excel)…";
@@ -80,6 +81,7 @@ namespace DanCI.BOQ.UI.ViewModels
             SaveSettingsCommand = new RelayCommand(_ => SaveSettings(), _ => !IsBusy);
             DashboardNavigateCommand = new RelayCommand(DashboardNavigate);
             DashboardLevelCommand = new RelayCommand(OpenDashboardLevel);
+            ChangedLineCommand = new RelayCommand(OpenChangedLine);
             ShowChartCommand = new RelayCommand(_ => host.RequestShowChart());
             SchedulesCommand = new RelayCommand(_ => host.RequestSchedules(), _ => !IsBusy && outcome?.Boq != null);
             DashboardSelectCommand = new RelayCommand(DashboardSelect, p => p != null && outcome?.Boq != null);
@@ -222,6 +224,7 @@ namespace DanCI.BOQ.UI.ViewModels
 
         public ICommand DashboardNavigateCommand { get; }
         public ICommand DashboardLevelCommand { get; }
+        public ICommand ChangedLineCommand { get; }
         public ICommand DashboardSelectCommand { get; }
         public ICommand ClearLotFilterCommand { get; }
         public ICommand ToggleBoardCommand { get; }
@@ -329,6 +332,32 @@ namespace DanCI.BOQ.UI.ViewModels
                     Navigate(tile.Target);
                     return;
             }
+        }
+
+        private ChangesViewModel changes = ChangesViewModel.Empty;
+
+        /// <summary>« Ce qui a changé » depuis la précédente analyse différente (0.122.0).</summary>
+        public ChangesViewModel Changes
+        {
+            get => changes;
+            private set => Set(ref changes, value ?? ChangesViewModel.Empty);
+        }
+
+        public void SetChanges(ChangesViewModel value) => Changes = value;
+
+        /// <summary>Clic sur une ligne de « Ce qui a changé » : le BOQ s'ouvre sur cet article.</summary>
+        private void OpenChangedLine(object p)
+        {
+            if (!(p is ChangeRow row)) return;
+            if (!row.InBoq)
+            {
+                Status = "Article " + row.Code + " : il n'existe plus dans le devis (ligne supprimée depuis l'analyse précédente).";
+                return;
+            }
+            LotFilter = null;
+            SelectedTab = BoqTab;
+            SelectedLine = Lines.FirstOrDefault(l => l.Code == row.Code);
+            Status = "Article " + row.Code + " : " + row.Cause.ToLowerInvariant() + " (avant " + row.Before + ", maintenant " + row.After + ").";
         }
 
         /// <summary>Clic sur un etage du batiment eclate : ouvre l'onglet Niveaux sur ce niveau.</summary>
@@ -2088,6 +2117,7 @@ namespace DanCI.BOQ.UI.ViewModels
 
         /// <summary>Devis Word seul (.docx), ouvert dans Word.</summary>
         public ICommand ExportWordCommand { get; }
+        public ICommand ExportIllustratedCommand { get; }
         public ICommand PreviewCommand { get; }
         public ICommand SelectLineCommand { get; }
         public ICommand SelectContributionCommand { get; }

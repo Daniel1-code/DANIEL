@@ -639,6 +639,8 @@
                                 ToolTip="Voir le PDF page par page et le classeur Excel feuille par feuille AVANT d'écrire les fichiers."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Eye}"/><TextBlock Text="Aperçu…" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
                         <Button Command="{Binding ExportWordCommand}" Tag="word" Margin="0,0,4,0"
                                 ToolTip="Crée seulement le devis Word (.docx), modifiable, et l'ouvre aussitôt dans Word. Même contenu que le PDF : page de garde, note de méthode, BOQ, BPU, hypothèses, récapitulatifs, totaux, visas."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Descriptive}"/><TextBlock Text="Devis Word" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
+                        <Button Command="{Binding ExportIllustratedCommand}" Tag="violet" Margin="0,0,4,0"
+                                ToolTip="Devis illustré : un PDF court prêt à envoyer au client (page de garde à votre logo, bâtiment étage par étage, résumé par corps d'état, détail avec vos prix unitaires). Il s'ouvre aussitôt."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Levels}"/><TextBlock Text="Devis illustré" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
                         <Button Command="{Binding ExportCommand}" Tag="green" FontWeight="SemiBold"
                                 ToolTip="Classeur Excel (page de garde, BOQ à formules vivantes, récapitulatif, détail du métré, audit, hypothèses), PDF prêt à signer, devis Word modifiable, planning MS Project et CSV bruts."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Download}"/><TextBlock Text="Exporter Excel / PDF / Word" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
                     </WrapPanel>
@@ -1460,6 +1462,109 @@
                                     <StackPanel>
                                         <v:SectionTitle Title="COURBE EN S DES DÉPENSES" Subtitle="Montant cumulé du planning, mois par mois" Accent="#FFFF4FA3" Icon="{x:Static vm:NavIcons.Planning}"/>
                                         <ch:SCurveChart Height="180" Visuals="{Binding Visuals}"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <!-- CE QUI A CHANGE · DEVIS ILLUSTRE (0.122.0) -->
+                            <Grid Margin="0,6,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="3*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="2*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource Chic.Panel}" DataContext="{Binding DataContext.Changes, RelativeSource={RelativeSource AncestorType=Window}}">
+                                    <StackPanel>
+                                        <v:SectionTitle Title="CE QUI A CHANGÉ" Subtitle="Depuis la précédente analyse de la maquette (même périmètre)" Accent="#FF38E0A0"
+                                                        Icon="{x:Static vm:NavIcons.Tracking}" Chip="{Binding Chip}"/>
+                                        <TextBlock Text="{Binding Header}" Style="{StaticResource Optional}" Foreground="{DynamicResource Fx.Muted}" FontSize="10.5"/>
+                                        <TextBlock Text="{Binding DeltaText}" Style="{StaticResource Optional}" Foreground="{Binding DeltaColor}" FontFamily="Segoe UI Light" FontSize="22" Margin="0,4,0,0"/>
+                                        <TextBlock Text="{Binding Counts}" Style="{StaticResource Optional}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                        <TextBlock Text="{Binding Message}" Style="{StaticResource Optional}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,6"/>
+                                        <ItemsControl ItemsSource="{Binding Rows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Style="{StaticResource Hit}" Command="{Binding DataContext.ChangedLineCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
+                                                            ToolTip="Cliquer pour ouvrir cet article dans le BOQ">
+                                                        <Border Padding="6,4" Margin="0,0,0,3" CornerRadius="6" Background="#0DFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="22"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                    <ColumnDefinition Width="110"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Text="{Binding Arrow}" Foreground="{Binding Color}" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
+                                                                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                                                    <TextBlock TextTrimming="CharacterEllipsis" FontSize="11.5">
+                                                                        <Run Text="{Binding Code, Mode=OneWay}" Foreground="{DynamicResource Fx.Muted}"/>
+                                                                        <Run Text="{Binding Designation, Mode=OneWay}"/>
+                                                                    </TextBlock>
+                                                                    <TextBlock Text="{Binding Cause}" Foreground="{Binding Color}" FontSize="10"/>
+                                                                </StackPanel>
+                                                                <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Sub}" Margin="0,0,10,0">
+                                                                    <Run Text="{Binding Before, Mode=OneWay}"/><Run Text="  →  "/><Run Text="{Binding After, Mode=OneWay}" FontWeight="SemiBold"/>
+                                                                </TextBlock>
+                                                                <TextBlock Grid.Column="3" Text="{Binding DeltaText}" Foreground="{Binding Color}" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="{Binding MoreText}" Style="{StaticResource Optional}" Foreground="{DynamicResource Fx.Muted}" FontSize="10" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
+                                    <StackPanel>
+                                        <v:SectionTitle Title="DEVIS ILLUSTRÉ" Subtitle="Un PDF prêt à envoyer au client, à vos couleurs" Accent="#FF4F8BFF"
+                                                        Icon="{x:Static vm:NavIcons.Descriptive}" Chip="PDF"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="150"/>
+                                                <ColumnDefinition Width="12"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <!-- Apercu miniature de la page de garde -->
+                                            <Border CornerRadius="6" Background="#FFF7FAFD" Height="196" VerticalAlignment="Top" ClipToBounds="True">
+                                                <Border.Effect><DropShadowEffect Color="#FF4F8BFF" BlurRadius="16" ShadowDepth="0" Opacity="0.45"/></Border.Effect>
+                                                <StackPanel>
+                                                    <Border Background="#FF0B1730" CornerRadius="6,6,0,0" Padding="9,8">
+                                                        <StackPanel>
+                                                            <TextBlock Text="Votre entreprise" Foreground="#FFF2F6FF" FontSize="9" FontWeight="SemiBold"/>
+                                                            <TextBlock Text="DEVIS ESTIMATIF" Foreground="#FF6FD3E6" FontSize="7" Margin="0,8,0,0"/>
+                                                            <TextBlock Text="{Binding Title}" Foreground="#FFF2F6FF" FontSize="11" FontFamily="Segoe UI Light" TextTrimming="CharacterEllipsis"/>
+                                                            <v:DanciEmblem Width="26" Height="26" HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <ItemsControl ItemsSource="{Binding Visuals.Trades}" Margin="9,6,9,0">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <DockPanel Margin="0,0,0,3">
+                                                                    <TextBlock DockPanel.Dock="Right" Foreground="#FF6B7A90" FontSize="8.5"><Run Text="{Binding ArticleCount, Mode=OneWay}"/><Run Text=" art."/></TextBlock>
+                                                                    <TextBlock Text="{Binding Trade}" Foreground="#FF1E2A3B" FontSize="9" TextTrimming="CharacterEllipsis"/>
+                                                                </DockPanel>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Border>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="✓  Page de garde avec votre logo" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5" Margin="0,0,0,5"/>
+                                                <TextBlock Text="✓  Le bâtiment, étage par étage" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5" Margin="0,0,0,5"/>
+                                                <TextBlock Text="✓  Résumé par corps d'état" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5" Margin="0,0,0,5"/>
+                                                <TextBlock Text="✓  Vos prix unitaires, jamais inventés" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5" Margin="0,0,0,5"/>
+                                                <TextBlock Text="Un article sans prix est écrit « à chiffrer ». Le dossier complet (méthode, hypothèses, audit) reste le PDF « Exporter »."
+                                                           Foreground="{DynamicResource Fx.Muted}" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,10"/>
+                                                <Button Command="{Binding DataContext.ExportIllustratedCommand, RelativeSource={RelativeSource AncestorType=Window}}" Tag="violet" HorizontalAlignment="Left" FontWeight="SemiBold"
+                                                        ToolTip="Crée le devis illustré (PDF) et l'ouvre aussitôt.">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Download}"/>
+                                                        <TextBlock Text="Générer le PDF" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
                                     </StackPanel>
                                 </Border>
                             </Grid>

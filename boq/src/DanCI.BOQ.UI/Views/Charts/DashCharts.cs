@@ -188,12 +188,12 @@ namespace DanCI.BOQ.UI.Views.Charts
             double cardW = W >= 620 ? 250 : 0;                     // fiche du niveau a droite si la place le permet
             double labelW = Math.Min(190, Math.Max(120, W * 0.26)); // noms des niveaux a gauche
             double drawW = W - cardW - labelW - 16;
-            double half = Math.Max(40, Math.Min(drawW / 2 - 6, 150)); // demi-largeur du losange
             double cx = labelW + drawW / 2;
-            double thick = Math.Max(6, Math.Min(16, (H - 40) / (n * 4.0)));
+            double thick = Math.Max(6, Math.Min(16, (H - 40) / (n * 5.0)));
             double bottomPad = v.Unassigned != null ? 30 : 12;
-            double available = H - bottomPad - half - 14;              // la face du dessus deborde de half/2 en haut et en bas
-            double step = Math.Max(thick + 4, Math.Min(64, available / Math.Max(1, n)));
+            // Demi-largeur du losange : la pile (etages ecartes d'une demi-profondeur) tient dans la hauteur.
+            double half = Math.Max(24, Math.Min(Math.Min(drawW / 2 - 6, 150), (H - bottomPad - 30 - thick) / (1 + 0.55 * (n - 1))));
+            double step = Math.Max(thick + 6, half * 0.55);
             double baseY = H - bottomPad - half / 2 - thick;
 
             // Ombre au sol

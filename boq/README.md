@@ -3878,6 +3878,14 @@ Le kit personnel de l'éditeur (hors dépôt) contient :
 - **Titres de section** : tuile d'icône à la couleur de la section, sous-titre, étiquette (« clic = … ») et ligne lumineuse.
 - Calcul dans `DashboardVisuals` (Core), testé (`DashboardVisualsTests`). Non testé dans Revit : seule la compilation est vérifiée.
 
+## 4 sexagies-quater. « Ce qui a changé » et devis illustré (0.122.0)
+
+Étape 3 de la nouvelle présentation.
+
+- **Ce qui a changé** (tableau de bord) : chaque analyse de la maquette Revit est mémorisée dans `<projet>_DanCI_analyses.json`, à côté du fichier projet (jamais dans la maquette ; 20 analyses différentes au plus). Le panneau compare l'analyse courante à la **précédente analyse différente du même périmètre** (modèle entier, vue, sélection… ne sont jamais mélangés) : écart TTC, lignes modifiées / ajoutées / supprimées, quantité avant → après, cause (quantité, prix, les deux). Une analyse identique n'est pas rememorisée : relancer l'analyse ne fait pas disparaître les changements. Clic sur une ligne : BOQ sur l'article. Comparaison réalisée par le moteur des révisions existant (`RevisionComparer`). Analyses IFC : non comparées (message).
+- **Devis illustré** (bouton « Devis illustré » et panneau du tableau de bord) : PDF court pour le client — page de garde (logo de l'entreprise et du client, projet, date, total TTC, vue 3D ou dessin du bâtiment), « le projet en un coup d'œil » (bâtiment étage par étage avec le montant de chaque niveau, tableau par niveau, barres par corps d'état), puis le détail lot par lot (quantité, P.U., montant), les totaux et les cases de signature. Un article sans prix est « à chiffrer », jamais estimé ; le total est alors marqué provisoire. Écrit dans le dossier des exports et ouvert aussitôt.
+- Tests : `AnalysisHistoryTests`, `IllustratedQuoteTests`. Exemple livré : `Exemple_Devis_illustre_DanCI_0.122.0.pdf`. Non testé dans Revit : seule la compilation est vérifiée (le PDF exemple, lui, a été généré et relu).
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

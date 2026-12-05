@@ -921,7 +921,13 @@ namespace DanCI.BOQ.Export.Pdf
                     "Béton par niveau : m³ NETS mesurés (articles en m³ des lots 02 Fondations et 03 Béton armé), sans pertes.",
                     "Santé du devis et de la maquette : prix renseignés, fiabilité (part mesurée), note de santé, score de la charte de modélisation, lignes classées. « — » = information absente.",
                     "Articles par corps d'état : un anneau par corps d'état, longueur = part du montant (sans aucun prix : part du nombre d'articles, et la légende l'indique).",
-                    "Courbe en S des dépenses : montant cumulé du planning mois par mois, avec le repère « aujourd'hui ». Sans planning chiffré, le graphique l'écrit au lieu de dessiner.");
+                    "Courbe en S des dépenses : montant cumulé du planning mois par mois, avec le repère « aujourd'hui ». Sans planning chiffré, le graphique l'écrit au lieu de dessiner.",
+                    "Ce qui a changé : chaque analyse de la maquette est mémorisée (fichier « <projet>_DanCI_analyses.json » à côté du fichier projet, jamais dans la maquette). " +
+                    "Le panneau compare l'analyse courante à la précédente analyse DIFFÉRENTE du même périmètre : écart TTC, lignes modifiées, ajoutées, supprimées, " +
+                    "quantité avant → après. Relancer l'analyse sans rien changer ne fait pas disparaître les changements. Clic sur une ligne : le BOQ s'ouvre sur cet article.",
+                    "Devis illustré (bouton de la barre d'outils ou « Générer le PDF ») : un PDF court pour le client — page de garde à votre logo avec le total TTC, " +
+                    "le bâtiment étage par étage et le résumé par corps d'état, puis le détail lot par lot avec vos prix unitaires. Un article sans prix est écrit « à chiffrer ». " +
+                    "Le dossier complet (méthode, hypothèses, audit, visas) reste le PDF du bouton « Exporter ».");
                 Figure(col, dashboardSvg, "Exemple : tableau de bord exporté par l'extension (projet exemple).", 300);
                 H2(col, "La planche « Dynamique du devis » est manipulable");
                 P(col, "Le bouton « Planche » affiche la même planche que le PDF, mais elle n'est pas une simple image : survolez-la, chaque zone s'éclaire et une bulle donne le chiffre exact.");

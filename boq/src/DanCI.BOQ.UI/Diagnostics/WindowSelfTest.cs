@@ -292,6 +292,7 @@ namespace DanCI.BOQ.UI.Diagnostics
             public void RequestSelection(IReadOnlyCollection<ElementRef> elements) { }
             public void RequestExport() { }
             public void RequestExportWord() { }
+            public void RequestExportIllustrated() { }
             public void RequestShowChart() { }
             public void RequestSchedules() { }
             public void RequestExcavation3D(IReadOnlyList<ElementQuantity> excavations) { }
