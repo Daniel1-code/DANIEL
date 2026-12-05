@@ -3962,6 +3962,12 @@ l'animation démarre **après** le premier dessin. Il est montré **à chaque ou
 session Revit) et même si Windows réduit les animations (il dure ~2,6 s ; un clic le passe). Filet de sécurité : il
 s'efface au plus tard après 8 s. Le journal note « Écran d'ouverture DanCI : animation lancée ». **Non testé dans Revit.**
 
+**0.127.0 (style clair : titres lisibles)** : le grand titre de la page était peint en blanc fixe, donc invisible sur
+l'interface blanche. Il prend maintenant la couleur du style choisi (bleu nuit sur fond clair, blanc sur fond sombre),
+reflet compris, et change en direct avec Paramètres > Interface. Même correction pour le titre de l'onglet
+sélectionné (la couleur de l'onglet reste sur le liseré et la pastille) et pour le texte des pastilles de filtre
+cochées. Le tableau de bord reste volontairement sombre dans les deux styles. **Non testé dans Revit.**
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

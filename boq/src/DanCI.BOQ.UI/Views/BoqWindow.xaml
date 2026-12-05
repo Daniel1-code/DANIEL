@@ -62,8 +62,8 @@
                                         Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
                                 <Setter TargetName="bar" Property="Opacity" Value="1"/>
                                 <Setter TargetName="dot" Property="Opacity" Value="1"/>
-                                <Setter Property="Foreground"
-                                        Value="{Binding Tag, RelativeSource={RelativeSource Self}, TargetNullValue=#FF00E5FF}"/>
+                                <!-- Texte lisible sur la plaque (claire en style classique) ; la couleur de l'onglet reste sur le liseré et la pastille. -->
+                                <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Title}"/>
                                 <Setter Property="FontWeight" Value="Bold"/>
                                 <Setter Property="Panel.ZIndex" Value="1"/>
                             </Trigger>
@@ -1055,26 +1055,8 @@
                                 <Run Text="{Binding PageGroup, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}"/><Run Text="  ›  " Foreground="{DynamicResource Fx.Chic.Sub}"/><Run Text="{Binding PageTitle, Mode=OneWay}" Foreground="{Binding PageAccent}"/>
                             </TextBlock>
                             <!-- Grand titre : reflet lumineux qui passe ; les lettres se « decodent » au changement de page. -->
-                            <TextBlock x:Name="PageTitleText" FontSize="23" FontWeight="SemiBold" Margin="0,1,0,0">
-                                <TextBlock.Foreground>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                        <LinearGradientBrush.RelativeTransform><TranslateTransform X="-1"/></LinearGradientBrush.RelativeTransform>
-                                        <GradientStop Color="#FFFFFFFF" Offset="0.35"/>
-                                        <GradientStop Color="#FFBFF6FF" Offset="0.5"/>
-                                        <GradientStop Color="#FFFFFFFF" Offset="0.65"/>
-                                    </LinearGradientBrush>
-                                </TextBlock.Foreground>
-                                <TextBlock.Triggers>
-                                    <EventTrigger RoutedEvent="Loaded">
-                                        <BeginStoryboard>
-                                            <Storyboard RepeatBehavior="Forever" Duration="0:0:5">
-                                                <DoubleAnimation Storyboard.TargetProperty="(TextBlock.Foreground).(Brush.RelativeTransform).(TranslateTransform.X)"
-                                                                 From="-1" To="1" Duration="0:0:1.8" BeginTime="0:0:1.5"/>
-                                            </Storyboard>
-                                        </BeginStoryboard>
-                                    </EventTrigger>
-                                </TextBlock.Triggers>
-                            </TextBlock>
+                            <!-- Couleur et reflet poses par le code (PaintPageTitle) : suivent le style choisi (0.127.0). -->
+                            <TextBlock x:Name="PageTitleText" FontSize="23" FontWeight="SemiBold" Margin="0,1,0,0" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             <!-- Trait lumineux de la couleur de la page -->
                             <Border x:Name="PageUnderline" Height="3" Width="70" HorizontalAlignment="Left" CornerRadius="2" Margin="0,3,0,0" Background="{Binding PageAccent}">
                                 <Border.OpacityMask>
@@ -3347,7 +3329,7 @@
                                                 <Trigger Property="IsChecked" Value="True">
                                                     <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Fx.Chic.ChipOn}"/>
                                                     <Setter TargetName="Chip" Property="BorderBrush" Value="#FF00E5FF"/>
-                                                    <Setter TargetName="Txt" Property="Foreground" Value="#FFFFFFFF"/>
+                                                    <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource Fx.Chic.Title}"/>
                                                     <Setter TargetName="Txt" Property="FontWeight" Value="SemiBold"/>
                                                 </Trigger>
                                             </ControlTemplate.Triggers>

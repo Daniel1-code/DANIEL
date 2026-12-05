@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Markup;
+using System.Windows.Media;
 using DanCI.BOQ.UI.ViewModels;
 
 namespace DanCI.BOQ.UI.Views
@@ -15,7 +16,7 @@ namespace DanCI.BOQ.UI.Views
             DanCI.BOQ.UI.Themes.ThemeColors.Attach(Resources);
             // Le tableau de bord reste un cockpit sombre, meme en style classique.
             DanCI.BOQ.UI.Themes.ThemeColors.Attach(DashboardRoot.Resources, darkOnly: true);
-            System.EventHandler onStyle = (s, e) => ApplyTheme();
+            System.EventHandler onStyle = (s, e) => { ApplyTheme(); PaintPageTitle(); };
             DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged += onStyle;
             Closed += (s, e) => DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= onStyle;
             // Formats francais (1 234,56) dans toutes les liaisons.
@@ -152,6 +153,7 @@ namespace DanCI.BOQ.UI.Views
             var vm = ViewModel;
             if (vm == null) return;
             PageTitleText.Text = vm.PageTitle;
+            PaintPageTitle();
             vm.PropertyChanged += (s, e) =>
             {
                 if (e.PropertyName == nameof(BoqWindowViewModel.PageTitle)) AnimatePageTitle(vm.PageTitle);
@@ -168,6 +170,42 @@ namespace DanCI.BOQ.UI.Views
                 PageHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, breathe);
             }
             SizeUnderline(vm.PageTitle, false);
+        }
+
+        /// <summary>
+        /// Grand titre (0.127.0) : couleur du style choisi (fonce sur fond clair, clair sur fond sombre) et
+        /// reflet qui passe toutes les 5 s, d'une teinte voisine pour rester lisible.
+        /// </summary>
+        private void PaintPageTitle()
+        {
+            try
+            {
+                bool light = DanCI.BOQ.UI.Themes.ThemeColors.IsClassic;
+                Color ink = (TryFindResource("Fx.Chic.Title") as SolidColorBrush)?.Color ?? (light ? Color.FromRgb(0x12, 0x30, 0x5A) : Colors.White);
+                Color shine = light ? Color.FromRgb(0x0A, 0x9C, 0xC4) : Color.FromRgb(0xBF, 0xF6, 0xFF);
+                var move = new TranslateTransform(-1, 0);
+                var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0), RelativeTransform = move };
+                brush.GradientStops.Add(new GradientStop(ink, 0.35));
+                brush.GradientStops.Add(new GradientStop(shine, 0.5));
+                brush.GradientStops.Add(new GradientStop(ink, 0.65));
+                PageTitleText.Foreground = brush;
+                if (!DanciEmblem.AnimationsAllowed) return;
+                var sweep = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames
+                {
+                    Duration = new Duration(System.TimeSpan.FromSeconds(5)),
+                    RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
+                };
+                sweep.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteDoubleKeyFrame(-1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.Zero)));
+                sweep.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(-1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(1.5))));
+                sweep.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(3.3))));
+                sweep.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(5))));
+                move.BeginAnimation(TranslateTransform.XProperty, sweep);
+            }
+            catch (System.Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Couleur du grand titre non appliquée : " + ex.Message);
+                PageTitleText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "Fx.Chic.Title");
+            }
         }
 
         private void AnimatePageTitle(string title)
