@@ -396,3 +396,42 @@ namespace DanCI.Studio.Tests
         }
     }
 }
+
+namespace DanCI.Studio.Tests
+{
+    /// <summary>
+    /// Revit cherche la classe de disponibilite d'un bouton dans la DLL de la commande. Une classe venant d'une autre
+    /// DLL (ex. DanCI.Studio.RevitCommon) laisse le bouton grise pour toujours (erreur des versions 0.2.0 et 0.3.0).
+    /// </summary>
+    public class RibbonAvailabilityTests
+    {
+        public static IEnumerable<object[]> Addins() =>
+            Directory.EnumerateDirectories(Path.Combine(Paths.StudioRoot, "src"), "*.Addin").Select(d => new object[] { Path.GetFileName(d) });
+
+        [Theory]
+        [MemberData(nameof(Addins))]
+        public void Classes_de_disponibilite_declarees_dans_chaque_extension(string addin)
+        {
+            string dir = Path.Combine(Paths.StudioRoot, "src", addin);
+            string[] files = Directory.EnumerateFiles(dir, "*.cs", SearchOption.AllDirectories)
+                .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar))
+                .ToArray();
+            string all = string.Join("\n", files.Select(File.ReadAllText));
+            var used = System.Text.RegularExpressions.Regex.Matches(all, @"AvailabilityClassName\s*=\s*typeof\((\w+)\)")
+                .Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value).ToList();
+            used.AddRange(System.Text.RegularExpressions.Regex.Matches(all, @"AddCommonButtons\([^;]*typeof\((\w+)\)\);")
+                .Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value));
+            Assert.NotEmpty(used);
+            foreach (string cls in used.Distinct())
+                Assert.Matches(@"class\s+" + cls + @"\s*:", all);
+        }
+
+        [Fact]
+        public void La_base_commune_ne_fournit_que_des_classes_abstraites()
+        {
+            string ribbon = File.ReadAllText(Path.Combine(Paths.StudioRoot, "src", "DanCI.Studio.RevitCommon", "Ribbon.cs"));
+            Assert.DoesNotMatch(@"(?m)^\s*public\s+sealed\s+class\s+\w*Available\b", ribbon); // hors commentaires
+            Assert.Contains("CheckAvailability(alwaysAvailable, settings)", ribbon);
+        }
+    }
+}

@@ -60,7 +60,7 @@ namespace DanCI.ChangeTracker.Addin
                 LargeImage = Icons.Compare(32), Image = Icons.Compare(16)
             });
             panel.AddSeparator();
-            StudioRibbon.AddCommonButtons(panel, Host.Shared, "DanCI_CT", typeof(SettingsCommand), typeof(LicenseCommand), typeof(AboutCommand));
+            StudioRibbon.AddCommonButtons(panel, Host.Shared, "DanCI_CT", typeof(SettingsCommand), typeof(LicenseCommand), typeof(AboutCommand), typeof(AlwaysAvailable));
             snap.Enabled = enabled;
             compare.Enabled = enabled;
         }

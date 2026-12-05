@@ -3,7 +3,7 @@
 **But :** contrôler la santé d'une maquette Revit, donner une note sur 100, dire pour chaque point
 pourquoi il compte et comment le corriger dans Revit, et suivre l'évolution d'un diagnostic à l'autre.
 
-Version **0.3.0** (même fonctionnement que 0.2.0 ; livrée avec BIM Planning) — compilée pour Revit 2025, 2026 et 2027 et testée **hors de Revit** (tests
+Version **0.3.1** (même fonctionnement que 0.2.0 ; livrée avec BIM Planning) — compilée pour Revit 2025, 2026 et 2027 et testée **hors de Revit** (tests
 automatiques des contrôles, de la note, des seuils, de l'historique, des textes FR/EN et des
 rapports). **Pas encore essayée dans Revit** : voir § 6.
 

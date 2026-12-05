@@ -136,9 +136,9 @@ restent « à valider ».
 
 | Vague | N° | Extension | Ce qu'elle réutilise | État |
 |---|---|---|---|---|
-| 1 | 06 | Change Tracker | métré et prix du BOQ, « Ce qui a changé » | **0.3.0 livrée — à valider dans Revit** |
-| 1 | 01 | BIM Doctor | base commune, style de rapport du BOQ | **0.3.0 livrée — à valider dans Revit** |
-| 2 | 03 | BIM Planning 4D & 5D | n'ajoute que ce que le BOQ n'a pas : import P6 / MS Project / CSV, rattachement, couleurs 4D dans Revit (Gantt, courbe en S, 5D restent dans le BOQ) | **0.3.0 livrée — à valider dans Revit** |
+| 1 | 06 | Change Tracker | métré et prix du BOQ, « Ce qui a changé » | **0.3.1 livrée — à valider dans Revit** |
+| 1 | 01 | BIM Doctor | base commune, style de rapport du BOQ | **0.3.1 livrée — à valider dans Revit** |
+| 2 | 03 | BIM Planning 4D & 5D | n'ajoute que ce que le BOQ n'a pas : import P6 / MS Project / CSV, rattachement, couleurs 4D dans Revit (Gantt, courbe en S, 5D restent dans le BOQ) | **0.3.1 livrée — à valider dans Revit** |
 | 2 | 04 | Smart Coordination | — | à faire |
 | 2 | 02 | Auto Documentation | — | à faire |
 | 3 | 05 | Structural Detailing | DanCI Structural Studio (racine du dépôt) | à faire — règles validées par un ingénieur |

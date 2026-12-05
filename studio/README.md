@@ -16,10 +16,14 @@ et le Sahel. Chaque extension a sa licence ; un pack ouvre les 10.
 
 | N° | Extension | Version | État |
 |---|---|---|---|
-| 06 | Change Tracker | 0.3.0 | compilée 2025/2026/2027, tests automatiques OK, **pas encore essayée dans Revit** |
-| 01 | BIM Doctor | 0.3.0 | compilée 2025/2026/2027, tests automatiques OK, **pas encore essayée dans Revit** |
-| 03 | BIM Planning | 0.3.0 | compilée 2025/2026/2027, tests automatiques OK, **pas encore essayée dans Revit ni avec de vrais fichiers P6 / MS Project** |
+| 06 | Change Tracker | 0.3.1 | compilée 2025/2026/2027, tests automatiques OK, **pas encore essayée dans Revit** |
+| 01 | BIM Doctor | 0.3.1 | compilée 2025/2026/2027, tests automatiques OK, **pas encore essayée dans Revit** |
+| 03 | BIM Planning | 0.3.1 | compilée 2025/2026/2027, tests automatiques OK, **pas encore essayée dans Revit ni avec de vrais fichiers P6 / MS Project** |
 | autres | — | — | voir ORGANISATION.md § 5 |
+
+**0.3.1** : correction des boutons grisés en permanence dans Revit (Diagnostic, Instantané, Comparer,
+Réglages, Licence, À propos), constatée dans Revit sur la 0.2.0. Cause : la classe qui dit à Revit
+« ce bouton est disponible » était dans la DLL commune ; Revit la cherche dans la DLL de l'extension.
 
 ## Compiler
 

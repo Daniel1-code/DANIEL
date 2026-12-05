@@ -32,7 +32,7 @@ namespace DanCI.Planning.Addin
                     LargeImage = Gantt(32), Image = Gantt(16)
                 });
                 panel.AddSeparator();
-                StudioRibbon.AddCommonButtons(panel, Host.Shared, "DanCI_PL", typeof(SettingsCommand), typeof(LicenseCommand), typeof(AboutCommand));
+                StudioRibbon.AddCommonButtons(panel, Host.Shared, "DanCI_PL", typeof(SettingsCommand), typeof(LicenseCommand), typeof(AboutCommand), typeof(AlwaysAvailable));
                 run.Enabled = baseProblem == null;
             }
             catch (Exception ex)

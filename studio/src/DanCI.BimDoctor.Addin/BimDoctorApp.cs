@@ -32,7 +32,7 @@ namespace DanCI.BimDoctor.Addin
                     LargeImage = Stethoscope(32), Image = Stethoscope(16)
                 });
                 panel.AddSeparator();
-                StudioRibbon.AddCommonButtons(panel, Host.Shared, "DanCI_BD", typeof(SettingsCommand), typeof(LicenseCommand), typeof(AboutCommand));
+                StudioRibbon.AddCommonButtons(panel, Host.Shared, "DanCI_BD", typeof(SettingsCommand), typeof(LicenseCommand), typeof(AboutCommand), typeof(AlwaysAvailable));
                 run.Enabled = baseProblem == null;
             }
             catch (Exception ex)

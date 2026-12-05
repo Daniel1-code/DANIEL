@@ -11,14 +11,20 @@ using DanCI.Studio.Common;
 
 namespace DanCI.Studio.RevitCommon
 {
-    /// <summary>Disponible meme sans projet ouvert (licence, reglages, a propos).</summary>
-    public sealed class AlwaysAvailable : IExternalCommandAvailability
+    // IMPORTANT : Revit cherche la classe de disponibilite d'un bouton (AvailabilityClassName) DANS LA DLL DE LA
+    // COMMANDE. Une classe placee ici (DanCI.Studio.RevitCommon.dll) n'est pas trouvee et le bouton reste grise
+    // pour toujours. Chaque extension declare donc ses propres classes, derivees de celles-ci :
+    //   public sealed class AlwaysAvailable : AlwaysAvailableBase { }
+    //   public sealed class ProjectAvailable : ProjectAvailableBase { }
+
+    /// <summary>Disponible meme sans projet ouvert (licence, reglages, a propos). A deriver dans chaque extension.</summary>
+    public abstract class AlwaysAvailableBase : IExternalCommandAvailability
     {
         public bool IsCommandAvailable(UIApplication applicationData, CategorySet selectedCategories) => true;
     }
 
-    /// <summary>Disponible avec un projet ouvert (pas une famille).</summary>
-    public sealed class ProjectAvailable : IExternalCommandAvailability
+    /// <summary>Disponible avec un projet ouvert (pas une famille). A deriver dans chaque extension.</summary>
+    public abstract class ProjectAvailableBase : IExternalCommandAvailability
     {
         public bool IsCommandAvailable(UIApplication app, CategorySet selectedCategories) =>
             app?.ActiveUIDocument?.Document != null && !app.ActiveUIDocument.Document.IsFamilyDocument;
@@ -40,25 +46,39 @@ namespace DanCI.Studio.RevitCommon
         }
 
         /// <summary>Boutons empiles « Reglages / Licence / A propos » (classes de commande de l'extension).</summary>
-        public static void AddCommonButtons(RibbonPanel panel, ModuleHost host, string idPrefix, Type settings, Type license, Type about)
+        public static void AddCommonButtons(RibbonPanel panel, ModuleHost host, string idPrefix, Type settings, Type license, Type about, Type alwaysAvailable)
         {
             string asm = host.Assembly.Location;
+            CheckAvailability(alwaysAvailable, settings);
             var s = new PushButtonData(idPrefix + "_Settings", "Réglages", asm, settings.FullName)
             {
                 ToolTip = "Pays, langue, monnaie et référence normative du projet (communs à DanCI Studio). Rien n'est imposé.",
-                AvailabilityClassName = typeof(AlwaysAvailable).FullName, Image = StudioIcons.Gear(16), LargeImage = StudioIcons.Gear(32)
+                AvailabilityClassName = alwaysAvailable.FullName, Image = StudioIcons.Gear(16), LargeImage = StudioIcons.Gear(32)
             };
             var l = new PushButtonData(idPrefix + "_License", "Licence", asm, license.FullName)
             {
                 ToolTip = "Licence de " + host.Module.Name + " (ou du pack DanCI Studio) : état, demande d'activation, clé.",
-                AvailabilityClassName = typeof(AlwaysAvailable).FullName, Image = StudioIcons.Key(16), LargeImage = StudioIcons.Key(32)
+                AvailabilityClassName = alwaysAvailable.FullName, Image = StudioIcons.Key(16), LargeImage = StudioIcons.Key(32)
             };
             var a = new PushButtonData(idPrefix + "_About", "À propos", asm, about.FullName)
             {
                 ToolTip = "Version, licence, code du PC, journal.",
-                AvailabilityClassName = typeof(AlwaysAvailable).FullName, Image = StudioIcons.Info(16), LargeImage = StudioIcons.Info(32)
+                AvailabilityClassName = alwaysAvailable.FullName, Image = StudioIcons.Info(16), LargeImage = StudioIcons.Info(32)
             };
             panel.AddStackedItems(s, l, a);
+        }
+
+        /// <summary>
+        /// Verifie qu'une classe de disponibilite est utilisable par Revit pour une commande : meme DLL, classe concrete,
+        /// constructeur sans parametre. Sinon Revit griserait le bouton sans rien dire : on prefere une erreur claire.
+        /// </summary>
+        public static void CheckAvailability(Type availability, Type command)
+        {
+            if (availability == null || command == null) throw new ArgumentNullException(availability == null ? nameof(availability) : nameof(command));
+            if (availability.Assembly != command.Assembly)
+                throw new InvalidOperationException("Classe de disponibilité " + availability.FullName + " hors de la DLL de la commande " + command.FullName + " : Revit griserait le bouton.");
+            if (availability.IsAbstract || !typeof(IExternalCommandAvailability).IsAssignableFrom(availability) || availability.GetConstructor(Type.EmptyTypes) == null)
+                throw new InvalidOperationException("Classe de disponibilité invalide : " + availability.FullName);
         }
 
         /// <summary>

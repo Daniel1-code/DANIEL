@@ -3,7 +3,7 @@
 **But :** relier un planning de chantier existant à la maquette Revit et montrer, **dans les vues
 Revit**, l'état du chantier à une date choisie (4D).
 
-Version **0.3.0** — compilée pour Revit 2025, 2026 et 2027 et testée **hors de Revit** (tests
+Version **0.3.1** — compilée pour Revit 2025, 2026 et 2027 et testée **hors de Revit** (tests
 automatiques de l'import, du rattachement, des états 4D, du fichier de projet et des rapports).
 **Pas encore essayée dans Revit**, et **pas encore essayée avec de vrais fichiers P6 ou MS Project** :
 voir § 6.
@@ -90,7 +90,7 @@ voir § 6.
 
 Troisième extension sur `DanCI.Studio.RevitCommon` (licence, réglages, style, boutons communs).
 Le texte traduisible des remarques (`LocalText`) a été déplacé dans `DanCI.Studio.Common` pour servir
-à BIM Doctor et à BIM Planning. **Même livraison pour toutes les extensions et le BOQ** (0.3.0 pour le
+à BIM Doctor et à BIM Planning. **Même livraison pour toutes les extensions et le BOQ** (0.3.1 pour le
 Studio, BOQ 0.132.0).
 
 ## 6. À vérifier dans Revit (protocole)
