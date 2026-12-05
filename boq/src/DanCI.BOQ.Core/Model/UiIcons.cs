@@ -1,0 +1,31 @@
+namespace DanCI.BOQ.Core.Model
+{
+    /// <summary>
+    /// Icones vectorielles de l'interface (grille 24 x 24, remplissage « non nul » : les trous sont traces en
+    /// sens inverse). Source unique : la fenetre WPF et les illustrations du guide (SVG) utilisent ces traces.
+    /// </summary>
+    public static class UiIcons
+    {
+        public const string Target = "M12,2 A10,10 0 0 1 12,22 A10,10 0 0 1 12,2 Z M12,4.5 A7.5,7.5 0 0 0 12,19.5 A7.5,7.5 0 0 0 12,4.5 Z M12,7.5 A4.5,4.5 0 0 1 12,16.5 A4.5,4.5 0 0 1 12,7.5 Z M12,10 A2,2 0 0 0 12,14 A2,2 0 0 0 12,10 Z";
+        public const string Dashboard = "M3,3 H10.5 V10.5 H3 Z M13.5,3 H21 V8 H13.5 Z M13.5,11 H21 V21 H13.5 Z M3,13.5 H10.5 V21 H3 Z";
+        public const string Audit = "M12,2 L20,5 V11 C20,16 16.5,20 12,22 C7.5,20 4,16 4,11 V5 Z M10.6,15.6 L16.6,9.6 L15.2,8.2 L10.6,12.8 L8.4,10.6 L7,12 Z";
+        public const string Materials = "M12,2 L22,7 L12,12 L2,7 Z M2,12 L4.2,10.9 L12,14.8 L19.8,10.9 L22,12 L12,17 Z M2,17 L4.2,15.9 L12,19.8 L19.8,15.9 L22,17 L12,22 Z";
+        public const string Excluded = "M12,2 A10,10 0 0 1 12,22 A10,10 0 0 1 12,2 Z M12,5 A7,7 0 0 0 12,19 A7,7 0 0 0 12,5 Z M5.6,7 L7,5.6 L18.4,17 L17,18.4 Z";
+        public const string Boq = "M3,4 H6.5 V7.5 H3 Z M8.5,4.75 H21 V6.75 H8.5 Z M3,10.25 H6.5 V13.75 H3 Z M8.5,11 H21 V13 H8.5 Z M3,16.5 H6.5 V20 H3 Z M8.5,17.25 H21 V19.25 H8.5 Z";
+        public const string Levels = "M4,2 H20 V22 H4 Z M6.5,4.5 V8 H17.5 V4.5 Z M6.5,10 V13.5 H17.5 V10 Z M6.5,15.5 V19.5 H17.5 V15.5 Z";
+        public const string Descriptive = "M5,2 H14 L19,7 V22 H5 Z M7.5,10 V11.5 H16.5 V10 Z M7.5,13.5 V15 H16.5 V13.5 Z M7.5,17 V18.5 H13.5 V17 Z";
+        public const string Lumpsum = "M2,12 L12,2 H21 V11 L11,21 Z M16.5,4.7 A1.8,1.8 0 0 0 16.5,8.3 A1.8,1.8 0 0 0 16.5,4.7 Z";
+        public const string Prices = "M2,6 H22 V18 H2 Z M12,8.5 A3.5,3.5 0 0 0 12,15.5 A3.5,3.5 0 0 0 12,8.5 Z M4.5,8.5 V10 H7 V8.5 Z M17,14 V15.5 H19.5 V14 Z";
+        public const string SubDetail = "M11,3 A9,9 0 1 0 20,12 H11 Z M13,1 A9,9 0 0 1 22,10 H13 Z";
+        public const string Times = "M12,2 A10,10 0 0 1 12,22 A10,10 0 0 1 12,2 Z M12,4.5 A7.5,7.5 0 0 0 12,19.5 A7.5,7.5 0 0 0 12,4.5 Z M11,6.5 H13 V11.2 L16.6,13.3 L15.6,15 L11,12.4 Z";
+        public const string Validation = "M12,2 A10,10 0 0 1 12,22 A10,10 0 0 1 12,2 Z M10.6,16.2 L17.6,9.2 L16.2,7.8 L10.6,13.4 L7.8,10.6 L6.4,12 Z";
+        public const string Planning = "M3,4 H13 V7.5 H3 Z M7,10.25 H19 V13.75 H7 Z M11,16.5 H21 V20 H11 Z";
+        public const string Tracking = "M3,16.5 H21 V19.5 H3 Z M5,15 A7,7.5 0 0 1 19,15 Z M11,4 H13 V9 H11 Z";
+        public const string Situations = "M5,2 H19 V22 L16.5,20 L14,22 L11.5,20 L9,22 L6.5,20 L5,21.2 Z M8,6 V7.5 H16 V6 Z M8,10 V11.5 H16 V10 Z M8,14 V15.5 H13 V14 Z";
+        public const string Settings = "M4,5 H20 V7 H4 Z M4,11 H20 V13 H4 Z M4,17 H20 V19 H4 Z M7,3.5 H10.5 V8.5 H7 Z M13.5,9.5 H17 V14.5 H13.5 Z M9,15.5 H12.5 V20.5 H9 Z";
+        public const string Eye = "M12,5 C17,5 21,9 22.5,12 C21,15 17,19 12,19 C7,19 3,15 1.5,12 C3,9 7,5 12,5 Z M12,8.5 A3.5,3.5 0 0 0 12,15.5 A3.5,3.5 0 0 0 12,8.5 Z";
+        public const string Download = "M11,3 H13 V13.2 L16.6,9.6 L18,11 L12,17 L6,11 L7.4,9.6 L11,13.2 Z M4,19 H20 V21 H4 Z";
+        public const string Cube = "M12,2 L21,7 V17 L12,22 L3,17 V7 Z M12,4.6 L5.8,8 L12,11.4 L18.2,8 Z";
+        public const string Play = "M7,4 L20,12 L7,20 Z";
+    }
+}

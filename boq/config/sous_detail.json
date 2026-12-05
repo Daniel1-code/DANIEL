@@ -1,0 +1,92 @@
+// DanCI — Métré & BOQ : SOUS-DÉTAIL DE PRIX (déboursé sec) — schéma 1.
+//
+// Pour chaque article du BOQ :
+//   main-d'œuvre / u = temps unitaire (rendements et effectifs de planning.json) × taux horaire chargé
+//   matériaux / u    = composition par unité (dosages de materiaux.json, pertes comprises) × prix d'achat
+//   matériel / u     = % de la main-d'œuvre (« materielPctMO », par lot ; « * » = autres lots)
+//   DÉBOURSÉ SEC     = main-d'œuvre + matériaux + matériel
+//   PRIX DE VENTE HT = déboursé sec × K,  K = (1 + frais de chantier)(1 + frais généraux)(1 + aléas)(1 + bénéfice)
+//
+// AUCUN PRIX N'EST FOURNI : l'extension n'invente ni prix d'achat ni taux horaire. Tant qu'une valeur
+// est vide (null), le sous-détail de l'article reste « à renseigner ». Les valeurs saisies dans
+// l'onglet « Sous-détail des prix » de la fenêtre sont enregistrées dans le PROJET et remplacent celles-ci.
+// Prix d'achat rendus chantier, hors taxes, dans la devise du devis.
+{
+  "schemaVersion": 1,
+
+  // Coût horaire CHARGÉ d'un ouvrier (salaire + charges sociales + primes), par heure.
+  "tauxHoraireMO": null,
+  // Taux propres à certains lots, ex. { "05": 3.5 } pour une équipe d'électriciens.
+  "tauxHoraireParLot": {},
+
+  // Petit matériel et engins en % de la main-d'œuvre (bétonnière, vibreur, échafaudage...). 0 = non compté.
+  "materielPctMO": { "*": 0 },
+
+  // Coefficient de vente K (en %). 0 = non compté.
+  "fraisChantierPct": 0,
+  "fraisGenerauxPct": 0,
+  "aleasPct": 0,
+  "beneficePct": 0,
+
+  // Prix d'achat des matériaux des compositions types. Les noms doivent rester identiques.
+  "prixMateriaux": [
+    { "materiau": "Ciment", "unite": "kg", "prix": null },
+    { "materiau": "Sable", "unite": "m³", "prix": null },
+    { "materiau": "Gravier", "unite": "m³", "prix": null },
+    { "materiau": "Eau", "unite": "l", "prix": null },
+    { "materiau": "Acier HA", "unite": "kg", "prix": null },
+    { "materiau": "Fil à ligaturer", "unite": "kg", "prix": null },
+    { "materiau": "Bloc de ciment", "unite": "U", "prix": null },
+    { "materiau": "Panneau de coffrage", "unite": "m²", "prix": null },
+    { "materiau": "Huile de décoffrage", "unite": "l", "prix": null },
+    { "materiau": "Peinture", "unite": "l", "prix": null },
+    { "materiau": "Acier de charpente", "unite": "kg", "prix": null },
+    { "materiau": "Quincaillerie de porte (serrure, paumelles, béquilles)", "unite": "ens", "prix": null },
+    { "materiau": "Mortier-colle", "unite": "kg", "prix": null },
+    { "materiau": "Joint de carrelage", "unite": "kg", "prix": null },
+    { "materiau": "Plinthe en carrelage h10", "unite": "ml", "prix": null }
+  ],
+
+  // Compositions propres à des articles (remplacent la composition type), quantités PAR UNITÉ d'ouvrage.
+  // Première règle qui correspond à l'article (et au matériau Revit de la ligne si « materiauModele » est donné).
+  // Dans le nom d'un matériau, {type} = famille : type Revit de la ligne, {materiau} = matériau Revit de la ligne :
+  // chaque type de porte et chaque carreau du modèle a ainsi SON prix d'achat (à saisir dans l'onglet).
+  // Quantités ci-dessous : HYPOTHÈSES COURANTES À VALIDER (fiche technique de la colle, calepinage, fournisseur).
+  // Pertes de coupe : appliquées par coefficients.json quand le PU porte sur la quantité nette.
+  "compositions": [
+    { "designation": "Porte, fourniture et pose", "articles": ["07.01*"],
+      "composants": [
+        { "materiau": "Bloc-porte — {type}", "unite": "U", "parUnite": 1, "note": "huisserie + vantail du type Revit" },
+        { "materiau": "Quincaillerie de porte (serrure, paumelles, béquilles)", "unite": "ens", "parUnite": 1 },
+        { "materiau": "Ciment", "unite": "kg", "parUnite": 4, "note": "scellement des pattes de l'huisserie" },
+        { "materiau": "Sable", "unite": "m³", "parUnite": 0.01, "note": "scellement" } ] },
+
+    { "designation": "Carrelage de sol collé", "articles": ["08.14*"],
+      "composants": [
+        { "materiau": "Carreau de sol — {materiau}", "unite": "m²", "parUnite": 1 },
+        { "materiau": "Mortier-colle", "unite": "kg", "parUnite": 5, "note": "≈ 5 kg/m² en double encollage" },
+        { "materiau": "Joint de carrelage", "unite": "kg", "parUnite": 0.5, "note": "≈ 0,5 kg/m²" } ] },
+    { "designation": "Revêtement de sol en carrelage", "articles": ["08.03*"], "materiauModele": ["*carrel*", "*grès*", "*gres*", "*céram*", "*ceram*", "*tile*"],
+      "composants": [
+        { "materiau": "Carreau de sol — {materiau}", "unite": "m²", "parUnite": 1 },
+        { "materiau": "Mortier-colle", "unite": "kg", "parUnite": 5, "note": "≈ 5 kg/m²" },
+        { "materiau": "Joint de carrelage", "unite": "kg", "parUnite": 0.5, "note": "≈ 0,5 kg/m²" } ] },
+
+    { "designation": "Faïence murale collée", "articles": ["08.15*"],
+      "composants": [
+        { "materiau": "Faïence murale — {materiau}", "unite": "m²", "parUnite": 1 },
+        { "materiau": "Mortier-colle", "unite": "kg", "parUnite": 4, "note": "≈ 4 kg/m² au mur" },
+        { "materiau": "Joint de carrelage", "unite": "kg", "parUnite": 0.3, "note": "≈ 0,3 kg/m²" } ] },
+    { "designation": "Revêtement mural en carrelage", "articles": ["08.06*"], "materiauModele": ["*carrel*", "*faïence*", "*faience*", "*grès*", "*gres*", "*céram*", "*ceram*", "*tile*"],
+      "composants": [
+        { "materiau": "Faïence murale — {materiau}", "unite": "m²", "parUnite": 1 },
+        { "materiau": "Mortier-colle", "unite": "kg", "parUnite": 4, "note": "≈ 4 kg/m²" },
+        { "materiau": "Joint de carrelage", "unite": "kg", "parUnite": 0.3, "note": "≈ 0,3 kg/m²" } ] },
+
+    { "designation": "Plinthes en carrelage h = 10 cm", "articles": ["08.04*"],
+      "composants": [
+        { "materiau": "Plinthe en carrelage h10", "unite": "ml", "parUnite": 1 },
+        { "materiau": "Mortier-colle", "unite": "kg", "parUnite": 0.5, "note": "0,10 m² par ml à ≈ 5 kg/m²" },
+        { "materiau": "Joint de carrelage", "unite": "kg", "parUnite": 0.05, "note": "0,10 m² par ml à ≈ 0,5 kg/m²" } ] }
+  ]
+}
