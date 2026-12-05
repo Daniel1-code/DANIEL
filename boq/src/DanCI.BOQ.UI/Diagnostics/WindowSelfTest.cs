@@ -60,6 +60,7 @@ namespace DanCI.BOQ.UI.Diagnostics
                     ShowActivated = false,
                     ShowInTaskbar = false
                 };
+                window.SkipSplash();
                 window.Show();
                 Pump();
 

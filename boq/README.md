@@ -3955,6 +3955,13 @@ des matériaux, légende des niveaux cliquable en haut à gauche, étiquette au 
 de vue « 3D », « Face », « Dessus », « ⟲ Recentrer », entrée animée (seulement avec carte graphique et animations
 Windows). Rien n'est ajouté à la maquette : seules la présentation et la lumière changent. **Non testé dans Revit.**
 
+**0.126.0 (écran d'ouverture animé revenu)** : l'emblème DanCI qui se construit, les lettres qui montent et la barre de
+chargement démarraient au « chargement » de la fenêtre ; depuis que le tableau de bord est plus riche, le premier dessin
+prenait ce temps-là et l'animation se jouait sans être vue. Désormais l'écran est visible dès la première image et
+l'animation démarre **après** le premier dessin. Il est montré **à chaque ouverture de la fenêtre** (avant : une fois par
+session Revit) et même si Windows réduit les animations (il dure ~2,6 s ; un clic le passe). Filet de sécurité : il
+s'efface au plus tard après 8 s. Le journal note « Écran d'ouverture DanCI : animation lancée ». **Non testé dans Revit.**
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

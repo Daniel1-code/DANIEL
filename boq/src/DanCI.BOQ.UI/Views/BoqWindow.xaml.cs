@@ -21,7 +21,11 @@ namespace DanCI.BOQ.UI.Views
             // Formats francais (1 234,56) dans toutes les liaisons.
             Language = XmlLanguage.GetLanguage("fr-FR");
             DataContext = viewModel;
-            Loaded += (s, e) => { ShowSplashOnce(); InitPageTitle(); };
+            // Ecran d'ouverture (0.126.0) : visible des la premiere image ; l'animation demarre une fois la
+            // fenetre dessinee (sinon le dessin du tableau de bord « mangeait » l'animation).
+            PrepareSplash();
+            ContentRendered += (s, e) => ShowSplash();
+            Loaded += (s, e) => InitPageTitle();
             GuardDispatcher();
             PreviewKeyDown += Window_PreviewKeyDown;
             // Le Gantt suit le curseur de date (simulation 4D) : defilement horizontal automatique.
@@ -38,40 +42,89 @@ namespace DanCI.BOQ.UI.Views
 
         public BoqWindowViewModel ViewModel => (BoqWindowViewModel)DataContext;
 
-        // ---- Ecran d'ouverture (0.120.0) : une fois par session Revit, ~2,6 s, un clic le passe.
-        private static bool splashShown;
+        // ---- Ecran d'ouverture (0.120.0 ; 0.126.0 : a chaque ouverture de la fenetre, apres le premier dessin,
+        // meme si Windows reduit les animations — il dure ~2,6 s et un clic le passe).
+        private bool splashPlayed;
         private System.Windows.Threading.DispatcherTimer splashTimer;
 
-        private void ShowSplashOnce()
+        private void PrepareSplash()
         {
-            if (splashShown || !DanciEmblem.AnimationsAllowed) return;
-            splashShown = true;
-            Splash.Visibility = Visibility.Visible;
-            Splash.Opacity = 1;
-            SplashEmblem.PlayBuild();
-            var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
-            int i = 0;
-            foreach (var child in SplashLetters.Children)
+            try
             {
-                if (!(child is System.Windows.Controls.TextBlock letter)) continue;
-                var t = new System.Windows.Media.TranslateTransform(0, 30);
-                letter.RenderTransform = t;
-                letter.Opacity = 0;
-                var begin = System.TimeSpan.FromSeconds(0.45 + 0.09 * i++);
-                t.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty,
-                    new System.Windows.Media.Animation.DoubleAnimation(30, 0, new Duration(System.TimeSpan.FromSeconds(0.6))) { BeginTime = begin, EasingFunction = ease });
-                letter.BeginAnimation(OpacityProperty,
-                    new System.Windows.Media.Animation.DoubleAnimation(0, 1, new Duration(System.TimeSpan.FromSeconds(0.5))) { BeginTime = begin });
+                Splash.Visibility = Visibility.Visible;
+                Splash.Opacity = 1;
+                foreach (var child in SplashLetters.Children)
+                {
+                    if (child is System.Windows.Controls.TextBlock letter) letter.Opacity = 0;
+                }
+                SplashBar.Width = 0;
+                // Filet de securite : jamais d'ecran d'ouverture bloque devant la fenetre.
+                var fallback = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromSeconds(8) };
+                fallback.Tick += (s, e) =>
+                {
+                    fallback.Stop();
+                    if (Splash.Visibility == Visibility.Visible && splashTimer == null) HideSplash();
+                };
+                fallback.Start();
+                Closed += (s, e) => fallback.Stop();
             }
-            SplashBar.BeginAnimation(WidthProperty,
-                new System.Windows.Media.Animation.DoubleAnimation(0, 240, new Duration(System.TimeSpan.FromSeconds(2.1)))
-                { BeginTime = System.TimeSpan.FromSeconds(0.3), EasingFunction = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut } });
-            var halo = new System.Windows.Media.Animation.DoubleAnimation(0.75, 1.3, new Duration(System.TimeSpan.FromSeconds(1.6))) { RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
-            SplashHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, halo);
-            SplashHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, halo);
-            splashTimer = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromSeconds(2.7) };
-            splashTimer.Tick += (s, e) => HideSplash();
-            splashTimer.Start();
+            catch (System.Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Écran d'ouverture non préparé : " + ex.Message);
+                Splash.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        /// <summary>Sans ecran d'ouverture (autotest de la fenetre : captures sans l'ecran devant).</summary>
+        public void SkipSplash()
+        {
+            splashPlayed = true;
+            splashTimer?.Stop();
+            splashTimer = null;
+            Splash.BeginAnimation(OpacityProperty, null);
+            Splash.Visibility = Visibility.Collapsed;
+        }
+
+        private void ShowSplash()
+        {
+            if (splashPlayed) return;
+            splashPlayed = true;
+            try
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Info("Écran d'ouverture DanCI : animation lancée" +
+                    (DanciEmblem.AnimationsAllowed ? "." : " (Windows réduit les animations : écran court quand même)."));
+                Splash.Visibility = Visibility.Visible;
+                Splash.Opacity = 1;
+                SplashEmblem.PlayBuild(force: true);
+                var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+                int i = 0;
+                foreach (var child in SplashLetters.Children)
+                {
+                    if (!(child is System.Windows.Controls.TextBlock letter)) continue;
+                    var t = new System.Windows.Media.TranslateTransform(0, 30);
+                    letter.RenderTransform = t;
+                    letter.Opacity = 0;
+                    var begin = System.TimeSpan.FromSeconds(0.45 + 0.09 * i++);
+                    t.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty,
+                        new System.Windows.Media.Animation.DoubleAnimation(30, 0, new Duration(System.TimeSpan.FromSeconds(0.6))) { BeginTime = begin, EasingFunction = ease });
+                    letter.BeginAnimation(OpacityProperty,
+                        new System.Windows.Media.Animation.DoubleAnimation(0, 1, new Duration(System.TimeSpan.FromSeconds(0.5))) { BeginTime = begin });
+                }
+                SplashBar.BeginAnimation(WidthProperty,
+                    new System.Windows.Media.Animation.DoubleAnimation(0, 240, new Duration(System.TimeSpan.FromSeconds(2.1)))
+                    { BeginTime = System.TimeSpan.FromSeconds(0.3), EasingFunction = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut } });
+                var halo = new System.Windows.Media.Animation.DoubleAnimation(0.75, 1.3, new Duration(System.TimeSpan.FromSeconds(1.6))) { RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
+                SplashHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, halo);
+                SplashHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, halo);
+                splashTimer = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromSeconds(2.9) };
+                splashTimer.Tick += (s, e) => HideSplash();
+                splashTimer.Start();
+            }
+            catch (System.Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Écran d'ouverture non animé : " + ex.Message);
+                Splash.Visibility = Visibility.Collapsed;
+            }
         }
 
         private void HideSplash()

@@ -4618,7 +4618,7 @@
     <!--
       ECRAN D'OUVERTURE (0.120.0) : l'embleme se construit (les trois dalles tombent), les lettres DanCI
       montent une a une, une barre de chargement se remplit, puis l'ecran s'efface (environ 2,6 s).
-      Un clic le passe. Montre une seule fois par session Revit ; jamais si Windows reduit les animations.
+      Un clic le passe. A chaque ouverture de la fenetre (0.126.0), apres le premier dessin.
     -->
     <Grid x:Name="Splash" Visibility="Collapsed" Cursor="Hand" MouseLeftButtonDown="Splash_Click" ToolTip="Cliquez pour entrer">
         <Grid.Background>

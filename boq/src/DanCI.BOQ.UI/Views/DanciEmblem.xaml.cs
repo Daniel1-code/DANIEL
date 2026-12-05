@@ -44,9 +44,10 @@ namespace DanCI.BOQ.UI.Views
         }
 
         /// <summary>Les trois dalles tombent l'une apres l'autre (ecran d'ouverture).</summary>
-        public void PlayBuild()
+        /// <param name="force">Vrai : joue meme si Windows reduit les animations (ecran d'ouverture, 2,6 s).</param>
+        public void PlayBuild(bool force = false)
         {
-            if (!AnimationsAllowed) return;
+            if (!force && !AnimationsAllowed) return;
             Canvas[] slabs = { Slab0, Slab1, Slab2 };
             for (int i = 0; i < slabs.Length; i++)
             {
