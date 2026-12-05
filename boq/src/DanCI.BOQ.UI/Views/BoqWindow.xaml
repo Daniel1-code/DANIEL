@@ -1128,11 +1128,7 @@
                         Visibility="{Binding HasTicker, Converter={StaticResource BoolToVis}}"
                         MouseEnter="Ticker_MouseEnter" MouseLeave="Ticker_MouseLeave" ToolTip="Informations essentielles du projet — survolez pour arrêter le défilement.">
                     <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Color="#FF0A1A3A" Offset="0"/>
-                            <GradientStop Color="#FF071229" Offset="0.5"/>
-                            <GradientStop Color="#FF0A1A3A" Offset="1"/>
-                        </LinearGradientBrush>
+                        <DynamicResource ResourceKey="Fx.Chic.Band"/>
                     </Border.Background>
                     <Border.BorderBrush>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
@@ -1156,12 +1152,12 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Height="26" Margin="0,5,16,5" CornerRadius="13" BorderThickness="1" Background="#08FFFFFF">
+                                        <Border Height="26" Margin="0,5,16,5" CornerRadius="13" BorderThickness="1" Background="{DynamicResource Fx.Chic.Chip}">
                                             <!-- Alerte (0.122.1) : la couleur de la bordure vient d'un Setter ; le clignotement anime
                                                  l'OPACITE d'un calque orange (jamais la couleur d'un pinceau fige, qui ferait planter WPF). -->
                                             <Border.Style>
                                                 <Style TargetType="Border">
-                                                    <Setter Property="BorderBrush" Value="#16FFFFFF"/>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsAlert}" Value="True">
                                                             <Setter Property="BorderBrush" Value="#66FFC233"/>
@@ -1197,8 +1193,8 @@
                                                     <DropShadowEffect Color="#FF00E5FF" BlurRadius="8" ShadowDepth="0" Opacity="0.8"/>
                                                 </Rectangle.Effect>
                                             </Rectangle>
-                                            <TextBlock Text="{Binding Label}" FontSize="10.5" FontWeight="Bold" Foreground="#FF8FA6C8" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                            <TextBlock Text="{Binding Value}" FontSize="13.5" FontWeight="SemiBold" Foreground="{Binding Color}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding Label}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Text="{Binding Value}" FontSize="13.5" FontWeight="SemiBold" Foreground="{Binding Color, Converter={StaticResource Ink}}" VerticalAlignment="Center"/>
                                         </StackPanel>
                                             </Grid>
                                         </Border>
@@ -1209,18 +1205,12 @@
                         <!-- Fondus aux deux bords -->
                         <Rectangle Width="60" HorizontalAlignment="Left" Margin="158,0,0,0" IsHitTestVisible="False">
                             <Rectangle.Fill>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#FF081530" Offset="0"/>
-                                    <GradientStop Color="#00081530" Offset="1"/>
-                                </LinearGradientBrush>
+                                <DynamicResource ResourceKey="Fx.Chic.BandFadeL"/>
                             </Rectangle.Fill>
                         </Rectangle>
                         <Rectangle Width="60" HorizontalAlignment="Right" Margin="0,0,152,0" IsHitTestVisible="False">
                             <Rectangle.Fill>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#00081530" Offset="0"/>
-                                    <GradientStop Color="#FF081530" Offset="1"/>
-                                </LinearGradientBrush>
+                                <DynamicResource ResourceKey="Fx.Chic.BandFadeR"/>
                             </Rectangle.Fill>
                         </Rectangle>
                         <!-- Badge « EN DIRECT » a gauche -->
@@ -1287,18 +1277,18 @@
                         <!-- Pointe du badge -->
                         <Path HorizontalAlignment="Left" Margin="158,0,0,0" Data="M0,0 L10,18 L0,36 Z" Fill="#FF5B3FD6" VerticalAlignment="Center" IsHitTestVisible="False"/>
                                             <!-- Commandes a droite (0.120.0) : pause / reprise, vitesse, horloge. -->
-                        <Border HorizontalAlignment="Right" Width="152" Background="#FF081530" BorderBrush="#16FFFFFF" BorderThickness="1,0,0,0">
+                        <Border HorizontalAlignment="Right" Width="152" Background="{DynamicResource Fx.Chic.BandSide}" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1,0,0,0">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
                                 <Button x:Name="TickerPauseButton" Style="{x:Null}" Width="28" Height="26" Margin="0,0,4,0" Click="TickerPause_Click" ToolTip="Mettre en pause le défilement" Cursor="Hand"
-                                        Background="#14FFFFFF" BorderBrush="#26FFFFFF" Foreground="#FFD6E4F7" Padding="0">
-                                    <Path x:Name="TickerPauseIcon" Width="10" Height="10" Stretch="Uniform" Fill="#FFD6E4F7" Data="M6,4 H10 V20 H6 Z M14,4 H18 V20 H14 Z"/>
+                                        Background="{DynamicResource Fx.Chic.Chip}" BorderBrush="{DynamicResource Fx.Chic.Edge}" Foreground="{DynamicResource Fx.Chic.Text}" Padding="0">
+                                    <Path x:Name="TickerPauseIcon" Width="10" Height="10" Stretch="Uniform" Fill="{DynamicResource Fx.Chic.Text}" Data="M6,4 H10 V20 H6 Z M14,4 H18 V20 H14 Z"/>
                                 </Button>
                                 <Button x:Name="TickerSpeedButton" Style="{x:Null}" Width="30" Height="26" Margin="0,0,8,0" Click="TickerSpeed_Click" ToolTip="Vitesse du défilement" Cursor="Hand"
-                                        Background="#14FFFFFF" BorderBrush="#26FFFFFF" Foreground="#FFD6E4F7" FontSize="11" FontWeight="SemiBold" Padding="0" Content="1×"/>
+                                        Background="{DynamicResource Fx.Chic.Chip}" BorderBrush="{DynamicResource Fx.Chic.Edge}" Foreground="{DynamicResource Fx.Chic.Text}" FontSize="11" FontWeight="SemiBold" Padding="0" Content="1×"/>
                                 <Ellipse Width="7" Height="7" Fill="#FF38E0A0" Margin="0,0,6,0" VerticalAlignment="Center">
                                     <Ellipse.Effect><DropShadowEffect Color="#FF38E0A0" BlurRadius="8" ShadowDepth="0" Opacity="0.9"/></Ellipse.Effect>
                                 </Ellipse>
-                                <TextBlock x:Name="TickerClock" Text="--:--:--" FontSize="13" FontWeight="SemiBold" Foreground="#FFBFF6FF" VerticalAlignment="Center" ToolTip="Heure actuelle"/>
+                                <TextBlock x:Name="TickerClock" Text="--:--:--" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Accent}" VerticalAlignment="Center" ToolTip="Heure actuelle"/>
                             </StackPanel>
                         </Border>
 </Grid>

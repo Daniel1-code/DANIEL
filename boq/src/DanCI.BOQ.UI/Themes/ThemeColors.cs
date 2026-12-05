@@ -164,6 +164,13 @@ namespace DanCI.BOQ.UI.Themes
             rd["Fx.Chic.Bad"] = Brush(light ? "#FBE1E5" : "#4A1F2A");
             rd["Fx.Chic.Good"] = Brush(light ? "#DFF4E4" : "#1F4A2A");
             rd["Fx.Chic.ChipOn"] = Brush(light ? "#D3E8FB" : "#1F4170");
+            // Bandeau d'information du tableau de bord (0.131.0) : fond, cote des commandes, fondus aux bords.
+            rd["Fx.Chic.Band"] = light ? Gradient(new Point(0, 0), new Point(0, 1), "#FFFFFFFF", "#FFEAF2FB", "#FFFFFFFF")
+                                       : Gradient(new Point(0, 0), new Point(0, 1), "#FF0A1A3A", "#FF071229", "#FF0A1A3A");
+            string side = light ? "F1F6FB" : "081530";
+            rd["Fx.Chic.BandSide"] = Brush("#FF" + side);
+            rd["Fx.Chic.BandFadeL"] = Gradient(new Point(0, 0), new Point(1, 0), "#FF" + side, "#00" + side);
+            rd["Fx.Chic.BandFadeR"] = Gradient(new Point(0, 0), new Point(1, 0), "#00" + side, "#FF" + side);
             var edge = new SolidColorBrush(light ? System.Windows.Media.Color.FromArgb(0x55, 0x0A, 0x78, 0x91) : System.Windows.Media.Color.FromArgb(0x2A, 0x00, 0xE5, 0xFF));
             edge.Freeze();
             rd["Fx.Chic.Edge"] = edge;
@@ -174,7 +181,7 @@ namespace DanCI.BOQ.UI.Themes
             var g = new LinearGradientBrush { StartPoint = start, EndPoint = end };
             for (int i = 0; i < stops.Length; i++)
             {
-                g.GradientStops.Add(new GradientStop(Color(stops[i]), stops.Length == 1 ? 0 : (double)i / (stops.Length - 1)));
+                g.GradientStops.Add(new GradientStop((System.Windows.Media.Color)ColorConverter.ConvertFromString(stops[i]), stops.Length == 1 ? 0 : (double)i / (stops.Length - 1)));
             }
             g.Freeze();
             return g;

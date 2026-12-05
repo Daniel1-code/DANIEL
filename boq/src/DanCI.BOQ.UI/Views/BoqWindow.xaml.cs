@@ -14,8 +14,8 @@ namespace DanCI.BOQ.UI.Views
             ApplyTheme();
             // Apparence choisie (Parametres > Interface), mise a jour en direct.
             DanCI.BOQ.UI.Themes.ThemeColors.Attach(Resources);
-            // Le tableau de bord reste un cockpit sombre, meme en style classique.
-            DanCI.BOQ.UI.Themes.ThemeColors.Attach(DashboardRoot.Resources, darkOnly: true);
+            // Tableau de bord : sombre en style futuriste, clair en style classique (0.131.0).
+            DanCI.BOQ.UI.Themes.ThemeColors.Attach(DashboardRoot.Resources);   // 0.131.0 : suit le style (clair en classique)
             System.EventHandler onStyle = (s, e) => { ApplyTheme(); PaintPageTitle(); };
             DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged += onStyle;
             Closed += (s, e) => DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= onStyle;

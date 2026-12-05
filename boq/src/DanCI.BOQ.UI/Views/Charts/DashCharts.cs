@@ -12,17 +12,24 @@ namespace DanCI.BOQ.UI.Views.Charts
 {
     /// <summary>
     /// Base des visuels du tableau de bord (0.121.0) : dessin direct (OnRender), animation d'apparition
-    /// (Progress 0 -> 1) a chaque nouvelle analyse, texte en Segoe UI. Le tableau de bord reste sombre
-    /// dans les deux themes : couleurs claires sur fond nuit. Aucune valeur n'est inventee : si la donnee
+    /// (Progress 0 -> 1) a chaque nouvelle analyse, texte en Segoe UI. Encres claires sur fond nuit
+    /// (style futuriste), foncees sur fond clair (style classique). Aucune valeur n'est inventee : si la donnee
     /// manque, le visuel l'ecrit.
     /// </summary>
     public abstract class DashChart : FrameworkElement
     {
         protected static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
-        protected static readonly Brush Ink = Frozen("#FFE6F1FF");
-        protected static readonly Brush Sub = Frozen("#FF9FB4D4");
-        protected static readonly Brush Faint = Frozen("#33FFFFFF");
-        protected static readonly Brush Grid = Frozen("#1AFFFFFF");
+        // Encres du texte et des grilles (0.131.0) : claires sur fond nuit (style futuriste), foncees sur
+        // fond clair (style classique). Lues a chaque dessin : le changement de style redessine les visuels.
+        private static readonly Brush InkNight = Frozen("#FFE6F1FF"), InkDay = Frozen("#FF1B2633");
+        private static readonly Brush SubNight = Frozen("#FF9FB4D4"), SubDay = Frozen("#FF56677C");
+        private static readonly Brush FaintNight = Frozen("#33FFFFFF"), FaintDay = Frozen("#33000000");
+        private static readonly Brush GridNight = Frozen("#1AFFFFFF"), GridDay = Frozen("#1A0A2A52");
+        protected static bool Light => DanCI.BOQ.UI.Themes.ThemeColors.IsClassic;
+        protected static Brush Ink => Light ? InkDay : InkNight;
+        protected static Brush Sub => Light ? SubDay : SubNight;
+        protected static Brush Faint => Light ? FaintDay : FaintNight;
+        protected static Brush Grid => Light ? GridDay : GridNight;
         protected static readonly Color[] Palette =
         {
             Col("#FF22E4FF"), Col("#FF8B6CFF"), Col("#FFFF8A00"), Col("#FF38E0A0"), Col("#FFFF4FA3"), Col("#FFFFC233"), Col("#FF4F8BFF")
@@ -50,9 +57,15 @@ namespace DanCI.BOQ.UI.Views.Charts
         protected DashChart()
         {
             SnapsToDevicePixels = true;
-            Loaded += (s, e) => { Animate(); if (IsLive) Join(this); };
-            Unloaded += (s, e) => Leave(this);
+            Loaded += (s, e) => { Animate(); if (IsLive) Join(this); DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged += OnStyle; };
+            Unloaded += (s, e) => { Leave(this); DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= OnStyle; };
             IsVisibleChanged += (s, e) => { if (IsVisible) Animate(); };
+        }
+
+        private void OnStyle(object sender, EventArgs e)
+        {
+            try { InvalidateVisual(); }
+            catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Tableau de bord : changement de style non applique (Revit continue).", ex); }
         }
 
         // ---- Vie permanente (0.128.0, comme le prototype) : balayage radar, points qui pulsent, reflets qui
@@ -503,7 +516,7 @@ namespace DanCI.BOQ.UI.Views.Charts
         {
             double h = Math.Min(H - 8, 236);
             var r = new Rect(x + 4, Math.Max(4, (H - h) / 2), w - 8, h);
-            dc.DrawRoundedRectangle(Brush(Col("#FF0B1A36"), 235), new Pen(Brush(c, 160), 1), r, 10, 10);
+            dc.DrawRoundedRectangle(Brush(Col(Light ? "#FFFFFFFF" : "#FF0B1A36"), 235), new Pen(Brush(c, 160), 1), r, 10, 10);
             dc.DrawRectangle(Brush(c), null, new Rect(r.X + 12, r.Y, 48, 3));
             double y = r.Y + 10, left = r.X + 12, inner = r.Width - 24;
             dc.DrawText(Text("NIVEAU", 9.5, Sub, true), new Point(left, y)); y += 14;
@@ -951,7 +964,7 @@ namespace DanCI.BOQ.UI.Views.Charts
             {
                 // Note de sante au centre, comme sur la maquette.
                 var score = Text(v.HealthScore.Value.ToString(Fr), 20, Ink, true);
-                dc.DrawEllipse(Brush(Col("#FF0B1A36"), 220), new Pen(Brush(Col("#FF22E4FF"), 120), 1), c, Math.Max(score.Width, score.Height) / 2 + 6, Math.Max(score.Width, score.Height) / 2 + 6);
+                dc.DrawEllipse(Brush(Col(Light ? "#FFFFFFFF" : "#FF0B1A36"), 220), new Pen(Brush(Col("#FF22E4FF"), 120), 1), c, Math.Max(score.Width, score.Height) / 2 + 6, Math.Max(score.Width, score.Height) / 2 + 6);
                 dc.DrawText(score, new Point(c.X - score.Width / 2, c.Y - score.Height / 2));
             }
 

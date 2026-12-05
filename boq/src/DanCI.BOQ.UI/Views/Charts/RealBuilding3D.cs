@@ -79,13 +79,7 @@ namespace DanCI.BOQ.UI.Views.Charts
             ClipToBounds = true;
             CornerRadius = new CornerRadius(10);
             Cursor = Cursors.Hand;
-            // Fond « plan bleu » : halo au centre, bords sombres.
-            var bg = new RadialGradientBrush { Center = new Point(0.5, 0.42), GradientOrigin = new Point(0.5, 0.42), RadiusX = 0.75, RadiusY = 0.85 };
-            bg.GradientStops.Add(new GradientStop(Color.FromRgb(0x17, 0x2A, 0x4E), 0));
-            bg.GradientStops.Add(new GradientStop(Color.FromRgb(0x0C, 0x16, 0x2C), 0.6));
-            bg.GradientStops.Add(new GradientStop(Color.FromRgb(0x06, 0x0B, 0x18), 1));
-            bg.Freeze();
-            Background = bg;
+            ApplyBackdrop();
 
             viewport.Camera = camera;
             // Eclairage : ambiance froide, lumiere principale chaude, contre-jour bleu, leger rebond du sol.
@@ -136,8 +130,8 @@ namespace DanCI.BOQ.UI.Views.Charts
                 catch (Exception ex) { intro.Stop(); Fail("entrée", ex); }
             };
             IsVisibleChanged += (s, e) => Spin();
-            Unloaded += (s, e) => { UiCalm.Changed -= OnCalm; spin.Stop(); intro.Stop(); };
-            Loaded += (s, e) => { UiCalm.Changed -= OnCalm; UiCalm.Changed += OnCalm; Spin(); };
+            Unloaded += (s, e) => { UiCalm.Changed -= OnCalm; DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= OnStyle; spin.Stop(); intro.Stop(); };
+            Loaded += (s, e) => { UiCalm.Changed -= OnCalm; UiCalm.Changed += OnCalm; DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= OnStyle; DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged += OnStyle; ApplyBackdrop(); Spin(); };
         }
 
         private static bool Smooth => DanciEmblem.AnimationsAllowed && (RenderCapability.Tier >> 16) >= 2;
@@ -165,6 +159,37 @@ namespace DanCI.BOQ.UI.Views.Charts
             failed = true;
             spin.Stop();
             intro.Stop();
+        }
+
+        /// <summary>
+        /// Fond de la vue (0.131.0) : « plan bleu » (halo au centre, bords sombres) en style futuriste,
+        /// clair (blanc au centre, bleu tres pale aux bords) en style classique.
+        /// </summary>
+        private void ApplyBackdrop()
+        {
+            bool light = DanCI.BOQ.UI.Themes.ThemeColors.IsClassic;
+            var bg = new RadialGradientBrush { Center = new Point(0.5, 0.42), GradientOrigin = new Point(0.5, 0.42), RadiusX = 0.75, RadiusY = 0.85 };
+            if (light)
+            {
+                bg.GradientStops.Add(new GradientStop(Color.FromRgb(0xFF, 0xFF, 0xFF), 0));
+                bg.GradientStops.Add(new GradientStop(Color.FromRgb(0xEA, 0xF2, 0xFB), 0.6));
+                bg.GradientStops.Add(new GradientStop(Color.FromRgb(0xD3, 0xE4, 0xF8), 1));
+            }
+            else
+            {
+                bg.GradientStops.Add(new GradientStop(Color.FromRgb(0x17, 0x2A, 0x4E), 0));
+                bg.GradientStops.Add(new GradientStop(Color.FromRgb(0x0C, 0x16, 0x2C), 0.6));
+                bg.GradientStops.Add(new GradientStop(Color.FromRgb(0x06, 0x0B, 0x18), 1));
+            }
+            bg.Freeze();
+            Background = bg;
+            hint.Foreground = light ? new SolidColorBrush(Color.FromArgb(200, 0x56, 0x67, 0x7C)) : new SolidColorBrush(Color.FromArgb(150, 0xC8, 0xD8, 0xF0));
+        }
+
+        private void OnStyle(object sender, EventArgs e)
+        {
+            try { ApplyBackdrop(); }
+            catch (Exception ex) { Fail("style", ex); }
         }
 
         private void AddViewButton(string text, string tip, Action act)
