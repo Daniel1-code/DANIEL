@@ -476,6 +476,13 @@ namespace DanCI.BOQ.UI.ViewModels
             ByCompanyText = s.ByCompany.Count == 0 ? "Aucune réserve non close." : "Non closes par entreprise : " + string.Join("  ·  ", s.ByCompany.Select(k => k.Key + " " + k.Value));
         }
 
+        /// <summary>Reserves non closes d'une entreprise (rappel pour l'onglet Sous-traitants, 0.138.0).</summary>
+        public int OpenFor(string company)
+        {
+            string k = (company ?? string.Empty).Trim();
+            return k.Length == 0 ? 0 : register.Reserves.Count(r => !r.IsClosed && string.Equals((r.Company ?? string.Empty).Trim(), k, StringComparison.OrdinalIgnoreCase));
+        }
+
         private void DoExport(string company)
         {
             export?.Invoke(new ReserveExportRequest

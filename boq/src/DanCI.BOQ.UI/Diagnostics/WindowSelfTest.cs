@@ -309,6 +309,7 @@ namespace DanCI.BOQ.UI.Diagnostics
             public void RequestSupplyExport(DanCI.BOQ.Core.Planning.SupplyExportRequest request) { }
             public void RequestDiaryExport(DanCI.BOQ.Core.Planning.DiaryExportRequest request) { }
             public void RequestReserveExport(DanCI.BOQ.Core.Planning.ReserveExportRequest request) { }
+            public void RequestSubcontractExport(DanCI.BOQ.Core.Contract.SubcontractExportRequest request) { }
             public void RequestFreezeRevision() { }
             public void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode) { }
             public void RequestSaveProject(ProjectFile project) { }

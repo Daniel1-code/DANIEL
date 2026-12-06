@@ -973,6 +973,8 @@
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=19}"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Reserves}" Tag="#FFFF5CA8" Content="Réserves"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=20}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Subcontracts}" Tag="#FF7C9CFF" Content="Sous-traitants"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=21}"/>
 
                         <Border Height="1" Background="{DynamicResource Fx.Line}" Margin="4,14,4,8"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Settings}" Tag="#FFFF8A00" Content="Paramètres du projet"
@@ -5365,6 +5367,209 @@
                                             <Image Source="{Binding PhotoPreview}" MaxHeight="220" Stretch="Uniform" HorizontalAlignment="Left" Margin="0,6,0,0"/>
                                         </StackPanel>
                                     </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </DockPanel>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Sous-traitants" Tag="#FF7C9CFF">
+                <DockPanel DataContext="{Binding Subcontracts}">
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="PDF + Excel" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4"
+                                        ToolTip="Écrit « projet_Sous-traitants.pdf » (synthèse, alertes, fiche et décomptes de chaque contrat) et le classeur Excel, à côté du fichier projet."/>
+                            </StackPanel>
+                            <TextBlock Text="Sous-traitants" Style="{StaticResource Chic.Title}"/>
+                        </DockPanel>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Un contrat par sous-traitant : lots confiés, montant signé, retenue de garantie, avance, délai de paiement, assurance et agrément. Chaque mois, saisissez le montant CUMULÉ exécuté : le net à payer est calculé, puis pointez le paiement. Tous les montants sont saisis par vous ; rien n'est déduit du devis." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <DockPanel Margin="8">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5B9BD5" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="CONTRATS HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding ContractedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5CC8FF" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="EXÉCUTÉ HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding ExecutedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF21E6A1" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="PAYÉ" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding PaidText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF8A00" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="RESTE À PAYER" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding UnpaidText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFB388FF" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="RETENUES DÉTENUES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding RetentionText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="ALERTES (GRAVES / TOTAL)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding AlertsText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
+                    <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Alerts}" Margin="0,0,0,6" MaxHeight="90"
+                                  Visibility="{Binding HasAlerts, Converter={StaticResource BoolToVis}}">
+                        <ItemsControl.Template>
+                            <ControlTemplate TargetType="ItemsControl">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+                            </ControlTemplate>
+                        </ItemsControl.Template>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#FFFFC233"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*"/>
+                            <ColumnDefinition Width="2*"/>
+                        </Grid.ColumnDefinitions>
+                        <DockPanel Grid.Column="0" Margin="0,0,10,0">
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                                <Button Content="Nouveau sous-traitant" Command="{Binding NewCommand}" Tag="primary" Padding="10,3" Margin="0,0,8,0"/>
+                                <Button Content="Supprimer" Command="{Binding DeleteCommand}" Padding="10,3"
+                                        ToolTip="Seulement un contrat sans décompte. Sinon, passez-le « Résilié »."/>
+                            </StackPanel>
+                            <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" Visibility="{Binding HasContract, Converter={StaticResource BoolToVis}}">
+                                <TextBlock DockPanel.Dock="Top" Text="Décomptes du sous-traitant choisi" FontWeight="Bold" Margin="0,0,0,4"/>
+                                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                    <TextBlock Text="Date" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBox Text="{Binding StatementDate, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,10,0"/>
+                                    <TextBlock Text="Cumul exécuté HT depuis le début" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBox Text="{Binding StatementCumulative, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,6,0"
+                                             ToolTip="Montant HT de TOUS les travaux exécutés depuis le début du contrat (pas seulement ce mois)."/>
+                                    <Button Content="Ajouter le décompte" Command="{Binding AddStatementCommand}" Tag="primary" Padding="8,2" Margin="0,0,6,0"/>
+                                    <Button Content="Supprimer le dernier" Command="{Binding DeleteStatementCommand}" Padding="8,2"/>
+                                </WrapPanel>
+                                <WrapPanel DockPanel.Dock="Bottom" Margin="0,4,0,0">
+                                    <TextBlock Text="Payé le" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBox Text="{Binding PaidDate, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,10,0"/>
+                                    <TextBlock Text="Montant" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBox Text="{Binding PaidAmount, UpdateSourceTrigger=PropertyChanged}" Width="110" Margin="0,0,6,0"/>
+                                    <Button Content="Pointer payé" Command="{Binding MarkPaidCommand}" Padding="8,2" Margin="0,0,6,0"/>
+                                    <Button Content="Annuler le paiement" Command="{Binding CancelPaymentCommand}" Padding="8,2"/>
+                                </WrapPanel>
+                                <DataGrid ItemsSource="{Binding Statements}" SelectedItem="{Binding SelectedStatement}" AutoGenerateColumns="False" IsReadOnly="True"
+                                          CanUserAddRows="False" HeadersVisibility="Column" MinHeight="90" MaxHeight="200">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="N°" Binding="{Binding Number}" Width="35"/>
+                                        <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="80"/>
+                                        <DataGridTextColumn Header="Cumul exécuté" Binding="{Binding Cumulative}" Width="*"/>
+                                        <DataGridTextColumn Header="Retenue cumulée" Binding="{Binding Retention}" Width="*"/>
+                                        <DataGridTextColumn Header="Avance remb." Binding="{Binding Advance}" Width="*"/>
+                                        <DataGridTextColumn Header="Net à payer" Binding="{Binding Net}" Width="*"/>
+                                        <DataGridTextColumn Header="Échéance" Binding="{Binding Due}" Width="*"/>
+                                        <DataGridTemplateColumn Header="Paiement" Width="*">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Paid}" Foreground="{Binding Color, Converter={StaticResource Ink}}"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                            <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="N°" Binding="{Binding Number}" Width="45"/>
+                                    <DataGridTextColumn Header="Entreprise" Binding="{Binding Company}" Width="2*"/>
+                                    <DataGridTextColumn Header="Métier" Binding="{Binding Trade}" Width="*"/>
+                                    <DataGridTextColumn Header="Montant HT" Binding="{Binding Amount}" Width="*"/>
+                                    <DataGridTextColumn Header="Exécuté" Binding="{Binding Executed}" Width="60"/>
+                                    <DataGridTextColumn Header="Payé" Binding="{Binding Paid}" Width="*"/>
+                                    <DataGridTextColumn Header="Reste à payer" Binding="{Binding Unpaid}" Width="*"/>
+                                    <DataGridTemplateColumn Header="Statut" Width="95">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Status}" FontWeight="SemiBold" Foreground="{Binding StatusColor, Converter={StaticResource Ink}}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
+                                <StackPanel Visibility="{Binding HasContract, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding Totals}" TextWrapping="Wrap" Margin="0,6,0,0" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
+                                    <TextBlock Text="{Binding ContextText}" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                    <Grid Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Entreprise" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding Company, UpdateSourceTrigger=LostFocus}"/>
+                                            <TextBlock Text="Contact" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding Contact, UpdateSourceTrigger=LostFocus}"/>
+                                            <TextBlock Text="E-mail" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding Email, UpdateSourceTrigger=LostFocus}"/>
+                                            <TextBlock Text="Montant HT du contrat" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding ContractAmount, UpdateSourceTrigger=LostFocus}" ToolTip="Montant signé. Vide : « à saisir » (aucun décompte possible)."/>
+                                            <TextBlock Text="Retenue de garantie (%)" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding RetentionPercent, UpdateSourceTrigger=LostFocus}"/>
+                                            <TextBlock Text="Délai de paiement (jours)" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding PaymentDelayDays, UpdateSourceTrigger=LostFocus}" ToolTip="Échéance = date du décompte + ce délai. Vide : pas d'alerte de retard."/>
+                                            <TextBlock Text="Début des travaux" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding Start, UpdateSourceTrigger=LostFocus}"/>
+                                            <TextBlock Text="Assurance valable jusqu'au" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding InsuranceUntil, UpdateSourceTrigger=LostFocus}" ToolTip="Date de fin de l'attestation d'assurance reçue."/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Métier" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding Trade, UpdateSourceTrigger=LostFocus}"/>
+                                            <TextBlock Text="Téléphone" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding Phone, UpdateSourceTrigger=LostFocus}"/>
+                                            <TextBlock Text="Statut" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <ComboBox ItemsSource="{Binding Source={x:Static vm:SubcontractsViewModel.StatusChoices}}" SelectedItem="{Binding StatusChoice}"/>
+                                            <TextBlock Text="Avenants HT" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding AmendmentsAmount, UpdateSourceTrigger=LostFocus}"/>
+                                            <TextBlock Text="Avance versée HT" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding AdvanceAmount, UpdateSourceTrigger=LostFocus}" ToolTip="Remboursée sur les décomptes au prorata de l'exécution."/>
+                                            <TextBlock Text="Signé le" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding SignedOn, UpdateSourceTrigger=LostFocus}"/>
+                                            <TextBlock Text="Fin des travaux" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding End, UpdateSourceTrigger=LostFocus}"/>
+                                            <TextBlock Text="Agréé par le maître d'ouvrage le" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding ApprovedOn, UpdateSourceTrigger=LostFocus}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="Lots du devis confiés (codes)" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                    <TextBox Text="{Binding LotsText, UpdateSourceTrigger=LostFocus}" ToolTip="Codes séparés par des virgules. Sert au rappel du planning et de l'avancement."/>
+                                    <DockPanel Margin="0,4,0,0">
+                                        <Button DockPanel.Dock="Right" Content="Ajouter ce lot" Command="{Binding AddLotCommand}" Padding="8,2" Margin="6,0,0,0"/>
+                                        <ComboBox ItemsSource="{Binding LotChoices}" SelectedItem="{Binding LotToAdd}"/>
+                                    </DockPanel>
+                                    <TextBlock Text="Objet du contrat" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                    <TextBox Text="{Binding Scope, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap" Height="44" VerticalScrollBarVisibility="Auto"/>
+                                    <TextBlock Text="Note" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                    <TextBox Text="{Binding Note, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap" Height="44" VerticalScrollBarVisibility="Auto"/>
                                 </StackPanel>
                             </StackPanel>
                         </ScrollViewer>

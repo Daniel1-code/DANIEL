@@ -125,6 +125,9 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Ecrit le PDF (avec photos) et l'Excel des reserves a cote du projet (0.137.0).</summary>
         void RequestReserveExport(DanCI.BOQ.Core.Planning.ReserveExportRequest request);
 
+        /// <summary>Ecrit le PDF et l'Excel du suivi des sous-traitants a cote du projet (0.138.0).</summary>
+        void RequestSubcontractExport(DanCI.BOQ.Core.Contract.SubcontractExportRequest request);
+
         /// <summary>Vue 3D coloree dans Revit (par lot, statut ou prix) : MODIFIE le modele (vue), apres confirmation.</summary>
         void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode);
 

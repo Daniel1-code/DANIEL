@@ -1429,6 +1429,19 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                     "Une réserve est « EN RETARD » quand elle est encore à lever après sa date limite. Les réserves bloquantes non levées sont comptées à part : elles empêchent en principe la réception.",
                     "Une réserve acceptée n'est plus modifiable ni supprimable. Les refus successifs restent inscrits dans son historique.",
                     "Les réserves sont gardées dans « <projet>_DanCI_reserves.json ». La maquette n'est jamais modifiée.");
+                H2(col, "Sous-traitants");
+                P(col, "L'onglet « Sous-traitants » suit chaque contrat de sous-traitance : papiers, décomptes mensuels, paiements et retenues de garantie.");
+                Steps(col,
+                    "Cliquez « Nouveau sous-traitant » (ST01, ST02…). Saisissez l'entreprise, le métier, le contact, les lots du devis confiés (choisissez un lot puis « Ajouter ce lot ») et l'objet du contrat.",
+                    "Saisissez le montant HT signé, les avenants, la retenue de garantie (%), l'avance versée, le délai de paiement (jours), les dates de signature, de début et de fin, la date de fin de l'attestation d'assurance et la date d'agrément par le maître d'ouvrage. Passez le statut à « En cours » au démarrage.",
+                    "Chaque mois, écrivez la date et le montant HT CUMULÉ exécuté depuis le début, puis « Ajouter le décompte ». Le logiciel calcule la retenue cumulée, le remboursement de l'avance (au prorata de l'exécution) et le net à payer du mois.",
+                    "Quand vous payez : choisissez le décompte, indiquez la date et le montant réellement payé, puis « Pointer payé ».",
+                    "« PDF + Excel » crée « <projet>_Sous-traitants.pdf » (synthèse, alertes, fiche et décomptes de chaque contrat) et le classeur Excel (feuilles « Contrats » et « Décomptes »).");
+                Bullets(col,
+                    "Alertes : montant à saisir, assurance non renseignée, expirée ou qui expire dans 30 jours, contrat « En cours » sans agrément, décompte non payé après son échéance (date + délai).",
+                    "Un décompte est refusé si le montant du contrat n'est pas saisi, si la date est antérieure au précédent, si le cumul baisse ou s'il dépasse le montant du contrat (passez d'abord un avenant).",
+                    "À droite, un rappel en lecture seule : dates du planning et avancement réel saisi des lots confiés, nombre de réserves non closes de l'entreprise. Rien n'est recopié dans les décomptes.",
+                    "Tous les montants sont saisis par vous : rien n'est déduit du devis. Les contrats sont gardés dans « <projet>_DanCI_soustraitants.json ». La maquette n'est jamais modifiée.");
             };
             // 14 -----------------------------------------------------------------------------------------------
             yield return col =>

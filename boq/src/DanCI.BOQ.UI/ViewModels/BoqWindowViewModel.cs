@@ -115,6 +115,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public const int SupplyTab = 18;
         public const int DiaryTab = 19;
         public const int ReservesTab = 20;
+        public const int SubcontractsTab = 21;
 
         private int selectedTab = BoqTab;
 
@@ -137,6 +138,7 @@ namespace DanCI.BOQ.UI.ViewModels
                     if (value == SupplyTab) RefreshSupply();       // 0.135.0 : dates a jour du planning
                     if (value == DiaryTab) RefreshDiary();         // 0.136.0 : rappel du planning et des livraisons
                     if (value == ReservesTab) RefreshReserves();   // 0.137.0
+                    if (value == SubcontractsTab) RefreshSubcontracts();   // 0.138.0
                 }
             }
         }
@@ -168,6 +170,7 @@ namespace DanCI.BOQ.UI.ViewModels
             ("ÉTAPE 5 · CHANTIER", "Approvisionnements", "Quoi commander, combien et quand : articles du devis par tâche du planning, date de commande au plus tard selon VOS délais de livraison.", "#FFB388FF"),
             ("ÉTAPE 5 · CHANTIER", "Journal de chantier", "Une page par jour : météo, heures perdues, effectifs, travaux réalisés, livraisons, événements, visites ; visa de la page.", "#FFFFD54F"),
             ("ÉTAPE 5 · CHANTIER", "Réserves", "Défauts à corriger avant la réception : entreprise responsable, date limite, photos, éléments Revit ; levée puis acceptation ou refus.", "#FFFF5CA8"),
+            ("ÉTAPE 5 · CHANTIER", "Sous-traitants", "Contrats, assurance et agrément, décomptes mensuels, paiements et retenues de garantie ; montants saisis par vous.", "#FF7C9CFF"),
         };
 
         private (string Group, string Title, string Hint, string Accent) Page =>
@@ -181,10 +184,10 @@ namespace DanCI.BOQ.UI.ViewModels
         private static readonly System.Windows.Media.Geometry[] PageIcons =
         {
             NavIcons.Dashboard, NavIcons.Boq, NavIcons.Audit, NavIcons.Lumpsum, NavIcons.Validation, NavIcons.Excluded, NavIcons.Materials, NavIcons.Levels,
-            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail, NavIcons.Amendments, NavIcons.Cashflow, NavIcons.Supply, NavIcons.Diary, NavIcons.Reserves
+            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail, NavIcons.Amendments, NavIcons.Cashflow, NavIcons.Supply, NavIcons.Diary, NavIcons.Reserves, NavIcons.Subcontracts
         };
 
-        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3, 5, 5, 5, 5, 5 };
+        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3, 5, 5, 5, 5, 5, 5 };
 
         /// <summary>Etape du travail de la page affichee : 1 maquette ... 5 chantier ; 0 pour le pilotage et le projet.</summary>
         public int PageStep => selectedTab >= 0 && selectedTab < PageSteps.Length ? PageSteps[selectedTab] : 0;
@@ -221,6 +224,46 @@ namespace DanCI.BOQ.UI.ViewModels
                 Reserves.Refresh(ProjectFilePath, ProjectIdentity?.Name ?? outcome?.DocumentTitle, WorkPlan?.Levels, lots);
             }
             catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Réserves non chargées.", ex); }
+        }
+
+        private SubcontractsViewModel subcontracts;
+
+        /// <summary>Onglet « Sous-traitants » (0.138.0).</summary>
+        public SubcontractsViewModel Subcontracts => subcontracts ?? (subcontracts = new SubcontractsViewModel(host.RequestSubcontractExport, SubcontractContext));
+
+        private void RefreshSubcontracts()
+        {
+            try
+            {
+                IEnumerable<string> lots = outcome?.Boq?.Lots.Where(l => l.Code != "NC").Select(l => l.Code + " · " + l.Designation);
+                Subcontracts.Refresh(ProjectFilePath, ProjectIdentity?.Name ?? outcome?.DocumentTitle, outcome?.Boq?.Currency.ToString(), lots);
+            }
+            catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Sous-traitants non chargés.", ex); }
+        }
+
+        /// <summary>Rappel en lecture seule : planning et avancement saisi des lots confies, reserves non closes de l'entreprise.</summary>
+        private string SubcontractContext(DanCI.BOQ.Core.Contract.Subcontract c)
+        {
+            var lines = new List<string>();
+            var tasks = WorkPlan?.Tasks.Where(t => c.Lots.Any(l => string.Equals(l, t.Lot, StringComparison.OrdinalIgnoreCase))).ToList();
+            if (c.Lots.Count == 0) lines.Add("Aucun lot du devis confié : ajoutez-en pour voir le planning et l'avancement.");
+            else if (tasks == null || tasks.Count == 0) lines.Add("Planning : aucune tâche pour les lots " + string.Join(", ", c.Lots) + ".");
+            else
+            {
+                lines.Add("Planning des lots " + string.Join(", ", c.Lots) + " : du " + tasks.Min(t => t.Start).ToString("dd/MM/yyyy", Fr) + " au " +
+                          tasks.Max(t => t.Finish).ToString("dd/MM/yyyy", Fr) + " (" + tasks.Count + " tâche(s)).");
+                var withProgress = tasks.Where(t => t.ActualPercent.HasValue).ToList();
+                decimal weight = withProgress.Sum(t => t.Amount);
+                if (withProgress.Count == 0) lines.Add("Avancement réel : non saisi dans le planning.");
+                else
+                {
+                    double pct = weight > 0m ? (double)withProgress.Sum(t => t.Amount * (decimal)t.ActualPercent.Value) / (double)weight : withProgress.Average(t => t.ActualPercent.Value);
+                    lines.Add("Avancement réel saisi : " + pct.ToString("0", Fr) + " % (" + withProgress.Count + "/" + tasks.Count + " tâche(s) renseignée(s)) — à comparer au % des décomptes.");
+                }
+            }
+            int open = reserves?.OpenFor(c.Company) ?? -1;
+            if (open >= 0) lines.Add("Réserves non closes de l'entreprise : " + open + ".");
+            return string.Join(Environment.NewLine, lines);
         }
 
         private SiteDiaryViewModel diary;
@@ -867,6 +910,7 @@ namespace DanCI.BOQ.UI.ViewModels
             RefreshSupply();                                  // 0.135.0 (erreurs absorbees)
             RefreshDiary();                                   // 0.136.0 (erreurs absorbees)
             RefreshReserves();                                // 0.137.0 (erreurs absorbees)
+            RefreshSubcontracts();                            // 0.138.0 (erreurs absorbees)
         }
 
         public ProjectFile BuildProjectFile() => new ProjectFile
@@ -2290,6 +2334,7 @@ namespace DanCI.BOQ.UI.ViewModels
             RefreshSupply();                                                 // 0.135.0 (erreurs absorbees)
             RefreshDiary();                                                  // 0.136.0 (erreurs absorbees)
             RefreshReserves();                                               // 0.137.0 (erreurs absorbees)
+            RefreshSubcontracts();                                           // 0.138.0 (erreurs absorbees)
             DashboardViewModel dash = DashboardViewModel.Empty;
             if (result.Boq != null)
             {
