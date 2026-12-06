@@ -1,0 +1,640 @@
+using System.Windows;
+using System.Windows.Markup;
+using System.Windows.Media;
+using DanCI.BOQ.UI.ViewModels;
+
+namespace DanCI.BOQ.UI.Views
+{
+    /// <summary>Fenetre NON MODALE de revue du BOQ. Aucune logique ici : tout est dans le modele de vue.</summary>
+    public partial class BoqWindow : Window
+    {
+        public BoqWindow(BoqWindowViewModel viewModel)
+        {
+            InitializeComponent();
+            ApplyTheme();
+            // Apparence choisie (Parametres > Interface), mise a jour en direct.
+            DanCI.BOQ.UI.Themes.ThemeColors.Attach(Resources);
+            // Tableau de bord : sombre en style futuriste, clair en style classique (0.131.0).
+            DanCI.BOQ.UI.Themes.ThemeColors.Attach(DashboardRoot.Resources);   // 0.131.0 : suit le style (clair en classique)
+            System.EventHandler onStyle = (s, e) => { ApplyTheme(); PaintPageTitle(); };
+            DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged += onStyle;
+            Closed += (s, e) => DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= onStyle;
+            UiCalm.Changed += OnCalm;
+            Closed += (s, e) => UiCalm.Changed -= OnCalm;
+            // Formats francais (1 234,56) dans toutes les liaisons.
+            Language = XmlLanguage.GetLanguage("fr-FR");
+            DataContext = viewModel;
+            // Ecran d'ouverture (0.126.0) : visible des la premiere image ; l'animation demarre une fois la
+            // fenetre dessinee (sinon le dessin du tableau de bord « mangeait » l'animation).
+            PrepareSplash();
+            ContentRendered += (s, e) => ShowSplash();
+            Loaded += (s, e) => InitPageTitle();
+            GuardDispatcher();
+            PreviewKeyDown += Window_PreviewKeyDown;
+            // Le Gantt suit le curseur de date (simulation 4D) : defilement horizontal automatique.
+            viewModel.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName != nameof(BoqWindowViewModel.CursorLeft) || GanttScroll == null) return;
+                double x = 616 + viewModel.CursorLeft;
+                if (x < GanttScroll.HorizontalOffset + 640 || x > GanttScroll.HorizontalOffset + GanttScroll.ViewportWidth - 60)
+                {
+                    GanttScroll.ScrollToHorizontalOffset(System.Math.Max(0, x - 616 - GanttScroll.ViewportWidth / 4));
+                }
+            };
+        }
+
+        public BoqWindowViewModel ViewModel => (BoqWindowViewModel)DataContext;
+
+        // ---- Mode calme (0.130.0) : pendant la lecture du Studio 4D, la fenetre ne dessine plus rien
+        // (graphiques vivants, batiment 3D, halos...) ; Revit garde toute la puissance. « Afficher quand meme »
+        // la reaffiche jusqu'a la fin de cette lecture.
+        private bool calmOverride;
+
+        private void OnCalm(object sender, System.EventArgs e)
+        {
+            try
+            {
+                if (!UiCalm.Active) calmOverride = false;
+                bool pause = UiCalm.Active && !calmOverride;
+                MainArea.Visibility = pause ? Visibility.Collapsed : Visibility.Visible;
+                CalmPanel.Visibility = pause ? Visibility.Visible : Visibility.Collapsed;
+            }
+            catch (System.Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Mode calme de la fenêtre (Revit continue).", ex);
+            }
+        }
+
+        private void CalmShow_Click(object sender, RoutedEventArgs e)
+        {
+            calmOverride = true;
+            MainArea.Visibility = Visibility.Visible;
+            CalmPanel.Visibility = Visibility.Collapsed;
+        }
+
+        // ---- Ecran d'ouverture (0.120.0 ; 0.126.0 : a chaque ouverture de la fenetre, apres le premier dessin,
+        // meme si Windows reduit les animations — il dure ~2,6 s et un clic le passe).
+        private bool splashPlayed;
+        private System.Windows.Threading.DispatcherTimer splashTimer;
+
+        private void PrepareSplash()
+        {
+            try
+            {
+                Splash.Visibility = Visibility.Visible;
+                Splash.Opacity = 1;
+                foreach (var child in SplashLetters.Children)
+                {
+                    if (child is System.Windows.Controls.TextBlock letter) letter.Opacity = 0;
+                }
+                SplashBar.Width = 0;
+                // Filet de securite : jamais d'ecran d'ouverture bloque devant la fenetre.
+                var fallback = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromSeconds(8) };
+                fallback.Tick += (s, e) =>
+                {
+                    fallback.Stop();
+                    if (Splash.Visibility == Visibility.Visible && splashTimer == null) HideSplash();
+                };
+                fallback.Start();
+                Closed += (s, e) => fallback.Stop();
+            }
+            catch (System.Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Écran d'ouverture non préparé : " + ex.Message);
+                Splash.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        /// <summary>Sans ecran d'ouverture (autotest de la fenetre : captures sans l'ecran devant).</summary>
+        public void SkipSplash()
+        {
+            splashPlayed = true;
+            splashTimer?.Stop();
+            splashTimer = null;
+            Splash.BeginAnimation(OpacityProperty, null);
+            Splash.Visibility = Visibility.Collapsed;
+        }
+
+        private void ShowSplash()
+        {
+            if (splashPlayed) return;
+            splashPlayed = true;
+            try
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Info("Écran d'ouverture DanCI : animation lancée" +
+                    (DanciEmblem.AnimationsAllowed ? "." : " (Windows réduit les animations : écran court quand même)."));
+                Splash.Visibility = Visibility.Visible;
+                Splash.Opacity = 1;
+                SplashEmblem.PlayBuild(force: true);
+                var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+                int i = 0;
+                foreach (var child in SplashLetters.Children)
+                {
+                    if (!(child is System.Windows.Controls.TextBlock letter)) continue;
+                    var t = new System.Windows.Media.TranslateTransform(0, 30);
+                    letter.RenderTransform = t;
+                    letter.Opacity = 0;
+                    var begin = System.TimeSpan.FromSeconds(0.45 + 0.09 * i++);
+                    t.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty,
+                        new System.Windows.Media.Animation.DoubleAnimation(30, 0, new Duration(System.TimeSpan.FromSeconds(0.6))) { BeginTime = begin, EasingFunction = ease });
+                    letter.BeginAnimation(OpacityProperty,
+                        new System.Windows.Media.Animation.DoubleAnimation(0, 1, new Duration(System.TimeSpan.FromSeconds(0.5))) { BeginTime = begin });
+                }
+                SplashBar.BeginAnimation(WidthProperty,
+                    new System.Windows.Media.Animation.DoubleAnimation(0, 240, new Duration(System.TimeSpan.FromSeconds(2.1)))
+                    { BeginTime = System.TimeSpan.FromSeconds(0.3), EasingFunction = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut } });
+                var halo = new System.Windows.Media.Animation.DoubleAnimation(0.75, 1.3, new Duration(System.TimeSpan.FromSeconds(1.6))) { RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
+                SplashHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, halo);
+                SplashHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, halo);
+                splashTimer = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromSeconds(2.9) };
+                splashTimer.Tick += (s, e) => HideSplash();
+                splashTimer.Start();
+            }
+            catch (System.Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Écran d'ouverture non animé : " + ex.Message);
+                Splash.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private void HideSplash()
+        {
+            splashTimer?.Stop();
+            splashTimer = null;
+            if (Splash.Visibility != Visibility.Visible) return;
+            var fade = new System.Windows.Media.Animation.DoubleAnimation(0, new Duration(System.TimeSpan.FromSeconds(0.6)));
+            fade.Completed += (s, e) =>
+            {
+                Splash.Visibility = Visibility.Collapsed;
+                SplashHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, null);
+                SplashHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, null);
+            };
+            Splash.BeginAnimation(OpacityProperty, fade);
+        }
+
+        // ---- Grand titre de la page (0.120.0) : decodage des lettres, tuile qui se retourne, trait qui s'allonge.
+        private System.Windows.Threading.DispatcherTimer titleTimer;
+        private static readonly System.Random TitleRandom = new System.Random();
+        private const string TitleGlyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&";
+
+        private void InitPageTitle()
+        {
+            var vm = ViewModel;
+            if (vm == null) return;
+            PageTitleText.Text = vm.PageTitle;
+            PaintPageTitle();
+            vm.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(BoqWindowViewModel.PageTitle)) AnimatePageTitle(vm.PageTitle);
+            };
+            if (DanciEmblem.AnimationsAllowed)
+            {
+                var breathe = new System.Windows.Media.Animation.DoubleAnimation(1, 1.12, new Duration(System.TimeSpan.FromSeconds(1.3)))
+                {
+                    AutoReverse = true,
+                    RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever,
+                    EasingFunction = new System.Windows.Media.Animation.SineEase()
+                };
+                PageHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, breathe);
+                PageHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, breathe);
+            }
+            SizeUnderline(vm.PageTitle, false);
+        }
+
+        /// <summary>
+        /// Grand titre (0.127.0) : couleur du style choisi (fonce sur fond clair, clair sur fond sombre) et
+        /// reflet qui passe toutes les 5 s, d'une teinte voisine pour rester lisible.
+        /// </summary>
+        private void PaintPageTitle()
+        {
+            try
+            {
+                bool light = DanCI.BOQ.UI.Themes.ThemeColors.IsClassic;
+                Color ink = (TryFindResource("Fx.Chic.Title") as SolidColorBrush)?.Color ?? (light ? Color.FromRgb(0x12, 0x30, 0x5A) : Colors.White);
+                Color shine = light ? Color.FromRgb(0x0A, 0x9C, 0xC4) : Color.FromRgb(0xBF, 0xF6, 0xFF);
+                var move = new TranslateTransform(-1, 0);
+                var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0), RelativeTransform = move };
+                brush.GradientStops.Add(new GradientStop(ink, 0.35));
+                brush.GradientStops.Add(new GradientStop(shine, 0.5));
+                brush.GradientStops.Add(new GradientStop(ink, 0.65));
+                PageTitleText.Foreground = brush;
+                if (!DanciEmblem.AnimationsAllowed) return;
+                var sweep = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames
+                {
+                    Duration = new Duration(System.TimeSpan.FromSeconds(5)),
+                    RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
+                };
+                sweep.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteDoubleKeyFrame(-1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.Zero)));
+                sweep.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(-1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(1.5))));
+                sweep.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(3.3))));
+                sweep.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(5))));
+                move.BeginAnimation(TranslateTransform.XProperty, sweep);
+            }
+            catch (System.Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Couleur du grand titre non appliquée : " + ex.Message);
+                PageTitleText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "Fx.Chic.Title");
+            }
+        }
+
+        private void AnimatePageTitle(string title)
+        {
+            title = title ?? string.Empty;
+            titleTimer?.Stop();
+            if (!DanciEmblem.AnimationsAllowed || title.Length == 0)
+            {
+                PageTitleText.Text = title;
+                SizeUnderline(title, false);
+                return;
+            }
+            // Tuile : retournement rapide avec petit rebond.
+            PageTileFlip.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(-1, 1, new Duration(System.TimeSpan.FromSeconds(0.55)))
+                { EasingFunction = new System.Windows.Media.Animation.BackEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut, Amplitude = 0.4 } });
+            // Lettres : chaque caractere defile au hasard puis se pose, de gauche a droite.
+            int frame = 0;
+            titleTimer = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromMilliseconds(24) };
+            titleTimer.Tick += (s, e) =>
+            {
+                frame++;
+                double settled = frame / 1.4;
+                var chars = new char[title.Length];
+                for (int i = 0; i < title.Length; i++)
+                {
+                    char c = title[i];
+                    chars[i] = c == ' ' || i < settled ? c : TitleGlyphs[TitleRandom.Next(TitleGlyphs.Length)];
+                }
+                PageTitleText.Text = new string(chars);
+                if (settled >= title.Length)
+                {
+                    titleTimer.Stop();
+                    PageTitleText.Text = title;
+                }
+            };
+            titleTimer.Start();
+            SizeUnderline(title, true);
+        }
+
+        private void SizeUnderline(string title, bool animate)
+        {
+            double target = System.Math.Max(40, System.Math.Min(260, 30 + (title ?? string.Empty).Length * 7));
+            if (!animate || !DanciEmblem.AnimationsAllowed)
+            {
+                PageUnderline.BeginAnimation(WidthProperty, null);
+                PageUnderline.Width = target;
+                return;
+            }
+            PageUnderline.BeginAnimation(WidthProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(0, target, new Duration(System.TimeSpan.FromSeconds(0.7)))
+                { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } });
+        }
+
+        // ---- Recherche d'onglet dans la navigation (0.120.0) : filtre sans accents ni majuscules.
+        private static string Fold(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return string.Empty;
+            var d = text.Normalize(System.Text.NormalizationForm.FormD);
+            var sb = new System.Text.StringBuilder(d.Length);
+            foreach (char c in d)
+            {
+                if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark) sb.Append(char.ToLowerInvariant(c));
+            }
+            return sb.ToString();
+        }
+
+        private void NavSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        {
+            string q = Fold(NavSearch.Text.Trim());
+            bool filtering = q.Length > 0;
+            NavSearchHint.Visibility = NavSearch.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            var groupStyle = TryFindResource("Fx.NavGroup");
+            UIElement header = null;
+            bool headerHasMatch = false, any = false;
+            void CloseHeader()
+            {
+                if (header != null) header.Visibility = !filtering || headerHasMatch ? Visibility.Visible : Visibility.Collapsed;
+            }
+            // Les deux premiers enfants sont la recherche et le message « aucun onglet ».
+            for (int i = 2; i < NavStack.Children.Count; i++)
+            {
+                var child = NavStack.Children[i];
+                if (child is System.Windows.Controls.StackPanel sp && sp.Style == groupStyle)
+                {
+                    CloseHeader();
+                    header = sp;
+                    headerHasMatch = false;
+                }
+                else if (child is System.Windows.Controls.RadioButton rb)
+                {
+                    bool match = !filtering || Fold(System.Convert.ToString(rb.Content)).Contains(q);
+                    rb.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
+                    headerHasMatch |= match && filtering;
+                    any |= match;
+                }
+                else
+                {
+                    child.Visibility = filtering ? Visibility.Collapsed : Visibility.Visible;
+                }
+            }
+            CloseHeader();
+            NavSearchEmpty.Visibility = filtering && !any ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void NavSearch_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Escape)
+            {
+                NavSearch.Clear();
+                e.Handled = true;
+            }
+            else if (e.Key == System.Windows.Input.Key.Enter)
+            {
+                foreach (var child in NavStack.Children)
+                {
+                    if (child is System.Windows.Controls.RadioButton rb && rb.Visibility == Visibility.Visible)
+                    {
+                        rb.IsChecked = true;
+                        NavSearch.Clear();
+                        break;
+                    }
+                }
+                e.Handled = true;
+            }
+        }
+
+        private void NavSearch_Focus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e)
+        {
+            NavSearchFrame.BorderBrush = NavSearch.IsKeyboardFocusWithin
+                ? (System.Windows.Media.Brush)(TryFindResource("Fx.Cyan") ?? System.Windows.Media.Brushes.Cyan)
+                : (System.Windows.Media.Brush)TryFindResource("Fx.Line");
+        }
+
+        private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.K && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0)
+            {
+                NavSearch.Focus();
+                NavSearch.SelectAll();
+                e.Handled = true;
+            }
+        }
+
+        private void Splash_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => HideSplash();
+
+        // ---- Mode presentation (0.123.0) : plein ecran sans le menu de gauche ; un second clic revient.
+        private bool presenting;
+        private WindowState stateBeforePresenting;
+
+        private void PresentationMode_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                presenting = !presenting;
+                if (presenting)
+                {
+                    stateBeforePresenting = WindowState;
+                    NavColumn.Width = new GridLength(0);
+                    WindowState = WindowState.Maximized;
+                    PresentationText.Text = "✕  Quitter la présentation";
+                }
+                else
+                {
+                    NavColumn.Width = new GridLength(238);
+                    WindowState = stateBeforePresenting;
+                    PresentationText.Text = "▣  Mode présentation";
+                }
+            }
+            catch (System.Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Mode présentation.", ex); }
+        }
+
+        // ---- Garde-fou (0.122.1) : la fenetre vit sur le fil de Revit. Une exception d'affichage non
+        // interceptee (animation, dessin, liaison) fermerait Revit sans prevenir. Tant que la fenetre est
+        // ouverte, ces exceptions sont journalisees (%AppData%\DanCI\BOQ\logs) et absorbees ; un message
+        // s'affiche dans la barre d'etat. Rien n'est absorbe une fois la fenetre fermee.
+        private int absorbed;
+
+        private void GuardDispatcher()
+        {
+            System.Windows.Threading.DispatcherUnhandledExceptionEventHandler handler = (s, e) =>
+            {
+                absorbed++;
+                if (absorbed <= 20)
+                    DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Fenêtre DanCI : exception d'affichage absorbée (Revit n'est pas fermé).", e.Exception);
+                e.Handled = true;
+                if (absorbed == 1 && DataContext is BoqWindowViewModel vm)
+                {
+                    try
+                    {
+                        vm.Status = "Un incident d'affichage a été évité (Revit reste ouvert). Détail dans le journal DanCI : " +
+                                    (e.Exception?.GetType().Name ?? "exception") + " — " + (e.Exception?.Message ?? string.Empty);
+                    }
+                    catch (System.Exception) { /* la barre d'etat elle-meme ne doit jamais relancer l'incident */ }
+                }
+            };
+            Dispatcher.UnhandledException += handler;
+            Closed += (s, e) => Dispatcher.UnhandledException -= handler;
+        }
+
+        // ---- Bande defilante du tableau de bord : la liste est doublee, on la fait glisser de la moitie de sa
+        // largeur puis on recommence (sans couture). Vitesse constante ; survol = pause.
+        private System.Windows.Media.Animation.AnimationClock tickerClock;
+        // Vitesses proposees par le bouton « 1× » (pixels par seconde) : normale, rapide, lente.
+        private static readonly (double Speed, string Label)[] TickerSpeeds = { (55.0, "1×"), (110.0, "2×"), (28.0, "½×") };
+        private int tickerSpeedIndex;
+        private bool tickerPaused;          // pause demandee par le bouton (le survol ne la leve pas)
+        private System.Windows.Threading.DispatcherTimer tickerClockTimer;
+
+        private void TickerStrip_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (!e.WidthChanged) return;
+            RestartTicker();
+            StartTickerClock();
+        }
+
+        /// <summary>Relance le defilement a la vitesse choisie (et le laisse en pause si l'utilisateur l'a demande).</summary>
+        private void RestartTicker()
+        {
+            double half = TickerStrip.ActualWidth / 2;
+            tickerClock?.Controller?.Stop();
+            if (half < 10)
+            {
+                TickerShift.ApplyAnimationClock(System.Windows.Media.TranslateTransform.XProperty, null);
+                return;
+            }
+            var anim = new System.Windows.Media.Animation.DoubleAnimation(0, -half,
+                new Duration(System.TimeSpan.FromSeconds(half / TickerSpeeds[tickerSpeedIndex].Speed)))
+            {
+                RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever
+            };
+            tickerClock = anim.CreateClock();
+            TickerShift.ApplyAnimationClock(System.Windows.Media.TranslateTransform.XProperty, tickerClock);
+            if (tickerPaused) tickerClock.Controller?.Pause();
+        }
+
+        /// <summary>Horloge de la bande LIVE : mise a jour chaque seconde, arretee a la fermeture.</summary>
+        private void StartTickerClock()
+        {
+            if (tickerClockTimer != null) return;
+            tickerClockTimer = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromSeconds(1) };
+            tickerClockTimer.Tick += (s, e) => TickerClock.Text = System.DateTime.Now.ToString("HH:mm:ss");
+            TickerClock.Text = System.DateTime.Now.ToString("HH:mm:ss");
+            tickerClockTimer.Start();
+            Closed += (s, e) => tickerClockTimer?.Stop();
+        }
+
+        private void TickerPause_Click(object sender, RoutedEventArgs e)
+        {
+            tickerPaused = !tickerPaused;
+            if (tickerPaused) tickerClock?.Controller?.Pause(); else tickerClock?.Controller?.Resume();
+            // Icone : deux barres = pause ; triangle = lecture.
+            TickerPauseIcon.Data = System.Windows.Media.Geometry.Parse(tickerPaused ? "M7,4 L19,12 L7,20 Z" : "M6,4 H10 V20 H6 Z M14,4 H18 V20 H14 Z");
+            TickerPauseButton.ToolTip = tickerPaused ? "Reprendre le défilement" : "Mettre en pause le défilement";
+        }
+
+        private void TickerSpeed_Click(object sender, RoutedEventArgs e)
+        {
+            tickerSpeedIndex = (tickerSpeedIndex + 1) % TickerSpeeds.Length;
+            TickerSpeedButton.Content = TickerSpeeds[tickerSpeedIndex].Label;
+            RestartTicker();
+        }
+
+        private void Ticker_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e) => tickerClock?.Controller?.Pause();
+
+        private void Ticker_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (!tickerPaused) tickerClock?.Controller?.Resume();
+        }
+
+        // ---- Guide illustre : vraies captures des onglets, puis guide PDF genere par l'extension.
+        private static readonly (int Tab, string Key)[] GuideScreens =
+        {
+            (0, "fenetre"), (1, "boq"), (2, "audit"), (3, "forfaits"), (12, "bpu"), (13, "descriptif"), (14, "temps"), (15, "sousdetail"), (8, "planning"), (11, "parametres")
+        };
+
+        private async void UserGuide_Click(object sender, RoutedEventArgs e)
+        {
+            var vm = ViewModel;
+            int tab = vm.SelectedTab, sub = vm.SettingsSubTab;
+            var shots = new System.Collections.Generic.Dictionary<string, byte[]>();
+            try
+            {
+                vm.Status = "Guide illustré : capture des onglets en cours…";
+                foreach (var (index, key) in GuideScreens)
+                {
+                    if (index == BoqWindowViewModel.SettingsTab) vm.SettingsSubTab = 6; // Parametres du projet > Reglages du metre
+                    vm.SelectedTab = index;
+                    // Laisser WPF afficher l'onglet (mise en page et rendu) avant la capture.
+                    await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                    await System.Threading.Tasks.Task.Delay(350);
+                    await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                    byte[] png = Capture();
+                    if (png != null) shots[key] = png;
+                }
+            }
+            catch (System.Exception ex)
+            {
+                vm.Status = "Guide illustré : captures incomplètes (" + ex.Message + "), le guide est créé avec les maquettes.";
+            }
+            finally
+            {
+                vm.SettingsSubTab = sub;
+                vm.SelectedTab = tab;
+            }
+            vm.RequestUserGuide(shots);
+        }
+
+        /// <summary>Image PNG du contenu de la fenetre (resolution de l'ecran, limitee a 1600 px de large).</summary>
+        private byte[] Capture()
+        {
+            var root = Content as FrameworkElement;
+            if (root == null || root.ActualWidth < 10 || root.ActualHeight < 10) return null;
+            var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
+            double scale = System.Math.Min(dpi.DpiScaleX, 1600 / root.ActualWidth);
+            int w = (int)(root.ActualWidth * scale), h = (int)(root.ActualHeight * scale);
+            var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(w, h, 96 * scale, 96 * scale, System.Windows.Media.PixelFormats.Pbgra32);
+            // Fond plein (sinon les zones transparentes sortent noires).
+            var visual = new System.Windows.Media.DrawingVisual();
+            using (var dc = visual.RenderOpen())
+            {
+                dc.DrawRectangle(Background ?? System.Windows.Media.Brushes.White, null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
+                dc.DrawRectangle(new System.Windows.Media.VisualBrush(root), null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
+            }
+            bmp.Render(visual);
+            var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+            using (var ms = new System.IO.MemoryStream())
+            {
+                enc.Save(ms);
+                return ms.ToArray();
+            }
+        }
+
+        // ---- Gantt interactif : glisser une barre decale la tache ; un simple clic montre ses elements.
+        private void GanttBar_DragDelta(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
+        {
+            var thumb = (System.Windows.Controls.Primitives.Thumb)sender;
+            var move = thumb.RenderTransform as System.Windows.Media.TranslateTransform;
+            if (move == null)
+            {
+                move = new System.Windows.Media.TranslateTransform();
+                thumb.RenderTransform = move;
+            }
+            move.X += e.HorizontalChange;
+        }
+
+        private void GanttBar_DragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+        {
+            var thumb = (System.Windows.Controls.Primitives.Thumb)sender;
+            double dx = (thumb.RenderTransform as System.Windows.Media.TranslateTransform)?.X ?? 0;
+            thumb.RenderTransform = null;
+            var row = thumb.DataContext as GanttRowView;
+            if (System.Math.Abs(dx) < 3) ViewModel.SelectTaskCommand.Execute(row);
+            else ViewModel.ShiftTask(row, dx);
+        }
+
+        /// <summary>Entree valide la duree saisie (comme Tab).</summary>
+        private void DurationBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key != System.Windows.Input.Key.Enter) return;
+            var box = (System.Windows.Controls.TextBox)sender;
+            box.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource();
+            e.Handled = true;
+        }
+
+        /// <summary>Message si le theme n'a pas pu etre charge (fenetre alors en controles standard).</summary>
+        public static string ThemeError { get; private set; }
+
+        /// <summary>
+        /// Theme futuriste des controles. Un echec (ressource introuvable, conflit avec un autre
+        /// add-in) ne bloque jamais la fenetre : elle s'ouvre avec les controles Windows standard.
+        /// </summary>
+        private DanCI.BOQ.UI.Themes.FuturisticTheme theme;
+
+        /// <summary>
+        /// Style futuriste : theme des controles ajoute. Style classique : controles Windows standard
+        /// (comme les premieres versions). Un echec du theme ne bloque jamais la fenetre.
+        /// </summary>
+        private void ApplyTheme()
+        {
+            try
+            {
+                bool classic = DanCI.BOQ.UI.Themes.ThemeColors.IsClassic;
+                if (classic && theme != null)
+                {
+                    Resources.MergedDictionaries.Remove(theme);
+                    theme = null;
+                }
+                else if (!classic && theme == null)
+                {
+                    theme = new DanCI.BOQ.UI.Themes.FuturisticTheme();
+                    Resources.MergedDictionaries.Add(theme);
+                }
+                ThemeError = null;
+            }
+            catch (System.Exception ex)
+            {
+                ThemeError = ex.GetType().Name + " : " + ex.Message;
+            }
+        }
+    }
+}
