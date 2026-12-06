@@ -158,10 +158,21 @@ namespace DanCI.BOQ.Core.Planning
         public List<ElementRef> Elements { get; } = new List<ElementRef>();
     }
 
+    /// <summary>Article du BOQ execute dans une tache (quantite du devis sur ce niveau) : sert aux approvisionnements (0.135.0).</summary>
+    public sealed class PlanNeed
+    {
+        public string Code { get; set; }
+        public string Designation { get; set; }
+        public BoqUnit Unit { get; set; }
+        public decimal Quantity { get; set; }
+    }
+
     public sealed class PlanTask
     {
         /// <summary>Sous-taches (au moins deux ouvrages ; sinon vide : la tache se suffit).</summary>
         public List<PlanSubTask> SubTasks { get; } = new List<PlanSubTask>();
+        /// <summary>Articles de la tache (toujours remplis, meme sans sous-taches) ; n'influence pas le planning.</summary>
+        public List<PlanNeed> Needs { get; } = new List<PlanNeed>();
 
         public string Id { get; set; }
         public string Lot { get; set; }
@@ -426,6 +437,7 @@ namespace DanCI.BOQ.Core.Planning
                     Color = DanCI.BOQ.Core.Dashboard.Palette.ForLot(lot)
                 };
                 t.Elements.AddRange(list.SelectMany(a => a.Elements).Select(ElementRef.Of).Distinct());
+                t.Needs.AddRange(list.Select(a => new PlanNeed { Code = a.Code, Designation = a.Designation ?? a.Line?.Designation, Unit = a.Unit, Quantity = a.Quantity }));
                 if (!fixedDays.HasValue && list.Count >= 2)
                 {
                     foreach (LevelArticle a in list)

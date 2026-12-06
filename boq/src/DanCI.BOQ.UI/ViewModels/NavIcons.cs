@@ -28,6 +28,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public static readonly Geometry Situations = Make(UiIcons.Situations);
         public static readonly Geometry Amendments = Make(UiIcons.Amendments);
         public static readonly Geometry Cashflow = Make(UiIcons.Cashflow);
+        public static readonly Geometry Supply = Make(UiIcons.Supply);
         public static readonly Geometry Settings = Make(UiIcons.Settings);
         public static readonly Geometry Eye = Make(UiIcons.Eye);
         public static readonly Geometry Download = Make(UiIcons.Download);

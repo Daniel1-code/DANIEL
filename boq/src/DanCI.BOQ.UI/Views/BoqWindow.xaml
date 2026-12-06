@@ -967,6 +967,8 @@
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=16}"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Cashflow}" Tag="#FF2DD4BF" Content="Trésorerie"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=17}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Supply}" Tag="#FFB388FF" Content="Approvisionnements"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=18}"/>
 
                         <Border Height="1" Background="{DynamicResource Fx.Line}" Margin="4,14,4,8"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Settings}" Tag="#FFFF8A00" Content="Paramètres du projet"
@@ -4885,6 +4887,132 @@
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
+                </DockPanel>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Approvisionnements" Tag="#FFB388FF">
+                <DockPanel DataContext="{Binding Supply}">
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Exporter Excel" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4" VerticalAlignment="Center"
+                                    ToolTip="Écrit « projet_Approvisionnements.xlsx » à côté du fichier projet (commandes avec dates et statuts, résumé par article). La maquette n'est pas modifiée."/>
+                            <TextBlock Text="Approvisionnements" Style="{StaticResource Chic.Title}"/>
+                        </DockPanel>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Pour chaque article du devis et chaque tâche du planning : la quantité à commander et la date de commande au plus tard. Saisissez le délai de livraison de chaque article (et les pertes si besoin) : rien n'est supposé à votre place." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <DockPanel Margin="8">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5B9BD5" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="COMMANDES À PRÉVOIR" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding CountText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="EN RETARD" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding LateText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFFC233" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="À COMMANDER CETTE SEMAINE" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding SoonText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF8A00" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="ARTICLES SANS DÉLAI" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding NoLeadText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5CC8FF" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="COMMANDÉES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding OrderedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF21E6A1" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="LIVRÉES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding DeliveredText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Notes}" TextWrapping="Wrap" Margin="0,6,0,0" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="2*"/>
+                            <RowDefinition Height="3*"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" ToolTip="Livraison voulue N jours avant le début des travaux de l'article.">
+                                    <TextBlock Text="Marge de sécurité (jours)" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBox Text="{Binding SafetyDays, UpdateSourceTrigger=LostFocus}" Width="44" HorizontalContentAlignment="Right"/>
+                                </StackPanel>
+                                <TextBlock Text="Articles : saisissez le délai de livraison, les pertes et le fournisseur" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <DataGrid ItemsSource="{Binding Articles}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="N°" Binding="{Binding Code, Mode=OneWay}" IsReadOnly="True" Width="60"/>
+                                    <DataGridTextColumn Header="Article" Binding="{Binding Designation, Mode=OneWay}" IsReadOnly="True" Width="2*"/>
+                                    <DataGridTextColumn Header="Unité" Binding="{Binding Unit, Mode=OneWay}" IsReadOnly="True" Width="50"/>
+                                    <DataGridTextColumn Header="Qté métré" Binding="{Binding Quantity, Mode=OneWay}" IsReadOnly="True" Width="90"/>
+                                    <DataGridTextColumn Header="Délai livraison (j)" Binding="{Binding LeadInput, UpdateSourceTrigger=LostFocus}" Width="110"/>
+                                    <DataGridTextColumn Header="Pertes %" Binding="{Binding WasteInput, UpdateSourceTrigger=LostFocus}" Width="70"/>
+                                    <DataGridTextColumn Header="Qté à commander" Binding="{Binding OrderQuantity, Mode=OneWay}" IsReadOnly="True" Width="100"/>
+                                    <DataGridTextColumn Header="Fournisseur" Binding="{Binding SupplierInput, UpdateSourceTrigger=LostFocus}" Width="*"/>
+                                    <DataGridTextColumn Header="Livraisons" Binding="{Binding Deliveries, Mode=OneWay}" IsReadOnly="True" Width="70"/>
+                                    <DataGridTextColumn Header="1er besoin" Binding="{Binding FirstNeed, Mode=OneWay}" IsReadOnly="True" Width="85"/>
+                                    <DataGridTextColumn Header="1re commande au plus tard" Binding="{Binding FirstOrderBy, Mode=OneWay}" IsReadOnly="True" Width="140"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                        <DockPanel Grid.Row="1">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <CheckBox Content="Masquer les livrées" IsChecked="{Binding HideDelivered}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                    <TextBlock Text="Date" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBox Text="{Binding ActionDate, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,6,0" ToolTip="Date utilisée par « Commandé » et « Livré » (aujourd'hui par défaut)."/>
+                                    <Button Content="Commandé" Command="{Binding OrderedCommand}" Padding="8,2" Margin="0,0,4,0" ToolTip="Pointe la commande choisie comme passée à cette date."/>
+                                    <Button Content="Livré" Command="{Binding DeliveredCommand}" Padding="8,2" Margin="0,0,4,0" ToolTip="Pointe la commande choisie comme livrée à cette date."/>
+                                    <Button Content="Annuler le pointage" Command="{Binding ClearCommand}" Padding="8,2" Margin="0,0,4,0"/>
+                                    <Button Content="Voir dans Revit" Command="{Binding SelectCommand}" Padding="8,2" ToolTip="Sélectionne dans Revit les éléments de l'article sur cette tâche."/>
+                                </StackPanel>
+                                <TextBlock Text="Commandes, par date de commande au plus tard (double-clic : voir dans Revit)" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <DataGrid ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
+                                <DataGrid.InputBindings>
+                                    <MouseBinding Gesture="LeftDoubleClick" Command="{Binding SelectCommand}"/>
+                                </DataGrid.InputBindings>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Commander au plus tard" Binding="{Binding OrderBy}" Width="130"/>
+                                    <DataGridTemplateColumn Header="Statut" Width="170">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Status}" FontWeight="SemiBold" Foreground="{Binding StatusColor, Converter={StaticResource Ink}}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="N°" Binding="{Binding Code}" Width="60"/>
+                                    <DataGridTextColumn Header="Article" Binding="{Binding Designation}" Width="2*"/>
+                                    <DataGridTextColumn Header="Niveau" Binding="{Binding Level}" Width="80"/>
+                                    <DataGridTextColumn Header="Qté à commander" Binding="{Binding Quantity}" Width="110"/>
+                                    <DataGridTextColumn Header="Livraison voulue" Binding="{Binding NeedDate}" Width="95"/>
+                                    <DataGridTextColumn Header="Début travaux" Binding="{Binding WorkStart}" Width="90"/>
+                                    <DataGridTextColumn Header="Fournisseur" Binding="{Binding Supplier}" Width="*"/>
+                                    <DataGridTextColumn Header="Commandé le" Binding="{Binding OrderedOn}" Width="85"/>
+                                    <DataGridTextColumn Header="Livré le" Binding="{Binding DeliveredOn}" Width="85"/>
+                                    <DataGridTextColumn Header="Tâche" Binding="{Binding Task}" Width="2*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Grid>
                 </DockPanel>
                 </DockPanel>
             </TabItem>

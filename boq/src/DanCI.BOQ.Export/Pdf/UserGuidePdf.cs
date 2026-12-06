@@ -1394,6 +1394,19 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                     "Les hypothèses sont gardées dans « <projet>_DanCI_tresorerie.json ». La maquette, le devis et les situations ne sont jamais modifiés.");
                 Note(col, "Une prévision, pas un engagement",
                     "La trésorerie suit le planning : si le chantier prend du retard ou si le client paie plus tard, elle change. Les clauses du marché et les dates réelles de paiement prévalent.", Blue);
+                H2(col, "Approvisionnements");
+                P(col, "L'onglet « Approvisionnements » dit quoi commander, combien et quand : chaque article du devis, pour chaque tâche du planning (lot et niveau), avec la date de commande au plus tard.");
+                Steps(col,
+                    "Lancez l'analyse : les quantités viennent du devis (réparties par niveau) et les dates du planning (début de l'article dans sa tâche).",
+                    "Dans la liste des articles, saisissez le délai de livraison en jours (ex. 21 pour un article livré trois semaines après la commande), les pertes en % si vous en prévoyez, et le fournisseur.",
+                    "Réglez si besoin la marge de sécurité : la livraison est voulue N jours avant le début des travaux.",
+                    "Suivez la liste des commandes, triée par date : « À commander cette semaine », « EN RETARD de commande », « Commandé », « Livraison EN RETARD », « Livré ». Choisissez une ligne puis « Commandé » ou « Livré » (à la date indiquée, aujourd'hui par défaut).",
+                    "« Exporter Excel » crée « <projet>_Approvisionnements.xlsx » (feuille des commandes et feuille par article) à côté du fichier projet.");
+                Bullets(col,
+                    "Rien n'est supposé : sans délai saisi, la date de commande n'est pas calculée (« Délai à saisir ») ; sans pertes, la quantité à commander est celle du métré.",
+                    "Ce sont les articles du devis (ouvrages : béton, maçonnerie, carrelage…), pas une liste de matériaux élémentaires (ciment, sable, fer) : adaptez l'unité de commande avec votre fournisseur.",
+                    "Les délais, pertes, fournisseurs et pointages sont gardés dans « <projet>_DanCI_approvisionnements.json ». Le planning, le devis et la maquette ne sont jamais modifiés.",
+                    "Double-cliquez une commande (ou « Voir dans Revit ») pour sélectionner ses éléments dans Revit.");
             };
             // 14 -----------------------------------------------------------------------------------------------
             yield return col =>

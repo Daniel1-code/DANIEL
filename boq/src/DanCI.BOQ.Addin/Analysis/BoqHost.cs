@@ -1941,6 +1941,28 @@ namespace DanCI.BOQ.Addin.Analysis
             OpenFolder(path);
         });
 
+        public void RequestSupplyExport(Core.Planning.SupplyExportRequest request) => Enqueue(app =>
+        {
+            // Fichier seulement (aucune ecriture dans le modele). Toute erreur est affichee, Revit continue.
+            try
+            {
+                if (request?.Plan == null || string.IsNullOrEmpty(request.ProjectFilePath))
+                {
+                    SetStatus("Approvisionnements non exportés : enregistrez d'abord le projet.");
+                    return;
+                }
+                string path = DanCI.BOQ.Export.Planning.SupplyWorkbook.Write(Path.GetDirectoryName(request.ProjectFilePath), request);
+                BoqLog.Info("Approvisionnements exportés : " + path);
+                SetStatus("Approvisionnements : " + Path.GetFileName(path) + " créé.");
+                OpenFolder(path);
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Approvisionnements non exportés.", ex);
+                SetStatus("Approvisionnements NON exportés : " + ex.Message + " (le fichier est peut-être ouvert dans Excel).");
+            }
+        });
+
         public void RequestCashflowExport(Core.Contract.CashflowExportRequest request) => Enqueue(app =>
         {
             // Fichier seulement (aucune ecriture dans le modele). Toute erreur est affichee, Revit continue.

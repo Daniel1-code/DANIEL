@@ -116,6 +116,9 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Ecrit le classeur Excel de la tresorerie previsionnelle a cote du projet (0.134.0).</summary>
         void RequestCashflowExport(DanCI.BOQ.Core.Contract.CashflowExportRequest request);
 
+        /// <summary>Ecrit le classeur Excel des approvisionnements a cote du projet (0.135.0).</summary>
+        void RequestSupplyExport(DanCI.BOQ.Core.Planning.SupplyExportRequest request);
+
         /// <summary>Vue 3D coloree dans Revit (par lot, statut ou prix) : MODIFIE le modele (vue), apres confirmation.</summary>
         void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode);
 
