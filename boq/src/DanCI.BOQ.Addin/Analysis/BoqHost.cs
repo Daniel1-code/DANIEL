@@ -1941,6 +1941,28 @@ namespace DanCI.BOQ.Addin.Analysis
             OpenFolder(path);
         });
 
+        public void RequestDiaryExport(Core.Planning.DiaryExportRequest request) => Enqueue(app =>
+        {
+            // Fichiers seulement (aucune ecriture dans le modele). Toute erreur est affichee, Revit continue.
+            try
+            {
+                if (request?.Diary == null || string.IsNullOrEmpty(request.ProjectFilePath))
+                {
+                    SetStatus("Journal non exporté : enregistrez d'abord le projet.");
+                    return;
+                }
+                var files = DanCI.BOQ.Export.Planning.SiteDiaryDocuments.Write(Path.GetDirectoryName(request.ProjectFilePath), request);
+                BoqLog.Info("Journal de chantier exporté : " + files.Pdf + " ; " + files.Excel);
+                SetStatus("Journal de chantier : " + Path.GetFileName(files.Pdf) + " et " + Path.GetFileName(files.Excel) + " créés.");
+                OpenFolder(files.Pdf);
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Journal non exporté.", ex);
+                SetStatus("Journal NON exporté : " + ex.Message + " (le fichier est peut-être ouvert dans un autre programme).");
+            }
+        });
+
         public void RequestSupplyExport(Core.Planning.SupplyExportRequest request) => Enqueue(app =>
         {
             // Fichier seulement (aucune ecriture dans le modele). Toute erreur est affichee, Revit continue.

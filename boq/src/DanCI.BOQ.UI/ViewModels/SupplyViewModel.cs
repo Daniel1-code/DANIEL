@@ -159,6 +159,13 @@ namespace DanCI.BOQ.UI.ViewModels
         public string OrderedText { get => orderedText; private set => Set(ref orderedText, value); }
         public string DeliveredText { get => deliveredText; private set => Set(ref deliveredText, value); }
 
+        /// <summary>Livraisons pointees ce jour-la (pour le journal de chantier, 0.136.0).</summary>
+        public IReadOnlyList<string> DeliveredOn(DateTime day) =>
+            (result?.Lines ?? new List<SupplyLine>()).Where(l => l.DeliveredOn.HasValue && l.DeliveredOn.Value.Date == day.Date)
+                .Select(l => l.Code + " " + l.Designation + " — " + l.OrderQuantity.ToString("N2", Fr) + " " + l.Unit.Symbol() +
+                             (string.IsNullOrEmpty(l.Level) ? string.Empty : " (" + l.Level + ")") + (string.IsNullOrEmpty(l.Supplier) ? string.Empty : " · " + l.Supplier))
+                .ToList();
+
         /// <summary>Nouveau planning ou nouveau projet. Toutes les erreurs sont absorbees.</summary>
         public void Refresh(WorkPlan workPlan, string path, string title)
         {

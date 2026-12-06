@@ -1407,6 +1407,17 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                     "Ce sont les articles du devis (ouvrages : béton, maçonnerie, carrelage…), pas une liste de matériaux élémentaires (ciment, sable, fer) : adaptez l'unité de commande avec votre fournisseur.",
                     "Les délais, pertes, fournisseurs et pointages sont gardés dans « <projet>_DanCI_approvisionnements.json ». Le planning, le devis et la maquette ne sont jamais modifiés.",
                     "Double-cliquez une commande (ou « Voir dans Revit ») pour sélectionner ses éléments dans Revit.");
+                H2(col, "Journal de chantier");
+                P(col, "L'onglet « Journal de chantier » garde une page par jour, remplie par vous. C'est la mémoire du chantier : utile pour justifier les intempéries, les arrêts et les instructions reçues.");
+                Steps(col,
+                    "Écrivez la date (ou cliquez « Aujourd'hui ») puis « Ouvrir » : la page du jour est créée. Cochez la case pour reprendre l'effectif de la page précédente.",
+                    "Remplissez la météo, la température, les heures perdues et leur cause, les équipes présentes (entreprise, métier, nombre), les travaux réalisés, le matériel, les livraisons, les événements, les visites et les instructions. Chaque champ est enregistré quand vous passez au suivant.",
+                    "À droite, l'onglet rappelle les tâches prévues au planning ce jour-là et les livraisons pointées dans « Approvisionnements » : c'est une aide, rien n'est recopié à votre place.",
+                    "Indiquez le nom de la personne qui vise, puis « Viser la page » : la page visée n'est plus modifiable ni supprimable.",
+                    "« PDF + Excel » crée « <projet>_Journal_de_chantier.pdf » (un récapitulatif puis une page par jour, avec les cadres de signature) et le classeur Excel correspondant.");
+                Bullets(col,
+                    "Le récapitulatif compte les heures perdues (et les journées perdues, selon les heures par jour réglées, 8 par défaut), les jours avec arrêt, l'effectif moyen et maximum, et les jours ouvrés du planning sans page.",
+                    "Le journal est gardé dans « <projet>_DanCI_journal.json » à côté du fichier projet. La maquette, le planning et le devis ne sont jamais modifiés.");
             };
             // 14 -----------------------------------------------------------------------------------------------
             yield return col =>
