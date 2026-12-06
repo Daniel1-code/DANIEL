@@ -171,6 +171,9 @@ namespace DanCI.BOQ.UI.ViewModels
         private bool hasBaseline;
 
         public bool HasBaseline { get => hasBaseline; private set => Set(ref hasBaseline, value); }
+
+        /// <summary>Total HT (travaux, prix du marche) des avenants valides ; 0 sans registre (utilise par la tresorerie, 0.134.0).</summary>
+        public decimal ValidatedWorksTotal => register?.ValidatedTotal ?? 0m;
         public string BaselineText { get => baselineText; private set => Set(ref baselineText, value); }
         public string DeltaText { get => deltaText; private set => Set(ref deltaText, value); }
         public string DeltaColor { get => deltaColor; private set => Set(ref deltaColor, value); }

@@ -965,6 +965,8 @@
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=10}"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Amendments}" Tag="#FFFF6B9A" Content="Avenants"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=16}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Cashflow}" Tag="#FF2DD4BF" Content="Trésorerie"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=17}"/>
 
                         <Border Height="1" Background="{DynamicResource Fx.Line}" Margin="4,14,4,8"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Settings}" Tag="#FFFF8A00" Content="Paramètres du projet"
@@ -4775,6 +4777,114 @@
                             </DataGrid>
                         </DockPanel>
                     </Grid>
+                </DockPanel>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Trésorerie" Tag="#FF2DD4BF">
+                <DockPanel>
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Exporter Excel" Command="{Binding ExportCashflowCommand}" Tag="primary" Padding="10,4" VerticalAlignment="Center"
+                                    ToolTip="Écrit « projet_Tresorerie.xlsx » à côté du fichier projet (hypothèses, tableau mensuel avec formules, notes). La maquette n'est pas modifiée."/>
+                            <TextBlock Text="Trésorerie prévisionnelle" Style="{StaticResource Chic.Title}"/>
+                        </DockPanel>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Montants hors taxes. Calcul à partir du planning, des clauses de l'onglet Situations (retenue, avance) et des avenants validés. Les délais et le coût de revient sont VOS hypothèses : rien n'est supposé à votre place." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <DockPanel Margin="8">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <StackPanel Orientation="Horizontal" Margin="0,2,18,2" ToolTip="Nombre de jours entre l'émission d'une situation et son paiement par le client. 0 = payée le jour même.">
+                            <TextBlock Text="Délai de paiement du client (jours)" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox Text="{Binding CashClientDelay, UpdateSourceTrigger=LostFocus}" Width="60" HorizontalContentAlignment="Right"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,2,18,2" ToolTip="Part des travaux HT qui part en dépenses (main-d'œuvre, matériaux, matériel, sous-traitants). Vide = dépenses non calculées.">
+                            <TextBlock Text="Coût de revient (% des travaux)" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox Text="{Binding CashCostPercent, UpdateSourceTrigger=LostFocus}" Width="60" HorizontalContentAlignment="Right"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,2,18,2" ToolTip="Nombre de jours entre la fin du mois et le paiement des dépenses du mois.">
+                            <TextBlock Text="Délai fournisseurs (jours)" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox Text="{Binding CashSupplierDelay, UpdateSourceTrigger=LostFocus}" Width="60" HorizontalContentAlignment="Right"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,2,18,2" ToolTip="Argent disponible au démarrage du chantier.">
+                            <TextBlock Text="Trésorerie au départ" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox Text="{Binding CashStartingCash, UpdateSourceTrigger=LostFocus}" Width="90" HorizontalContentAlignment="Right"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,2,18,2" ToolTip="Nombre de mois après la fin des travaux où la retenue de garantie est rendue (souvent 12). Vide = non prévue.">
+                            <TextBlock Text="Restitution de la retenue (mois après la fin)" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox Text="{Binding CashRetentionRelease, UpdateSourceTrigger=LostFocus}" Width="44" HorizontalContentAlignment="Right"/>
+                        </StackPanel>
+                    </WrapPanel>
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,4,0,6">
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5B9BD5" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="MARCHÉ HT (AVENANTS VALIDÉS COMPRIS)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding CashMarketText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFFC233" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="AVANCE DE DÉMARRAGE" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding CashAdvanceText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF21E6A1" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="ENCAISSEMENTS PRÉVUS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding CashReceivedText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF8A00" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="DÉPENSES PRÉVUES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding CashSpentText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="BESOIN DE TRÉSORERIE (PIC)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding CashPeakText}" FontSize="22" FontFamily="Segoe UI Light" Foreground="{Binding CashPeakColor, Converter={StaticResource Ink}}"/>
+                                <TextBlock Text="{Binding CashPeakMonthText}" FontSize="10" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF2DD4BF" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="TRÉSORERIE EN FIN DE PÉRIODE" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding CashFinalText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding CashStatus}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding CashNotes}" TextWrapping="Wrap" Margin="0,6,0,0" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                    <DataGrid ItemsSource="{Binding CashflowRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Mois" Binding="{Binding Month}" Width="90"/>
+                            <DataGridTextColumn Header="Travaux prévus" Binding="{Binding Works}" Width="*"/>
+                            <DataGridTextColumn Header="Situation nette émise" Binding="{Binding Billed}" Width="*"/>
+                            <DataGridTextColumn Header="Situations réelles" Binding="{Binding Actual}" Width="*"/>
+                            <DataGridTextColumn Header="Encaissements" Binding="{Binding Received}" Width="1.3*"/>
+                            <DataGridTextColumn Header="Dépenses" Binding="{Binding Spent}" Width="*"/>
+                            <DataGridTextColumn Header="Solde du mois" Binding="{Binding Balance}" Width="*"/>
+                            <DataGridTemplateColumn Header="Trésorerie fin de mois" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Cash}" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="{Binding CashColor, Converter={StaticResource Ink}}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Entrées / sorties" Width="140">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="2,1">
+                                            <Rectangle Height="5" HorizontalAlignment="Left" Width="{Binding ReceivedBar}" Fill="#FF21E6A1" Margin="0,0,0,1"/>
+                                            <Rectangle Height="5" HorizontalAlignment="Left" Width="{Binding SpentBar}" Fill="#FFFF8A00"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
                 </DockPanel>
                 </DockPanel>
             </TabItem>

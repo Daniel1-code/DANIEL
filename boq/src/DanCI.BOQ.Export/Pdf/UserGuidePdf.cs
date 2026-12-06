@@ -1381,6 +1381,19 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Note(col, "Montants à lire avec soin",
                     "Les écarts sont des montants HT de travaux, aux prix unitaires du marché, avant frais et marges éventuels du devis. " +
                     "Analysez toujours la même portée que le marché (modèle entier, ou la même vue) : sinon l'onglet le signale.", Blue);
+                H2(col, "Trésorerie prévisionnelle");
+                P(col, "L'onglet « Trésorerie » prévoit, mois par mois, l'argent qui entre (situations payées, avance, retenue rendue) et l'argent qui sort (dépenses du chantier). Tous les montants sont HT : la TVA encaissée est reversée à l'État.");
+                Steps(col,
+                    "Lancez l'analyse : les travaux de chaque mois viennent du planning (montant de chaque tâche réparti sur ses jours ouvrés), ramenés au total HT du devis et augmentés des avenants validés.",
+                    "Les clauses (retenue de garantie, avance et son remboursement) sont celles de l'onglet Situations de travaux : une situation est supposée émise à chaque fin de mois.",
+                    "Saisissez VOS hypothèses : délai de paiement du client, coût de revient en % des travaux, délai de paiement des fournisseurs, trésorerie au départ, et le nombre de mois après la fin où la retenue est rendue.",
+                    "Lisez le « Besoin de trésorerie (pic) » : c'est l'argent qu'il faut avancer au pire moment du chantier (découvert, fonds propres…). « Exporter Excel » crée « <projet>_Tresorerie.xlsx » à côté du fichier projet.");
+                Bullets(col,
+                    "Rien n'est supposé à votre place : sans coût de revient, les dépenses et le solde ne sont pas calculés ; sans délai, la situation est supposée payée le jour même ; sans durée de restitution, la retenue n'est pas rendue dans la période.",
+                    "La colonne « Situations réelles » rappelle, pour comparaison, le net HT des situations déjà enregistrées dans l'onglet Situations.",
+                    "Les hypothèses sont gardées dans « <projet>_DanCI_tresorerie.json ». La maquette, le devis et les situations ne sont jamais modifiés.");
+                Note(col, "Une prévision, pas un engagement",
+                    "La trésorerie suit le planning : si le chantier prend du retard ou si le client paie plus tard, elle change. Les clauses du marché et les dates réelles de paiement prévalent.", Blue);
             };
             // 14 -----------------------------------------------------------------------------------------------
             yield return col =>

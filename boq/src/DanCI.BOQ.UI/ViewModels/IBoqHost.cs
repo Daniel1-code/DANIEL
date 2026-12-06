@@ -113,6 +113,9 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Avenant (0.133.0) : ecrit son PDF et son Excel a cote du fichier projet, puis ouvre le dossier.</summary>
         void RequestAmendmentExport(DanCI.BOQ.Core.Contract.AmendmentExportRequest request);
 
+        /// <summary>Ecrit le classeur Excel de la tresorerie previsionnelle a cote du projet (0.134.0).</summary>
+        void RequestCashflowExport(DanCI.BOQ.Core.Contract.CashflowExportRequest request);
+
         /// <summary>Vue 3D coloree dans Revit (par lot, statut ou prix) : MODIFIE le modele (vue), apres confirmation.</summary>
         void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode);
 

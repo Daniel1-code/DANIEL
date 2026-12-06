@@ -130,6 +130,7 @@ namespace DanCI.BOQ.UI.ViewModels
                     Raise(nameof(PageStep));
                     Raise(nameof(HasPageStep));
                     Raise(nameof(PageStepText));
+                    if (value == CashflowTab) RefreshCashflow();   // 0.134.0 : toujours a jour des clauses et du planning
                 }
             }
         }
@@ -157,6 +158,7 @@ namespace DanCI.BOQ.UI.ViewModels
             ("ÉTAPE 3 · PRIX & DEVIS", "Temps unitaires de main-d'œuvre", "Heures-homme par unité et par article : la base des durées du planning.", "#FFFFB86B"),
             ("ÉTAPE 3 · PRIX & DEVIS", "Sous-détail des prix", "Déboursé sec (main-d'œuvre, matériaux, matériel), coefficient K et comparaison avec le PU.", "#FF8BE28B"),
             ("ÉTAPE 5 · CHANTIER", "Avenants", "Écarts entre la maquette actuelle et le marché signé, chiffrés aux prix du marché ; « prix à saisir » pour tout article nouveau.", "#FFFF6B9A"),
+            ("ÉTAPE 5 · CHANTIER", "Trésorerie prévisionnelle", "Encaissements et dépenses du chantier mois par mois, à partir du planning, des clauses du marché et des avenants validés.", "#FF2DD4BF"),
         };
 
         private (string Group, string Title, string Hint, string Accent) Page =>
@@ -170,10 +172,10 @@ namespace DanCI.BOQ.UI.ViewModels
         private static readonly System.Windows.Media.Geometry[] PageIcons =
         {
             NavIcons.Dashboard, NavIcons.Boq, NavIcons.Audit, NavIcons.Lumpsum, NavIcons.Validation, NavIcons.Excluded, NavIcons.Materials, NavIcons.Levels,
-            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail, NavIcons.Amendments
+            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail, NavIcons.Amendments, NavIcons.Cashflow
         };
 
-        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3, 5 };
+        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3, 5, 5 };
 
         /// <summary>Etape du travail de la page affichee : 1 maquette ... 5 chantier ; 0 pour le pilotage et le projet.</summary>
         public int PageStep => selectedTab >= 0 && selectedTab < PageSteps.Length ? PageSteps[selectedTab] : 0;
@@ -815,6 +817,7 @@ namespace DanCI.BOQ.UI.ViewModels
             PriceLibraryPath = project?.ResolvePriceLibrary(projectPath);
             LoadPriceRegion(project?.PriceRegion);
             Amendments.Refresh(outcome, projectPath, null);   // 0.132.0 : marche de reference du projet
+            RefreshCashflow();                                // 0.134.0 (erreurs absorbees)
         }
 
         public ProjectFile BuildProjectFile() => new ProjectFile
@@ -2234,6 +2237,7 @@ namespace DanCI.BOQ.UI.ViewModels
             LoadSubDetail(result, fillInputs: true);
             LoadPlanning(result);
             Amendments.Refresh(result, ProjectFilePath, ProjectIdentity);   // 0.132.0 (erreurs absorbees)
+            RefreshCashflow();                                               // 0.134.0 (erreurs absorbees)
             DashboardViewModel dash = DashboardViewModel.Empty;
             if (result.Boq != null)
             {

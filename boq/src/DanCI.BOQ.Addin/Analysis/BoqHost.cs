@@ -1941,6 +1941,28 @@ namespace DanCI.BOQ.Addin.Analysis
             OpenFolder(path);
         });
 
+        public void RequestCashflowExport(Core.Contract.CashflowExportRequest request) => Enqueue(app =>
+        {
+            // Fichier seulement (aucune ecriture dans le modele). Toute erreur est affichee, Revit continue.
+            try
+            {
+                if (request?.Forecast == null || string.IsNullOrEmpty(request.ProjectFilePath))
+                {
+                    SetStatus("Trésorerie non exportée : enregistrez d'abord le projet.");
+                    return;
+                }
+                string path = DanCI.BOQ.Export.Contract.CashflowWorkbook.Write(Path.GetDirectoryName(request.ProjectFilePath), request);
+                BoqLog.Info("Trésorerie exportée : " + path);
+                SetStatus("Trésorerie prévisionnelle : " + Path.GetFileName(path) + " créé.");
+                OpenFolder(path);
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Trésorerie non exportée.", ex);
+                SetStatus("Trésorerie NON exportée : " + ex.Message + " (le fichier est peut-être ouvert dans Excel).");
+            }
+        });
+
         public void RequestAmendmentExport(Core.Contract.AmendmentExportRequest request) => Enqueue(app =>
         {
             // Fichiers seulement (aucune ecriture dans le modele). Toute erreur est affichee, Revit continue.
