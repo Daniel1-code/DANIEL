@@ -971,6 +971,8 @@
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=18}"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Diary}" Tag="#FFFFD54F" Content="Journal de chantier"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=19}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Reserves}" Tag="#FFFF5CA8" Content="Réserves"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=20}"/>
 
                         <Border Height="1" Background="{DynamicResource Fx.Line}" Margin="4,14,4,8"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Settings}" Tag="#FFFF8A00" Content="Paramètres du projet"
@@ -5175,6 +5177,195 @@
                                         </Border>
                                     </StackPanel>
                                 </Grid>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </DockPanel>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Réserves" Tag="#FFFF5CA8">
+                <DockPanel DataContext="{Binding Reserves}">
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <CheckBox Content="Inclure les réserves levées et acceptées" IsChecked="{Binding IncludeClosedInExport}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <Button Content="PDF + Excel (toutes)" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4" Margin="0,0,6,0"
+                                        ToolTip="Écrit « projet_Reserves.pdf » (fiches avec photos, visas) et le classeur Excel, à côté du fichier projet."/>
+                                <Button Content="PDF + Excel (entreprise filtrée)" Command="{Binding ExportCompanyCommand}" Padding="10,4"
+                                        ToolTip="Même export, seulement pour l'entreprise choisie dans le filtre : à lui envoyer."/>
+                            </StackPanel>
+                            <TextBlock Text="Réserves" Style="{StaticResource Chic.Title}"/>
+                        </DockPanel>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Défauts à corriger avant (ou après) la réception, saisis par vous : localisation, entreprise responsable, gravité, date limite, photos, éléments Revit. L'entreprise lève la réserve, puis vous acceptez ou refusez la levée." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <DockPanel Margin="8">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5B9BD5" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="RÉSERVES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding TotalText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF8A00" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="À LEVER" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding OpenText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5CC8FF" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="LEVÉES, À CONTRÔLER" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding LiftedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF21E6A1" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="LEVÉES ACCEPTÉES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding AcceptedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="EN RETARD" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding OverdueText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="BLOQUANTES NON LEVÉES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding BlockingText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding ByCompanyText}" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*"/>
+                            <ColumnDefinition Width="2*"/>
+                        </Grid.ColumnDefinitions>
+                        <DockPanel Grid.Column="0" Margin="0,0,10,0">
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                                <Button Content="Nouvelle réserve" Command="{Binding NewCommand}" Tag="primary" Padding="10,3" Margin="0,0,14,0"/>
+                                <TextBlock Text="Afficher" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <ComboBox ItemsSource="{Binding Source={x:Static vm:ReservesViewModel.StatusFilters}}" SelectedItem="{Binding StatusFilter}" Width="150" Margin="0,0,8,0"/>
+                                <ComboBox ItemsSource="{Binding CompanyFilters}" SelectedItem="{Binding CompanyFilter}" Width="190"/>
+                            </StackPanel>
+                            <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
+                                <DataGrid.InputBindings>
+                                    <MouseBinding Gesture="LeftDoubleClick" Command="{Binding ShowCommand}"/>
+                                </DataGrid.InputBindings>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="N°" Binding="{Binding Number}" Width="50"/>
+                                    <DataGridTemplateColumn Header="Statut" Width="160">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Status}" FontWeight="SemiBold" Foreground="{Binding StatusColor, Converter={StaticResource Ink}}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Gravité" Width="75">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Severity}" Foreground="{Binding SeverityColor, Converter={StaticResource Ink}}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Niveau" Binding="{Binding Level}" Width="80"/>
+                                    <DataGridTextColumn Header="Localisation" Binding="{Binding Location}" Width="*"/>
+                                    <DataGridTextColumn Header="Entreprise" Binding="{Binding Company}" Width="*"/>
+                                    <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="2*"/>
+                                    <DataGridTextColumn Header="À lever avant" Binding="{Binding Due}" Width="85"/>
+                                    <DataGridTextColumn Header="Photos" Binding="{Binding Photos}" Width="50"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
+                                <StackPanel Visibility="{Binding HasReserve, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel IsEnabled="{Binding IsEditable}">
+                                        <TextBlock Text="Description du défaut" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                        <TextBox Text="{Binding Description, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap" Height="54" VerticalScrollBarVisibility="Auto"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="10"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="Niveau" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                                <ComboBox IsEditable="True" ItemsSource="{Binding Levels}" Text="{Binding Level, UpdateSourceTrigger=LostFocus}"/>
+                                                <TextBlock Text="Lot" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                                <ComboBox IsEditable="True" ItemsSource="{Binding Lots}" Text="{Binding Lot, UpdateSourceTrigger=LostFocus}"/>
+                                                <TextBlock Text="Gravité" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                                <ComboBox ItemsSource="{Binding Source={x:Static vm:ReservesViewModel.Severities}}" SelectedItem="{Binding Severity}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="Localisation (pièce, façade…)" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                                <TextBox Text="{Binding Location, UpdateSourceTrigger=LostFocus}"/>
+                                                <TextBlock Text="Entreprise responsable" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                                <ComboBox IsEditable="True" ItemsSource="{Binding Companies}" Text="{Binding Company, UpdateSourceTrigger=LostFocus}"/>
+                                                <TextBlock Text="À lever avant le" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                                <TextBox Text="{Binding DueDate, UpdateSourceTrigger=LostFocus}" ToolTip="Date limite, par exemple 30/06/2027. Vide : pas de date limite."/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock Text="Origine" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                        <ComboBox IsEditable="True" ItemsSource="{Binding Source={x:Static vm:ReservesViewModel.Origins}}" Text="{Binding Origin, UpdateSourceTrigger=LostFocus}"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding History}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+
+                                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Line}" Margin="0,10,0,0" Padding="0,8,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="Suite de la réserve" FontWeight="Bold"/>
+                                            <WrapPanel Margin="0,4,0,0">
+                                                <TextBlock Text="Date" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <TextBox Text="{Binding ActionDate, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,10,0"/>
+                                                <TextBlock Text="Note / motif" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <TextBox Text="{Binding ActionNote, UpdateSourceTrigger=PropertyChanged}" Width="170" Margin="0,0,10,0"
+                                                         ToolTip="Note de levée (ce qui a été fait) ou motif du refus."/>
+                                                <TextBlock Text="Nom" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <TextBox Text="{Binding ActionName, UpdateSourceTrigger=PropertyChanged}" Width="110" ToolTip="Personne qui accepte la levée."/>
+                                            </WrapPanel>
+                                            <WrapPanel Margin="0,6,0,0">
+                                                <Button Content="Levée par l'entreprise" Command="{Binding LiftCommand}" Padding="8,2" Margin="0,0,4,4"/>
+                                                <Button Content="Accepter la levée" Command="{Binding AcceptCommand}" Padding="8,2" Margin="0,0,4,4"/>
+                                                <Button Content="Refuser la levée" Command="{Binding RejectCommand}" Padding="8,2" Margin="0,0,4,4"/>
+                                                <Button Content="Supprimer" Command="{Binding DeleteCommand}" Padding="8,2" Margin="0,0,4,4"/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Line}" Margin="0,8,0,0" Padding="0,8,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="Éléments Revit" FontWeight="Bold"/>
+                                            <TextBlock Text="{Binding ElementsText}" Margin="0,2,0,4"/>
+                                            <WrapPanel>
+                                                <Button Content="Lier la sélection Revit" Command="{Binding LinkSelectionCommand}" Padding="8,2" Margin="0,0,4,0"
+                                                        ToolTip="Sélectionnez les éléments concernés dans Revit, puis cliquez : ils sont liés à la réserve (la maquette n'est pas modifiée)."/>
+                                                <Button Content="Voir dans Revit" Command="{Binding ShowCommand}" Padding="8,2"/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Line}" Margin="0,8,0,0" Padding="0,8,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="Photos" FontWeight="Bold"/>
+                                            <DockPanel Margin="0,4,0,0">
+                                                <StackPanel DockPanel.Dock="Right" Margin="6,0,0,0">
+                                                    <Button Content="Ajouter…" Command="{Binding AddPhotoCommand}" Padding="8,2" Margin="0,0,0,4"/>
+                                                    <Button Content="Ouvrir" Command="{Binding OpenPhotoCommand}" Padding="8,2" Margin="0,0,0,4"/>
+                                                    <Button Content="Retirer" Command="{Binding RemovePhotoCommand}" Padding="8,2"/>
+                                                </StackPanel>
+                                                <ListBox ItemsSource="{Binding PhotoNames}" SelectedItem="{Binding SelectedPhoto}" Height="80"/>
+                                            </DockPanel>
+                                            <Image Source="{Binding PhotoPreview}" MaxHeight="220" Stretch="Uniform" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>

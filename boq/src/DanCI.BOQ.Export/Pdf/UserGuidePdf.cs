@@ -1418,6 +1418,17 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col,
                     "Le récapitulatif compte les heures perdues (et les journées perdues, selon les heures par jour réglées, 8 par défaut), les jours avec arrêt, l'effectif moyen et maximum, et les jours ouvrés du planning sans page.",
                     "Le journal est gardé dans « <projet>_DanCI_journal.json » à côté du fichier projet. La maquette, le planning et le devis ne sont jamais modifiés.");
+                H2(col, "Réserves");
+                P(col, "L'onglet « Réserves » tient la liste des défauts à corriger, de la visite de chantier jusqu'à la garantie de parfait achèvement.");
+                Steps(col,
+                    "Cliquez « Nouvelle réserve » : elle reçoit un numéro (R001, R002…). Décrivez le défaut, choisissez le niveau, la localisation, le lot, l'entreprise responsable, la gravité (mineure, majeure, bloquante) et la date limite.",
+                    "« Ajouter… » copie une ou plusieurs photos dans le dossier « <projet>_DanCI_reserves_photos ». « Lier la sélection Revit » rattache les éléments sélectionnés dans Revit ; « Voir dans Revit » (ou double-clic) les sélectionne.",
+                    "Quand l'entreprise dit avoir corrigé : « Levée par l'entreprise » (avec une note). Au contrôle : « Accepter la levée » (avec votre nom) ou « Refuser la levée » (avec le motif : la réserve redevient « À lever »).",
+                    "Filtrez par statut ou par entreprise. « PDF + Excel (entreprise filtrée) » prépare la liste à envoyer à une seule entreprise ; « PDF + Excel (toutes) » la liste complète, avec photos et cadres de signature.");
+                Bullets(col,
+                    "Une réserve est « EN RETARD » quand elle est encore à lever après sa date limite. Les réserves bloquantes non levées sont comptées à part : elles empêchent en principe la réception.",
+                    "Une réserve acceptée n'est plus modifiable ni supprimable. Les refus successifs restent inscrits dans son historique.",
+                    "Les réserves sont gardées dans « <projet>_DanCI_reserves.json ». La maquette n'est jamais modifiée.");
             };
             // 14 -----------------------------------------------------------------------------------------------
             yield return col =>

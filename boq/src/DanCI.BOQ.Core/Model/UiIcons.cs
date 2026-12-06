@@ -23,6 +23,7 @@ namespace DanCI.BOQ.Core.Model
         public const string Tracking = "M3,16.5 H21 V19.5 H3 Z M5,15 A7,7.5 0 0 1 19,15 Z M11,4 H13 V9 H11 Z";
         public const string Situations = "M5,2 H19 V22 L16.5,20 L14,22 L11.5,20 L9,22 L6.5,20 L5,21.2 Z M8,6 V7.5 H16 V6 Z M8,10 V11.5 H16 V10 Z M8,14 V15.5 H13 V14 Z";
         /// <summary>Avenants (0.132.0) : document avec un signe plus.</summary>
+        public const string Reserves = "M12,2 L22,20 H2 Z M12,6 L5.5,18 H18.5 Z M11,9 H13 V14 H11 Z M11,15.5 H13 V17 H11 Z";
         public const string Diary = "M5,2 H18 A1,1 0 0 1 19,3 V21 A1,1 0 0 1 18,22 H5 Z M7,4 V20 H17 V4 Z M9,7 H15 V8.5 H9 Z M9,11 H15 V12.5 H9 Z M9,15 H13 V16.5 H9 Z M3,5 H6 V6.5 H3 Z M3,11 H6 V12.5 H3 Z M3,17 H6 V18.5 H3 Z";
         public const string Supply = "M1,6 H14 V17 H1 Z M14,9 H19 L23,13 V17 H14 Z M5,16.5 A2,2 0 1 1 4.99,16.5 Z M18,16.5 A2,2 0 1 1 17.99,16.5 Z";
         public const string Cashflow = "M2,4 H22 V15 H2 Z M4,6 V13 H20 V6 Z M12,7 A2.5,2.5 0 1 1 11.99,7 Z M3,17 H21 V18.5 H3 Z M4,20 H20 V21.5 H4 Z";

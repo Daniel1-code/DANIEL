@@ -1941,6 +1941,28 @@ namespace DanCI.BOQ.Addin.Analysis
             OpenFolder(path);
         });
 
+        public void RequestReserveExport(Core.Planning.ReserveExportRequest request) => Enqueue(app =>
+        {
+            // Fichiers seulement (aucune ecriture dans le modele). Toute erreur est affichee, Revit continue.
+            try
+            {
+                if (request?.Register == null || string.IsNullOrEmpty(request.ProjectFilePath))
+                {
+                    SetStatus("Réserves non exportées : enregistrez d'abord le projet.");
+                    return;
+                }
+                var files = DanCI.BOQ.Export.Planning.ReserveDocuments.Write(Path.GetDirectoryName(request.ProjectFilePath), request);
+                BoqLog.Info("Réserves exportées : " + files.Pdf + " ; " + files.Excel);
+                SetStatus("Réserves : " + Path.GetFileName(files.Pdf) + " et " + Path.GetFileName(files.Excel) + " créés.");
+                OpenFolder(files.Pdf);
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Réserves non exportées.", ex);
+                SetStatus("Réserves NON exportées : " + ex.Message + " (le fichier est peut-être ouvert dans un autre programme).");
+            }
+        });
+
         public void RequestDiaryExport(Core.Planning.DiaryExportRequest request) => Enqueue(app =>
         {
             // Fichiers seulement (aucune ecriture dans le modele). Toute erreur est affichee, Revit continue.
