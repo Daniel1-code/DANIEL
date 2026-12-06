@@ -190,7 +190,7 @@ namespace DanCI.BOQ.UI.ViewModels
         private AmendmentsViewModel amendments;
 
         /// <summary>Onglet « Avenants » (0.132.0) : écarts avec le marché signé.</summary>
-        public AmendmentsViewModel Amendments => amendments ?? (amendments = new AmendmentsViewModel(Select));
+        public AmendmentsViewModel Amendments => amendments ?? (amendments = new AmendmentsViewModel(Select, host.RequestAmendmentExport));
 
         private DashboardViewModel dashboard = DashboardViewModel.Empty;
 
@@ -587,6 +587,9 @@ namespace DanCI.BOQ.UI.ViewModels
                         Value = WorkPlan.TotalDays + " j ouvrés · du " + WorkPlan.StartDate.ToString("dd/MM/yyyy", fr) + " au " + WorkPlan.FinishDate.ToString("dd/MM/yyyy", fr),
                         Color = "#FFFF7A59"
                     });
+                // 0.133.0 : marche actualise par les avenants valides (rien si aucun marche de reference).
+                if (amendments != null && amendments.HasBaseline && amendments.UpdatedText != "—")
+                    items.Add(new TickerItem { Label = "MARCHÉ ACTUALISÉ", Value = amendments.UpdatedText + " HT · avenants " + amendments.ValidatedText, Color = "#FFFF6B9A" });
                 foreach (SignalRow sgl in d.Signals.Take(3))
                     items.Add(new TickerItem { Label = "⚠ VOYANT", Value = sgl.Title, Color = sgl.Color ?? Neon.Yellow });
                 items.Add(new TickerItem { Label = "ANALYSE", Value = DateTime.Now.ToString("dd/MM/yyyy à HH:mm", fr) + " · " + (result?.Quantities?.Count ?? 0).ToString("N0", fr) + " quantités", Color = Neon.Muted });

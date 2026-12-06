@@ -1368,6 +1368,16 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                     "Un article nouveau (absent du marché) ou sans prix au marché n'est jamais chiffré : il est marqué « PRIX À SAISIR » (prix nouveau à convenir). Le PU du devis actuel est montré pour information seulement.",
                     "Un article dont seul le PU a changé dans le devis actuel n'entre pas dans l'avenant : les prix du marché restent ceux du contrat.",
                     "Figer à nouveau remplace le marché de référence (après confirmation) ; l'ancien fichier est gardé en copie « .ancien.json ».");
+                H2(col, "Avenants numérotés, validation et documents");
+                Steps(col,
+                    "Pour un article sans prix au marché, saisissez le « Prix nouveau convenu » dans la liste des articles, puis cliquez « Enregistrer les prix nouveaux ».",
+                    "Donnez un objet (ex. « Extension du R+1 ») et cliquez « Créer l'avenant » : l'avenant n° 1, puis n° 2… reprend seulement les écarts qui ne sont pas déjà dans un avenant proposé ou validé.",
+                    "Choisissez l'avenant dans la liste, indiquez qui décide, puis « Valider » (seulement si tous ses prix sont connus) ou « Refuser » (avec le motif). Un avenant refusé ne couvre rien : ses écarts redeviennent à passer.",
+                    "« PDF + Excel » crée « <projet>_Avenant_nXX.pdf » (montants du marché, lignes par lot, visas de l'entreprise, du maître d'œuvre et du maître d'ouvrage) et le classeur Excel correspondant, à côté du fichier projet.");
+                Bullets(col,
+                    "Marché actualisé = marché initial + avenants validés. Il est rappelé dans l'onglet Situations de travaux et dans la bande du tableau de bord (à la prochaine analyse).",
+                    "Le registre « <projet>_DanCI_avenants.json » garde les avenants et les prix nouveaux ; seul le dernier avenant encore « Proposé » peut être supprimé.",
+                    "La situation de travaux reste calculée sur le BOQ de la dernière analyse : vérifiez qu'il correspond aux avenants validés avant de l'émettre.");
                 Note(col, "Montants à lire avec soin",
                     "Les écarts sont des montants HT de travaux, aux prix unitaires du marché, avant frais et marges éventuels du devis. " +
                     "Analysez toujours la même portée que le marché (modèle entier, ou la même vue) : sinon l'onglet le signale.", Blue);

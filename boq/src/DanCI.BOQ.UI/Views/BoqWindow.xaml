@@ -3457,6 +3457,10 @@
                                     <TextBlock Text="{Binding SituationTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Accent}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </DockPanel>
+                            <!-- 0.133.0 : marche actualise par les avenants valides (onglet Avenants), pour information. -->
+                            <TextBlock Text="{Binding Amendments.ContractSummaryText}" Margin="0,4,0,0" FontSize="11" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap"
+                                       Visibility="{Binding Amendments.HasContractSummary, Converter={StaticResource BoolToVis}}"
+                                       ToolTip="Montants de l'onglet « Avenants ». La situation reste calculée sur le BOQ de la dernière analyse."/>
                             <WrapPanel Margin="0,8,0,0">
                                 <Border BorderThickness="2,0,0,0" BorderBrush="#FF00E5FF" Padding="8,0,22,0" Margin="0,0,0,6">
                                     <StackPanel>
@@ -4597,6 +4601,30 @@
                                 <TextBlock Text="{Binding ToPriceText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5B9BD5" Padding="8,0,22,0" Margin="16,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="MARCHÉ INITIAL HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding InitialText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF21E6A1" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="AVENANTS VALIDÉS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding ValidatedText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF00E5FF" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="MARCHÉ ACTUALISÉ HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding UpdatedText}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFFC233" Padding="8,0,0,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="EN ATTENTE · NON PASSÉ EN AVENANT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"><Run Text="{Binding ProposedText, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding PendingText, Mode=OneWay}"/></TextBlock>
+                            </StackPanel>
+                        </Border>
                     </WrapPanel>
                     <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{DynamicResource Fx.Ink.Amber}"
                                Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}"/>
@@ -4612,7 +4640,11 @@
                         </Grid.RowDefinitions>
                         <!-- Articles changes -->
                         <DockPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,6">
-                            <TextBlock DockPanel.Dock="Top" Text="Articles changés depuis le marché (double-clic : voir dans Revit)" FontWeight="Bold" Margin="0,0,0,4"/>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                <Button DockPanel.Dock="Right" Content="Enregistrer les prix nouveaux" Command="{Binding SavePricesCommand}" Padding="8,2"
+                                        ToolTip="Enregistre les prix nouveaux convenus saisis dans la colonne « Prix nouveau convenu » (articles absents du marché ou sans PU au marché)."/>
+                                <TextBlock Text="Articles changés depuis le marché (double-clic : voir dans Revit)" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </DockPanel>
                             <DataGrid ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" AutoGenerateColumns="False" IsReadOnly="True"
                                       CanUserAddRows="False" HeadersVisibility="Column">
                                 <DataGrid.InputBindings>
@@ -4626,6 +4658,14 @@
                                     <DataGridTextColumn Header="Qté actuelle" Binding="{Binding CurrentQuantity}" Width="85"/>
                                     <DataGridTextColumn Header="Écart qté" Binding="{Binding DeltaQuantity}" Width="80"/>
                                     <DataGridTextColumn Header="PU marché" Binding="{Binding ContractUnitPrice}" Width="75"/>
+                                    <DataGridTemplateColumn Header="Prix nouveau convenu" Width="95">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBox Text="{Binding AgreedInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsNewPrice}" HorizontalContentAlignment="Right"
+                                                         Visibility="{Binding IsNewPrice, Converter={StaticResource BoolToVis}}" ToolTip="Prix unitaire convenu avec le maître d'ouvrage pour cet article nouveau."/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
                                     <DataGridTemplateColumn Header="Écart HT" Width="105">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
@@ -4665,7 +4705,7 @@
                             </DataGrid>
                         </DockPanel>
                         <!-- Elements -->
-                        <DockPanel Grid.Row="1" Grid.ColumnSpan="2">
+                        <DockPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,0">
                             <TextBlock DockPanel.Dock="Top" Text="{Binding ElementsHeader}" FontWeight="Bold" Margin="0,0,0,4"/>
                             <DataGrid ItemsSource="{Binding Elements}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" EnableRowVirtualization="True">
                                 <DataGrid.Columns>
@@ -4684,6 +4724,53 @@
                                     <DataGridTextColumn Header="Maintenant" Binding="{Binding After}" Width="95"/>
                                     <DataGridTextColumn Header="Écart" Binding="{Binding Delta}" Width="90"/>
                                     <DataGridTextColumn Header="Id Revit" Binding="{Binding ElementId}" Width="75"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                        <!-- Avenants numerotes (0.133.0) -->
+                        <DockPanel Grid.Row="1" Grid.Column="1">
+                            <TextBlock DockPanel.Dock="Top" Text="Avenants" FontWeight="Bold" Margin="0,0,0,4"/>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                <Button DockPanel.Dock="Right" Content="Créer l'avenant" Command="{Binding CreateCommand}" Tag="primary" Padding="8,2" Margin="6,0,0,0"
+                                        ToolTip="Crée l'avenant suivant (proposé) avec les écarts qui ne sont pas encore dans un avenant."/>
+                                <TextBlock Text="Objet" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBox Text="{Binding NewTitle, UpdateSourceTrigger=PropertyChanged}" ToolTip="Objet de l'avenant (ex. « Extension du R+1 »). Vide : « Avenant n° k »."/>
+                            </DockPanel>
+                            <StackPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                                <DockPanel Margin="0,0,0,4">
+                                    <TextBlock Text="Décision par" VerticalAlignment="Center" Margin="0,0,6,0" Width="78"/>
+                                    <TextBox Text="{Binding DecisionBy, UpdateSourceTrigger=PropertyChanged}" ToolTip="Nom de la personne qui valide ou refuse l'avenant choisi."/>
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,4">
+                                    <TextBlock Text="Motif du refus" VerticalAlignment="Center" Margin="0,0,6,0" Width="78"/>
+                                    <TextBox Text="{Binding RefuseReason, UpdateSourceTrigger=PropertyChanged}"/>
+                                </DockPanel>
+                                <WrapPanel>
+                                    <Button Content="Valider" Command="{Binding ValidateCommand}" Padding="10,3" Margin="0,0,6,4"
+                                            ToolTip="Valide l'avenant choisi (seulement si tous ses prix sont connus). Le marché actualisé est mis à jour."/>
+                                    <Button Content="Refuser" Command="{Binding RefuseCommand}" Padding="10,3" Margin="0,0,6,4"
+                                            ToolTip="Refuse l'avenant choisi : ses écarts redeviennent « non passés en avenant »."/>
+                                    <Button Content="PDF + Excel" Command="{Binding ExportCommand}" Padding="10,3" Margin="0,0,6,4"
+                                            ToolTip="Crée le PDF à signer et l'Excel de l'avenant choisi, à côté du fichier projet."/>
+                                    <Button Content="Supprimer le dernier" Command="{Binding DeleteCommand}" Padding="10,3" Margin="0,0,0,4"
+                                            ToolTip="Supprime le dernier avenant s'il est encore « Proposé » (pour le refaire)."/>
+                                </WrapPanel>
+                            </StackPanel>
+                            <DataGrid ItemsSource="{Binding Records}" SelectedItem="{Binding SelectedRecord}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="N°" Binding="{Binding Number}" Width="45"/>
+                                    <DataGridTextColumn Header="Objet" Binding="{Binding Title}" Width="2*"/>
+                                    <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="75"/>
+                                    <DataGridTemplateColumn Header="Statut" Width="65">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Status}" FontWeight="SemiBold" Foreground="{Binding Color, Converter={StaticResource Ink}}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Montant HT" Binding="{Binding Total}" Width="*"/>
+                                    <DataGridTextColumn Header="À saisir" Binding="{Binding ToPrice}" Width="50"/>
+                                    <DataGridTextColumn Header="Décision" Binding="{Binding Decision}" Width="1.5*"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>

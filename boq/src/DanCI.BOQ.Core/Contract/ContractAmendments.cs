@@ -125,10 +125,15 @@ namespace DanCI.BOQ.Core.Contract
         public decimal? ContractUnitPrice { get; set; }
         /// <summary>PU du devis actuel : indication seulement, jamais utilise pour chiffrer l'avenant.</summary>
         public decimal? CurrentUnitPrice { get; set; }
-        /// <summary>Ecart valorise = ecart de quantite × PU du marche ; null si un prix doit etre saisi.</summary>
-        public decimal? Amount => ContractUnitPrice.HasValue ? Math.Round(DeltaQuantity * ContractUnitPrice.Value, 2, MidpointRounding.AwayFromZero) : (decimal?)null;
-        /// <summary>Vrai : la quantite change mais il n'y a pas de PU au marche (prix nouveau a debattre).</summary>
-        public bool NeedsPrice => DeltaQuantity != 0m && !ContractUnitPrice.HasValue;
+        /// <summary>Prix nouveau convenu (0.133.0), saisi par l'utilisateur pour un article sans PU au marche.</summary>
+        public decimal? AgreedUnitPrice { get; set; }
+        /// <summary>Prix servant au chiffrage : PU du marche, sinon prix nouveau convenu.</summary>
+        public decimal? EffectiveUnitPrice => ContractUnitPrice ?? AgreedUnitPrice;
+        public bool UsesAgreedPrice => !ContractUnitPrice.HasValue && AgreedUnitPrice.HasValue;
+        /// <summary>Ecart valorise = ecart de quantite × PU du marche (ou prix nouveau convenu) ; null si un prix doit etre saisi.</summary>
+        public decimal? Amount => EffectiveUnitPrice.HasValue ? Math.Round(DeltaQuantity * EffectiveUnitPrice.Value, 2, MidpointRounding.AwayFromZero) : (decimal?)null;
+        /// <summary>Vrai : la quantite change mais il n'y a ni PU au marche ni prix nouveau convenu.</summary>
+        public bool NeedsPrice => DeltaQuantity != 0m && !EffectiveUnitPrice.HasValue;
 
         public string Cause =>
             Kind == ChangeKind.Added ? "Article nouveau (absent du marché)" :
@@ -204,7 +209,8 @@ namespace DanCI.BOQ.Core.Contract
         /// <summary>Precision de rapprochement des valeurs d'elements (unites du metre).</summary>
         public const double ElementTolerance = 0.0005;
 
-        public static AmendmentComparison Compare(ContractBaseline baseline, BoqSnapshot current, IEnumerable<ContractElement> currentElements, string currentScope = null)
+        public static AmendmentComparison Compare(ContractBaseline baseline, BoqSnapshot current, IEnumerable<ContractElement> currentElements, string currentScope = null,
+            IReadOnlyDictionary<string, decimal> agreedPrices = null)
         {
             if (baseline?.Snapshot == null) throw new ArgumentNullException(nameof(baseline));
             if (current == null) throw new ArgumentNullException(nameof(current));
@@ -228,7 +234,8 @@ namespace DanCI.BOQ.Core.Contract
                     Code = code, Lot = any.Lot, Designation = any.Designation, Unit = any.Unit,
                     Kind = la == null ? ChangeKind.Added : lb == null ? ChangeKind.Removed : la.Quantity != lb.Quantity ? ChangeKind.Modified : ChangeKind.Unchanged,
                     ContractQuantity = la?.Quantity, CurrentQuantity = lb?.Quantity,
-                    ContractUnitPrice = la?.UnitPrice, CurrentUnitPrice = lb?.UnitPrice
+                    ContractUnitPrice = la?.UnitPrice, CurrentUnitPrice = lb?.UnitPrice,
+                    AgreedUnitPrice = agreedPrices != null && agreedPrices.TryGetValue(code, out decimal agreed) ? agreed : (decimal?)null
                 });
             }
 

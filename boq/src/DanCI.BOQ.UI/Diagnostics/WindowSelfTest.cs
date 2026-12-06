@@ -304,6 +304,7 @@ namespace DanCI.BOQ.UI.Diagnostics
             public void RequestEndSimulation4D() { }
             public void RequestPreview() { }
             public void RequestRevisionComparison(string snapshotPath) { }
+            public void RequestAmendmentExport(DanCI.BOQ.Core.Contract.AmendmentExportRequest request) { }
             public void RequestFreezeRevision() { }
             public void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode) { }
             public void RequestSaveProject(ProjectFile project) { }

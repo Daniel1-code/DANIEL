@@ -110,6 +110,9 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Compare la derniere analyse a une revision enregistree (instantane JSON) ; classeur des ecarts.</summary>
         void RequestRevisionComparison(string snapshotPath);
 
+        /// <summary>Avenant (0.133.0) : ecrit son PDF et son Excel a cote du fichier projet, puis ouvre le dossier.</summary>
+        void RequestAmendmentExport(DanCI.BOQ.Core.Contract.AmendmentExportRequest request);
+
         /// <summary>Vue 3D coloree dans Revit (par lot, statut ou prix) : MODIFIE le modele (vue), apres confirmation.</summary>
         void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode);
 

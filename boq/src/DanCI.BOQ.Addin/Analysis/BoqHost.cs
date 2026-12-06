@@ -1941,6 +1941,28 @@ namespace DanCI.BOQ.Addin.Analysis
             OpenFolder(path);
         });
 
+        public void RequestAmendmentExport(Core.Contract.AmendmentExportRequest request) => Enqueue(app =>
+        {
+            // Fichiers seulement (aucune ecriture dans le modele). Toute erreur est affichee, Revit continue.
+            try
+            {
+                if (request?.Amendment == null || string.IsNullOrEmpty(request.ProjectFilePath))
+                {
+                    SetStatus("Avenant non exporté : enregistrez d'abord le projet Revit.");
+                    return;
+                }
+                var files = DanCI.BOQ.Export.Contract.AmendmentDocuments.Write(Path.GetDirectoryName(request.ProjectFilePath), request);
+                BoqLog.Info("Avenant n° " + request.Amendment.Number + " exporté : " + files.Pdf + " ; " + files.Excel);
+                SetStatus("Avenant n° " + request.Amendment.Number + " : " + Path.GetFileName(files.Pdf) + " et " + Path.GetFileName(files.Excel) + " créés.");
+                OpenFolder(files.Pdf);
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Avenant non exporté.", ex);
+                SetStatus("Avenant NON exporté : " + ex.Message + " (le fichier est peut-être ouvert dans un autre programme).");
+            }
+        });
+
         /// <summary>Instantane de la derniere analyse, avec l'identite et l'empreinte du devis.</summary>
         private Core.Revisions.BoqSnapshot CurrentSnapshot()
         {
