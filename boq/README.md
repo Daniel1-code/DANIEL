@@ -4034,6 +4034,8 @@ Studio 4D plus rapide, Approvisionnements et Journal de chantier mis en forme (0
 
 Réserves et Sous-traitants mis en forme (0.154.0, visuel seulement : aucun calcul ni export modifié). Réserves : la liste à gauche et la fiche de la réserve à droite sont chacune dans une carte ; filtres rangés dans une barre ; statut et gravité avec pastille carrée de couleur ; fiche avec titre en grand, libellés discrets, sections (suite de la réserve, éléments Revit, photos) annoncées par un trait de couleur ; date, note et nom en pastilles ; « Accepter la levée » mis en avant ; aperçu de la photo dans un cadre fin. Sous-traitants : alertes regroupées dans un encadré ambre ; carte des contrats et carte des décomptes du sous-traitant choisi ; saisies (date, cumul exécuté, paiement) en pastilles ; statut et paiement avec pastille de couleur ; fiche du contrat avec titre en grand et libellés discrets. Non vérifié dans Revit.
 
+Écran d'ouverture plus futuriste (0.155.0, visuel seulement). Même durée (environ 3 s) et un clic le passe toujours. Nouveaux effets : grille de plan lumineuse qui défile en fond, balayage de scanner du haut vers le bas, particules lumineuses qui montent, anneau gradué et arcs de visée qui tournent en sens contraire autour de l'emblème, lettres « DanCI » qui se décodent avant de se fixer, tête lumineuse au bout de la barre de chargement, onde de choc à la fin du chargement, repères d'angle comme un viseur, numéro de version en bas. Tous les effets s'arrêtent dès que l'écran se ferme. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

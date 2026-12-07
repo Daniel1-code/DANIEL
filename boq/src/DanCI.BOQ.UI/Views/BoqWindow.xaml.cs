@@ -88,6 +88,7 @@ namespace DanCI.BOQ.UI.Views
                     if (child is System.Windows.Controls.TextBlock letter) letter.Opacity = 0;
                 }
                 SplashBar.Width = 0;
+                SplashVersion.Text = "Version " + DanCI.BOQ.Core.ProductInfo.ApplicationVersion;
                 // Filet de securite : jamais d'ecran d'ouverture bloque devant la fenetre.
                 var fallback = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromSeconds(8) };
                 fallback.Tick += (s, e) =>
@@ -113,6 +114,7 @@ namespace DanCI.BOQ.UI.Views
             splashTimer = null;
             Splash.BeginAnimation(OpacityProperty, null);
             Splash.Visibility = Visibility.Collapsed;
+            StopSplashEffects();
         }
 
         private void ShowSplash()
@@ -146,6 +148,7 @@ namespace DanCI.BOQ.UI.Views
                 var halo = new System.Windows.Media.Animation.DoubleAnimation(0.75, 1.3, new Duration(System.TimeSpan.FromSeconds(1.6))) { RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
                 SplashHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, halo);
                 SplashHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, halo);
+                StartSplashEffects();
                 splashTimer = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromSeconds(2.9) };
                 splashTimer.Tick += (s, e) => HideSplash();
                 splashTimer.Start();
@@ -168,8 +171,146 @@ namespace DanCI.BOQ.UI.Views
                 Splash.Visibility = Visibility.Collapsed;
                 SplashHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, null);
                 SplashHaloScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, null);
+                StopSplashEffects();
             };
             Splash.BeginAnimation(OpacityProperty, fade);
+        }
+
+        // ---- 0.155.0 : effets futuristes de l'ecran d'ouverture (affichage seulement, tous arretes a sa fermeture).
+        private System.Windows.Threading.DispatcherTimer splashDecode;
+
+        private static System.Windows.Media.Animation.DoubleAnimation Anim(double from, double to, double seconds, double begin = 0, bool forever = false,
+                                                                          System.Windows.Media.Animation.IEasingFunction ease = null)
+        {
+            var a = new System.Windows.Media.Animation.DoubleAnimation(from, to, new Duration(System.TimeSpan.FromSeconds(seconds)))
+            { BeginTime = System.TimeSpan.FromSeconds(begin), EasingFunction = ease };
+            if (forever) a.RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever;
+            return a;
+        }
+
+        private void StartSplashEffects()
+        {
+            try
+            {
+                double w = Splash.ActualWidth > 0 ? Splash.ActualWidth : ActualWidth;
+                double h = Splash.ActualHeight > 0 ? Splash.ActualHeight : ActualHeight;
+                var outEase = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+                var inOut = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut };
+
+                // Grille de plan qui defile doucement vers le bas
+                SplashGridShift.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(0, 48, 2.4, 0, true));
+
+                // Balayage de scanner, une fois, du haut vers le bas
+                SplashScan.BeginAnimation(OpacityProperty, Anim(0, 1, 0.2, 0.15));
+                SplashScanY.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(-120, h, 1.7, 0.15, false, inOut));
+
+                // Anneau gradue et arcs de visee : apparaissent puis tournent en sens contraire
+                SplashTicks.BeginAnimation(OpacityProperty, Anim(0, 1, 0.6, 0.2));
+                SplashTicksSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, Anim(0, 360, 16, 0, true));
+                SplashArcs.BeginAnimation(OpacityProperty, Anim(0, 1, 0.6, 0.35));
+                SplashArcsSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, Anim(0, -360, 6, 0, true));
+
+                // Tete lumineuse au bout de la barre (meme rythme que la barre)
+                SplashBarHead.BeginAnimation(OpacityProperty, Anim(0, 1, 0.25, 0.3));
+                SplashBarHeadX.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, Anim(-4, 236, 2.1, 0.3, false, inOut));
+
+                // Onde de choc quand le chargement se termine
+                SplashShock.BeginAnimation(OpacityProperty, Anim(0.9, 0, 0.75, 2.35, false, outEase));
+                SplashShockScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, Anim(1, 2.8, 0.75, 2.35, false, outEase));
+                SplashShockScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, Anim(1, 2.8, 0.75, 2.35, false, outEase));
+
+                // Particules lumineuses qui montent
+                SplashParticles.Children.Clear();
+                string[] colors = { "#FF22E4FF", "#FF22E4FF", "#FF8B6CFF", "#FFFF8A00", "#FFFFFFFF" };
+                var rnd = new System.Random();
+                for (int i = 0; i < 38; i++)
+                {
+                    double size = 1.5 + rnd.NextDouble() * 2.5;
+                    var brush = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString(colors[rnd.Next(colors.Length)]);
+                    var dot = new System.Windows.Shapes.Ellipse { Width = size, Height = size, Fill = brush, Opacity = 0 };
+                    if (size > 3) dot.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = ((System.Windows.Media.SolidColorBrush)brush).Color, BlurRadius = 8, ShadowDepth = 0, Opacity = 0.9 };
+                    System.Windows.Controls.Canvas.SetLeft(dot, rnd.NextDouble() * w);
+                    SplashParticles.Children.Add(dot);
+                    double dur = 2.6 + rnd.NextDouble() * 3.0, begin = rnd.NextDouble() * 1.2;
+                    double start = h * (0.55 + rnd.NextDouble() * 0.5);
+                    dot.BeginAnimation(System.Windows.Controls.Canvas.TopProperty, Anim(start, start - h * (0.35 + rnd.NextDouble() * 0.4), dur, begin, true));
+                    var fade = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames
+                    { BeginTime = System.TimeSpan.FromSeconds(begin), RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever, Duration = new Duration(System.TimeSpan.FromSeconds(dur)) };
+                    fade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromPercent(0)));
+                    fade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0.85, System.Windows.Media.Animation.KeyTime.FromPercent(0.25)));
+                    fade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromPercent(1)));
+                    dot.BeginAnimation(OpacityProperty, fade);
+                }
+
+                // Lettres qui se « decodent » : des signes au hasard avant la vraie lettre
+                var letters = new System.Collections.Generic.List<(System.Windows.Controls.TextBlock Block, string Final, double Lock)>();
+                int k = 0;
+                foreach (var child in SplashLetters.Children)
+                {
+                    if (child is System.Windows.Controls.TextBlock b)
+                    {
+                        string final = b.Tag as string ?? b.Text;
+                        b.Tag = final;
+                        // largeur figee sur la vraie lettre : le mot ne tremble pas pendant le decodage
+                        if (double.IsNaN(b.Width))
+                        {
+                            b.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                            b.Width = b.DesiredSize.Width;
+                            b.TextAlignment = TextAlignment.Center;
+                        }
+                        letters.Add((b, final, 0.75 + 0.12 * k++));
+                    }
+                }
+                var started = System.DateTime.Now;
+                splashDecode?.Stop();
+                splashDecode = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromMilliseconds(45) };
+                splashDecode.Tick += (s, e) =>
+                {
+                    double el = (System.DateTime.Now - started).TotalSeconds;
+                    bool busy = false;
+                    foreach (var l in letters)
+                    {
+                        if (el >= l.Lock) { if (l.Block.Text != l.Final) l.Block.Text = l.Final; continue; }
+                        busy = true;
+                        l.Block.Text = TitleGlyphs[TitleRandom.Next(TitleGlyphs.Length)].ToString();
+                    }
+                    if (!busy) splashDecode?.Stop();
+                };
+                splashDecode.Start();
+            }
+            catch (System.Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Écran d'ouverture, effets : " + ex.Message);
+            }
+        }
+
+        private void StopSplashEffects()
+        {
+            try
+            {
+                splashDecode?.Stop();
+                splashDecode = null;
+                foreach (var child in SplashLetters.Children)
+                {
+                    if (child is System.Windows.Controls.TextBlock b && b.Tag is string final) b.Text = final;
+                }
+                SplashGridShift.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);
+                SplashTicksSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
+                SplashArcsSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
+                foreach (var child in SplashParticles.Children)
+                {
+                    if (child is UIElement d)
+                    {
+                        d.BeginAnimation(System.Windows.Controls.Canvas.TopProperty, null);
+                        d.BeginAnimation(OpacityProperty, null);
+                    }
+                }
+                SplashParticles.Children.Clear();
+            }
+            catch (System.Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Écran d'ouverture, arrêt des effets : " + ex.Message);
+            }
         }
 
         // ---- Grand titre de la page (0.120.0) : decodage des lettres, tuile qui se retourne, trait qui s'allonge.
