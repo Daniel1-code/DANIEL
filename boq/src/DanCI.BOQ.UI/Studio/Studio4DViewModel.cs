@@ -23,14 +23,16 @@ namespace DanCI.BOQ.UI.Studio
         private readonly IBoqHost host;
         private readonly DispatcherTimer timer = new DispatcherTimer();
         private double angle = 45;
-        private bool rotate = true, byDay;
+        // 0.153.0 : rotation COUPEE par defaut. Une image qui tourne oblige Revit a modifier la vue puis a la recadrer
+        // (deux dessins complets) ; sans rotation, la plupart des images sont legeres. La case la remet a tout moment.
+        private bool rotate = false, byDay;
         private SpeedChoice speed;
 
         public Studio4DViewModel(BoqWindowViewModel boq, IBoqHost host)
         {
             Boq = boq;
             this.host = host;
-            speed = Speeds[2];
+            speed = Speeds[5]; // 0.153.0 : au rythme de Revit (plus de plancher de 250 ms entre deux images)
             timer.Interval = TimeSpan.FromMilliseconds(speed.Milliseconds);
             timer.Tick += (s, e) => Tick();
             boq.PropertyChanged += OnBoqChanged;
@@ -183,7 +185,7 @@ namespace DanCI.BOQ.UI.Studio
         };
 
         public StepChoice[] StepChoices => Steps;
-        private StepChoice stepChoice = Steps[1]; // 2 jours par image : rapide, la montee reste progressive (reglage « Montee »)
+        private StepChoice stepChoice = Steps[2]; // 0.153.0 : 3 jours par image (moins d'images pour tout le chantier)
 
         public StepChoice StepSize
         {
@@ -230,7 +232,7 @@ namespace DanCI.BOQ.UI.Studio
         };
 
         public RiseChoice[] RiseChoices => Rises;
-        private RiseChoice rise = Rises[1];
+        private RiseChoice rise = Rises[2]; // 0.153.0 : montee rapide (60 cm par image)
 
         public RiseChoice Rise
         {
@@ -291,7 +293,7 @@ namespace DanCI.BOQ.UI.Studio
         // par image. Sans rotation, la plupart des images sont « legeres » (seuls les rangs en construction sont redessines).
         // Si Revit met plus de RotationLimitMs par image en lecture, la rotation est coupee une fois et la vue reste
         // en 3/4 ; recocher « Rotation du bâtiment » la remet (elle n'est alors plus coupee pendant cette session).
-        private const double RotationLimitMs = 280;
+        private const double RotationLimitMs = 180;
         private bool rotationAutoOff, rotationForced;
 
         private void AutoCalmRotation(double avg)
@@ -459,6 +461,21 @@ namespace DanCI.BOQ.UI.Studio
         public bool ByDay { get => byDay; set { if (Set(ref byDay, value)) StepSize = value ? Steps[0] : Steps[3]; } }
         public int Step => stepChoice.Days > 0 ? stepChoice.Days : (Plan?.WorkingDaysPerWeek ?? 6) * (stepChoice.Days == 0 ? 1 : -stepChoice.Days);
         public string StepText => stepChoice.Label;
+
+        /// <summary>
+        /// 0.153.0 — LECTURE EXPRESS : un clic regle tout pour aller vite (au rythme de Revit, 1 semaine par image,
+        /// montee rapide, sans rotation). Les calculs du planning ne changent pas : seul l'affichage est plus rapide.
+        /// </summary>
+        public ICommand ExpressCommand => expressCommand ?? (expressCommand = new RelayCommand(_ =>
+        {
+            Speed = Speeds[5];
+            StepSize = Steps[3];
+            Rise = Rises[2];
+            Rotate = false;
+            Status = "Lecture express : au rythme de Revit, 1 semaine par image, montée rapide, sans rotation.";
+            Raise(nameof(Status));
+        }));
+        private ICommand expressCommand;
 
         public ICommand PlayCommand { get; }
         public ICommand StepCommand { get; }

@@ -5581,18 +5581,21 @@
                     </WrapPanel></Border>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Notes}" TextWrapping="Wrap" Margin="0,6,0,0" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                    <!-- 0.153.0 : deux cartes (articles a renseigner, puis commandes a suivre), separees par une poignee glissante -->
                     <Grid>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="2*"/>
-                            <RowDefinition Height="3*"/>
+                            <RowDefinition Height="2*" MinHeight="120"/>
+                            <RowDefinition Height="10"/>
+                            <RowDefinition Height="3*" MinHeight="140"/>
                         </Grid.RowDefinitions>
-                        <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" ToolTip="Livraison voulue N jours avant le début des travaux de l'article.">
+                        <Border Grid.Row="0" Style="{StaticResource Fx.Card}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top">
+                                <Border DockPanel.Dock="Right" Style="{StaticResource Fx.Field}" Margin="6,0,0,5"><StackPanel Orientation="Horizontal" ToolTip="Livraison voulue N jours avant le début des travaux de l'article.">
                                     <TextBlock Text="Marge de sécurité (jours)" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBox Text="{Binding SafetyDays, UpdateSourceTrigger=LostFocus}" Width="44" HorizontalContentAlignment="Right"/>
-                                </StackPanel>
-                                <TextBlock Text="Articles : saisissez le délai de livraison, les pertes et le fournisseur" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    <TextBox Text="{Binding SafetyDays, UpdateSourceTrigger=LostFocus}" Width="44" HorizontalContentAlignment="Right" Margin="0,2"/>
+                                </StackPanel></Border>
+                                <StackPanel Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFB388FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Articles du devis" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   saisissez le délai de livraison, les pertes et le fournisseur" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                             </DockPanel>
                             <DataGrid ItemsSource="{Binding Articles}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column">
                                 <DataGrid.Columns>
@@ -5610,19 +5613,24 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
-                        <DockPanel Grid.Row="1">
-                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <CheckBox Content="Masquer les livrées" IsChecked="{Binding HideDelivered}" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                                    <TextBlock Text="Date" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBox Text="{Binding ActionDate, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,6,0" ToolTip="Date utilisée par « Commandé » et « Livré » (aujourd'hui par défaut)."/>
-                                    <Button Content="Commandé" Command="{Binding OrderedCommand}" Padding="8,2" Margin="0,0,4,0" ToolTip="Pointe la commande choisie comme passée à cette date."/>
-                                    <Button Content="Livré" Command="{Binding DeliveredCommand}" Padding="8,2" Margin="0,0,4,0" ToolTip="Pointe la commande choisie comme livrée à cette date."/>
-                                    <Button Content="Annuler le pointage" Command="{Binding ClearCommand}" Padding="8,2" Margin="0,0,4,0"/>
-                                    <Button Content="Voir dans Revit" Command="{Binding SelectCommand}" Padding="8,2" ToolTip="Sélectionne dans Revit les éléments de l'article sur cette tâche."/>
-                                </StackPanel>
-                                <TextBlock Text="Commandes, par date de commande au plus tard (double-clic : voir dans Revit)" FontWeight="Bold" VerticalAlignment="Center"/>
-                            </DockPanel>
+                        </Border>
+                        <GridSplitter Grid.Row="1" Style="{StaticResource Fx.Splitter}" ToolTip="Glisser pour agrandir l'une ou l'autre carte"/>
+                        <Border Grid.Row="2" Style="{StaticResource Fx.Card}">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFB388FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Commandes à suivre" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   par date de commande au plus tard · double-clic : voir dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                <CheckBox Content="Masquer les livrées" IsChecked="{Binding HideDelivered}" Style="{StaticResource Fx.ToggleChip}" VerticalAlignment="Center" Margin="0,0,6,5"/>
+                                <Border Style="{StaticResource Fx.Field}"><StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Date du pointage" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBox Text="{Binding ActionDate, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,2" ToolTip="Date utilisée par « Commandé » et « Livré » (aujourd'hui par défaut)."/>
+                                </StackPanel></Border>
+                                <Rectangle Style="{StaticResource Fx.BarSep}" Margin="6,0,10,5"/>
+                                <Button Content="Commandé" Command="{Binding OrderedCommand}" Padding="10,3" Margin="0,0,4,5" ToolTip="Pointe la commande choisie comme passée à cette date."/>
+                                <Button Content="Livré" Command="{Binding DeliveredCommand}" Padding="10,3" Margin="0,0,4,5" ToolTip="Pointe la commande choisie comme livrée à cette date."/>
+                                <Button Content="Annuler le pointage" Command="{Binding ClearCommand}" Padding="10,3" Margin="0,0,4,5"/>
+                                <Rectangle Style="{StaticResource Fx.BarSep}" Margin="6,0,10,5"/>
+                                <Button Content="Voir dans Revit" Command="{Binding SelectCommand}" Padding="10,3" Margin="0,0,0,5" ToolTip="Sélectionne dans Revit les éléments de l'article sur cette tâche."/>
+                            </WrapPanel>
                             <DataGrid ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
                                 <DataGrid.InputBindings>
                                     <MouseBinding Gesture="LeftDoubleClick" Command="{Binding SelectCommand}"/>
@@ -5632,7 +5640,10 @@
                                     <DataGridTemplateColumn Header="Statut" Width="170">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <TextBlock Text="{Binding Status}" FontWeight="SemiBold" Foreground="{Binding StatusColor, Converter={StaticResource Ink}}"/>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Rectangle Width="7" Height="7" Fill="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,1,7,0"/>
+                                                    <TextBlock Text="{Binding Status}" FontWeight="SemiBold" Foreground="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/>
+                                                </StackPanel>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -5649,6 +5660,7 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
+                        </Border>
                     </Grid>
                 </DockPanel>
                 </DockPanel>
@@ -5692,16 +5704,16 @@
                                 <TextBlock Text="{Binding CrewText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF9AA7B8" Padding="8,0,22,0" Margin="0,0,0,6" ToolTip="{Binding MissingTip}">
+                        <Border Style="{StaticResource Fx.Cell}" ToolTip="{Binding MissingTip}">
                             <StackPanel>
-                                <TextBlock Text="JOURS OUVRÉS SANS PAGE" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding MissingText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF9AA7B8"/><TextBlock Text="Jours ouvrés sans page" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding MissingText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,6" ToolTip="Heures de travail d'une journée : sert à convertir les heures perdues en journées.">
+                        <Border Style="{StaticResource Fx.Field}" VerticalAlignment="Center" Margin="14,0,10,0"><StackPanel Orientation="Horizontal" ToolTip="Heures de travail d'une journée : sert à convertir les heures perdues en journées.">
                             <TextBlock Text="Heures par jour" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBox Text="{Binding HoursPerDay, UpdateSourceTrigger=LostFocus}" Width="40" HorizontalContentAlignment="Right"/>
-                        </StackPanel>
+                            <TextBox Text="{Binding HoursPerDay, UpdateSourceTrigger=LostFocus}" Width="40" HorizontalContentAlignment="Right" Margin="0,2"/>
+                        </StackPanel></Border>
                     </WrapPanel></Border>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
                     <Grid>
@@ -5709,15 +5721,21 @@
                             <ColumnDefinition Width="340"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <DockPanel Grid.Column="0" Margin="0,0,10,0">
+                        <!-- 0.153.0 : a gauche la carte des pages, a droite la page du jour comme une feuille de cahier -->
+                        <Border Grid.Column="0" Style="{StaticResource Fx.Card}" Margin="0,0,10,0">
+                        <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="Jour" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBox Text="{Binding NewDate, UpdateSourceTrigger=PropertyChanged}" Width="82" Margin="0,0,6,0"/>
-                                    <Button Content="Ouvrir" Command="{Binding OpenCommand}" Padding="8,2" Margin="0,0,4,0" ToolTip="Ouvre la page de ce jour (la crée si elle n'existe pas)."/>
-                                    <Button Content="Aujourd'hui" Command="{Binding TodayCommand}" Padding="8,2"/>
-                                </StackPanel>
-                                <CheckBox Content="Nouvelle page : reprendre l'effectif de la page précédente" IsChecked="{Binding CopyCrews}" Margin="0,4,0,0"/>
+                                <StackPanel Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFFD54F" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Pages du journal" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
+                                <WrapPanel>
+                                    <Border Style="{StaticResource Fx.Field}"><StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Jour" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBox Text="{Binding NewDate, UpdateSourceTrigger=PropertyChanged}" Width="82" Margin="0,2"/>
+                                    </StackPanel></Border>
+                                    <Button Content="Ouvrir" Command="{Binding OpenCommand}" Padding="10,3" Margin="0,0,4,5" ToolTip="Ouvre la page de ce jour (la crée si elle n'existe pas)."/>
+                                    <Button Content="Aujourd'hui" Command="{Binding TodayCommand}" Padding="10,3" Margin="0,0,0,5"/>
+                                </WrapPanel>
+                                <CheckBox Content="Reprendre l'effectif de la page précédente" IsChecked="{Binding CopyCrews}" Style="{StaticResource Fx.ToggleChip}" HorizontalAlignment="Left"
+                                          ToolTip="Pour une nouvelle page : recopie les équipes présentes la veille (à corriger si besoin)."/>
                             </StackPanel>
                             <DataGrid ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
                                 <DataGrid.Columns>
@@ -5725,28 +5743,36 @@
                                     <DataGridTextColumn Header="Météo" Binding="{Binding Weather}" Width="*"/>
                                     <DataGridTextColumn Header="Eff." Binding="{Binding Workforce}" Width="38"/>
                                     <DataGridTextColumn Header="Perdu" Binding="{Binding Lost}" Width="46"/>
-                                    <DataGridTemplateColumn Header="Visa" Width="52">
+                                    <DataGridTemplateColumn Header="Visa" Width="62">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <TextBlock Text="{Binding Visa}" FontWeight="SemiBold" Foreground="{Binding VisaColor, Converter={StaticResource Ink}}"/>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Rectangle Width="7" Height="7" Fill="{Binding VisaColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,1,7,0"/>
+                                                    <TextBlock Text="{Binding Visa}" FontWeight="SemiBold" Foreground="{Binding VisaColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/>
+                                                </StackPanel>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
-                        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        </Border>
+                        <Border Grid.Column="1" Style="{StaticResource Fx.Card}" Padding="14,10,6,10">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="0,0,8,0">
                                 <DockPanel>
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Visa de" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                        <TextBox Text="{Binding Validator, UpdateSourceTrigger=PropertyChanged}" Width="130" Margin="0,0,6,0" ToolTip="Nom de la personne qui vise la page (maître d'œuvre, conducteur de travaux…)."/>
-                                        <Button Content="Viser la page" Command="{Binding ValidateCommand}" Padding="8,2" Margin="0,0,4,0"/>
-                                        <Button Content="Supprimer la page" Command="{Binding DeleteCommand}" Padding="8,2"/>
+                                        <Border Style="{StaticResource Fx.Field}" Margin="0,0,6,0"><StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Visa de" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBox Text="{Binding Validator, UpdateSourceTrigger=PropertyChanged}" Width="130" Margin="0,2" ToolTip="Nom de la personne qui vise la page (maître d'œuvre, conducteur de travaux…)."/>
+                                        </StackPanel></Border>
+                                        <Button Content="Viser la page" Command="{Binding ValidateCommand}" Tag="primary" Padding="10,3" Margin="0,0,4,0"/>
+                                        <Button Content="Supprimer la page" Command="{Binding DeleteCommand}" Padding="10,3"/>
                                     </StackPanel>
-                                    <TextBlock Text="{Binding PageTitle}" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding PageTitle}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                 </DockPanel>
-                                <TextBlock Text="{Binding PageVisa}" Foreground="{DynamicResource Fx.Chic.Sub}" Margin="0,2,0,6"/>
+                                <TextBlock Text="{Binding PageVisa}" Foreground="{DynamicResource Fx.Chic.Sub}" Margin="0,2,0,8"/>
+                                <Rectangle Height="1" Fill="{DynamicResource Fx.Chic.Edge}" Margin="0,0,0,8"/>
                                 <Grid Visibility="{Binding HasPage, Converter={StaticResource BoolToVis}}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="3*"/>
@@ -5755,24 +5781,24 @@
                                     <StackPanel Grid.Column="0" Margin="0,0,12,0" IsEnabled="{Binding IsEditable}">
                                         <WrapPanel>
                                             <StackPanel Margin="0,0,12,0">
-                                                <TextBlock Text="Météo" FontWeight="SemiBold" Margin="0,0,0,2"/>
+                                                <TextBlock Text="Météo" Style="{StaticResource Fx.CellLabel}" Margin="0,0,0,3"/>
                                                 <ComboBox IsEditable="True" Width="170" ItemsSource="{Binding Source={x:Static vm:SiteDiaryViewModel.WeatherChoices}}"
                                                           Text="{Binding Weather, UpdateSourceTrigger=LostFocus}"/>
                                             </StackPanel>
                                             <StackPanel Margin="0,0,12,0">
-                                                <TextBlock Text="Température" FontWeight="SemiBold" Margin="0,0,0,2"/>
+                                                <TextBlock Text="Température" Style="{StaticResource Fx.CellLabel}" Margin="0,0,0,3"/>
                                                 <TextBox Text="{Binding Temperature, UpdateSourceTrigger=LostFocus}" Width="80"/>
                                             </StackPanel>
                                             <StackPanel Margin="0,0,12,0">
-                                                <TextBlock Text="Heures perdues" FontWeight="SemiBold" Margin="0,0,0,2"/>
+                                                <TextBlock Text="Heures perdues" Style="{StaticResource Fx.CellLabel}" Margin="0,0,0,3"/>
                                                 <TextBox Text="{Binding LostHours, UpdateSourceTrigger=LostFocus}" Width="70" HorizontalContentAlignment="Right"/>
                                             </StackPanel>
                                             <StackPanel>
-                                                <TextBlock Text="Cause de l'arrêt" FontWeight="SemiBold" Margin="0,0,0,2"/>
+                                                <TextBlock Text="Cause de l'arrêt" Style="{StaticResource Fx.CellLabel}" Margin="0,0,0,3"/>
                                                 <TextBox Text="{Binding StopCause, UpdateSourceTrigger=LostFocus}" Width="180"/>
                                             </StackPanel>
                                         </WrapPanel>
-                                        <TextBlock Text="Effectifs présents (ajoutez une ligne en bas du tableau)" FontWeight="SemiBold" Margin="0,8,0,2"/>
+                                        <TextBlock Text="Effectifs présents (ajoutez une ligne en bas du tableau)" Style="{StaticResource Fx.CellLabel}" Margin="0,12,0,3"/>
                                         <DataGrid ItemsSource="{Binding Crews}" AutoGenerateColumns="False" CanUserAddRows="True" CanUserDeleteRows="True" HeadersVisibility="Column" MaxHeight="180">
                                             <DataGrid.Columns>
                                                 <DataGridTextColumn Header="Entreprise / équipe" Binding="{Binding Company, UpdateSourceTrigger=LostFocus}" Width="*"/>
@@ -5780,38 +5806,39 @@
                                                 <DataGridTextColumn Header="Nombre" Binding="{Binding Count, UpdateSourceTrigger=LostFocus}" Width="70"/>
                                             </DataGrid.Columns>
                                         </DataGrid>
-                                    <TextBlock Text="Travaux réalisés" FontWeight="SemiBold" Margin="0,8,0,2"/>
+                                    <TextBlock Text="Travaux réalisés" Style="{StaticResource Fx.CellLabel}" Margin="0,12,0,3"/>
                                     <TextBox Text="{Binding WorkDone, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap" Height="70" VerticalScrollBarVisibility="Auto"/>
-                                    <TextBlock Text="Matériel sur le chantier" FontWeight="SemiBold" Margin="0,8,0,2"/>
+                                    <TextBlock Text="Matériel sur le chantier" Style="{StaticResource Fx.CellLabel}" Margin="0,12,0,3"/>
                                     <TextBox Text="{Binding Equipment, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap" Height="40" VerticalScrollBarVisibility="Auto"/>
-                                    <TextBlock Text="Livraisons" FontWeight="SemiBold" Margin="0,8,0,2"/>
+                                    <TextBlock Text="Livraisons" Style="{StaticResource Fx.CellLabel}" Margin="0,12,0,3"/>
                                     <TextBox Text="{Binding Deliveries, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap" Height="40" VerticalScrollBarVisibility="Auto"/>
-                                    <TextBlock Text="Événements, incidents, sécurité" FontWeight="SemiBold" Margin="0,8,0,2"/>
+                                    <TextBlock Text="Événements, incidents, sécurité" Style="{StaticResource Fx.CellLabel}" Margin="0,12,0,3"/>
                                     <TextBox Text="{Binding Events, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap" Height="55" VerticalScrollBarVisibility="Auto"/>
-                                    <TextBlock Text="Visites (maître d'ouvrage, bureau de contrôle…)" FontWeight="SemiBold" Margin="0,8,0,2"/>
+                                    <TextBlock Text="Visites (maître d'ouvrage, bureau de contrôle…)" Style="{StaticResource Fx.CellLabel}" Margin="0,12,0,3"/>
                                     <TextBox Text="{Binding Visitors, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap" Height="40" VerticalScrollBarVisibility="Auto"/>
-                                    <TextBlock Text="Instructions, observations" FontWeight="SemiBold" Margin="0,8,0,2"/>
+                                    <TextBlock Text="Instructions, observations" Style="{StaticResource Fx.CellLabel}" Margin="0,12,0,3"/>
                                     <TextBox Text="{Binding Instructions, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap" Height="55" VerticalScrollBarVisibility="Auto"/>
-                                    <TextBlock Text="Rédigé par" FontWeight="SemiBold" Margin="0,8,0,2"/>
+                                    <TextBlock Text="Rédigé par" Style="{StaticResource Fx.CellLabel}" Margin="0,12,0,3"/>
                                     <TextBox Text="{Binding Author, UpdateSourceTrigger=LostFocus}"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="1">
-                                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF7A59" Padding="8,2,0,2" Margin="0,0,0,10">
+                                        <Border BorderThickness="1" CornerRadius="8" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Chip}" Padding="12,9" Margin="0,0,0,10">
                                             <StackPanel>
-                                                <TextBlock Text="PRÉVU AU PLANNING CE JOUR (rappel)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                                <TextBlock Text="{Binding PlannedText}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF7A59"/><TextBlock Text="Prévu au planning ce jour (rappel)" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                                <TextBlock Text="{Binding PlannedText}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Chic.Text}"/>
                                             </StackPanel>
                                         </Border>
-                                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFB388FF" Padding="8,2,0,2">
+                                        <Border BorderThickness="1" CornerRadius="8" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Chip}" Padding="12,9">
                                             <StackPanel>
-                                                <TextBlock Text="LIVRAISONS POINTÉES CE JOUR (Approvisionnements)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                                <TextBlock Text="{Binding DeliveredText}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFB388FF"/><TextBlock Text="Livraisons pointées ce jour (Approvisionnements)" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                                <TextBlock Text="{Binding DeliveredText}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Chic.Text}"/>
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>
                                 </Grid>
                             </StackPanel>
                         </ScrollViewer>
+                        </Border>
                     </Grid>
                 </DockPanel>
                 </DockPanel>

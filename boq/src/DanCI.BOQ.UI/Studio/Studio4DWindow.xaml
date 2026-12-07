@@ -69,7 +69,9 @@
                         <Button Content="{Binding PlayLabel}" Width="110" Margin="4,0,0,0" FontWeight="Bold" Command="{Binding PlayCommand}"/>
                         <Button Content="▶" Width="34" Margin="4,0,0,0" Command="{Binding StepCommand}" CommandParameter="+" ToolTip="Avancer d'un pas"/>
                         <Button Content="⏭" Width="34" Margin="4,0,0,0" Command="{Binding EndCommand}" ToolTip="Fin de la dernière tâche du modèle (bâtiment complet)"/>
-                        <ComboBox Width="200" Margin="12,0,0,0" ItemsSource="{Binding SpeedChoices}" SelectedItem="{Binding Speed}"
+                        <Button Content="⚡ Lecture express" Margin="12,0,0,0" Padding="10,0" FontWeight="SemiBold" Command="{Binding ExpressCommand}"
+                                ToolTip="Un clic pour aller vite : au rythme de Revit, 1 semaine par image, montée rapide, sans rotation. Le planning ne change pas, seulement l'affichage."/>
+                        <ComboBox Width="200" Margin="8,0,0,0" ItemsSource="{Binding SpeedChoices}" SelectedItem="{Binding Speed}"
                                   ToolTip="Images par seconde. Chaque image attend que Revit ait dessiné la précédente : la cadence reste régulière, même si le modèle est lourd."/>
                         <ComboBox Width="150" Margin="8,0,0,0" ItemsSource="{Binding StepChoices}" SelectedItem="{Binding StepSize}"
                                   ToolTip="Avancement du chantier à chaque image : petit pas = construction plus fluide ; grand pas = chantier plus vite parcouru."/>
