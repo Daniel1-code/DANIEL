@@ -1659,59 +1659,88 @@
                                 </StackPanel>
                             </DockPanel>
 
-                            <ItemsControl ItemsSource="{Binding Tiles}" Margin="0,0,-8,0">
-                                <!-- 0.129.0 : tuiles etirees sur toute la largeur, rangees equilibrees (plus de trou a droite). -->
+                            <!--
+                              0.151.0 — CARTOUCHE DES CHIFFRES CLES. Au lieu de sept cartes lumineuses identiques : un seul cadre,
+                              comme le cartouche d'un plan, partage en cases par des filets fins. Chiffres en Bahnschrift (police
+                              de type DIN, celle de la signaletique et des plans techniques, fournie avec Windows ; repli Segoe UI),
+                              nombre en grand et unite en petit, etat en petite pastille carree, et une jauge graduee comme un metre
+                              de chantier. Un clic sur une case ouvre le detail (inchange). Affichage seulement.
+                            -->
+                            <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}"
+                                    Margin="0,0,0,10" SnapsToDevicePixels="True">
+                            <ItemsControl ItemsSource="{Binding Tiles}" AlternationCount="100" Focusable="False">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><v:BalancedPanel MinItemWidth="190" MaxColumns="8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Style="{StaticResource Hit}" Margin="0,0,8,8" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
-                                                Command="{Binding DataContext.DashboardNavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
-                                                ToolTip="{Binding Hint, TargetNullValue='Cliquer pour ouvrir le détail'}">
-                                        <Border BorderBrush="{Binding Accent}" BorderThickness="0,2,0,0" CornerRadius="10" RenderTransformOrigin="0.5,0.5">
-                                            <Border.Background><DynamicResource ResourceKey="Fx.Chic.Card"/></Border.Background>
-                                            <Border.Effect><DropShadowEffect Color="{Binding Accent}" BlurRadius="14" ShadowDepth="0" Opacity="0.22"/></Border.Effect>
-                                            <!-- 0.149.0 : la tuile monte de 2 px au survol -->
-                                            <Border.Style>
-                                                <Style TargetType="Border">
-                                                    <Setter Property="RenderTransform"><Setter.Value><TranslateTransform Y="0"/></Setter.Value></Setter>
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
-                                                            <Setter Property="RenderTransform"><Setter.Value><TranslateTransform Y="-2"/></Setter.Value></Setter>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Border.Style>
-                                            <Grid>
-                                            <!-- Voile de la couleur de la tuile, en haut, qui s'efface vers le bas -->
-                                            <Border CornerRadius="9,9,0,0" Background="{Binding Accent}" Opacity="0.10" IsHitTestVisible="False">
-                                                <Border.OpacityMask>
-                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                        <GradientStop Color="#FF000000" Offset="0"/>
-                                                        <GradientStop Color="#00000000" Offset="0.85"/>
-                                                    </LinearGradientBrush>
-                                                </Border.OpacityMask>
-                                            </Border>
-                                            <StackPanel Margin="12,10">
-                                                <DockPanel>
-                                                    <TextBlock DockPanel.Dock="Right" Text="›" Foreground="{Binding Accent}" FontSize="14" Margin="0,-4,0,0"/>
-                                                    <Ellipse Width="6" Height="6" Fill="{Binding Accent}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10" FontWeight="SemiBold"/>
-                                                </DockPanel>
-                                                <TextBlock Text="{Binding Value}" Foreground="{Binding Color}" FontFamily="Segoe UI Light" FontSize="23" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
-                                                <!-- Jauge a la largeur de la tuile (proportion conservee : 180 = plein). -->
-                                                <Viewbox Stretch="Fill" Height="4" Margin="0,4,0,3" Visibility="{Binding HasGauge, Converter={StaticResource BoolToVis}}">
-                                                    <Border Height="4" Width="180" Background="{DynamicResource Fx.Chic.Track}" CornerRadius="2">
-                                                        <Border Height="4" Width="{Binding GaugeWidth}" HorizontalAlignment="Left" Background="{Binding Color}" CornerRadius="2"/>
-                                                    </Border>
-                                                </Viewbox>
-                                                <TextBlock Text="{Binding Sub}" Foreground="{DynamicResource Fx.Muted}" FontSize="10" TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-                                            </Grid>
-                                        </Border>
-                                        </Button>
+                                        <Grid>
+                                            <!-- Filet vertical entre deux cases (pas avant la premiere) -->
+                                            <Rectangle Width="1" HorizontalAlignment="Left" Margin="0,14" Fill="{DynamicResource Fx.Chic.Edge}" IsHitTestVisible="False">
+                                                <Rectangle.Style>
+                                                    <Style TargetType="Rectangle">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="0">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Rectangle.Style>
+                                            </Rectangle>
+                                            <Button Command="{Binding DataContext.DashboardNavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"
+                                                    ToolTip="{Binding Hint, TargetNullValue='Cliquer pour ouvrir le détail'}" Cursor="Hand" Focusable="True">
+                                                <Button.Template>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="cell" Background="Transparent" Padding="18,13,16,13" Margin="1,0,0,0">
+                                                            <ContentPresenter/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="cell" Property="Background" Value="{DynamicResource Fx.Chic.Chip}"/>
+                                                            </Trigger>
+                                                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                                                <Setter TargetName="cell" Property="Background" Value="{DynamicResource Fx.Chic.Chip}"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Button.Template>
+                                                <StackPanel>
+                                                    <!-- Libelle en minuscules, precede de la pastille d'etat -->
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Rectangle Width="7" Height="7" Fill="{Binding Color}" VerticalAlignment="Center" Margin="0,1,8,0"/>
+                                                        <TextBlock Text="{Binding Label}" FontFamily="Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Sub}"
+                                                                   TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                    <!-- Le nombre, puis l'unite en petit -->
+                                                    <TextBlock Margin="0,6,0,0" TextTrimming="CharacterEllipsis">
+                                                        <Run Text="{Binding ValueMain, Mode=OneWay}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="27" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                                        <Run Text="{Binding ValueUnit, Mode=OneWay}" FontFamily="Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                                    </TextBlock>
+                                                    <!-- Jauge graduee (un trait tous les 10 %), comme un metre de chantier -->
+                                                    <Viewbox Stretch="Fill" Height="8" Margin="0,8,0,2" Visibility="{Binding HasGauge, Converter={StaticResource BoolToVis}}">
+                                                        <Grid Width="180" Height="8">
+                                                            <Rectangle Height="5" VerticalAlignment="Bottom" Margin="0,0,0,1">
+                                                                <Rectangle.Fill>
+                                                                    <DrawingBrush TileMode="Tile" Viewport="0,0,18,5" ViewportUnits="Absolute" Viewbox="0,0,18,5" ViewboxUnits="Absolute">
+                                                                        <DrawingBrush.Drawing>
+                                                                            <GeometryDrawing Brush="#668A9BB4">
+                                                                                <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,0.8,5"/></GeometryDrawing.Geometry>
+                                                                            </GeometryDrawing>
+                                                                        </DrawingBrush.Drawing>
+                                                                    </DrawingBrush>
+                                                                </Rectangle.Fill>
+                                                            </Rectangle>
+                                                            <Rectangle Height="1" VerticalAlignment="Bottom" Fill="{DynamicResource Fx.Chic.Edge}"/>
+                                                            <Rectangle Height="3" Width="{Binding GaugeWidth}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Fill="{Binding Color}"/>
+                                                        </Grid>
+                                                    </Viewbox>
+                                                    <TextBlock Text="{Binding Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11" Foreground="{DynamicResource Fx.Muted}"
+                                                               TextTrimming="CharacterEllipsis" Margin="0,5,0,0"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            </Border>
 
                             <!-- LE BATIMENT (0.123.0, comme la maquette validee) : batiment par niveau + simulation 4D a gauche ;
                                  cartes chiffres et fiche du niveau survole a droite. Tout vient de l'analyse ; rien n'est invente. -->

@@ -736,7 +736,7 @@ namespace DanCI.BOQ.UI.ViewModels
                 if (!string.IsNullOrWhiteSpace(d.Title)) items.Add(new TickerItem { Label = "PROJET", Value = d.Title, Color = "#FFE6F1FF" });
                 items.Add(new TickerItem { Label = "NOTE DE SANTÉ", Value = d.ScoreText, Color = d.ScoreColor });
                 foreach (KpiTile t in d.Tiles.Where(t => !string.IsNullOrWhiteSpace(t.Value) && t.Value != "—"))
-                    items.Add(new TickerItem { Label = t.Label, Value = t.Value, Color = t.Color ?? Neon.Cyan });
+                    items.Add(new TickerItem { Label = (t.Label ?? string.Empty).ToUpper(fr), Value = t.Value, Color = t.Color ?? Neon.Cyan });
                 if (d.HasDonut) items.Add(new TickerItem { Label = "LOTS CHIFFRÉS", Value = d.DonutCenterValue, Color = Neon.Cyan });
                 foreach (LotBar l in d.Lots.Take(3))
                     items.Add(new TickerItem { Label = "LOT " + l.Code, Value = l.Designation + " · " + l.Share, Color = l.Color ?? Neon.Cyan });

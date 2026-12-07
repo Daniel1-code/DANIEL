@@ -53,6 +53,24 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Ou mene un clic : boq, prix, audit, identite, devis.</summary>
         public string Target { get; set; } = "boq";
         public string Hint { get; set; }
+
+        /// <summary>
+        /// 0.151.0 — Affichage seulement : le nombre en grand et son unite en petit (« 301 915,95 » + « USD »).
+        /// On ne coupe que si la partie avant est purement numerique ; sinon tout reste dans <see cref="ValueMain"/>.
+        /// </summary>
+        public string ValueMain => Split().Main;
+        public string ValueUnit => Split().Unit;
+
+        private (string Main, string Unit) Split()
+        {
+            string v = Value ?? string.Empty;
+            int i = v.LastIndexOf(' ');
+            if (i <= 0 || i >= v.Length - 1) return (v, string.Empty);
+            string head = v.Substring(0, i), tail = v.Substring(i + 1);
+            bool numeric = head.All(c => char.IsDigit(c) || c == ' ' || c == '\u00A0' || c == '\u202F' || c == ',' || c == '.' || c == '-' || c == '+');
+            bool unit = tail.Length <= 6 && !tail.Any(char.IsDigit) || tail == "kg/m³";
+            return numeric && unit && head.Any(char.IsDigit) ? (head, tail) : (v, string.Empty);
+        }
     }
 
     public sealed class LotBar
@@ -183,10 +201,10 @@ namespace DanCI.BOQ.UI.ViewModels
                 Score = d.HealthScore,
                 ScoreColor = d.HealthScore >= 85 ? Neon.Green : d.HealthScore >= 60 ? Neon.Yellow : Neon.Red
             };
-            vm.Tiles.Add(new KpiTile { Label = "TOTAL TRAVAUX HT", Target = "boq", Hint = "Ouvrir le BOQ", Value = Money(d.WorksTotal) + " " + cur, Sub = "majorations " + Money(d.MarkupsTotal), Accent = DanCI.BOQ.Core.Dashboard.Palette.Blue, Color = DanCI.BOQ.Core.Dashboard.Palette.Blue });
+            vm.Tiles.Add(new KpiTile { Label = "Total travaux HT", Target = "boq", Hint = "Ouvrir le BOQ", Value = Money(d.WorksTotal) + " " + cur, Sub = "majorations " + Money(d.MarkupsTotal), Accent = DanCI.BOQ.Core.Dashboard.Palette.Blue, Color = DanCI.BOQ.Core.Dashboard.Palette.Blue });
             vm.Tiles.Add(new KpiTile
             {
-                Label = "TOTAL TTC", Target = "boq", Hint = "Ouvrir le BOQ",
+                Label = "Total TTC", Target = "boq", Hint = "Ouvrir le BOQ",
                 Accent = DanCI.BOQ.Core.Dashboard.Palette.Green,
                 Value = Money(d.TotalIncludingVat) + " " + cur,
                 Sub = d.TotalIncludingVatSecondary.HasValue ? "soit " + Money(d.TotalIncludingVatSecondary.Value) + " " + d.SecondaryCurrency
@@ -195,7 +213,7 @@ namespace DanCI.BOQ.UI.ViewModels
             });
             vm.Tiles.Add(new KpiTile
             {
-                Label = "COÛT TTC AU M²", Target = "identite", Hint = "Saisir la surface de référence",
+                Label = "Coût TTC au m²", Target = "identite", Hint = "Saisir la surface de référence",
                 Accent = DanCI.BOQ.Core.Dashboard.Palette.Violet,
                 Color = DanCI.BOQ.Core.Dashboard.Palette.Violet,
                 Value = d.CostPerSquareMeter.HasValue ? Money(d.CostPerSquareMeter.Value) + " " + cur : "—",
@@ -203,7 +221,7 @@ namespace DanCI.BOQ.UI.ViewModels
             });
             vm.Tiles.Add(new KpiTile
             {
-                Label = "PRIX RENSEIGNÉS", Target = "prix", Hint = "Saisir les prix manquants",
+                Label = "Prix renseignés", Target = "prix", Hint = "Saisir les prix manquants",
                 Accent = DanCI.BOQ.Core.Dashboard.Palette.Amber,
                 Value = Percent(d.PriceCoverage),
                 Sub = d.PricedLineCount + " / " + d.LineCount + " lignes",
@@ -212,7 +230,7 @@ namespace DanCI.BOQ.UI.ViewModels
             });
             vm.Tiles.Add(new KpiTile
             {
-                Label = "FIABILITÉ", Target = "audit", Hint = "Voir ce qui est estimé (onglet Audit)",
+                Label = "Fiabilité du métré", Target = "audit", Hint = "Voir ce qui est estimé (onglet Audit)",
                 Accent = DanCI.BOQ.Core.Dashboard.Palette.Teal,
                 Value = d.ReliabilityIndex.HasValue ? Percent(d.ReliabilityIndex.Value) : "—",
                 Sub = "part du montant issue de quantités mesurées",
@@ -221,7 +239,7 @@ namespace DanCI.BOQ.UI.ViewModels
             });
             vm.Tiles.Add(new KpiTile
             {
-                Label = "AUDIT", Target = "audit", Hint = "Ouvrir l'onglet Audit",
+                Label = "Audit du modèle", Target = "audit", Hint = "Ouvrir l'onglet Audit",
                 Accent = DanCI.BOQ.Core.Dashboard.Palette.Magenta,
                 Value = d.AuditErrors + " err. · " + d.AuditWarnings + " av.",
                 Sub = d.ElementCount + " éléments · " + d.ExcludedCount + " exclus",
@@ -229,7 +247,7 @@ namespace DanCI.BOQ.UI.ViewModels
             });
             vm.Tiles.Add(new KpiTile
             {
-                Label = "RATIO ACIER", Target = "boq", Hint = "Ouvrir le BOQ",
+                Label = "Ratio acier", Target = "boq", Hint = "Ouvrir le BOQ",
                 Accent = DanCI.BOQ.Core.Dashboard.Palette.Orange,
                 Color = DanCI.BOQ.Core.Dashboard.Palette.Orange,
                 Value = d.RebarRatio.HasValue ? d.RebarRatio.Value.ToString("N0", Fr) + " kg/m³" : "—",

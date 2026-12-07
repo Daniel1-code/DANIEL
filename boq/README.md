@@ -4026,6 +4026,8 @@ Situations de travaux et tableau de bord plus beaux (0.149.0, visuel seulement :
 
 Avenants et Trésorerie plus beaux (0.150.0, visuel seulement : aucun écart, aucun montant ni aucun calcul de trésorerie modifié). Avenants : toutes les tuiles ont le même aspect ; les quatre zones (articles changés, par lot et par niveau, éléments, avenants numérotés) sont dans des cartes titrées ; le statut de chaque avenant et le changement de chaque élément sont des pastilles colorées ; boutons « ✓ Valider » (vert) et « ✕ Refuser ». Trésorerie : les hypothèses sont rangées dans une carte, chaque réglage dans sa pastille ; le tableau mois par mois est dans une carte titrée avec la légende des barres (vert = encaissements, orange = dépenses) ; montants alignés à droite. Non vérifié dans Revit.
 
+Tableau de bord : cartouche des chiffres clés (0.151.0, visuel seulement : aucun chiffre modifié). Les sept cartes lumineuses du haut sont remplacées par un seul cadre partagé en cases par des filets fins, comme le cartouche d'un plan. Chiffres en Bahnschrift (police de type DIN des plans et de la signalétique, fournie avec Windows 10 et 11 ; repli Segoe UI) : le nombre en grand, l'unité en petit ; libellés en minuscules ; une petite pastille carrée donne l'état ; les jauges sont graduées comme un mètre de chantier. Un clic sur une case ouvre toujours le détail. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
