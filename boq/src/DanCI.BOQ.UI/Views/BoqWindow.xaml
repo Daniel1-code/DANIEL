@@ -4942,25 +4942,33 @@
                     </StackPanel>
                 </Border>
                 <DockPanel Margin="8">
-                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <TextBlock Text="{Binding BpuSummary}" Margin="0,3,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap"/>
-                        <WrapPanel Margin="0,6,0,0">
-                            <CheckBox Content="Niveau par niveau" IsChecked="{Binding BpuByLevel}" VerticalAlignment="Center" Margin="0,0,16,0"
+                    <!-- 0.161.0 : resume et commandes dans une carte, options en puces a cocher -->
+                    <Border DockPanel.Dock="Top" Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8" Margin="0,0,0,8">
+                    <StackPanel>
+                        <TextBlock Text="{Binding BpuSummary}" Foreground="{DynamicResource Fx.Ink.Cyan}" FontFamily="Bahnschrift, Segoe UI" FontSize="12.5" TextWrapping="Wrap"/>
+                        <WrapPanel Margin="0,8,0,0">
+                            <TextBlock Text="Afficher" Style="{StaticResource Fx.BarLabel}"/>
+                            <CheckBox Content="Niveau par niveau" IsChecked="{Binding BpuByLevel}" Style="{StaticResource Fx.ToggleChip}" VerticalAlignment="Center" Margin="0,0,6,0"
                                       ToolTip="Niveau par niveau : chaque niveau avec ses lots et les articles présents, la quantité du niveau et le même prix unitaire. Un prix saisi sur un niveau s'applique à tous les niveaux."/>
-                            <CheckBox Content="Seulement les lignes à chiffrer" IsChecked="{Binding BpuOnlyMissing}" VerticalAlignment="Center"/>
-                            <Button Content="💾 Enregistrer les prix et recalculer" Command="{Binding SaveBpuCommand}" Tag="primary" Margin="16,0,0,0"
+                            <CheckBox Content="Seulement les lignes à chiffrer" IsChecked="{Binding BpuOnlyMissing}" Style="{StaticResource Fx.ToggleChip}" VerticalAlignment="Center"/>
+                            <Rectangle Style="{StaticResource Fx.BarSep}"/>
+                            <Button Content="💾 Enregistrer les prix et recalculer" Command="{Binding SaveBpuCommand}" Tag="primary" Margin="0" VerticalAlignment="Center"
                                     ToolTip="Les prix saisis sont écrits dans la bibliothèque de prix du projet : prix général de l'article, ou prix de la variante (famille / type / matériau exacts du modèle). Puis le BOQ est recalculé."/>
                         </WrapPanel>
                     </StackPanel>
-                    <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap" Margin="0,6,0,0"
+                    </Border>
+                    <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="2,8,0,0"
                                Text="Le bordereau se met à jour à chaque analyse : un nouveau type ou un nouveau matériau modélisé apparaît sous son article, au prix général de l'article ou « à chiffrer ». Saisissez un PU sur une ligne « – » (variante) pour donner à CETTE variante son propre prix (ex. béton C30/37 plus cher que C25/30) : le PU de l'article devient la moyenne pondérée par les quantités. PU vidé sur une variante = elle reprend le prix général. Aucun prix n'est proposé par l'extension."/>
+                    <Border Style="{StaticResource Fx.Card}">
+                    <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFFD54F" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Prix unitaires" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   tapez un PU dans la colonne « PU » ; rouge = à chiffrer, vert = modifié" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                     <DataGrid ItemsSource="{Binding BpuView}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
                               HeadersVisibility="Column" EnableRowVirtualization="True">
                         <DataGrid.GroupStyle>
                             <GroupStyle>
                                 <GroupStyle.HeaderTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}" Margin="0,8,0,2"/>
+                                        <StackPanel Orientation="Horizontal" Margin="2,10,0,4"><Rectangle Width="7" Height="7" Fill="#FFFFD54F" VerticalAlignment="Center" Margin="0,1,8,0"/><TextBlock Text="{Binding Name}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="13" Foreground="{DynamicResource Fx.Chic.Title}"/></StackPanel>
                                     </DataTemplate>
                                 </GroupStyle.HeaderTemplate>
                             </GroupStyle>
@@ -4992,6 +5000,8 @@
                             <DataGridTextColumn Header="Origine du prix" Binding="{Binding Source}" IsReadOnly="True" Width="2*"/>
                         </DataGrid.Columns>
                     </DataGrid>
+                    </DockPanel>
+                    </Border>
                 </DockPanel>
                 </DockPanel>
             </TabItem>
@@ -5123,20 +5133,22 @@
                     </StackPanel>
                 </Border>
                 <DockPanel Margin="8">
-                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <TextBlock Text="{Binding SubDetailSummary}" Margin="0,3,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap" Margin="0,6,0,0"
+                    <Border DockPanel.Dock="Top" Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8" Margin="0,0,0,8">
+                        <TextBlock Text="{Binding SubDetailSummary}" Foreground="{DynamicResource Fx.Ink.Cyan}" FontFamily="Bahnschrift, Segoe UI" FontSize="12.5" TextWrapping="Wrap"/>
+                    </Border>
+                    <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="2,8,0,0"
                                Text="Main-d'œuvre = temps unitaire (onglet Temps unitaires) × taux horaire chargé. Matériaux = quantités par unité (dosages de config\materiaux.json, pertes comprises) × prix d'achat rendu chantier. Aucun prix n'est inventé : tant qu'une valeur manque, l'article reste « à renseigner ». Compositions propres à certains articles (portes, carrelage…) : config\sous_detail.json, « compositions »."/>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="330"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <DockPanel Grid.Column="0" Margin="0,0,10,0">
+                        <!-- 0.161.0 : hypotheses et prix d'achat a gauche, sous-detail a droite, chacun dans une carte -->
+                        <Border Grid.Column="0" Style="{StaticResource Fx.Card}" Margin="0,0,10,0" Padding="12,10">
+                        <DockPanel>
                             <StackPanel DockPanel.Dock="Top">
-                                <TextBlock Text="Hypothèses du projet" FontWeight="Bold" Margin="0,0,0,4"/>
-                                <Grid>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF8BE28B" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Hypothèses du projet" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
+                                <Grid TextElement.FontFamily="Bahnschrift, Segoe UI">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="90"/>
@@ -5144,24 +5156,27 @@
                                     <Grid.RowDefinitions>
                                         <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
                                     </Grid.RowDefinitions>
-                                    <TextBlock Grid.Row="0" Text="Taux horaire chargé (par heure)" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="0" Text="Taux horaire chargé (par heure)" VerticalAlignment="Center" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                     <TextBox Grid.Row="0" Grid.Column="1" Margin="0,2" Text="{Binding HourlyRateInput, UpdateSourceTrigger=PropertyChanged}" ToolTip="Salaire + charges sociales + primes, par heure d'ouvrier. Vide = à renseigner."/>
-                                    <TextBlock Grid.Row="1" Text="Matériel (% de la main-d'œuvre)" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="1" Text="Matériel (% de la main-d'œuvre)" VerticalAlignment="Center" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                     <TextBox Grid.Row="1" Grid.Column="1" Margin="0,2" Text="{Binding EquipmentInput, UpdateSourceTrigger=PropertyChanged}"/>
-                                    <TextBlock Grid.Row="2" Text="Frais de chantier (%)" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="2" Text="Frais de chantier (%)" VerticalAlignment="Center" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                     <TextBox Grid.Row="2" Grid.Column="1" Margin="0,2" Text="{Binding SiteCostsInput, UpdateSourceTrigger=PropertyChanged}"/>
-                                    <TextBlock Grid.Row="3" Text="Frais généraux (%)" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="3" Text="Frais généraux (%)" VerticalAlignment="Center" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                     <TextBox Grid.Row="3" Grid.Column="1" Margin="0,2" Text="{Binding OverheadInput, UpdateSourceTrigger=PropertyChanged}"/>
-                                    <TextBlock Grid.Row="4" Text="Aléas (%)" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="4" Text="Aléas (%)" VerticalAlignment="Center" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                     <TextBox Grid.Row="4" Grid.Column="1" Margin="0,2" Text="{Binding RiskInput, UpdateSourceTrigger=PropertyChanged}"/>
-                                    <TextBlock Grid.Row="5" Text="Bénéfice (%)" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Row="5" Text="Bénéfice (%)" VerticalAlignment="Center" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                     <TextBox Grid.Row="5" Grid.Column="1" Margin="0,2" Text="{Binding ProfitInput, UpdateSourceTrigger=PropertyChanged}"/>
                                 </Grid>
-                                <TextBlock Text="{Binding SaleCoefficientText}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}" Margin="0,4,0,8"/>
-                                <TextBlock Text="Prix d'achat des matériaux (rendus chantier, HT)" FontWeight="Bold" Margin="0,0,0,4"/>
+                                <!-- Coefficient de vente K mis en valeur -->
+                                <Border CornerRadius="10" BorderThickness="1" BorderBrush="#6600E5FF" Background="#1400E5FF" Padding="10,6" Margin="0,8,0,12">
+                                    <TextBlock Text="{Binding SaleCoefficientText}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="13" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap"/>
+                                </Border>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF8BE28B" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Prix d'achat des matériaux" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   rendus chantier, HT" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                             </StackPanel>
                             <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                                <Button Content="Enregistrer et recalculer" Command="{Binding SaveSubDetailCommand}" Padding="10,4" Margin="0,0,0,4"
+                                <Button Content="Enregistrer et recalculer" Command="{Binding SaveSubDetailCommand}" Tag="primary" Padding="10,4" Margin="0,0,0,6"
                                         ToolTip="Enregistre ces hypothèses dans le projet ; le PDF et l'Excel les reprennent."/>
                                 <Button Content="Donner le prix calculé aux articles sans prix" Command="{Binding AdoptSubDetailCommand}" Padding="10,4"
                                         ToolTip="Les articles sans prix reçoivent le prix de vente calculé, décomposé matériaux / main-d'œuvre / matériel. Les prix existants ne sont jamais remplacés."/>
@@ -5175,12 +5190,16 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
-                        <DataGrid Grid.Column="1" ItemsSource="{Binding SubDetailView}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" EnableRowVirtualization="True">
+                        </Border>
+                        <Border Grid.Column="1" Style="{StaticResource Fx.Card}">
+                        <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF8BE28B" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Sous-détail par article" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   déboursé sec × K = prix de vente ; comparé au PU actuel" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
+                        <DataGrid ItemsSource="{Binding SubDetailView}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" EnableRowVirtualization="True">
                             <DataGrid.GroupStyle>
                                 <GroupStyle>
                                     <GroupStyle.HeaderTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}" Margin="0,8,0,2"/>
+                                            <StackPanel Orientation="Horizontal" Margin="2,10,0,4"><Rectangle Width="7" Height="7" Fill="#FF8BE28B" VerticalAlignment="Center" Margin="0,1,8,0"/><TextBlock Text="{Binding Name}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="13" Foreground="{DynamicResource Fx.Chic.Title}"/></StackPanel>
                                         </DataTemplate>
                                     </GroupStyle.HeaderTemplate>
                                 </GroupStyle>
@@ -5193,13 +5212,15 @@
                                 <DataGridTextColumn Header="Main-d'œuvre /u" Binding="{Binding Labour, StringFormat=N2}" Width="85"/>
                                 <DataGridTextColumn Header="Matériaux /u" Binding="{Binding Materials, StringFormat=N2}" Width="80"/>
                                 <DataGridTextColumn Header="Matériel /u" Binding="{Binding Equipment, StringFormat=N2}" Width="75"/>
-                                <DataGridTextColumn Header="DÉBOURSÉ SEC /u" Binding="{Binding DryCost, StringFormat=N2}" Width="95" FontWeight="Bold"/>
+                                <DataGridTextColumn Header="Déboursé sec /u" Binding="{Binding DryCost, StringFormat=N2}" Width="95" FontWeight="Bold"/>
                                 <DataGridTextColumn Header="Prix de vente /u" Binding="{Binding SalePrice, StringFormat=N2}" Width="90" FontWeight="Bold"/>
                                 <DataGridTextColumn Header="PU actuel" Binding="{Binding CurrentPrice, StringFormat=N2}" Width="75"/>
                                 <DataGridTextColumn Header="Écart %" Binding="{Binding GapPct, StringFormat=+0.0;-0.0;0.0}" Width="60"/>
                                 <DataGridTextColumn Header="À renseigner" Binding="{Binding MissingText}" Width="2*"/>
                             </DataGrid.Columns>
                         </DataGrid>
+                        </DockPanel>
+                        </Border>
                     </Grid>
                 </DockPanel>
                 </DockPanel>

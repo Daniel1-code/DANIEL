@@ -4046,6 +4046,8 @@ Situations de travaux et Paramètres du projet harmonisés (0.159.0, visuel seul
 
 Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement, aucun calcul ni export changé). Plans et documents : le registre à gauche et la fiche du document à droite, chacun dans une carte ; délai de visa, dates et objet en pastilles ; petit carré de couleur devant le visa ; sous-parties (visa de l'indice en cours, nouvel indice, historique) séparées par un filet avec un titre ; étiquettes plus discrètes. Audit : « Contrôle de la maquette » et « Erreurs et avertissements » dans des cartes titrées ; note en Bahnschrift ; petit carré de couleur devant la gravité (le tri par gravité fonctionne toujours). Non vérifié dans Revit.
 
+**0.161.0 — Bordereau des prix et Sous-détail des prix.** Changement d'aspect seulement, aucun calcul ni export modifié. Bordereau des prix : le résumé et les commandes sont dans une carte, « Niveau par niveau » et « Seulement les lignes à chiffrer » deviennent des puces à cocher, le tableau est dans une carte « Prix unitaires » et les titres de groupe ont une marque de couleur. Sous-détail des prix : les hypothèses et les prix d'achat sont dans une carte à gauche, le coefficient de vente K est mis en valeur dans un cadre, et le tableau est dans une carte « Sous-détail par article ».
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

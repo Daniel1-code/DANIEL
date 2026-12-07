@@ -1495,6 +1495,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "Nouvel aspect (0.158.0) : Planning (légende, en-têtes, jalons et trésorerie harmonisés) et Suivi de chantier (date d'état en pastille, titres en minuscules, tableau en carte). Rien d'autre ne change.");
                 Bullets(col, "Nouvel aspect (0.159.0) : Situations de travaux (titres en minuscules, tableau en carte) et Paramètres du projet (chaque bloc de réglages en carte, titres harmonisés). Rien d'autre ne change.");
                 Bullets(col, "Nouvel aspect (0.160.0) : Plans et documents (registre et fiche en cartes, pastilles, carré de couleur devant le visa) et Audit (contrôle et constats en cartes, carré de couleur devant la gravité). Rien d'autre ne change.");
+                Bullets(col, "Version 0.161.0 : nouvel aspect du Bordereau des prix (résumé en carte, options en puces à cocher, tableau « Prix unitaires ») et du Sous-détail des prix (hypothèses en carte, coefficient K mis en valeur, tableau « Sous-détail par article »). Les calculs ne changent pas.");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,
