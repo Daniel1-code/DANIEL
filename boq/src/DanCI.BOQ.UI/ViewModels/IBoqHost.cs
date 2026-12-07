@@ -163,6 +163,8 @@ namespace DanCI.BOQ.UI.ViewModels
     public sealed class AnalysisOutcome
     {
         public string DocumentTitle { get; set; }
+        /// <summary>Emplacement du projet lu dans Revit (Gerer > Emplacement), pour la meteo du site (0.142.0) ; null si inconnu.</summary>
+        public DanCI.BOQ.Core.Planning.SiteLocationInfo Site { get; set; }
         public string ScopeDescription { get; set; }
         public BoqResult Boq { get; set; }
         public AuditReport Audit { get; set; }

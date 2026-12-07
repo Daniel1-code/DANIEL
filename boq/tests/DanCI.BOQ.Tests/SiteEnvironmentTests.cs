@@ -49,6 +49,25 @@ namespace DanCI.BOQ.Tests
             double Tip(double deg) => SiteEnvironment.Build(min, max, new SiteState { Crane = true, SlewDeg = deg }).First(p => p.Color == "#F2B705").Mesh.Points.Max(q => q.X);
             Assert.NotEqual(Tip(0), Tip(90), 3);
         }
+
+        [Fact]
+        public void Partie_fixe_et_partie_animee_redonnent_tout_l_environnement()
+        {
+            var min = new V3(0, 0, 0);
+            var max = new V3(60, 40, 30);
+            var st = new SiteState { Crane = true, Scaffold = true, Structure = 0.5, SlewDeg = 30 };
+            int all = SiteEnvironment.Build(min, max, st, null).Sum(p => p.Mesh.TriangleCount);
+            int fixedTris = SiteEnvironment.Build(min, max, st, null, SitePart.Static).Sum(p => p.Mesh.TriangleCount);
+            var moving = SiteEnvironment.Build(min, max, st, null, SitePart.Moving);
+            Assert.Equal(all, fixedTris + moving.Sum(p => p.Mesh.TriangleCount));
+            Assert.True(moving.Sum(p => p.Mesh.TriangleCount) * 5 < fixedTris);          // l'animation est legere
+            // La partie fixe ne depend pas de l'angle de la grue : elle n'a pas a etre redessinee quand la grue pivote.
+            var turned = SiteEnvironment.Build(min, max, new SiteState { Crane = true, Scaffold = true, Structure = 0.5, SlewDeg = 120 }, null, SitePart.Static);
+            Assert.Equal(fixedTris, turned.Sum(p => p.Mesh.TriangleCount));
+            // Echafaudages par levees de 2 m : meme hauteur pour un gros oeuvre a 50 % ou 51 %.
+            Assert.Equal(SiteEnvironment.ScaffoldTop(0, 30, 0.50), SiteEnvironment.ScaffoldTop(0, 30, 0.51));
+            Assert.True(SiteEnvironment.ScaffoldTop(0, 30, 0.9) > SiteEnvironment.ScaffoldTop(0, 30, 0.5));
+        }
     }
 }
 

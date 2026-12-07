@@ -1473,6 +1473,13 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                     "Journal : pages de la période, pages visées, heures perdues et causes, effectif, événements, instructions et visites. Approvisionnements : commandes et livraisons en retard, commandes à passer dans les 7 jours.",
                     "Réserves : nouvelles, levées et acceptées sur la période, non closes, en retard, bloquantes. Sous-traitants : décomptes et paiements de la période, reste à payer, alertes. Réunions : réunions de la période, actions en retard, risques élevés et critiques.",
                     "Rien n'est inventé : une partie sans données l'écrit (« Onglet pas encore utilisé », « Aucune page du journal sur la période »…). Un fichier illisible est signalé et n'est jamais réécrit.");
+                H2(col, "Météo du site et chantier du tableau de bord");
+                P(col, "Pendant la simulation semaine par semaine du tableau de bord, le bâtiment est posé sur un vrai chantier : terrain, palissade, bungalows, grue dont la flèche tourne (montée au début du gros œuvre, démontée à la fin) et échafaudages qui montent avec le bâtiment.");
+                Bullets(col,
+                    "En haut de la vue 3D, la météo de la semaine affichée vient du JOURNAL DE CHANTIER : le temps le plus fréquent de la semaine (à égalité, le plus gênant), avec le détail des jours et des heures perdues dans l'infobulle. Ciel, pluie, orage ou poussière sont dessinés en conséquence.",
+                    "Une semaine sans météo notée affiche « Météo non saisie » ; une semaine future affiche « Semaine à venir ». Aucun effet n'est alors dessiné : rien n'est inventé.",
+                    "« Météo en direct » demande le temps actuel au service gratuit Open-Meteo (internet), pour l'emplacement du projet dans Revit (Gérer > Emplacement). Seules ces coordonnées sont envoyées. Vérifiez cet emplacement : un gabarit Revit garde souvent une ville par défaut. Sans internet, un message le dit.",
+                    "Studio 4D (0.142.0) : l'environnement de chantier est séparé en une partie fixe (terrain, palissade, échafaudages), redessinée seulement quand elle change, et une petite partie animée (grue, pelle, camion). La lecture ne ralentit plus au fil du chantier. Sur un très gros modèle, décocher « Rotation du bâtiment » accélère encore la lecture.");
             };
             // 14 -----------------------------------------------------------------------------------------------
             yield return col =>

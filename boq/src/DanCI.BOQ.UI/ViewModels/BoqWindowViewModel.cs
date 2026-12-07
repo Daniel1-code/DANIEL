@@ -247,6 +247,22 @@ namespace DanCI.BOQ.UI.ViewModels
             catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Risques et réunions non chargés.", ex); }
         }
 
+        /// <summary>Journal de chantier relu (lecture seule) pour la meteo du tableau de bord ; null si absent ou illisible.</summary>
+        private DanCI.BOQ.Core.Planning.SiteDiary LoadDiaryForWeather()
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(ProjectFilePath)) return null;
+                string p = DanCI.BOQ.Core.Planning.SiteDiaryStore.PathFor(ProjectFilePath);
+                return System.IO.File.Exists(p) ? DanCI.BOQ.Core.Planning.SiteDiaryStore.Load(p, new List<BoqIssue>()) : null;
+            }
+            catch (Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Météo du tableau de bord : journal non relu : " + ex.Message);
+                return null;
+            }
+        }
+
         private SiteReportViewModel siteReport;
 
         /// <summary>Onglet « Rapport de chantier » (0.141.0) : lecture seule des autres onglets.</summary>
@@ -2396,7 +2412,11 @@ namespace DanCI.BOQ.UI.ViewModels
                     DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Visuels du tableau de bord non calculés.", ex);
                     dash.Visuals = null;
                 }
-                try { dash.Scene = dash.Visuals == null ? DashboardScene.Empty : new DashboardScene(dash.Visuals); }
+                try
+                {
+                    dash.Scene = dash.Visuals == null ? DashboardScene.Empty : new DashboardScene(dash.Visuals);
+                    if (dash.Visuals != null) dash.Scene.SetWeatherSources(LoadDiaryForWeather(), result.Site);   // 0.142.0
+                }
                 catch (Exception ex)
                 {
                     DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Cartes du tableau de bord non calculées.", ex);

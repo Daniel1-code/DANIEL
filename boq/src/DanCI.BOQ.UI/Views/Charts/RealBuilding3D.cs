@@ -19,7 +19,7 @@ namespace DanCI.BOQ.UI.Views.Charts
     /// Simulation 4D : niveau pas commence = cache, en chantier = orange. Toute erreur est journalisee et
     /// n'arrete jamais Revit.
     /// </summary>
-    public sealed class RealBuilding3D : Border
+    public sealed partial class RealBuilding3D : Border
     {
         public static readonly DependencyProperty ModelProperty = DependencyProperty.Register(nameof(Model), typeof(BuildingModel3D), typeof(RealBuilding3D),
             new PropertyMetadata(null, (d, e) => ((RealBuilding3D)d).Rebuild()));
@@ -88,6 +88,7 @@ namespace DanCI.BOQ.UI.Views.Charts
             scene.Children.Add(new DirectionalLight(Color.FromRgb(0x46, 0x62, 0xA8), new Vector3D(0.75, -0.35, 0.8)));
             scene.Children.Add(new DirectionalLight(Color.FromRgb(0x22, 0x2C, 0x40), new Vector3D(0.1, 1, 0.2)));
             scene.Children.Add(parts);
+            scene.Children.Add(site);     // 0.142.0 : chantier (terrain, palissade, grue, echafaudages) pendant la simulation
             scene.Children.Add(ground);   // transparent : dessine apres le batiment
             viewport.Children.Add(new ModelVisual3D { Content = scene });
 
@@ -100,6 +101,7 @@ namespace DanCI.BOQ.UI.Views.Charts
 
             var grid = new Grid();
             grid.Children.Add(viewport);
+            AddWeatherLayers(grid);       // 0.142.0 : ciel, pluie, poussiere selon la meteo du site
             grid.Children.Add(hint);
             grid.Children.Add(legend);
             grid.Children.Add(views);
@@ -129,9 +131,9 @@ namespace DanCI.BOQ.UI.Views.Charts
                 }
                 catch (Exception ex) { intro.Stop(); Fail("entrée", ex); }
             };
-            IsVisibleChanged += (s, e) => Spin();
-            Unloaded += (s, e) => { UiCalm.Changed -= OnCalm; DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= OnStyle; spin.Stop(); intro.Stop(); };
-            Loaded += (s, e) => { UiCalm.Changed -= OnCalm; UiCalm.Changed += OnCalm; DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= OnStyle; DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged += OnStyle; ApplyBackdrop(); Spin(); };
+            IsVisibleChanged += (s, e) => { Spin(); UpdateFx(); };
+            Unloaded += (s, e) => { fx.Stop(); UiCalm.Changed -= OnCalm; DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= OnStyle; spin.Stop(); intro.Stop(); };
+            Loaded += (s, e) => { UiCalm.Changed -= OnCalm; UiCalm.Changed += OnCalm; DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= OnStyle; DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged += OnStyle; ApplyBackdrop(); Spin(); UpdateFx(); };
         }
 
         private static bool Smooth => DanciEmblem.AnimationsAllowed && (RenderCapability.Tier >> 16) >= 2;
@@ -149,6 +151,7 @@ namespace DanCI.BOQ.UI.Views.Charts
             {
                 if (UiCalm.Active) intro.Stop();
                 Spin();
+                UpdateFx();
             }
             catch (Exception ex) { Fail("pause", ex); }
         }
@@ -158,6 +161,7 @@ namespace DanCI.BOQ.UI.Views.Charts
             if (!failed) DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Bâtiment 3D du tableau de bord (" + what + ") : arrêté, Revit continue.", ex);
             failed = true;
             spin.Stop();
+            fx.Stop();
             intro.Stop();
         }
 
@@ -258,6 +262,7 @@ namespace DanCI.BOQ.UI.Views.Charts
                     meshes.Add((lm, new GeometryModel3D { Geometry = mesh }));
                 }
                 BuildGround(m);
+                ResetSite();
                 BuildLegend();
                 radius = Math.Max(1, 0.5 * Math.Sqrt(m.SizeX * m.SizeX + m.SizeY * m.SizeY + m.SizeZ * m.SizeZ));
                 target = new Point3D(0, m.SizeZ * 0.42, 0);
@@ -450,6 +455,7 @@ namespace DanCI.BOQ.UI.Views.Charts
                     kv.Value.Text.Foreground = on ? Brushes.White : new SolidColorBrush(Color.FromRgb(0xA8, 0xB8, 0xD0));
                     kv.Value.Text.FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
                 }
+                UpdateSite(build);
             }
             catch (Exception ex) { Fail("couleurs", ex); }
         }

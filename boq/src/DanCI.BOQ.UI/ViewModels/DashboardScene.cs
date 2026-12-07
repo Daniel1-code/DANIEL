@@ -3,7 +3,11 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
+using System.Net.Http;
+using System.Windows.Input;
 using DanCI.BOQ.Core.Dashboard;
+using DanCI.BOQ.Core.Planning;
+using DanCI.BOQ.UI.Mvvm;
 
 namespace DanCI.BOQ.UI.ViewModels
 {
@@ -205,7 +209,110 @@ namespace DanCI.BOQ.UI.ViewModels
                 Raise(nameof(BuildProgress));
                 Raise(nameof(WeekText));
                 Raise(nameof(WeekDetail));
+                RaiseWeather();
             }
+        }
+
+        // ---- Meteo du site (0.142.0) : journal de chantier pendant la simulation, meteo en direct a la demande
+
+        private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        private SiteDiary diary;
+        private SiteLocationInfo siteLocation;
+        private WeatherInfo live;
+        private bool fetching;
+        private string liveStatus;
+        private RelayCommand liveCommand;
+
+        /// <summary>Sources de la meteo : journal relu (lecture seule) et emplacement Revit du projet.</summary>
+        public void SetWeatherSources(SiteDiary d, SiteLocationInfo site)
+        {
+            diary = d;
+            siteLocation = site;
+            RaiseWeather();
+        }
+
+        /// <summary>Meteo affichee : semaine simulee (journal) ; batiment complet = meteo en direct si demandee, sinon les 7 derniers jours du journal.</summary>
+        public WeatherInfo CurrentWeather
+        {
+            get
+            {
+                if (visuals == null) return WeatherInfo.NotRecorded(string.Empty);
+                DateTime today = DateTime.Today;
+                if (!HasWeeks || week >= WeekMax)
+                {
+                    if (live != null) return live;
+                    WeatherInfo recent = SiteWeather.FromDiary(diary, today.AddDays(-6), today);
+                    if (recent.IsKnown) recent.Detail = "7 derniers jours. " + recent.Detail;
+                    return recent;
+                }
+                BuildWeek w = visuals.Weeks[week];
+                if (w.Date.Date > today)
+                    return new WeatherInfo { Kind = WeatherKind.Unknown, Text = "Semaine à venir", Detail = "La météo d'une semaine future n'est pas connue : rien n'est inventé." };
+                return SiteWeather.FromDiary(diary, w.Date, w.Date.AddDays(6));
+            }
+        }
+
+        public WeatherKind WeatherKind => CurrentWeather.Kind;
+        public string WeatherIcon => CurrentWeather.IsKnown ? CurrentWeather.Icon : "?";
+        public string WeatherTitle => CurrentWeather.Text;
+        public string WeatherSource
+        {
+            get
+            {
+                WeatherInfo w = CurrentWeather;
+                if (ReferenceEquals(w, live)) return "en direct";
+                if (!HasWeeks || week >= WeekMax) return w.IsKnown ? "journal · 7 derniers jours" : "journal de chantier";
+                return "journal · semaine " + (week + 1);
+            }
+        }
+
+        public string WeatherDetail => CurrentWeather.Detail + Environment.NewLine + SiteText + (string.IsNullOrEmpty(liveStatus) ? string.Empty : Environment.NewLine + liveStatus);
+
+        public string SiteText => siteLocation == null
+            ? "Emplacement du projet non renseigné dans Revit (Gérer > Emplacement) : météo en direct impossible."
+            : "Emplacement Revit : " + siteLocation.Text + ". Vérifiez-le dans Gérer > Emplacement.";
+
+        public string LiveTip => "Demande la météo actuelle au service gratuit Open-Meteo (internet) pour l'emplacement du projet dans Revit" +
+                                 (siteLocation == null ? " — emplacement non renseigné." : " : " + siteLocation.Text + ". Seules ces coordonnées sont envoyées.");
+
+        public ICommand LiveCommand => liveCommand ?? (liveCommand = new RelayCommand(_ => FetchLive(), _ => !fetching && siteLocation != null));
+
+        private async void FetchLive()
+        {
+            if (fetching || siteLocation == null) return;
+            fetching = true;
+            liveStatus = "Demande de la météo en direct…";
+            RaiseWeather();
+            try
+            {
+                string json = await Http.GetStringAsync(SiteWeather.OpenMeteoUrl(siteLocation));
+                WeatherInfo w = SiteWeather.ParseOpenMeteo(json, siteLocation);
+                if (w == null) liveStatus = "Réponse météo incompréhensible : rien n'est affiché.";
+                else
+                {
+                    live = w;
+                    liveStatus = null;
+                    Stop();
+                    Week = WeekMax;   // la meteo en direct se lit sur le batiment d'aujourd'hui
+                }
+            }
+            catch (Exception ex)
+            {
+                liveStatus = "Météo en direct indisponible (pas d'internet ou service injoignable) : " + ex.Message;
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Météo en direct : " + ex.Message);
+            }
+            finally
+            {
+                fetching = false;
+                RaiseWeather();
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
+
+        private void RaiseWeather()
+        {
+            foreach (string n in new[] { nameof(WeatherKind), nameof(WeatherIcon), nameof(WeatherTitle), nameof(WeatherSource), nameof(WeatherDetail), nameof(SiteText), nameof(LiveTip) })
+                Raise(n);
         }
 
         /// <summary>Avancement de chaque niveau a la semaine choisie (null = batiment complet / pas de planning).</summary>

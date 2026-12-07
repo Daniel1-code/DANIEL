@@ -103,6 +103,7 @@ namespace DanCI.BOQ.Addin.Analysis
             return new AnalysisOutcome
             {
                 DocumentTitle = doc.Title,
+                Site = SiteOf(doc),
                 ScopeDescription = request.Scope.Describe(),
                 Boq = boq,
                 Audit = audit,
@@ -329,6 +330,7 @@ namespace DanCI.BOQ.Addin.Analysis
             return new AnalysisOutcome
             {
                 DocumentTitle = previous.DocumentTitle,
+                Site = previous.Site,
                 ScopeDescription = previous.ScopeDescription,
                 Boq = boq,
                 Audit = audit,
@@ -638,6 +640,28 @@ namespace DanCI.BOQ.Addin.Analysis
         }
 
         /// <summary>Cote de chaque niveau en metres (repere des niveaux de Revit).</summary>
+        /// <summary>Emplacement du projet (Gerer > Emplacement) en degres ; null si illisible. Lecture seule.</summary>
+        public static DanCI.BOQ.Core.Planning.SiteLocationInfo SiteOf(Document doc)
+        {
+            try
+            {
+                SiteLocation s = doc?.SiteLocation;
+                if (s == null) return null;
+                var info = new DanCI.BOQ.Core.Planning.SiteLocationInfo
+                {
+                    Latitude = s.Latitude * 180.0 / Math.PI,
+                    Longitude = s.Longitude * 180.0 / Math.PI,
+                    PlaceName = s.PlaceName
+                };
+                return info.IsValid ? info : null;
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Warn("Emplacement du projet illisible : " + ex.Message);
+                return null;
+            }
+        }
+
         public static Dictionary<string, double> LevelElevations(Document doc)
         {
             var map = new Dictionary<string, double>(StringComparer.Ordinal);

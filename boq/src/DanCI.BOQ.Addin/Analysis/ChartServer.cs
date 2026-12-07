@@ -143,12 +143,18 @@ namespace DanCI.BOQ.Addin.Analysis
         }
 
         public const string EnvironmentLayer = "chantier";
+        /// <summary>Partie ANIMEE de l'environnement (grue qui pivote, pelle, camion) : petit calque redessine a chaque image (0.142.0).</summary>
+        public const string MovingLayer = "chantier-anime";
 
         /// <summary>Derniere erreur du dessin 3D (null = aucune) : affichee dans la ligne d'etat du Studio.</summary>
         public static string LastRenderError { get; set; }
 
         /// <summary>Environnement de chantier (terrain, palissade, grue, echafaudages...) : dessin seulement.</summary>
-        public static void ShowEnvironment(Document doc, IEnumerable<(DanCI.BOQ.Core.Planning.TriMesh Mesh, string Color)> meshes)
+        public static void ShowEnvironment(Document doc, IEnumerable<(DanCI.BOQ.Core.Planning.TriMesh Mesh, string Color)> meshes) =>
+            ShowEnvironment(doc, meshes, EnvironmentLayer);
+
+        /// <summary>Environnement dans le calque indique (partie fixe ou partie animee) : seul ce calque est renvoye a la carte graphique.</summary>
+        public static void ShowEnvironment(Document doc, IEnumerable<(DanCI.BOQ.Core.Planning.TriMesh Mesh, string Color)> meshes, string layer)
         {
             var tris = new List<Tri>();
             foreach (var m in meshes ?? Enumerable.Empty<(DanCI.BOQ.Core.Planning.TriMesh, string)>())
@@ -160,10 +166,14 @@ namespace DanCI.BOQ.Addin.Analysis
                     tris.Add(new Tri { A = new XYZ(pts[i].X, pts[i].Y, pts[i].Z), B = new XYZ(pts[i + 1].X, pts[i + 1].Y, pts[i + 1].Z), C = new XYZ(pts[i + 2].X, pts[i + 2].Y, pts[i + 2].Z), Color = col });
             }
             Ensure();
-            instance.UpdateMeshes(DocumentKey(doc), EnvironmentLayer, tris);
+            instance.UpdateMeshes(DocumentKey(doc), layer, tris);
         }
 
-        public static void HideEnvironment() => instance?.UpdateMeshes(instance.documentKey, EnvironmentLayer, new List<Tri>());
+        public static void HideEnvironment()
+        {
+            instance?.UpdateMeshes(instance.documentKey, EnvironmentLayer, new List<Tri>());
+            instance?.UpdateMeshes(instance.documentKey, MovingLayer, new List<Tri>());
+        }
 
         /// <summary>Nombre de triangles de l'environnement de chantier actuellement dessines pour ce document (0 = rien).</summary>
         public static int EnvironmentTriangles(Document doc)

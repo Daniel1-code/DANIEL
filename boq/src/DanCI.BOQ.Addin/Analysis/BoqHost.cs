@@ -1391,6 +1391,7 @@ namespace DanCI.BOQ.Addin.Analysis
             return sim4DGroundZ.Value;
         }
         private string sim4DSiteKey;
+        private string sim4DMovingKey;
         /// <summary>Raison pour laquelle l'environnement de chantier n'est pas dessine (affichee dans la ligne d'etat).</summary>
         private string sim4DSiteProblem;
 
@@ -1403,6 +1404,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 {
                     if (sim4DSiteKey != null) ChartServer.HideEnvironment();
                     sim4DSiteKey = null;
+                    sim4DMovingKey = null;
                     return;
                 }
                 var st = f.Site;
@@ -1415,24 +1417,42 @@ namespace DanCI.BOQ.Addin.Analysis
                     Open = f.Earthwork >= 0,
                     Excavating = f.Earthwork > 0 && f.Earthwork < 0.999
                 };
-                // Cle de mise a jour : seulement ce qui se VOIT (angle de la grue si elle est montee, cycle de la pelle si elle
-                // creuse) : rien n'est redessine tant que le chantier ne change pas.
-                string key = Math.Round(st.Structure, 2) + "|" + st.Crane + "|" + st.Scaffold + "|" + (st.Crane ? Math.Round(st.SlewDeg).ToString(System.Globalization.CultureInfo.InvariantCulture) : "-") + "|" +
-                             (dig.Excavating ? Math.Round(st.Phase, 2).ToString(System.Globalization.CultureInfo.InvariantCulture) : "-") + "|" + dig.Dug + "|" + dig.Open + "|" +
-                             sim4DBox.Value.Min + sim4DBox.Value.Max;
+                // 0.142.0 — DEUX CALQUES. Avant, tout l'environnement (terrain, palissade, bungalows, echafaudages : des
+                // milliers de faces) etait recalcule et renvoye a la carte graphique A CHAQUE IMAGE des que la grue pivotait,
+                // et de plus en plus lourd a mesure que les echafaudages montaient : la lecture ralentissait au fil du chantier.
+                // Desormais : partie FIXE redessinee seulement quand elle change (nouvelle levee d'echafaudage, fouille
+                // ouverte, grue montee ou demontee) ; partie ANIMEE (fleche de la grue, pelle, camion) seule a chaque image.
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                double h = Math.Max(3 * 3.28084, sim4DBox.Value.Max.Z - dig.GroundZ);
+                string box = sim4DBox.Value.Min + "" + sim4DBox.Value.Max;
+                string key = st.Crane + "|" + st.Scaffold + "|" + (st.Scaffold ? DanCI.BOQ.Core.Planning.SiteEnvironment.ScaffoldTop(dig.GroundZ, h, st.Structure).ToString("0.##", inv) : "-") + "|" +
+                             dig.Dug + "|" + dig.Open + "|" + (dig.Open ? Math.Round(dig.Progress, 1).ToString(inv) : "-") + "|" + box;
+                string movingKey = (st.Crane ? Math.Round(st.SlewDeg).ToString(inv) + "/" + Math.Round(st.Structure, 2).ToString(inv) : "-") + "|" +
+                                   (dig.Excavating ? Math.Round(st.Phase, 2).ToString(inv) + "/" + dig.Dug : "-") + "|" + box;
                 // Rien a redessiner seulement si le chantier n'a pas change ET qu'il est bien encore dessine
                 // (le dessin peut avoir ete efface : fermeture du Studio, autre projet, erreur d'affichage).
-                if (key == sim4DSiteKey && ChartServer.EnvironmentTriangles(doc) > 0) return;
-                var parts = DanCI.BOQ.Core.Planning.SiteEnvironment.Build(P(sim4DBox.Value.Min), P(sim4DBox.Value.Max), st, dig);
-                ChartServer.ShowEnvironment(doc, parts.Select(p => (p.Mesh, p.Color)));
+                bool staticOk = key == sim4DSiteKey && ChartServer.EnvironmentTriangles(doc) > 0;
+                if (!staticOk)
+                {
+                    var fixedParts = DanCI.BOQ.Core.Planning.SiteEnvironment.Build(P(sim4DBox.Value.Min), P(sim4DBox.Value.Max), st, dig, DanCI.BOQ.Core.Planning.SitePart.Static);
+                    ChartServer.ShowEnvironment(doc, fixedParts.Select(p => (p.Mesh, p.Color)), ChartServer.EnvironmentLayer);
+                }
+                if (!staticOk || movingKey != sim4DMovingKey)
+                {
+                    var movingParts = DanCI.BOQ.Core.Planning.SiteEnvironment.Build(P(sim4DBox.Value.Min), P(sim4DBox.Value.Max), st, dig, DanCI.BOQ.Core.Planning.SitePart.Moving);
+                    ChartServer.ShowEnvironment(doc, movingParts.Select(p => (p.Mesh, p.Color)), ChartServer.MovingLayer);
+                    sim4DMovingKey = movingKey;
+                }
+                if (staticOk) return;
                 sim4DSiteKey = key;
                 int tris = ChartServer.EnvironmentTriangles(doc);
                 sim4DSiteProblem = tris > 0 ? null : "aucun volume de chantier produit";
-                if (tris == 0) BoqLog.Warn("Studio 4D, environnement de chantier : rien à dessiner (" + parts.Count + " partie(s)).");
+                if (tris == 0) BoqLog.Warn("Studio 4D, environnement de chantier : rien à dessiner.");
             }
             catch (Exception ex)
             {
                 sim4DSiteKey = null;
+                sim4DMovingKey = null;
                 sim4DSiteProblem = ex.Message;
                 BoqLog.Warn("Studio 4D, environnement de chantier : " + ex.Message);
             }
@@ -1453,6 +1473,7 @@ namespace DanCI.BOQ.Addin.Analysis
             try { ChartServer.Hide4D(); } catch (Exception) { /* rien a retirer */ }
             try { ChartServer.HideEnvironment(); } catch (Exception) { /* rien a retirer */ }
             sim4DSiteKey = null;
+            sim4DMovingKey = null;
             sim4DGroundZ = null;
             lock (frameLock)
             {
@@ -1503,6 +1524,7 @@ namespace DanCI.BOQ.Addin.Analysis
             try { ChartServer.Hide4D(); } catch (Exception) { }
             try { ChartServer.HideEnvironment(); } catch (Exception) { }
             sim4DSiteKey = null;
+            sim4DMovingKey = null;
             sim4DGroundZ = null;
             app.ActiveUIDocument.RefreshActiveView();
             SetStatus("Studio 4D fermé : la vue « " + Sim4DViewName + " » montre de nouveau tout le modèle (couleurs retirées).");

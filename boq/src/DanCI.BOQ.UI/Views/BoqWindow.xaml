@@ -1488,6 +1488,7 @@
                                                                Visibility="{Binding DataContext.HasDashboardModel, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"
                                                                SelectedLevel="{Binding Scene.SelectedLevel, Mode=TwoWay}"
                                                                BuildProgress="{Binding Scene.BuildProgress}"
+                                                               Weather="{Binding Scene.WeatherKind}"
                                                                LevelCommand="{Binding DataContext.DashboardLevelCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
                                             <TextBlock Text="{Binding DataContext.DashboardModelText, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"
                                                        Visibility="{Binding DataContext.HasDashboardModel, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"
@@ -1498,6 +1499,23 @@
                                                                  SelectedLevel="{Binding Scene.SelectedLevel, Mode=TwoWay}"
                                                                  BuildProgress="{Binding Scene.BuildProgress}"
                                                                  LevelCommand="{Binding DataContext.DashboardLevelCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                            <!-- 0.142.0 : meteo du site (journal de chantier pendant la simulation, en direct a la demande) -->
+                                            <Border HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,6,0,0" CornerRadius="8" Padding="10,4,6,4"
+                                                    Background="#C80B1428" BorderBrush="#5522E4FF" BorderThickness="1" Cursor="Help"
+                                                    Visibility="{Binding Scene.HasData, Converter={StaticResource BoolToVis}}">
+                                                <Border.ToolTip>
+                                                    <TextBlock Text="{Binding Scene.WeatherDetail}" TextWrapping="Wrap" MaxWidth="360"/>
+                                                </Border.ToolTip>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding Scene.WeatherIcon}" FontFamily="Segoe UI Emoji" FontSize="16" Foreground="White" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Scene.WeatherTitle}" Foreground="White" FontSize="11.5" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{Binding Scene.WeatherSource}" Foreground="#FFA8B8D0" FontSize="9.5"/>
+                                                    </StackPanel>
+                                                    <Button Content="Météo en direct" Command="{Binding Scene.LiveCommand}" Margin="10,0,0,0" Padding="6,1" FontSize="10" VerticalAlignment="Center"
+                                                            ToolTip="{Binding Scene.LiveTip}" ToolTipService.ShowOnDisabled="True"/>
+                                                </StackPanel>
+                                            </Border>
                                         </Grid>
                                     </DockPanel>
                                 </Border>

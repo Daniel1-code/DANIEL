@@ -113,6 +113,16 @@ namespace DanCI.BOQ.Core.Planning
     /// plateforme, palissade et portail, grue a tour qui pivote, echafaudages qui montent avec le gros
     /// oeuvre, bungalows et stock de materiaux. Unites du modele (pieds) ; emprise = boite du batiment.
     /// </summary>
+    /// <summary>Partie de l'environnement a construire (0.142.0) : tout, la partie FIXE seule ou la partie ANIMEE seule.</summary>
+    public enum SitePart
+    {
+        All,
+        /// <summary>Terrain, fouilles, deblais, palissade, bungalows, stock, mat et cabine de la grue, echafaudages : change rarement.</summary>
+        Static,
+        /// <summary>Fleche, contre-fleche, lest, cable et crochet de la grue ; pelle et camion : bougent a chaque image (quelques centaines de faces).</summary>
+        Moving
+    }
+
     public static class SiteEnvironment
     {
         private const double M = 3.28084; // pieds par metre
@@ -126,9 +136,30 @@ namespace DanCI.BOQ.Core.Planning
         /// Environnement complet. <paramref name="dig"/> : scene de terrassement (fouilles creusees, pelle,
         /// camion, deblais) et niveau du terrain naturel ; null = terrain au bas du batiment, sans fouilles.
         /// </summary>
-        public static List<(TriMesh Mesh, string Color)> Build(V3 min, V3 max, SiteState state, DigScene dig)
+        public static List<(TriMesh Mesh, string Color)> Build(V3 min, V3 max, SiteState state, DigScene dig) => Build(min, max, state, dig, SitePart.All);
+
+        /// <summary>
+        /// Hauteur des echafaudages : par LEVEES ENTIERES de 2 m (0.142.0) ; ils ne changent donc qu'a chaque nouvelle levee,
+        /// pas a chaque image de la montee du gros oeuvre (avant : environnement entier recalcule a chaque image).
+        /// </summary>
+        /// <summary>Axe vertical de la grue (pivot de la fleche) : 4,5 m a gauche du batiment, au milieu de sa profondeur.</summary>
+        public static (double X, double Y) CraneAxis(V3 min, V3 max) => (min.X - 4.5 * M, (min.Y + max.Y) / 2);
+
+        public static double ScaffoldTop(double z0, double h, double structure)
+        {
+            double lift = 2 * M;
+            double raw = Math.Max(2 * M, h * Math.Min(1, Math.Max(0, structure)) + 1 * M);
+            return z0 + Math.Ceiling(raw / lift - 1e-9) * lift;
+        }
+
+        /// <summary>
+        /// Environnement, en entier ou par partie. Le Studio 4D dessine la partie fixe dans un calque reconstruit
+        /// seulement quand elle change, et la partie animee (grue qui pivote, pelle) a chaque image.
+        /// </summary>
+        public static List<(TriMesh Mesh, string Color)> Build(V3 min, V3 max, SiteState state, DigScene dig, SitePart which)
         {
             var parts = new List<(TriMesh, string)>();
+            bool fixedPart = which != SitePart.Moving, moving = which != SitePart.Static;
             state = state ?? new SiteState();
             double z0 = dig?.GroundZ ?? min.Z;
             double dx = max.X - min.X, dy = max.Y - min.Y, h = Math.Max(3 * M, max.Z - z0);
@@ -142,12 +173,14 @@ namespace DanCI.BOQ.Core.Planning
             double px0 = min.X - pad, py0 = min.Y - pad, px1 = max.X + pad, py1 = max.Y + pad;
             double gx0 = cx - g, gy0 = cy - g, gx1 = cx + g, gy1 = cy + g;
             var grass = new TriMesh();
+            var openPits = dig?.Pits == null ? new List<Prism>() : dig.Pits.Take(Math.Max(0, Math.Min(dig.Pits.Count, dig.Dug))).ToList();
+            if (fixedPart)
+            {
             Quad(grass, gx0, gy0, gx1, py0, z0 - 0.06);
             Quad(grass, gx0, py1, gx1, gy1, z0 - 0.06);
             Quad(grass, gx0, py0, px0, py1, z0 - 0.06);
             Quad(grass, px1, py0, gx1, py1, z0 - 0.06);
             parts.Add((grass, "#6F8F4E"));
-            var openPits = dig?.Pits == null ? new List<Prism>() : dig.Pits.Take(Math.Max(0, Math.Min(dig.Pits.Count, dig.Dug))).ToList();
             // Plateforme trouee et fouilles : recalculees seulement quand une fouille s'ouvre ou se referme
             // (pas a chaque image de l'animation des engins).
             string key = px0 + "|" + py0 + "|" + px1 + "|" + py1 + "|" + z0 + "|" + openPits.Count + "|" + (dig?.Pits?.Count ?? 0) + "|" +
@@ -165,7 +198,10 @@ namespace DanCI.BOQ.Core.Planning
                 parts.Add((groundCache.Value.Walls, "#7A5A3C"));
                 parts.Add((groundCache.Value.Floors, "#5E4430"));
             }
-            if (dig != null) AddEarthworks(parts, dig, min, max, z0, px0, py0, px1, py1, state.Phase);
+            }
+            if (dig != null) AddEarthworks(parts, dig, min, max, z0, px0, py0, px1, py1, state.Phase, fixedPart, moving);
+            if (fixedPart)
+            {
 
             // 2. Palissade (2 m), portail de 5 m au milieu du cote sud.
             double fh = 2 * M, ft = 0.12, gate = 5 * M;
@@ -190,12 +226,15 @@ namespace DanCI.BOQ.Core.Planning
             var stock = new TriMesh();
             for (int i = 0; i < 4; i++) Append(stock, Box(px0 + 2 * M + i * 1.6 * M, py0 + 1.5 * M, z0, px0 + 3.2 * M + i * 1.6 * M, py0 + 2.7 * M, z0 + (0.8 + 0.2 * (i % 2)) * M));
             parts.Add((stock, "#B9A27A"));
+            }
 
             // 4. Grue a tour : mat, cabine, fleche et contre-fleche qui pivotent, lest, cable.
             if (state.Crane)
             {
-                double mx = min.X - 4.5 * M, my = cy, mast = 1.6 * M, top = z0 + h + 6 * M;
+                var axis = CraneAxis(min, max);
+                double mx = axis.X, my = axis.Y, mast = 1.6 * M, top = z0 + h + 6 * M;
                 var steel = new TriMesh();
+                var jibSteel = which == SitePart.All ? steel : new TriMesh();
                 // Mat en treillis : 4 membrures + entretoises tous les 3 m.
                 double e = 0.22;
                 foreach (var (ox, oy) in new[] { (0.0, 0.0), (mast, 0.0), (mast, mast), (0.0, mast) })
@@ -209,23 +248,27 @@ namespace DanCI.BOQ.Core.Planning
                 }
                 double a = state.SlewDeg * Math.PI / 180, ca = Math.Cos(a), sa = Math.Sin(a);
                 double jib = size * 0.9 + 6 * M, counter = jib * 0.32, jz = top + 0.2 * M;
-                Append(steel, Beam(mx, my, jz, ca, sa, -counter, jib, 1.1 * M, 1.3 * M));
+                if (moving) Append(jibSteel, Beam(mx, my, jz, ca, sa, -counter, jib, 1.1 * M, 1.3 * M));
                 Append(steel, Box(mx - 0.4, my - 0.4, top, mx + 0.4, my + 0.4, top + 5 * M)); // pointe (porte-fleche)
-                parts.Add((steel, "#F2B705"));
-                parts.Add((Beam(mx, my, jz - 1.6 * M, ca, sa, -counter, -counter + 3.5 * M, 2.2 * M, 1.6 * M), "#7D848C")); // lest
-                parts.Add((Box(mx - 1.0 * M, my - 1.0 * M, top - 2.4 * M, mx + 1.0 * M, my + 1.0 * M, top), "#E9EEF2")); // cabine
+                if (fixedPart) parts.Add((steel, "#F2B705"));
+                if (moving && which != SitePart.All) parts.Add((jibSteel, "#F2B705"));
+                if (moving) parts.Add((Beam(mx, my, jz - 1.6 * M, ca, sa, -counter, -counter + 3.5 * M, 2.2 * M, 1.6 * M), "#7D848C")); // lest
+                if (fixedPart) parts.Add((Box(mx - 1.0 * M, my - 1.0 * M, top - 2.4 * M, mx + 1.0 * M, my + 1.0 * M, top), "#E9EEF2")); // cabine
                 // Cable et crochet au-dessus de la zone en construction.
                 double hookAt = jib * 0.62;
                 double hx = mx + ca * hookAt, hy = my + sa * hookAt, hookZ = z0 + h * Math.Max(0.15, state.Structure) + 3 * M;
-                parts.Add((Box(hx - 0.05, hy - 0.05, hookZ, hx + 0.05, hy + 0.05, jz), "#30343A"));
-                parts.Add((Box(hx - 0.5, hy - 0.5, hookZ - 0.8, hx + 0.5, hy + 0.5, hookZ), "#30343A"));
+                if (moving)
+                {
+                    parts.Add((Box(hx - 0.05, hy - 0.05, hookZ, hx + 0.05, hy + 0.05, jz), "#30343A"));
+                    parts.Add((Box(hx - 0.5, hy - 0.5, hookZ - 0.8, hx + 0.5, hy + 0.5, hookZ), "#30343A"));
+                }
             }
 
             // 5. Echafaudages autour du batiment, jusqu'au niveau atteint par le gros oeuvre (+1 m).
-            if (state.Scaffold)
+            if (state.Scaffold && fixedPart)
             {
                 double off = 0.7 * M, sx0 = min.X - off, sy0 = min.Y - off, sx1 = max.X + off, sy1 = max.Y + off;
-                double topS = z0 + Math.Max(2 * M, h * Math.Min(1, state.Structure) + 1 * M), t = 0.09, step = 2.5 * M, lift = 2 * M;
+                double topS = ScaffoldTop(z0, h, state.Structure), t = 0.09, step = 2.5 * M, lift = 2 * M;
                 var tubes = new TriMesh();
                 var decks = new TriMesh();
                 void Side(double ax, double ay, double bx2, double by2)
@@ -326,19 +369,19 @@ namespace DanCI.BOQ.Core.Planning
         /// en cours (tourelle qui pivote, fleche, bras, godet) et camion-benne qui recoit la terre.
         /// </summary>
         private static void AddEarthworks(List<(TriMesh, string)> parts, DigScene dig, V3 min, V3 max, double z0,
-            double px0, double py0, double px1, double py1, double phase)
+            double px0, double py0, double px1, double py1, double phase, bool fixedPart = true, bool moving = true)
         {
             int total = Math.Max(1, dig.Pits?.Count ?? 0);
             double share = dig.Pits == null || dig.Pits.Count == 0 ? dig.Progress : Math.Min(1.0, dig.Dug / (double)total);
             // Deblais : tant que les fouilles sont ouvertes (avant le remblai).
-            if (dig.Open && share > 0.01)
+            if (fixedPart && dig.Open && share > 0.01)
             {
                 // Tas compact dans le coin de la plateforme (hors de l'emprise du batiment : bande de 7 m).
                 double r = (1.4 + 1.8 * Math.Sqrt(share)) * M, hh = (1.0 + 2.2 * Math.Sqrt(share)) * M;
                 double hx = px0 + 3.6 * M, hy = py1 - 3.6 * M;
                 parts.Add((Mound(hx, hy, z0 - 0.04, r, hh), "#8B6B47"));
             }
-            if (!dig.Excavating) return;
+            if (!dig.Excavating || !moving) return;
             // Fouille en cours (la derniere ouverte), a defaut le coin du batiment.
             double tx, ty, depth;
             if (dig.Pits != null && dig.Pits.Count > 0)
