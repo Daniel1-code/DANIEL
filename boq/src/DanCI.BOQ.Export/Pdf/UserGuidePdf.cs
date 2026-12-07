@@ -1486,6 +1486,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "Situations et tableau de bord (0.149.0) : clauses du marché rangées en pastilles, lignes importantes du décompte surlignées, chaque situation enregistrée en petite carte ; tuiles du tableau de bord colorées qui se soulèvent au survol. Rien n'est recalculé.");
                 Bullets(col, "Avenants et Trésorerie (0.150.0) : zones rangées dans des cartes titrées, statut des avenants en pastille colorée, hypothèses de trésorerie en pastilles, légende des barres du tableau mois par mois. Rien n'est recalculé.");
                 Bullets(col, "Tableau de bord (0.151.0) : les chiffres clés sont réunis dans un cartouche, comme sur un plan ; nombre en grand, unité en petit, pastille d'état, jauge graduée. Un clic sur une case ouvre le détail.");
+                Bullets(col, "Cartouches (0.152.0) : dans chaque onglet, les chiffres clés sont réunis dans un cartouche. Planning : une seule barre de commandes en deux lignes (ce qu'on regarde, puis ce qu'on fait) ; bandeau des retards vert si tout va bien, orange s'il y a du retard.");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,

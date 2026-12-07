@@ -43,14 +43,16 @@ namespace DanCI.BOQ.UI.Views
             if (TitleText == null) return;
             Color c = Accent;
             TitleText.Text = Title ?? string.Empty;
-            TitleText.Foreground = new SolidColorBrush(c);
+            // 0.152.0 : titre dans la couleur du texte (la couleur de la section reste sur le pictogramme).
             SubtitleText.Text = Subtitle ?? string.Empty;
             SubtitleText.Visibility = string.IsNullOrEmpty(Subtitle) ? Visibility.Collapsed : Visibility.Visible;
-            Tile.Background = new LinearGradientBrush(c, Color.FromArgb(255, (byte)(c.R * 0.55), (byte)(c.G * 0.55), (byte)(c.B * 0.55)), 45);
+            Tile.Background = new SolidColorBrush(Color.FromArgb(26, c.R, c.G, c.B));
+            Tile.BorderBrush = new SolidColorBrush(Color.FromArgb(150, c.R, c.G, c.B));
+            IconPath.Fill = new SolidColorBrush(c);
             TileGlow.Color = c;
             IconPath.Data = Icon;
             IconPath.Visibility = Icon == null ? Visibility.Collapsed : Visibility.Visible;
-            Line.Background = new LinearGradientBrush(Color.FromArgb(220, c.R, c.G, c.B), Color.FromArgb(0, c.R, c.G, c.B), 0);
+            Line.SetResourceReference(Border.BackgroundProperty, "Fx.Chic.Edge");   // filet fin et neutre (0.152.0)
             ChipText.Text = Chip ?? string.Empty;
             ChipText.Foreground = new SolidColorBrush(c);
             ChipBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(110, c.R, c.G, c.B));
@@ -71,7 +73,8 @@ namespace DanCI.BOQ.UI.Views
 
         private void StartGlintCore()
         {
-            if (!DanciEmblem.AnimationsAllowed || ActualWidth < 10)
+            // 0.152.0 : plus de reflet qui traverse le filet (effet decoratif retire).
+            if (Glint != null)
             {
                 GlintMove.BeginAnimation(TranslateTransform.XProperty, null);
                 Glint.Visibility = Visibility.Collapsed;

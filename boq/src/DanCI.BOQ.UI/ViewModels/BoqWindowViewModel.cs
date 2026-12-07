@@ -1887,6 +1887,7 @@ namespace DanCI.BOQ.UI.ViewModels
                   " (" + t.ActualPercent.Value.ToString("0", CultureInfo.GetCultureInfo("fr-FR")) + " % au lieu de " + t.PlannedPercentAt(planCursorDay).ToString("0", CultureInfo.GetCultureInfo("fr-FR")) + " %)"));
             Raise(nameof(LateSummary));
             Raise(nameof(HasLateSummary));
+            Raise(nameof(HasLateTasks));
         }
         private ICommand resetPlanningCommand, selectTaskCommand, showPlanDateCommand, openStudio4DCommand;
         private DanCI.BOQ.UI.Studio.Studio4DWindow studio;
@@ -2059,6 +2060,8 @@ namespace DanCI.BOQ.UI.ViewModels
         public string PlanNotes => HasPlan && WorkPlan.Notes.Count > 0 ? string.Join(" ", WorkPlan.Notes) : string.Empty;
         public bool HasPlanNotes => PlanNotes.Length > 0;
         public bool HasLateSummary => !string.IsNullOrEmpty(LateSummary);
+        /// <summary>Au moins une tache en retard a la date choisie (couleur du bandeau, 0.152.0).</summary>
+        public bool HasLateTasks => LateSummary.StartsWith("⚠", StringComparison.Ordinal);
         public double GanttFinishLeft { get; private set; }
         public string GanttFinishLabel { get; private set; } = string.Empty;
         public DanCI.BOQ.Core.Planning.WorkPlan WorkPlan { get; private set; }

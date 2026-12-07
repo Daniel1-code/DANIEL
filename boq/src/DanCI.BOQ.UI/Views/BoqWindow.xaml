@@ -411,6 +411,54 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!--
+          CARTOUCHE (0.152.0) : un seul cadre, comme le cartouche d'un plan, partage en cases par des filets fins.
+          Fx.Cartouche = le cadre ; Fx.Cell = une case ; Fx.CellMark = pastille d'etat carree ; Fx.CellLabel = libelle.
+          Le WrapPanel interieur a une marge gauche de -1 : le filet de la premiere case de chaque rangee est cache.
+        -->
+        <Style x:Key="Fx.Cartouche" TargetType="Border">
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
+            <Setter Property="Background" Value="{DynamicResource Fx.Chic.Card}"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="ClipToBounds" Value="True"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+        </Style>
+        <Style x:Key="Fx.Cell" TargetType="Border">
+            <Setter Property="BorderThickness" Value="1,0,0,0"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
+            <Setter Property="Padding" Value="16,9,22,10"/>
+            <Setter Property="MinWidth" Value="118"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style x:Key="Fx.CellMark" TargetType="Rectangle">
+            <Setter Property="Width" Value="7"/>
+            <Setter Property="Height" Value="7"/>
+            <Setter Property="Margin" Value="0,1,8,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Fx.CellLabel" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Bahnschrift, Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Sub}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <!-- Libelle d'un groupe de commandes (barre du planning...) -->
+        <Style x:Key="Fx.BarLabel" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Bahnschrift, Segoe UI"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Sub}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+        </Style>
+        <Style x:Key="Fx.BarSep" TargetType="Rectangle">
+            <Setter Property="Width" Value="1"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Margin" Value="14,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Fill" Value="{DynamicResource Fx.Chic.Edge}"/>
+        </Style>
         <!-- CARTE DE SECTION (0.150.0) : cadre arrondi discret autour d'un tableau ou d'un groupe. -->
         <Style x:Key="Fx.Card" TargetType="Border">
             <Setter Property="CornerRadius" Value="10"/>
@@ -1753,7 +1801,7 @@
                                 <Border Style="{StaticResource Chic.Panel}">
                                     <!-- 0.129.0 : la 3D remplit la hauteur de la rangee (plus de vide sous la simulation). -->
                                     <DockPanel LastChildFill="True">
-                                        <v:SectionTitle DockPanel.Dock="Top" Title="VOTRE BÂTIMENT, NIVEAU PAR NIVEAU" Subtitle="Votre maquette Revit en 3D — glissez pour tourner, molette pour zoomer, survolez un niveau" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Levels}" Chip="{Binding Scene.LevelsChip}"/>
+                                        <v:SectionTitle DockPanel.Dock="Top" Title="Votre bâtiment, niveau par niveau" Subtitle="Votre maquette Revit en 3D — glissez pour tourner, molette pour zoomer, survolez un niveau" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Levels}" Chip="{Binding Scene.LevelsChip}"/>
                                         <TextBlock DockPanel.Dock="Bottom" Text="Tout vient de la maquette ; « estimé » = calculé par ratio (coffrage, armatures)." Foreground="{DynamicResource Fx.Muted}" FontSize="10" Margin="2,6,0,0"/>
                                         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="2,8,0,0">
                                             <Rectangle Width="9" Height="9" Fill="#FF22E4FF" RadiusX="2" RadiusY="2" VerticalAlignment="Center" Margin="0,0,5,0"/>
@@ -1850,7 +1898,7 @@
                                                             <Run Text="{Binding Label, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Sub}"/><Run Text="  "/><Run Text="{Binding Origin, Mode=OneWay}" Foreground="{Binding OriginColor, Mode=OneWay}"/>
                                                         </TextBlock>
                                                         <TextBlock Margin="0,2,0,4">
-                                                            <Run Text="{Binding ValueText, Mode=OneWay}" Foreground="{Binding Color, Mode=OneWay}" FontFamily="Segoe UI Light" FontSize="26"/><Run Text=" "/><Run Text="{Binding Unit, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11"/>
+                                                            <Run Text="{Binding ValueText, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="26"/><Run Text=" "/><Run Text="{Binding Unit, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11"/>
                                                         </TextBlock>
                                                         <ItemsControl ItemsSource="{Binding Bars}" Height="36">
                                                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Bottom"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -1910,7 +1958,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Style="{StaticResource Chic.Panel}" DataContext="{Binding DataContext.Changes, RelativeSource={RelativeSource AncestorType=Window}}">
                                     <StackPanel>
-                                        <v:SectionTitle Title="CE QUI A CHANGÉ" Subtitle="Depuis la précédente analyse de la maquette (même périmètre)" Accent="#FF38E0A0"
+                                        <v:SectionTitle Title="Ce qui a changé" Subtitle="Depuis la précédente analyse de la maquette (même périmètre)" Accent="#FF38E0A0"
                                                         Icon="{x:Static vm:NavIcons.Tracking}" Chip="{Binding Chip}"/>
                                         <TextBlock Text="{Binding Header}" Style="{StaticResource Optional}" Foreground="{DynamicResource Fx.Muted}" FontSize="10.5"/>
                                         <TextBlock Text="{Binding DeltaText}" Style="{StaticResource Optional}" Foreground="{Binding DeltaColor}" FontFamily="Segoe UI Light" FontSize="22" Margin="0,4,0,0"/>
@@ -1952,7 +2000,7 @@
                                 </Border>
                                 <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <v:SectionTitle Title="DEVIS ILLUSTRÉ" Subtitle="Un PDF prêt à envoyer au client, à vos couleurs" Accent="#FF4F8BFF"
+                                        <v:SectionTitle Title="Devis illustré" Subtitle="Un PDF prêt à envoyer au client, à vos couleurs" Accent="#FF4F8BFF"
                                                         Icon="{x:Static vm:NavIcons.Descriptive}" Chip="PDF"/>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
@@ -2007,7 +2055,7 @@
                             <!-- GRAPHIQUES EN DIRECT (0.123.0) : 4 graphiques, comme la maquette validee -->
                             <Border Style="{StaticResource Chic.Panel}" Margin="0,6,0,4">
                                 <StackPanel>
-                                    <v:SectionTitle Title="GRAPHIQUES EN DIRECT" Subtitle="Mis à jour à chaque analyse et pendant la simulation 4D" Accent="#FF8B6CFF" Icon="{x:Static vm:NavIcons.Dashboard}" Chip="4 graphiques · en direct"/>
+                                    <v:SectionTitle Title="Graphiques en direct" Subtitle="Mis à jour à chaque analyse et pendant la simulation 4D" Accent="#FF8B6CFF" Icon="{x:Static vm:NavIcons.Dashboard}" Chip="4 graphiques · en direct"/>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
@@ -2021,25 +2069,25 @@
                                         </Grid.RowDefinitions>
                                         <Border CornerRadius="10" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
                                             <StackPanel>
-                                                <v:SectionTitle Title="ARTICLES PAR CORPS D'ÉTAT" Subtitle="Un anneau par corps d'état : part du montant" Accent="#FFFF8A00" Icon="{x:Static vm:NavIcons.Dashboard}"/>
+                                                <v:SectionTitle Title="Articles par corps d'état" Subtitle="Un anneau par corps d'état : part du montant" Accent="#FFFF8A00" Icon="{x:Static vm:NavIcons.Dashboard}"/>
                                                 <ch:TradeRingsChart Height="200" Visuals="{Binding Visuals}"/>
                                             </StackPanel>
                                         </Border>
                                         <Border Grid.Column="2" CornerRadius="10" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
                                             <StackPanel>
-                                                <v:SectionTitle Title="AVANCEMENT DU CHANTIER" Subtitle="Prévu et réel, en % cumulé du montant" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Planning}"/>
+                                                <v:SectionTitle Title="Avancement du chantier" Subtitle="Prévu et réel, en % cumulé du montant" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Planning}"/>
                                                 <ch:SCurveChart Height="200" Visuals="{Binding Visuals}"/>
                                             </StackPanel>
                                         </Border>
                                         <Border Grid.Row="2" CornerRadius="10" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
                                             <StackPanel>
-                                                <v:SectionTitle Title="SANTÉ DU DEVIS ET DE LA MAQUETTE" Subtitle="Prix, fiabilité, note, charte, classement" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Validation}"/>
+                                                <v:SectionTitle Title="Santé du devis et de la maquette" Subtitle="Prix, fiabilité, note, charte, classement" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Validation}"/>
                                                 <ch:HealthRadarChart Height="200" Visuals="{Binding Visuals}"/>
                                             </StackPanel>
                                         </Border>
                                         <Border Grid.Row="2" Grid.Column="2" CornerRadius="10" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
                                             <StackPanel>
-                                                <v:SectionTitle Title="BÉTON PAR NIVEAU" Subtitle="m³ nets lus dans la maquette (lots 02 et 03)" Accent="#FF8B6CFF" Icon="{x:Static vm:NavIcons.Materials}"/>
+                                                <v:SectionTitle Title="Béton par niveau" Subtitle="m³ nets lus dans la maquette (lots 02 et 03)" Accent="#FF8B6CFF" Icon="{x:Static vm:NavIcons.Materials}"/>
                                                 <ch:ConcreteBarsChart Height="200" Visuals="{Binding Visuals}"/>
                                             </StackPanel>
                                         </Border>
@@ -2054,7 +2102,7 @@
                                         <Button DockPanel.Dock="Right" Command="{Binding DataContext.OpenBoqCommand, RelativeSource={RelativeSource AncestorType=Window}}" Tag="violet" VerticalAlignment="Top" Margin="8,4,0,0">
                                             <TextBlock Text="Ouvrir le BOQ ›"/>
                                         </Button>
-                                        <v:SectionTitle Title="EXTRAIT DU BOQ" Subtitle="Les premières lignes du bordereau, avec leur origine" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Boq}" Chip="{Binding Scene.ExtractChip}"/>
+                                        <v:SectionTitle Title="Extrait du BOQ" Subtitle="Les premières lignes du bordereau, avec leur origine" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Boq}" Chip="{Binding Scene.ExtractChip}"/>
                                     </DockPanel>
                                     <Grid Margin="10,0,10,4">
                                         <Grid.ColumnDefinitions>
@@ -2111,7 +2159,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <v:SectionTitle Title="ORIGINE DES MONTANTS" Subtitle="Mesuré, estimé ou saisi à la main" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Target}"/>
+                                        <v:SectionTitle Title="Origine des montants" Subtitle="Mesuré, estimé ou saisi à la main" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Target}"/>
                                         <TextBlock Text="D'où viennent les quantités qui font le devis ? Cliquez sur une part pour la vérifier." Foreground="{DynamicResource Fx.Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                         <Border Background="{DynamicResource Fx.Line}" CornerRadius="6" Height="22" Width="360" HorizontalAlignment="Left" ClipToBounds="True">
                                             <ItemsControl ItemsSource="{Binding Origins}">
@@ -2146,7 +2194,7 @@
 
                                 <Border Grid.Column="4" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <v:SectionTitle Title="PRIX À SAISIR" Subtitle="Articles sans prix unitaire" Accent="#FFFF4F6E" Icon="{x:Static vm:NavIcons.Prices}" Chip="clic = saisir le prix"/>
+                                        <v:SectionTitle Title="Prix à saisir" Subtitle="Articles sans prix unitaire" Accent="#FFFF4F6E" Icon="{x:Static vm:NavIcons.Prices}" Chip="clic = saisir le prix"/>
                                         <TextBlock Text="{Binding MissingPricesHeader}" Foreground="{DynamicResource Fx.Muted}" FontSize="11" Style="{StaticResource Optional}" Margin="0,0,0,4"/>
                                         <ItemsControl ItemsSource="{Binding MissingPriceRows}">
                                             <ItemsControl.ItemTemplate>
@@ -2181,7 +2229,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Grid.Column="0" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <v:SectionTitle Title="RÉPARTITION PAR LOT" Subtitle="Montant HT de chaque lot" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Boq}" Chip="clic = BOQ filtré"/>
+                                        <v:SectionTitle Title="Répartition par lot" Subtitle="Montant HT de chaque lot" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Boq}" Chip="clic = BOQ filtré"/>
                                         <ItemsControl ItemsSource="{Binding Lots}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -2217,7 +2265,7 @@
                                 </Border>
                                 <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <v:SectionTitle Title="VOYANTS" Subtitle="Ce qui demande votre attention" Accent="#FFFFC233" Icon="{x:Static vm:NavIcons.Audit}" Chip="clic = aller corriger"/>
+                                        <v:SectionTitle Title="Voyants" Subtitle="Ce qui demande votre attention" Accent="#FFFFC233" Icon="{x:Static vm:NavIcons.Audit}" Chip="clic = aller corriger"/>
                                         <ItemsControl ItemsSource="{Binding Signals}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -2250,7 +2298,7 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Grid.Column="0" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <v:SectionTitle Title="PARETO — LES ARTICLES QUI FONT LE DEVIS" Subtitle="Les articles les plus chers, cumulés" Accent="#FFFF8A00" Icon="{x:Static vm:NavIcons.Descriptive}" Chip="clic = détail du métré"/>
+                                        <v:SectionTitle Title="Pareto — les articles qui font le devis" Subtitle="Les articles les plus chers, cumulés" Accent="#FFFF8A00" Icon="{x:Static vm:NavIcons.Descriptive}" Chip="clic = détail du métré"/>
                                         <ItemsControl ItemsSource="{Binding Pareto}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -2287,7 +2335,7 @@
                                 </Border>
                                 <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
-                                        <v:SectionTitle Title="QUANTITÉS CLÉS (NETTES)" Subtitle="Béton, acier, maçonnerie… mesurés dans la maquette" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Materials}" Chip="⊙ = voir dans Revit"/>
+                                        <v:SectionTitle Title="Quantités clés (nettes)" Subtitle="Béton, acier, maçonnerie… mesurés dans la maquette" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Materials}" Chip="⊙ = voir dans Revit"/>
                                         <ItemsControl ItemsSource="{Binding KeyQuantities}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -2331,44 +2379,44 @@
                 </Border>
                 <DockPanel Margin="4,0,4,4">
                 <!-- 0.147.0 : chiffres du bordereau en un coup d'oeil -->
-                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,2">
-                    <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
+                <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,2"><WrapPanel Margin="-1,0,0,0">
+                    <Border Style="{StaticResource Fx.Cell}">
                         <StackPanel>
-                            <TextBlock Text="TOTAL DES TRAVAUX" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                            <TextBlock Text="{Binding WorksTotal}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF21E6A1"/><TextBlock Text="Total des travaux" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                            <TextBlock Text="{Binding WorksTotal}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF4DA3FF">
+                    <Border Style="{StaticResource Fx.Cell}">
                         <StackPanel>
-                            <TextBlock Text="TOTAL HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                            <TextBlock Text="{Binding TotalExcludingVat}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF4DA3FF"/><TextBlock Text="Total HT" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                            <TextBlock Text="{Binding TotalExcludingVat}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF8A00">
+                    <Border Style="{StaticResource Fx.Cell}">
                         <StackPanel>
-                            <TextBlock Text="TOTAL TTC" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                            <TextBlock Text="{Binding TotalIncludingVat}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF8A00"/><TextBlock Text="Total TTC" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                            <TextBlock Text="{Binding TotalIncludingVat}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFB388FF">
+                    <Border Style="{StaticResource Fx.Cell}">
                         <StackPanel>
-                            <TextBlock Text="ARTICLES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                            <TextBlock Text="{Binding BoqArticleCount}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFB388FF"/><TextBlock Text="Articles" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                            <TextBlock Text="{Binding BoqArticleCount}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5CC8FF">
+                    <Border Style="{StaticResource Fx.Cell}">
                         <StackPanel>
-                            <TextBlock Text="LOTS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                            <TextBlock Text="{Binding BoqLotCount}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF5CC8FF"/><TextBlock Text="Lots" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                            <TextBlock Text="{Binding BoqLotCount}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC233" ToolTip="Lignes dont le prix unitaire n'est pas saisi : leur montant n'est pas compté dans les totaux.">
+                    <Border Style="{StaticResource Fx.Cell}" ToolTip="Lignes dont le prix unitaire n'est pas saisi : leur montant n'est pas compté dans les totaux.">
                         <StackPanel>
-                            <TextBlock Text="LIGNES SANS PRIX" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                            <TextBlock Text="{Binding BoqUnpricedCount}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFFC233"/><TextBlock Text="Lignes sans prix" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                            <TextBlock Text="{Binding BoqUnpricedCount}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                         </StackPanel>
                     </Border>
-                </WrapPanel>
+                </WrapPanel></Border>
                 <Border DockPanel.Dock="Top" Style="{StaticResource Chic.Panel}" Padding="10,6" Margin="0,0,0,8">
                     <DockPanel>
                         <TextBlock Text="PRÉSENTATION" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center" Margin="0,0,10,0"/>
@@ -3123,124 +3171,97 @@
                     <Border DockPanel.Dock="Top" Margin="4,4,4,8" CornerRadius="10" Padding="14,12,14,6" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1">
                     <Border.Background><DynamicResource ResourceKey="Fx.Chic.Hero"/></Border.Background>
                     <StackPanel>
-                        <!-- 1. Titre et indicateurs -->
-                        <DockPanel Margin="0,0,0,8">
-                            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,16,0">
-                                <TextBlock Text="Planning des travaux" FontFamily="Segoe UI Light" FontSize="26" Foreground="{DynamicResource Fx.Chic.Title}"/>
-                                <Border Height="2" Width="150" HorizontalAlignment="Left" Margin="1,3,0,3" CornerRadius="1">
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                            <GradientStop Color="#FF00E5FF" Offset="0"/>
-                                            <GradientStop Color="#FF9A7BFF" Offset="0.6"/>
-                                            <GradientStop Color="#0000E5FF" Offset="1"/>
-                                        </LinearGradientBrush>
-                                    </Border.Background>
-                                </Border>
-                                <TextBlock Text="du niveau bas vers le niveau haut" FontSize="11" FontStyle="Italic" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                            </StackPanel>
-                            <WrapPanel VerticalAlignment="Center">
-                                <Border Style="{StaticResource PlanCard}" BorderBrush="#FF3DDC84">
-                                    <StackPanel><TextBlock Text="DÉBUT" Style="{StaticResource PlanCardCaption}"/><TextBlock Text="{Binding PlanStartText}" Style="{StaticResource PlanCardValue}"/></StackPanel>
-                                </Border>
-                                <Border Style="{StaticResource PlanCard}" BorderBrush="#FF00E5FF">
-                                    <StackPanel><TextBlock Text="FIN" Style="{StaticResource PlanCardCaption}"/><TextBlock Text="{Binding PlanFinishText}" Style="{StaticResource PlanCardValue}"/></StackPanel>
-                                </Border>
-                                <Border Style="{StaticResource PlanCard}" BorderBrush="#FFFFC24D">
-                                    <StackPanel>
-                                        <TextBlock Text="DURÉE" Style="{StaticResource PlanCardCaption}"/><TextBlock Text="{Binding PlanDaysText}" Style="{StaticResource PlanCardValue}"/>
-                                        <TextBlock Text="{Binding PlanCalendarText}" FontSize="9.5" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                    </StackPanel>
-                                </Border>
-                                <Border Style="{StaticResource PlanCard}" BorderBrush="#FF9A7BFF">
-                                    <StackPanel>
-                                        <TextBlock Text="TÂCHES" Style="{StaticResource PlanCardCaption}"/><TextBlock Text="{Binding PlanTasksText}" Style="{StaticResource PlanCardValue}"/>
-                                        <TextBlock Text="{Binding PlanSubTasksText}" FontSize="9.5" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                    </StackPanel>
-                                </Border>
-                                <Border Style="{StaticResource PlanCard}" BorderBrush="#FFFF4D6D">
-                                    <StackPanel><TextBlock Text="CRITIQUES" Style="{StaticResource PlanCardCaption}"/><TextBlock Text="{Binding PlanCriticalText}" Style="{StaticResource PlanCardValue}" Foreground="{DynamicResource Fx.Ink.Red}"/></StackPanel>
-                                </Border>
-                                <Border Style="{StaticResource PlanCard}" BorderBrush="#FF5B9BD5">
-                                    <StackPanel><TextBlock Text="NIVEAUX" Style="{StaticResource PlanCardCaption}"/><TextBlock Text="{Binding PlanLevelsText}" Style="{StaticResource PlanCardValue}"/></StackPanel>
-                                </Border>
+                        <!--
+                          0.152.0 — En-tete du planning reorganise. Le grand titre faisait doublon avec celui de la page : il est retire.
+                          1. Cartouche des dates et des chiffres.  2. Une seule barre de commandes en deux lignes :
+                          ce qu'on regarde (presentation, options, filtres), puis ce qu'on fait (echelle, date, simulation, reference).
+                        -->
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock DockPanel.Dock="Right" Text="du niveau bas vers le niveau haut" FontFamily="Bahnschrift, Segoe UI" FontSize="12"
+                                       Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Bottom" Margin="12,0,2,4"/>
+                            <Border Style="{StaticResource Fx.Cartouche}">
+                            <WrapPanel Margin="-1,0,0,0">
+                                <Border Style="{StaticResource Fx.Cell}"><StackPanel><StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF3DDC84"/><TextBlock Text="Début" Style="{StaticResource Fx.CellLabel}"/></StackPanel><TextBlock Text="{Binding PlanStartText}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" Margin="0,3,0,0"/></StackPanel></Border>
+                                <Border Style="{StaticResource Fx.Cell}"><StackPanel><StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF00E5FF"/><TextBlock Text="Fin" Style="{StaticResource Fx.CellLabel}"/></StackPanel><TextBlock Text="{Binding PlanFinishText}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" Margin="0,3,0,0"/></StackPanel></Border>
+                                <Border Style="{StaticResource Fx.Cell}"><StackPanel><StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFFC24D"/><TextBlock Text="Durée" Style="{StaticResource Fx.CellLabel}"/></StackPanel><TextBlock Text="{Binding PlanDaysText}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" Margin="0,3,0,0"/><TextBlock Text="{Binding PlanCalendarText}" FontFamily="Bahnschrift, Segoe UI" FontSize="10.5" Foreground="{DynamicResource Fx.Muted}"/></StackPanel></Border>
+                                <Border Style="{StaticResource Fx.Cell}"><StackPanel><StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF9A7BFF"/><TextBlock Text="Tâches" Style="{StaticResource Fx.CellLabel}"/></StackPanel><TextBlock Text="{Binding PlanTasksText}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" Margin="0,3,0,0"/><TextBlock Text="{Binding PlanSubTasksText}" FontFamily="Bahnschrift, Segoe UI" FontSize="10.5" Foreground="{DynamicResource Fx.Muted}"/></StackPanel></Border>
+                                <Border Style="{StaticResource Fx.Cell}"><StackPanel><StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="Tâches critiques" Style="{StaticResource Fx.CellLabel}"/></StackPanel><TextBlock Text="{Binding PlanCriticalText}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Ink.Red}" Margin="0,3,0,0"/></StackPanel></Border>
+                                <Border Style="{StaticResource Fx.Cell}"><StackPanel><StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF5B9BD5"/><TextBlock Text="Niveaux" Style="{StaticResource Fx.CellLabel}"/></StackPanel><TextBlock Text="{Binding PlanLevelsText}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" Margin="0,3,0,0"/></StackPanel></Border>
                             </WrapPanel>
+                            </Border>
                         </DockPanel>
-                        <!-- 2. Barre d'outils en groupes -->
-                        <WrapPanel>
-                            <Border Style="{StaticResource PlanGroup}">
-                                <StackPanel>
-                                    <TextBlock Text="AFFICHAGE" Style="{StaticResource PlanGroupCaption}"/>
-                                    <StackPanel Orientation="Horizontal">
-                                        <Border Style="{StaticResource Fx.SegmentBar}" Margin="0,0,10,0">
-                                            <StackPanel Orientation="Horizontal">
-                                                <RadioButton Style="{StaticResource Fx.Segment}" GroupName="PlanPresentation" Content="▣  Par niveau" IsChecked="{Binding PlanningByLevel}"
-                                                             ToolTip="Chaque niveau, du plus bas au plus haut, avec toutes ses tâches, ses dates de début et de fin, sa durée et son montant."/>
-                                                <RadioButton Style="{StaticResource Fx.Segment}" GroupName="PlanPresentation" Content="▤  Par phase" IsChecked="{Binding PlanningByPhase}" Margin="2,0,0,0"
-                                                             ToolTip="Les tâches regroupées par phase de chantier."/>
-                                            </StackPanel>
-                                        </Border>
-                                        <CheckBox Style="{StaticResource Fx.ToggleChip}" Content="Sous-tâches" IsChecked="{Binding ShowSubTasks}"
-                                                  ToolTip="Sous chaque tâche, ses ouvrages (coffrage, ferraillage, béton, enduit, carrelage…) dans l'ordre du chantier."/>
-                                        <CheckBox Style="{StaticResource Fx.ToggleChip}" Content="Liens" IsChecked="{Binding ShowGanttLinks}" Margin="5,0,0,0"
-                                                  ToolTip="Flèches de précédence (rouges sur le chemin critique)."/>
-                                        <CheckBox Style="{StaticResource Fx.ToggleChip}" Content="Critique seulement" IsChecked="{Binding GanttCriticalOnly}" Margin="5,0,0,0"
-                                                  ToolTip="Ne montrer que les tâches du chemin critique."/>
-                                    </StackPanel>
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource PlanGroup}">
-                                <StackPanel>
-                                    <TextBlock Text="FILTRER" Style="{StaticResource PlanGroupCaption}"/>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Niveau" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                        <ComboBox Width="150" ItemsSource="{Binding GanttLevelChoices}" SelectedItem="{Binding GanttLevelFilter}" ToolTip="Ne montrer qu'un niveau"/>
-                                        <TextBlock Text="Lot" VerticalAlignment="Center" Margin="10,0,5,0" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                        <ComboBox Width="220" ItemsSource="{Binding GanttLotChoices}" SelectedItem="{Binding GanttLotFilter}" ToolTip="Ne montrer qu'un lot"/>
-                                    </StackPanel>
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource PlanGroup}">
-                                <StackPanel>
-                                    <TextBlock Text="ÉCHELLE ET DATE" Style="{StaticResource PlanGroupCaption}"/>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="Zoom" VerticalAlignment="Center" Margin="0,0,5,0" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                        <Slider Width="100" Minimum="1.5" Maximum="20" Value="{Binding GanttPxPerDay, Mode=TwoWay, Delay=250}" VerticalAlignment="Center"/>
-                                        <TextBlock Text="Date" VerticalAlignment="Center" Margin="12,0,5,0" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                        <Slider Width="200" Minimum="0" Maximum="{Binding WorkPlan.TotalDays}" Value="{Binding PlanCursorDay, Mode=TwoWay}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"/>
-                                        <TextBlock Text="{Binding CursorDateText}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Green}" VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="80"/>
-                                    </StackPanel>
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource PlanGroup}">
-                                <StackPanel>
-                                    <TextBlock Text="SIMULATION ET EXPORT" Style="{StaticResource PlanGroupCaption}"/>
-                                    <StackPanel Orientation="Horizontal">
-                                        <Button Content="🎬 Studio 4D" Command="{Binding OpenStudio4DCommand}" Tag="primary" FontWeight="Bold"
-                                                ToolTip="Ouvre le Studio 4D : vue 3D dédiée dans Revit où le bâtiment se construit et tourne."/>
-                                        <Button Content="⊙ Voir dans Revit" Command="{Binding ShowPlanDateCommand}" Tag="green" Margin="6,0,0,0"
-                                                ToolTip="Isole dans la vue active ce qui est construit à cette date (tâches terminées et en cours) — temporaire."/>
-                                        <Button Content="📤 MS Project / Primavera…" Command="{Binding ExportMsProjectCommand}" Margin="6,0,0,0"
-                                                ToolTip="Enregistre ce planning au format XML de MS Project. MS Project : Fichier &gt; Ouvrir. Primavera P6 : Fichier &gt; Importer &gt; Microsoft Project XML."/>
-                                    </StackPanel>
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource PlanGroup}">
-                                <StackPanel>
-                                    <TextBlock Text="RÉFÉRENCE" Style="{StaticResource PlanGroupCaption}"/>
-                                    <StackPanel Orientation="Horizontal">
-                                        <Button Content="📌 Figer" Command="{Binding FreezeBaselineCommand}" Tag="violet"
-                                                ToolTip="Enregistre le planning actuel comme référence : chaque barre montrera sa position de référence (gris) et son glissement."/>
-                                        <Button Content="Effacer" Command="{Binding ClearBaselineCommand}" Margin="6,0,0,0" ToolTip="Efface la référence."/>
-                                        <Button Content="↺ Réinitialiser" Command="{Binding ResetPlanningCommand}" Margin="6,0,0,0"
-                                                ToolTip="Revenir aux durées calculées, sans décalage, avec les équipes de planning.json."/>
-                                    </StackPanel>
-                                </StackPanel>
-                            </Border>
-                        </WrapPanel>
+                        <Border Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8,12,8" Margin="0,0,0,8">
+                            <StackPanel>
+                                <!-- Ligne 1 : ce qu'on regarde -->
+                                <WrapPanel>
+                                    <TextBlock Text="Présentation" Style="{StaticResource Fx.BarLabel}"/>
+                                    <Border Style="{StaticResource Fx.SegmentBar}" Margin="0,2">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton Style="{StaticResource Fx.Segment}" GroupName="PlanPresentation" Content="Par niveau" IsChecked="{Binding PlanningByLevel}"
+                                                         ToolTip="Chaque niveau, du plus bas au plus haut, avec toutes ses tâches, ses dates de début et de fin, sa durée et son montant."/>
+                                            <RadioButton Style="{StaticResource Fx.Segment}" GroupName="PlanPresentation" Content="Par phase" IsChecked="{Binding PlanningByPhase}" Margin="2,0,0,0"
+                                                         ToolTip="Les tâches regroupées par phase de chantier."/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Rectangle Style="{StaticResource Fx.BarSep}"/>
+                                    <TextBlock Text="Afficher" Style="{StaticResource Fx.BarLabel}"/>
+                                    <CheckBox Style="{StaticResource Fx.ToggleChip}" Content="Sous-tâches" IsChecked="{Binding ShowSubTasks}" Margin="0,2"
+                                              ToolTip="Sous chaque tâche, ses ouvrages (coffrage, ferraillage, béton, enduit, carrelage…) dans l'ordre du chantier."/>
+                                    <CheckBox Style="{StaticResource Fx.ToggleChip}" Content="Liens" IsChecked="{Binding ShowGanttLinks}" Margin="5,2,0,2"
+                                              ToolTip="Flèches de précédence (rouges sur le chemin critique)."/>
+                                    <CheckBox Style="{StaticResource Fx.ToggleChip}" Content="Critique seulement" IsChecked="{Binding GanttCriticalOnly}" Margin="5,2,0,2"
+                                              ToolTip="Ne montrer que les tâches du chemin critique."/>
+                                    <Rectangle Style="{StaticResource Fx.BarSep}"/>
+                                    <TextBlock Text="Niveau" Style="{StaticResource Fx.BarLabel}"/>
+                                    <ComboBox Width="150" ItemsSource="{Binding GanttLevelChoices}" SelectedItem="{Binding GanttLevelFilter}" ToolTip="Ne montrer qu'un niveau" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Lot" Style="{StaticResource Fx.BarLabel}" Margin="12,0,8,0"/>
+                                    <ComboBox Width="210" ItemsSource="{Binding GanttLotChoices}" SelectedItem="{Binding GanttLotFilter}" ToolTip="Ne montrer qu'un lot" VerticalAlignment="Center"/>
+                                </WrapPanel>
+                                <Rectangle Height="1" Fill="{DynamicResource Fx.Chic.Edge}" Margin="0,8"/>
+                                <!-- Ligne 2 : ce qu'on fait -->
+                                <WrapPanel>
+                                    <TextBlock Text="Échelle" Style="{StaticResource Fx.BarLabel}"/>
+                                    <Slider Width="100" Minimum="1.5" Maximum="20" Value="{Binding GanttPxPerDay, Mode=TwoWay, Delay=250}" VerticalAlignment="Center"
+                                            ToolTip="Agrandir ou réduire la largeur des jours."/>
+                                    <Rectangle Style="{StaticResource Fx.BarSep}"/>
+                                    <TextBlock Text="Date" Style="{StaticResource Fx.BarLabel}"/>
+                                    <Slider Width="200" Minimum="0" Maximum="{Binding WorkPlan.TotalDays}" Value="{Binding PlanCursorDay, Mode=TwoWay}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding CursorDateText}" FontFamily="Bahnschrift, Segoe UI" FontSize="14" Foreground="{DynamicResource Fx.Ink.Green}" VerticalAlignment="Center" Margin="10,0,0,0" MinWidth="86"/>
+                                    <Rectangle Style="{StaticResource Fx.BarSep}"/>
+                                    <Button Content="Studio 4D" Command="{Binding OpenStudio4DCommand}" Tag="primary" FontWeight="SemiBold" VerticalAlignment="Center"
+                                            ToolTip="Ouvre le Studio 4D : vue 3D dédiée dans Revit où le bâtiment se construit et tourne."/>
+                                    <Button Content="Voir dans Revit" Command="{Binding ShowPlanDateCommand}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                            ToolTip="Isole dans la vue active ce qui est construit à cette date (tâches terminées et en cours) — temporaire."/>
+                                    <Button Content="Exporter MS Project / P6…" Command="{Binding ExportMsProjectCommand}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                            ToolTip="Enregistre ce planning au format XML de MS Project. MS Project : Fichier &gt; Ouvrir. Primavera P6 : Fichier &gt; Importer &gt; Microsoft Project XML."/>
+                                    <Rectangle Style="{StaticResource Fx.BarSep}"/>
+                                    <TextBlock Text="Référence" Style="{StaticResource Fx.BarLabel}"/>
+                                    <Button Content="Figer" Command="{Binding FreezeBaselineCommand}" VerticalAlignment="Center"
+                                            ToolTip="Enregistre le planning actuel comme référence : chaque barre montrera sa position de référence (gris) et son glissement."/>
+                                    <Button Content="Effacer" Command="{Binding ClearBaselineCommand}" Margin="6,0,0,0" ToolTip="Efface la référence." VerticalAlignment="Center"/>
+                                    <Button Content="Réinitialiser" Command="{Binding ResetPlanningCommand}" Margin="6,0,0,0" VerticalAlignment="Center"
+                                            ToolTip="Revenir aux durées calculées, sans décalage, avec les équipes de planning.json."/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
                         <!-- 3. Retards (seulement s'il y en a) -->
-                        <Border Background="#22FF8A3D" BorderBrush="{DynamicResource Fx.Ink.Orange}" BorderThickness="3,0,0,0" CornerRadius="3" Padding="8,4" Margin="0,0,0,6"
+                        <Border CornerRadius="6" Padding="10,5" Margin="0,0,0,6" BorderThickness="1"
                                 Visibility="{Binding HasLateSummary, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding LateSummary}" Foreground="{DynamicResource Fx.Ink.Orange}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="#1A3DDC84"/>
+                                    <Setter Property="BorderBrush" Value="#553DDC84"/>
+                                    <Setter Property="TextElement.Foreground" Value="{DynamicResource Fx.Ink.Green}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasLateTasks}" Value="True">
+                                            <Setter Property="Background" Value="#22FF8A3D"/>
+                                            <Setter Property="BorderBrush" Value="#88FF8A3D"/>
+                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource Fx.Ink.Orange}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding LateSummary}" FontFamily="Bahnschrift, Segoe UI" FontSize="12.5" TextWrapping="Wrap"/>
                         </Border>
                         <!-- 4. Equipes et mode d'emploi : replies, a ouvrir au besoin -->
                         <WrapPanel>
@@ -3623,7 +3644,7 @@
                                 </StackPanel>
                             </DockPanel>
                             <!-- Indicateurs en ligne + diagramme fait / reste a faire -->
-                            <WrapPanel Margin="0,8,0,0">
+                            <Border Style="{StaticResource Fx.Cartouche}" Margin="0,8,0,0"><WrapPanel Margin="-1,0,0,0">
                                 <WrapPanel.Resources>
                                     <Style TargetType="TextBlock" x:Key="KpiLabel">
                                         <Setter Property="FontSize" Value="9"/>
@@ -3631,26 +3652,27 @@
                                         <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Sub}"/>
                                     </Style>
                                     <Style TargetType="TextBlock" x:Key="KpiValue">
-                                        <Setter Property="FontSize" Value="14"/>
+                                        <Setter Property="FontSize" Value="21"/>
+                                        <Setter Property="FontFamily" Value="Bahnschrift Light, Bahnschrift, Segoe UI Light"/>
                                         <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Title}"/>
                                     </Style>
                                 </WrapPanel.Resources>
-                                <Border Style="{StaticResource Chic.Tile}" BorderBrush="{DynamicResource Fx.Chic.Sub}" Padding="12,6,16,7">
-                                    <StackPanel><TextBlock Text="PRÉVU À LA DATE" Style="{StaticResource KpiLabel}"/><TextBlock Text="{Binding TrackingPlannedText}" Style="{StaticResource KpiValue}"/></StackPanel>
+                                <Border Style="{StaticResource Fx.Cell}">
+                                    <StackPanel><StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="{DynamicResource Fx.Chic.Sub}"/><TextBlock Text="Prévu à la date" Style="{StaticResource Fx.CellLabel}"/></StackPanel><TextBlock Text="{Binding TrackingPlannedText}" Style="{StaticResource KpiValue}"/></StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF3DDC84" Padding="12,6,16,7">
-                                    <StackPanel><TextBlock Text="RÉALISÉ" Style="{StaticResource KpiLabel}"/><TextBlock Text="{Binding TrackingEarnedText}" Style="{StaticResource KpiValue}"/></StackPanel>
+                                <Border Style="{StaticResource Fx.Cell}">
+                                    <StackPanel><StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF3DDC84"/><TextBlock Text="Réalisé" Style="{StaticResource Fx.CellLabel}"/></StackPanel><TextBlock Text="{Binding TrackingEarnedText}" Style="{StaticResource KpiValue}"/></StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D" Padding="12,6,16,7">
-                                    <StackPanel><TextBlock Text="ÉCART" Style="{StaticResource KpiLabel}"/><TextBlock Text="{Binding TrackingVarianceText}" Style="{StaticResource KpiValue}"/></StackPanel>
+                                <Border Style="{StaticResource Fx.Cell}">
+                                    <StackPanel><StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="Écart" Style="{StaticResource Fx.CellLabel}"/></StackPanel><TextBlock Text="{Binding TrackingVarianceText}" Style="{StaticResource KpiValue}"/></StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFF0306E" Padding="12,6,16,7">
-                                    <StackPanel><TextBlock Text="TÂCHES EN RETARD" Style="{StaticResource KpiLabel}"/><TextBlock Text="{Binding TrackingLateText}" Style="{StaticResource KpiValue}"/></StackPanel>
+                                <Border Style="{StaticResource Fx.Cell}">
+                                    <StackPanel><StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFF0306E"/><TextBlock Text="Tâches en retard" Style="{StaticResource Fx.CellLabel}"/></StackPanel><TextBlock Text="{Binding TrackingLateText}" Style="{StaticResource KpiValue}"/></StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF9A7BFF">
-                                    <StackPanel><TextBlock Text="FIN PRÉVISIONNELLE" Style="{StaticResource KpiLabel}"/><TextBlock Text="{Binding TrackingForecastText}" Style="{StaticResource KpiValue}"/></StackPanel>
+                                <Border Style="{StaticResource Fx.Cell}">
+                                    <StackPanel><StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF9A7BFF"/><TextBlock Text="Fin prévisionnelle" Style="{StaticResource Fx.CellLabel}"/></StackPanel><TextBlock Text="{Binding TrackingForecastText}" Style="{StaticResource KpiValue}"/></StackPanel>
                                 </Border>
-                            </WrapPanel>
+                            </WrapPanel></Border>
                             <!-- Diagramme fait / reste a faire : grand, sur toute la largeur (se reduit si la fenetre est etroite) -->
                             <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,4,0,2">
                                 <StackPanel ToolTip="Le trait blanc marque ce qui devait être fait à la date d'état : si le vert le dépasse, le chantier est en avance ; s'il s'arrête avant, il est en retard.">
@@ -3945,26 +3967,26 @@
                             <TextBlock Text="{Binding Amendments.ContractSummaryText}" Margin="0,4,0,0" FontSize="11" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap"
                                        Visibility="{Binding Amendments.HasContractSummary, Converter={StaticResource BoolToVis}}"
                                        ToolTip="Montants de l'onglet « Avenants ». La situation reste calculée sur le BOQ de la dernière analyse."/>
-                            <WrapPanel Margin="0,8,0,0">
-                                <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF00E5FF">
+                            <Border Style="{StaticResource Fx.Cartouche}" Margin="0,8,0,0"><WrapPanel Margin="-1,0,0,0">
+                                <Border Style="{StaticResource Fx.Cell}">
                                     <StackPanel>
-                                        <TextBlock Text="À PAYER TTC (CETTE SITUATION)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                        <TextBlock Text="{Binding SituationDueText}" FontFamily="Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                        <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF00E5FF"/><TextBlock Text="À payer TTC (cette situation)" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                        <TextBlock Text="{Binding SituationDueText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF3DDC84">
+                                <Border Style="{StaticResource Fx.Cell}">
                                     <StackPanel>
-                                        <TextBlock Text="CUMUL EXÉCUTÉ HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                        <TextBlock Text="{Binding SituationCumulText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                        <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF3DDC84"/><TextBlock Text="Cumul exécuté HT" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                        <TextBlock Text="{Binding SituationCumulText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                                     </StackPanel>
                                 </Border>
-                                <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC21A">
+                                <Border Style="{StaticResource Fx.Cell}">
                                     <StackPanel>
-                                        <TextBlock Text="TRAVAUX DE LA PÉRIODE HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                        <TextBlock Text="{Binding SituationPeriodText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                        <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFFC21A"/><TextBlock Text="Travaux de la période HT" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                        <TextBlock Text="{Binding SituationPeriodText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                                     </StackPanel>
                                 </Border>
-                            </WrapPanel>
+                            </WrapPanel></Border>
                             <!-- 0.149.0 : clauses du marche dans une carte, chaque reglage dans sa pastille -->
                             <Border CornerRadius="8" Padding="10,6,10,4" Margin="0,2,0,4" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
                                 <StackPanel>
@@ -4947,26 +4969,26 @@
                 </Border>
                 <DockPanel Margin="4,0,4,4">
                     <!-- 0.147.0 : tuiles et selecteur de presentation -->
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,2">
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF9AD0FF">
+                    <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,2"><WrapPanel Margin="-1,0,0,0">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="ARTICLES DÉCRITS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding DescriptiveCountText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF9AD0FF"/><TextBlock Text="Articles décrits" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding DescriptiveCountText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC233" ToolTip="Articles dont le type Revit n'a pas de « Description » : texte du catalogue, affiché en italique.">
+                        <Border Style="{StaticResource Fx.Cell}" ToolTip="Articles dont le type Revit n'a pas de « Description » : texte du catalogue, affiché en italique.">
                             <StackPanel>
-                                <TextBlock Text="SANS DESCRIPTION DANS REVIT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding DescriptiveUntypedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFFC233"/><TextBlock Text="Sans description dans Revit" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding DescriptiveUntypedText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="TOTAL DES TRAVAUX" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding WorksTotal}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF21E6A1"/><TextBlock Text="Total des travaux" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding WorksTotal}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                    </WrapPanel>
+                    </WrapPanel></Border>
                     <Border DockPanel.Dock="Top" Style="{StaticResource Chic.Panel}" Padding="10,6" Margin="0,0,0,8">
                         <DockPanel>
                             <TextBlock Text="PRÉSENTATION" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center" Margin="0,0,10,0"/>
@@ -5164,56 +5186,56 @@
                     </StackPanel>
                 </Border>
                 <DockPanel Margin="8">
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF6B9A">
+                    <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,6"><WrapPanel Margin="-1,0,0,0">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="ÉCART CHIFFRÉ (HT, PRIX DU MARCHÉ)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding DeltaText}" FontFamily="Segoe UI Light" FontSize="22" Foreground="{Binding DeltaColor, Converter={StaticResource Ink}}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF6B9A"/><TextBlock Text="Écart chiffré (HT, prix du marché)" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding DeltaText}" Foreground="{Binding DeltaColor, Converter={StaticResource Ink}}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC233">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="TRAVAUX EN PLUS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding IncreaseText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFFC233"/><TextBlock Text="Travaux en plus" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding IncreaseText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="TRAVAUX EN MOINS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding DecreaseText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF21E6A1"/><TextBlock Text="Travaux en moins" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding DecreaseText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="PRIX NOUVEAUX À SAISIR" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding ToPriceText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="Prix nouveaux à saisir" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding ToPriceText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5B9BD5" Margin="16,0,8,8">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="MARCHÉ INITIAL HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding InitialText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF5B9BD5"/><TextBlock Text="Marché initial HT" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding InitialText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="AVENANTS VALIDÉS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding ValidatedText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF21E6A1"/><TextBlock Text="Avenants validés" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding ValidatedText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF00E5FF">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="MARCHÉ ACTUALISÉ HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding UpdatedText}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF00E5FF"/><TextBlock Text="Marché actualisé HT" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding UpdatedText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC233">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="EN ATTENTE · NON PASSÉ EN AVENANT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"><Run Text="{Binding ProposedText, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding PendingText, Mode=OneWay}"/></TextBlock>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFFC233"/><TextBlock Text="En attente · non passé en avenant" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"><Run Text="{Binding ProposedText, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding PendingText, Mode=OneWay}"/></TextBlock>
                             </StackPanel>
                         </Border>
-                    </WrapPanel>
+                    </WrapPanel></Border>
                     <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{DynamicResource Fx.Ink.Amber}"
                                Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}"/>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
@@ -5420,45 +5442,45 @@
                     </WrapPanel>
                     </StackPanel>
                     </Border>
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5B9BD5">
+                    <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,4"><WrapPanel Margin="-1,0,0,0">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="MARCHÉ HT (AVENANTS VALIDÉS COMPRIS)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding CashMarketText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF5B9BD5"/><TextBlock Text="Marché HT (avenants validés compris)" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding CashMarketText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC233">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="AVANCE DE DÉMARRAGE" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding CashAdvanceText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFFC233"/><TextBlock Text="Avance de démarrage" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding CashAdvanceText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="ENCAISSEMENTS PRÉVUS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding CashReceivedText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF21E6A1"/><TextBlock Text="Encaissements prévus" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding CashReceivedText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF8A00">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="DÉPENSES PRÉVUES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding CashSpentText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF8A00"/><TextBlock Text="Dépenses prévues" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding CashSpentText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="BESOIN DE TRÉSORERIE (PIC)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding CashPeakText}" FontSize="22" FontFamily="Segoe UI Light" Foreground="{Binding CashPeakColor, Converter={StaticResource Ink}}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="Besoin de trésorerie (pic)" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding CashPeakText}" Foreground="{Binding CashPeakColor, Converter={StaticResource Ink}}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                                 <TextBlock Text="{Binding CashPeakMonthText}" FontSize="10" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF2DD4BF">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="TRÉSORERIE EN FIN DE PÉRIODE" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding CashFinalText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF2DD4BF"/><TextBlock Text="Trésorerie en fin de période" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding CashFinalText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                    </WrapPanel>
+                    </WrapPanel></Border>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding CashStatus}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding CashNotes}" TextWrapping="Wrap" Margin="0,6,0,0" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                     <Border Style="{StaticResource Fx.Card}">
@@ -5519,44 +5541,44 @@
                     </StackPanel>
                 </Border>
                 <DockPanel Margin="8">
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5B9BD5">
+                    <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,6"><WrapPanel Margin="-1,0,0,0">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="COMMANDES À PRÉVOIR" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding CountText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF5B9BD5"/><TextBlock Text="Commandes à prévoir" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding CountText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="EN RETARD" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding LateText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="En retard" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding LateText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC233">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="À COMMANDER CETTE SEMAINE" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding SoonText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFFC233"/><TextBlock Text="À commander cette semaine" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding SoonText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF8A00">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="ARTICLES SANS DÉLAI" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding NoLeadText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF8A00"/><TextBlock Text="Articles sans délai" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding NoLeadText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5CC8FF">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="COMMANDÉES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding OrderedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF5CC8FF"/><TextBlock Text="Commandées" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding OrderedText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="LIVRÉES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding DeliveredText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF21E6A1"/><TextBlock Text="Livrées" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding DeliveredText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                    </WrapPanel>
+                    </WrapPanel></Border>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Notes}" TextWrapping="Wrap" Margin="0,6,0,0" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                     <Grid>
@@ -5645,29 +5667,29 @@
                     </StackPanel>
                 </Border>
                 <DockPanel Margin="8">
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFD54F">
+                    <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,6"><WrapPanel Margin="-1,0,0,0">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="PAGES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding PagesText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFFD54F"/><TextBlock Text="Pages" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding PagesText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="HEURES PERDUES · JOURNÉES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding LostText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="Heures perdues · journées" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding LostText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF8A00">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="JOURS AVEC ARRÊT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding StoppedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF8A00"/><TextBlock Text="Jours avec arrêt" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding StoppedText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5CC8FF">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="EFFECTIF MOYEN / MAXI" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding CrewText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF5CC8FF"/><TextBlock Text="Effectif moyen / maxi" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding CrewText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
                         <Border BorderThickness="2,0,0,0" BorderBrush="#FF9AA7B8" Padding="8,0,22,0" Margin="0,0,0,6" ToolTip="{Binding MissingTip}">
@@ -5680,7 +5702,7 @@
                             <TextBlock Text="Heures par jour" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <TextBox Text="{Binding HoursPerDay, UpdateSourceTrigger=LostFocus}" Width="40" HorizontalContentAlignment="Right"/>
                         </StackPanel>
-                    </WrapPanel>
+                    </WrapPanel></Border>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -5813,44 +5835,44 @@
                     </StackPanel>
                 </Border>
                 <DockPanel Margin="8">
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5B9BD5">
+                    <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,4"><WrapPanel Margin="-1,0,0,0">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="RÉSERVES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding TotalText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF5B9BD5"/><TextBlock Text="Réserves" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding TotalText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF8A00">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="À LEVER" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding OpenText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF8A00"/><TextBlock Text="À lever" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding OpenText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5CC8FF">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="LEVÉES, À CONTRÔLER" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding LiftedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF5CC8FF"/><TextBlock Text="Levées, à contrôler" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding LiftedText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="LEVÉES ACCEPTÉES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding AcceptedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF21E6A1"/><TextBlock Text="Levées acceptées" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding AcceptedText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="EN RETARD" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding OverdueText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="En retard" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding OverdueText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="BLOQUANTES NON LEVÉES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding BlockingText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="Bloquantes non levées" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding BlockingText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                    </WrapPanel>
+                    </WrapPanel></Border>
                     <TextBlock DockPanel.Dock="Top" Text="{Binding ByCompanyText}" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
                     <Grid>
@@ -5999,44 +6021,44 @@
                     </StackPanel>
                 </Border>
                 <DockPanel Margin="8">
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5B9BD5">
+                    <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,4"><WrapPanel Margin="-1,0,0,0">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="CONTRATS HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding ContractedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF5B9BD5"/><TextBlock Text="Contrats HT" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding ContractedText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5CC8FF">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="EXÉCUTÉ HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding ExecutedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF5CC8FF"/><TextBlock Text="Exécuté HT" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding ExecutedText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="PAYÉ" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding PaidText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF21E6A1"/><TextBlock Text="Payé" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding PaidText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF8A00">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="RESTE À PAYER" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding UnpaidText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF8A00"/><TextBlock Text="Reste à payer" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding UnpaidText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFB388FF">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="RETENUES DÉTENUES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding RetentionText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFB388FF"/><TextBlock Text="Retenues détenues" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding RetentionText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="ALERTES (GRAVES / TOTAL)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding AlertsText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="Alertes (graves / total)" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding AlertsText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                    </WrapPanel>
+                    </WrapPanel></Border>
                     <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Alerts}" Margin="0,0,0,6" MaxHeight="90"
                                   Visibility="{Binding HasAlerts, Converter={StaticResource BoolToVis}}">
                         <ItemsControl.Template>
@@ -6202,44 +6224,44 @@
                     </StackPanel>
                 </Border>
                 <DockPanel Margin="8">
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF9F43">
+                    <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,4"><WrapPanel Margin="-1,0,0,0">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="RISQUES OUVERTS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding RisksText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF9F43"/><TextBlock Text="Risques ouverts" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding RisksText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="CRITIQUES / ÉLEVÉS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding CriticalText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="Critiques / élevés" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding CriticalText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFB388FF">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="COÛT POSSIBLE (ESTIMÉ)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding CostText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFB388FF"/><TextBlock Text="Coût possible (estimé)" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding CostText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC233">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="ACTIONS À FAIRE" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding ActionsText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFFC233"/><TextBlock Text="Actions à faire" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding ActionsText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="ACTIONS EN RETARD" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding OverdueText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="Actions en retard" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding OverdueText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5B9BD5">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="RÉUNIONS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding MeetingsText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF5B9BD5"/><TextBlock Text="Réunions" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding MeetingsText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                    </WrapPanel>
+                    </WrapPanel></Border>
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                         <RadioButton GroupName="RrSection" Content="Réunions et comptes rendus" IsChecked="{Binding IsMeetings}" Margin="0,0,18,0" FontWeight="SemiBold"/>
                         <RadioButton GroupName="RrSection" Content="Actions à suivre" IsChecked="{Binding IsActions}" Margin="0,0,18,0" FontWeight="SemiBold"/>
@@ -6615,35 +6637,35 @@
                     </StackPanel>
                 </Border>
                 <DockPanel Margin="8">
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF7CE0C3">
+                    <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,4"><WrapPanel Margin="-1,0,0,0">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="DOCUMENTS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding TotalText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF7CE0C3"/><TextBlock Text="Documents" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding TotalText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="BONS POUR EXÉCUTION" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding ForConstructionText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF21E6A1"/><TextBlock Text="Bons pour exécution" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding ForConstructionText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC233">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="EN ATTENTE DE VISA" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding PendingText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFFC233"/><TextBlock Text="En attente de visa" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding PendingText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="VISAS EN RETARD" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding LateText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="Visas en retard" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding LateText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF5CA8">
+                        <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
-                                <TextBlock Text="REFUSÉS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                                <TextBlock Text="{Binding RejectedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF5CA8"/><TextBlock Text="Refusés" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding RejectedText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,6">
@@ -6651,7 +6673,7 @@
                             <TextBox Text="{Binding VisaDelay, UpdateSourceTrigger=LostFocus}" Width="50"
                                      ToolTip="Nombre de jours prévus au marché pour viser un document. Vide : aucun retard n'est calculé."/>
                         </StackPanel>
-                    </WrapPanel>
+                    </WrapPanel></Border>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
                     <Grid>
                         <Grid.ColumnDefinitions>
