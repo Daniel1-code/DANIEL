@@ -3957,7 +3957,7 @@
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                        <TextBlock Text="Situations de travaux" FontFamily="Segoe UI Light" FontSize="24" Foreground="{DynamicResource Fx.Chic.Title}"
+                                        <TextBlock Text="Situations de travaux" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="24" Foreground="{DynamicResource Fx.Chic.Title}"
                                                    ToolTip="Décompte mensuel : l'avancement saisi dans le Suivi de chantier devient une facture de situation (cumul, période, retenue de garantie, avance, révision, pénalités, TVA, déjà payé)."/>
                                         <Border Height="2" Width="150" HorizontalAlignment="Left" Margin="1,3,0,0" CornerRadius="1">
                                             <Border.Background>
@@ -3999,12 +3999,9 @@
                                 </Border>
                             </WrapPanel></Border>
                             <!-- 0.149.0 : clauses du marche dans une carte, chaque reglage dans sa pastille -->
-                            <Border CornerRadius="8" Padding="10,6,10,4" Margin="0,2,0,4" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
+                            <Border CornerRadius="10" Padding="12,8,12,4" Margin="0,4,0,4" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
                                 <StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                                        <Border Width="3" Height="12" CornerRadius="1.5" Background="#FF9A7BFF" Margin="0,0,7,0" VerticalAlignment="Center"/>
-                                        <TextBlock Text="CLAUSES DU MARCHÉ" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/>
-                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF9A7BFF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Clauses du marché" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
                                     <WrapPanel TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                                         <WrapPanel.Resources>
                                             <Style TargetType="Border" x:Key="Clause">
@@ -4059,10 +4056,7 @@
                             Background="{DynamicResource Fx.Chic.Card}">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                    <Border Width="3" Height="14" CornerRadius="1.5" Background="#FF00E5FF" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="DÉCOMPTE DE LA SITUATION" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/>
-                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF00E5FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Décompte de la situation" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
                                 <ItemsControl ItemsSource="{Binding SituationTotals}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -4088,7 +4082,7 @@
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
                                                                 <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsStrong}" Value="True"><Setter Property="FontWeight" Value="Bold"/></DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsStrong}" Value="True"><Setter Property="FontFamily" Value="Bahnschrift SemiBold, Bahnschrift, Segoe UI"/><Setter Property="FontSize" Value="13"/></DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
                                                         </TextBlock.Style>
@@ -4099,10 +4093,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <StackPanel Orientation="Horizontal" Margin="0,16,0,8">
-                                    <Border Width="3" Height="14" CornerRadius="1.5" Background="#FF3DDC84" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="SITUATIONS ENREGISTRÉES" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/>
-                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,18,0,8"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF3DDC84" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Situations enregistrées" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
                                 <ItemsControl ItemsSource="{Binding SituationHistory}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -4111,11 +4102,11 @@
                                                 <DockPanel>
                                                     <Border DockPanel.Dock="Left" Width="30" Height="30" CornerRadius="15" Margin="0,0,10,0" VerticalAlignment="Center"
                                                             Background="#223DDC84" BorderBrush="#FF3DDC84" BorderThickness="1.4">
-                                                        <TextBlock Text="{Binding Number}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Green}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding Number}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" Foreground="{DynamicResource Fx.Ink.Green}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                     </Border>
                                                     <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0">
-                                                        <TextBlock Text="payé TTC" FontSize="9" Foreground="{DynamicResource Fx.Chic.Sub}" HorizontalAlignment="Right"/>
-                                                        <TextBlock Text="{Binding DueTTC, StringFormat=N2}" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Title}" HorizontalAlignment="Right"/>
+                                                        <TextBlock Text="payé TTC" FontFamily="Bahnschrift, Segoe UI" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Sub}" HorizontalAlignment="Right"/>
+                                                        <TextBlock Text="{Binding DueTTC, StringFormat=N2}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="16" Foreground="{DynamicResource Fx.Chic.Title}" HorizontalAlignment="Right"/>
                                                     </StackPanel>
                                                     <StackPanel VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Date, StringFormat=dd/MM/yyyy}" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Text}" FontSize="11.5"/>
@@ -4131,12 +4122,12 @@
                         </ScrollViewer>
                     </Border>
                     <!-- Articles : avancement cumule (corrigeable), quantites et montants -->
-                    <Border Margin="4,0,8,4" CornerRadius="10" Padding="6" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Overlay}">
+                    <Border Style="{StaticResource Fx.Card}" Margin="4,0,8,4" Padding="6,8,6,6">
                     <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,0,6">
                         <Border Width="3" Height="14" CornerRadius="1.5" Background="#FF5CC8FF" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="ARTICLES DU MARCHÉ — AVANCEMENT CUMULÉ" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/>
-                        <TextBlock Text="  ·  corrigez le % d'un article si besoin (✎ = corrigé à la main)" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Articles du marché, avancement cumulé" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>
+                        <TextBlock Text="   corrigez le % d'un article si besoin (✎ = corrigé à la main)" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center"/>
                     </StackPanel>
                     <DataGrid x:Name="SituationGrid" ItemsSource="{Binding SituationLinesView}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
                               HeadersVisibility="Column" SelectionMode="Single" Margin="0" EnableRowVirtualization="True"
@@ -4192,7 +4183,30 @@
                     </StackPanel>
                 </Border>
                 <DockPanel DataContext="{Binding Settings}">
-                    <Border DockPanel.Dock="Bottom" Style="{StaticResource Chic.Panel}" Padding="10,8" Margin="4,8,4,4">
+                    <DockPanel.Resources>
+                        <!-- 0.159.0 : dans cet onglet seulement, chaque bloc de reglages est une carte comme ailleurs :
+                             coins arrondis, fond et bord du theme choisi, titre en Bahnschrift precede d'une barre orange. -->
+                        <Style TargetType="GroupBox">
+                            <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Text}"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="GroupBox">
+                                        <Border CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Overlay}" SnapsToDevicePixels="True">
+                                            <DockPanel>
+                                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="12,10,12,4">
+                                                    <Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFF8A00" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                                    <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="False"
+                                                                      TextElement.FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" TextElement.FontSize="12.5" TextElement.Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                                </StackPanel>
+                                                <Border Padding="4,0,4,4"><ContentPresenter Margin="{TemplateBinding Padding}"/></Border>
+                                            </DockPanel>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </DockPanel.Resources>
+                    <Border DockPanel.Dock="Bottom" Style="{StaticResource Fx.Card}" Padding="12,8" Margin="4,8,4,4">
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="Enregistrer les paramètres du projet" FontWeight="SemiBold"
                                     Tag="primary" Padding="16,6"
@@ -4208,6 +4222,9 @@
                                 <Grid Margin="10">
                                     <Grid.Resources>
                                         <Style TargetType="TextBlock" x:Key="Lbl">
+                                            <Setter Property="FontFamily" Value="Bahnschrift, Segoe UI"/>
+                                            <Setter Property="FontSize" Value="12.5"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Sub}"/>
                                             <Setter Property="VerticalAlignment" Value="Center"/>
                                             <Setter Property="Margin" Value="0,3,8,3"/>
                                         </Style>
@@ -4271,7 +4288,7 @@
                         <TabItem Header="Modèles de devis">
                             <DockPanel Margin="10">
                                 <StackPanel DockPanel.Dock="Top">
-                                    <TextBlock Text="Modèles de devis réutilisables" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Ink.Orange}"/>
+                                    <TextBlock Text="Modèles de devis réutilisables" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}"/>
                                     <TextBlock Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap" Margin="0,2,0,10"
                                                Text="Un modèle reprend la saisie en cours (TVA et majorations, prix, page de garde, conditions, client) pour l'appliquer à un autre projet en un clic. Modèles communs à tous les projets : %AppData%\DanCI\BOQ\modeles. Appliquer un modèle remplit la saisie : rien n'est enregistré avant « Enregistrer les paramètres du projet »."/>
                                 </StackPanel>
@@ -4306,7 +4323,7 @@
                                             <TextBox Text="{Binding TemplateName, UpdateSourceTrigger=PropertyChanged}" ToolTip="Ex. : Client ABC — bureaux Kinshasa"/>
                                             <TextBlock Text="Description" Margin="0,6,0,0"/>
                                             <TextBox Text="{Binding TemplateDescription}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="40"/>
-                                            <TextBlock Text="Inclure :" Margin="0,8,0,2" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Inclure :" Margin="0,8,0,2" Style="{StaticResource Fx.CellLabel}"/>
                                             <CheckBox Content="TVA, devise, majorations, taux" IsChecked="{Binding IncludeEstimate}" Margin="0,2"/>
                                             <CheckBox Content="Prix unitaires saisis" IsChecked="{Binding IncludePrices}" Margin="0,2"/>
                                             <CheckBox Content="Page de garde (style, sous-titre, logo)" IsChecked="{Binding IncludeCover}" Margin="0,2"/>
@@ -4334,7 +4351,7 @@
                                 <StackPanel Margin="10" MaxWidth="900" HorizontalAlignment="Left">
                                     <TextBlock Text="{Binding EstimateOrigin}" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                     <WrapPanel Margin="0,0,0,10">
-                                        <TextBlock Text="Présentation du BOQ :" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Présentation du BOQ :" VerticalAlignment="Center" Margin="0,0,6,0" Style="{StaticResource Fx.CellLabel}"/>
                                         <ComboBox Width="380" ItemsSource="{x:Static vm:SettingsViewModel.BoqPresentations}" SelectedValuePath="Key" DisplayMemberPath="Value"
                                                   SelectedValue="{Binding BoqPresentation}"
                                                   ToolTip="Par niveau : le PDF, Excel et la fenêtre présentent chaque niveau comme un chapitre (avec sa cote en mètres), puis ses lots ; les éléments sans niveau sont regroupés à la fin."/>
@@ -4399,7 +4416,7 @@
                                                     <Button Content="Retirer" Command="{Binding RemoveSharedCommand}" Margin="4,0,0,0" ToolTip="Ce poste n'utilise plus la bibliothèque de l'entreprise."/>
                                                 </StackPanel>
                                                 <StackPanel>
-                                                    <TextBlock Text="BIBLIOTHÈQUE DE L'ENTREPRISE" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}"/>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFF8A00" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Bibliothèque de l'entreprise" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
                                                     <TextBlock Text="{Binding SharedLibraryInfo}" Foreground="{DynamicResource Fx.Chic.Text}" TextWrapping="Wrap" ToolTip="{Binding SharedLibraryPath}"/>
                                                 </StackPanel>
                                             </DockPanel>
@@ -4460,7 +4477,7 @@
                                                         </WrapPanel>
                                                         <!-- Gestionnaires -->
                                                         <StackPanel Grid.Row="1" Grid.Column="0">
-                                                            <TextBlock Text="GESTIONNAIRES (comptes Windows autorisés à publier)" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}"/>
+                                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,2"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFF8A00" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Gestionnaires" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   comptes Windows autorisés à publier" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                                                             <ListBox x:Name="ManagersList" ItemsSource="{Binding SharedManagers}" DisplayMemberPath="Name" SelectedItem="{Binding SelectedManager}" Height="110" Margin="0,4,0,4"/>
                                                             <WrapPanel>
                                                                 <TextBox Width="160" Text="{Binding NewManager, UpdateSourceTrigger=PropertyChanged}" ToolTip="Nom du compte Windows (sans le domaine), ex. jmukendi."/>
@@ -4473,7 +4490,7 @@
                                                         </StackPanel>
                                                         <!-- Regions -->
                                                         <StackPanel Grid.Row="1" Grid.Column="2">
-                                                            <TextBlock Text="RÉGIONS ET COEFFICIENTS (appliqués aux prix de l'entreprise)" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}"/>
+                                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,2"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFF8A00" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Régions et coefficients" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   appliqués aux prix de l'entreprise" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                                                             <DataGrid ItemsSource="{Binding SharedRegions}" SelectedItem="{Binding SelectedRegion}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
                                                                       HeadersVisibility="Column" Height="110" Margin="0,4,0,4">
                                                                 <DataGrid.Columns>
@@ -4584,7 +4601,7 @@
                         <TabItem Header="Réglages du métré">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel Margin="10" MaxWidth="900" HorizontalAlignment="Left">
-                                    <TextBlock Text="Réglages du métré (propres à ce projet)" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Ink.Orange}"/>
+                                    <TextBlock Text="Réglages du métré (propres à ce projet)" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}"/>
                                     <TextBlock Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap" Margin="0,2,0,10"
                                                Text="Ces réglages remplacent ceux de config\extraction.json pour ce projet seulement. Ils agissent à l'extraction : après « Enregistrer », relancez l'ANALYSE pour les appliquer."/>
                                     <GroupBox Header="Terrassements" Padding="8" Margin="0,0,0,8">
@@ -4678,7 +4695,7 @@
                                         <StackPanel>
                                             <CheckBox Content="Classer en VRD les sols et clôtures dont le nom du type contient un mot-clé (voirie, pavé, parking, allée, trottoir, clôture…)"
                                                       IsChecked="{Binding ExtVrdByTypeName}" Margin="0,2,0,6"/>
-                                            <TextBlock Text="Types classés en VRD à la dernière analyse :" FontWeight="SemiBold" Margin="0,2,0,4"/>
+                                            <TextBlock Text="Types classés en VRD à la dernière analyse :" Style="{StaticResource Fx.CellLabel}" Margin="0,2,0,4"/>
                                             <ItemsControl ItemsSource="{Binding VrdTypes}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
@@ -4716,7 +4733,7 @@
                         <TabItem Header="Échéancier">
                             <DockPanel Margin="10">
                                 <StackPanel DockPanel.Dock="Top">
-                                    <TextBlock Text="Échéancier financier" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Ink.Orange}"/>
+                                    <TextBlock Text="Échéancier financier" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}"/>
                                     <TextBlock Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap" Margin="0,2,0,8"
                                                Text="Le montant HT de chaque lot est réparti uniformément sur sa période ; chaque mois porte sa part des majorations et de la TVA. Le PDF reçoit une page Échéancier (planning des lots et besoin TTC par mois), et le classeur une feuille Échéancier, avec ses formules et un graphique."/>
                                     <CheckBox Content="Inclure l'échéancier dans les exports" IsChecked="{Binding UseSchedule}" FontWeight="SemiBold" Margin="0,0,0,8"/>
@@ -4746,7 +4763,7 @@
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel Margin="10" MaxWidth="900" HorizontalAlignment="Left">
                                     <WrapPanel>
-                                        <TextBlock Text="Style :" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Style :" VerticalAlignment="Center" Margin="0,0,6,0" Style="{StaticResource Fx.CellLabel}"/>
                                         <ComboBox Width="320" ItemsSource="{Binding Themes}" SelectedValuePath="Value" DisplayMemberPath="Label" SelectedValue="{Binding Theme}"/>
                                     </WrapPanel>
                                     <TextBlock Text="Le style s'applique à la page de garde et au tableau de bord du PDF et du classeur. Les pages du BOQ restent sur fond blanc (impression, signature)."
@@ -4789,7 +4806,7 @@
                         <TabItem Header="Interface">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel Margin="10" MaxWidth="900" HorizontalAlignment="Left" DataContext="{Binding Interface}">
-                                    <TextBlock Text="STYLE DE L'INTERFACE" Foreground="{DynamicResource Fx.Ink.Cyan}" FontWeight="Bold" FontSize="14" Margin="0,0,0,6"/>
+                                    <TextBlock Text="Style de l'interface" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" Margin="0,0,0,8"/>
                                     <WrapPanel Margin="0,0,0,4">
                                         <Button Style="{StaticResource Hit}" Width="220" Margin="0,0,10,0" Command="{Binding SetStyleCommand}" CommandParameter="futuriste"
                                                 ToolTip="Fond sombre au choix, accents lumineux (style actuel).">
@@ -4838,10 +4855,10 @@
                                     </WrapPanel>
                                     <TextBlock Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap" Margin="0,4,0,16" FontSize="11"
                                                Text="Classique : fond clair et contrôles Windows standard, comme les premières versions ; textes et montants en couleurs foncées lisibles. Le tableau de bord et le panneau Diagramme restent sombres dans les deux styles."/>
-                                    <TextBlock Text="COULEUR DE FOND (STYLE FUTURISTE)" Foreground="{DynamicResource Fx.Ink.Cyan}" FontWeight="Bold" FontSize="14" Margin="0,0,0,4"/>
+                                    <TextBlock Text="Couleur de fond (style futuriste)" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" Margin="0,6,0,6"/>
                                     <TextBlock Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
                                                Text="S'applique tout de suite à la fenêtre Métré &amp; BOQ, au panneau Diagramme, à l'aperçu et à la barre de progression. C'est une préférence de votre poste, valable pour tous les projets ; le BOQ, le PDF et Excel ne changent pas."/>
-                                    <TextBlock Text="Teintes proposées (cliquez pour essayer) :" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                    <TextBlock Text="Teintes proposées (cliquez pour essayer) :" Style="{StaticResource Fx.CellLabel}" Margin="0,0,0,6"/>
                                     <ItemsControl ItemsSource="{Binding Swatches}" IsEnabled="{Binding IsFuturistic}">
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
@@ -4859,7 +4876,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <WrapPanel Margin="0,10,0,0" IsEnabled="{Binding IsFuturistic}">
-                                        <TextBlock Text="Couleur personnalisée :" VerticalAlignment="Center" Width="160" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Couleur personnalisée :" VerticalAlignment="Center" Width="160" Style="{StaticResource Fx.CellLabel}"/>
                                         <TextBox Width="110" Text="{Binding Background, UpdateSourceTrigger=PropertyChanged}" ToolTip="Format #RRGGBB, ex. #0A1F3D. Les teintes trop claires sont refusées (texte illisible)."/>
                                         <Border Width="46" Height="24" CornerRadius="4" Margin="8,0,8,0" Background="{Binding SampleBrush}" BorderBrush="{DynamicResource Fx.Chic.Sub}" BorderThickness="1"/>
                                         <Button Content="Essayer" Command="{Binding PreviewCommand}"/>
@@ -4876,10 +4893,10 @@
                         <TabItem Header="Licence">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel Margin="10" MaxWidth="900" HorizontalAlignment="Left" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
-                                    <TextBlock Text="LICENCE DE DanCI — MÉTRÉ &amp; BOQ" Foreground="{DynamicResource Fx.Ink.Cyan}" FontWeight="Bold" FontSize="14" Margin="0,0,0,8"/>
+                                    <TextBlock Text="Licence de DanCI, Métré &amp; BOQ" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" Margin="0,0,0,10"/>
                                     <Border CornerRadius="10" Padding="14,10" BorderThickness="3,0,0,0" BorderBrush="{Binding LicenseColor}" Background="{DynamicResource Fx.Chic.Card}">
                                         <StackPanel>
-                                            <TextBlock Text="{Binding LicenseTitle}" FontFamily="Segoe UI Light" FontSize="20" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding LicenseTitle}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="20" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
                                             <TextBlock Text="{Binding LicenseDetail}" Foreground="{DynamicResource Fx.Chic.Sub}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                         </StackPanel>
                                     </Border>
@@ -4889,7 +4906,7 @@
                                         <Button Content="Installer un fichier de licence…" Command="{Binding InstallLicenseCommand}" Margin="8,0,0,0"
                                                 ToolTip="Ancienne méthode : choisissez un fichier .danci-licence reçu ; il est vérifié (signature, date, PC, nom et e-mail enregistrés) puis installé."/>
                                     </WrapPanel>
-                                    <TextBlock Text="CODE DE CE POSTE" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}" Margin="0,16,0,4"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,18,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFF8A00" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Code de ce poste" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
                                     <WrapPanel>
                                         <TextBox Text="{Binding MachineCode, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" FontSize="16" Width="240"/>
                                         <Button Content="Copier" Command="{Binding CopyMachineCodeCommand}" Margin="6,0,0,0"/>
