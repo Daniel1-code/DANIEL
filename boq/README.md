@@ -4050,6 +4050,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.162.0 — Forfaits et Validation.** Changement d'aspect seulement, aucun calcul ni export modifié. Forfaits : les boutons sont dans une barre en carte (« Enregistrer et recalculer » en bouton principal) et le tableau est dans une carte « Lignes forfaitaires ». Validation : le titre du circuit de validation suit le nouveau style, l'empreinte du métré est mise en valeur dans un cadre, et les trois étapes (métré manuel, reproductibilité entre versions de Revit, historique des révisions) sont chacune dans une carte.
 
+**0.163.0 — Exclus et Matériaux.** Changement d'aspect seulement, aucun calcul ni export modifié. Exclus : le tableau est dans une carte « Quantités écartées du métré ». Matériaux : dans les sous-onglets Inventaire et Couches, l'en-tête est dans une carte (titre sans majuscules, total mis en valeur) et chacun des deux tableaux est dans sa propre carte, séparées par une poignée à glisser ; dans Éléments génériques, le résumé est dans un cadre ambre et le tableau dans une carte.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

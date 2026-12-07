@@ -2841,6 +2841,10 @@
                         <TextBlock Text="Quantités écartées du métré, avec leur motif. Double-clic : sélectionner dans Revit." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
                 </Border>
+                <!-- 0.163.0 : tableau des exclus dans une carte -->
+                <Border Style="{StaticResource Fx.Card}" Margin="8,4,8,8">
+                <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFF5CA8" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Quantités écartées du métré" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   avec leur motif ; double-clic : sélectionner dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                 <DataGrid x:Name="ExcludedGrid" ItemsSource="{Binding Excluded}" AutoGenerateColumns="False" IsReadOnly="True"
                           HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single"
                           ToolTip="Quantités écartées du métré, avec leur motif. Double-clic : sélectionner dans Revit.">
@@ -2852,10 +2856,12 @@
                         <DataGridTextColumn Header="Catégorie" Binding="{Binding Category}" Width="140"/>
                         <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="180"/>
                         <DataGridTextColumn Header="Nature" Binding="{Binding Kind}" Width="110"/>
-                        <DataGridTextColumn Header="Quantité" Binding="{Binding Value}" Width="100"/>
+                        <DataGridTextColumn Header="Quantité" Binding="{Binding Value}" Width="100" FontFamily="Bahnschrift, Segoe UI"/>
                         <DataGridTextColumn Header="Motif" Binding="{Binding Reason}" Width="*"/>
                     </DataGrid.Columns>
                 </DataGrid>
+                </DockPanel>
+                </Border>
                 </DockPanel>
             </TabItem>
 
@@ -2878,13 +2884,19 @@
                                 <RowDefinition Height="5"/>
                                 <RowDefinition Height="2*"/>
                             </Grid.RowDefinitions>
-                            <StackPanel Margin="2,2,2,6">
-                                <TextBlock Text="TOUS LES MATÉRIAUX MODÉLISÉS — tous les éléments (murs, sols, poteaux, poutres, fondations, menuiseries, familles, modèles génériques…)" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding InventoryTotalText}" Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap"/>
-                                <TextBlock Foreground="{DynamicResource Fx.Muted}" FontSize="11" TextWrapping="Wrap"
+                            <!-- 0.163.0 : en-tete en carte, deux tableaux en cartes -->
+                            <Border Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8" Margin="0,4,0,8">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF2DD4BF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Tous les matériaux modélisés" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   murs, sols, poteaux, poutres, fondations, menuiseries, familles, modèles génériques…" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
+                                <TextBlock Text="{Binding InventoryTotalText}" Foreground="{DynamicResource Fx.Ink.Cyan}" FontFamily="Bahnschrift, Segoe UI" FontSize="12.5" TextWrapping="Wrap"/>
+                                <TextBlock Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
                                            Text="Surface et volume de chaque matériau dans chaque élément, calculés par Revit (couches des multicouches comprises). Informatif : rien n'est ajouté au BOQ. Sélectionnez un matériau pour voir ses éléments ; double-clic : voir dans Revit. Aussi dans Excel, feuille « Inventaire matériaux »."/>
                             </StackPanel>
-                            <DataGrid Grid.Row="1" x:Name="InventoryGrid" ItemsSource="{Binding InventoryGroups}" SelectedItem="{Binding SelectedInventoryGroup}"
+                            </Border>
+                            <Border Grid.Row="1" Style="{StaticResource Fx.Card}">
+                            <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF2DD4BF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Matériaux" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   sélectionnez un matériau pour voir ses éléments" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
+                            <DataGrid x:Name="InventoryGrid" ItemsSource="{Binding InventoryGroups}" SelectedItem="{Binding SelectedInventoryGroup}"
                                       AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single">
                                 <DataGrid.InputBindings>
                                     <MouseBinding Gesture="LeftDoubleClick" Command="{Binding SelectInventoryGroupCommand}" CommandParameter="{Binding SelectedItem, ElementName=InventoryGrid}"/>
@@ -2899,8 +2911,13 @@
                                     <DataGridTextColumn Header="État" Binding="{Binding Status}" Width="100" ElementStyle="{StaticResource StatusText}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
-                            <GridSplitter Grid.Row="2" HorizontalAlignment="Stretch" Background="{DynamicResource Fx.Line}"/>
-                            <DataGrid Grid.Row="3" x:Name="InventoryItemsGrid" ItemsSource="{Binding InventoryItems}" AutoGenerateColumns="False" IsReadOnly="True"
+                            </DockPanel>
+                            </Border>
+                            <GridSplitter Grid.Row="2" Style="{StaticResource Fx.Splitter}" ToolTip="Glisser pour agrandir l'une ou l'autre carte"/>
+                            <Border Grid.Row="3" Style="{StaticResource Fx.Card}">
+                            <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF2DD4BF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Éléments du matériau choisi" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic : sélectionner et zoomer dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
+                            <DataGrid x:Name="InventoryItemsGrid" ItemsSource="{Binding InventoryItems}" AutoGenerateColumns="False" IsReadOnly="True"
                                       HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single"
                                       ToolTip="Éléments qui portent ce matériau. Double-clic : sélectionner et zoomer dans Revit.">
                                 <DataGrid.InputBindings>
@@ -2918,6 +2935,8 @@
                                     <DataGridTextColumn Header="Méthode" Binding="{Binding Method}" Width="*"/>
                                 </DataGrid.Columns>
                             </DataGrid>
+                            </DockPanel>
+                            </Border>
                         </Grid>
                     </TabItem>
                     <TabItem Header="{Binding LayersSubHeader}">
@@ -2928,13 +2947,18 @@
                             <RowDefinition Height="5"/>
                             <RowDefinition Height="2*"/>
                         </Grid.RowDefinitions>
-                        <StackPanel Margin="2,2,2,6">
-                            <TextBlock Text="MATÉRIAUX PAR COUCHE — murs, sols, toitures et plafonds composites" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
-                            <TextBlock Text="{Binding LayersTotalText}" Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap"/>
-                            <TextBlock Foreground="{DynamicResource Fx.Muted}" FontSize="11" TextWrapping="Wrap"
+                        <Border Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8" Margin="0,4,0,8">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF2DD4BF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Matériaux par couche" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   murs, sols, toitures et plafonds composites" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
+                            <TextBlock Text="{Binding LayersTotalText}" Foreground="{DynamicResource Fx.Ink.Cyan}" FontFamily="Bahnschrift, Segoe UI" FontSize="12.5" TextWrapping="Wrap"/>
+                            <TextBlock Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
                                        Text="Surface et volume de chaque matériau, calculés par Revit sur la géométrie réelle (ouvertures et jointures appliquées). Informatif : le béton, la maçonnerie et les finitions sont déjà au BOQ par leurs propres méthodes ; seules les couches isolantes y sont ajoutées (article Isolation). Sélectionnez un matériau pour voir chaque couche ; double-clic : voir dans Revit. Aussi dans Excel, feuille « Matériaux par couche »."/>
                         </StackPanel>
-                        <DataGrid Grid.Row="1" x:Name="LayerGroupsGrid" ItemsSource="{Binding LayerGroups}" SelectedItem="{Binding SelectedLayerGroup}"
+                        </Border>
+                        <Border Grid.Row="1" Style="{StaticResource Fx.Card}">
+                        <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF2DD4BF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Matériaux des couches" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   sélectionnez un matériau pour voir chaque couche" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
+                        <DataGrid x:Name="LayerGroupsGrid" ItemsSource="{Binding LayerGroups}" SelectedItem="{Binding SelectedLayerGroup}"
                                   AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single">
                             <DataGrid.InputBindings>
                                 <MouseBinding Gesture="LeftDoubleClick" Command="{Binding SelectLayerGroupCommand}" CommandParameter="{Binding SelectedItem, ElementName=LayerGroupsGrid}"/>
@@ -2950,8 +2974,13 @@
                                 <DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="120" ElementStyle="{StaticResource StatusText}"/>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <GridSplitter Grid.Row="2" HorizontalAlignment="Stretch" Background="{DynamicResource Fx.Line}"/>
-                        <DataGrid Grid.Row="3" x:Name="LayerItemsGrid" ItemsSource="{Binding LayerItems}" AutoGenerateColumns="False" IsReadOnly="True"
+                        </DockPanel>
+                        </Border>
+                        <GridSplitter Grid.Row="2" Style="{StaticResource Fx.Splitter}" ToolTip="Glisser pour agrandir l'une ou l'autre carte"/>
+                        <Border Grid.Row="3" Style="{StaticResource Fx.Card}">
+                        <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF2DD4BF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Couches de chaque élément" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic : sélectionner et zoomer dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
+                        <DataGrid x:Name="LayerItemsGrid" ItemsSource="{Binding LayerItems}" AutoGenerateColumns="False" IsReadOnly="True"
                                   HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single"
                                   ToolTip="Chaque couche de chaque élément. Double-clic : sélectionner et zoomer l'élément dans Revit.">
                             <DataGrid.InputBindings>
@@ -2971,16 +3000,24 @@
                                 <DataGridTextColumn Header="Méthode / hypothèse" Binding="{Binding Method}" Width="*"/>
                             </DataGrid.Columns>
                         </DataGrid>
+                        </DockPanel>
+                        </Border>
                     </Grid>
                     </TabItem>
                     <TabItem Header="{Binding GenericHeader}">
                         <DockPanel>
-                            <DockPanel DockPanel.Dock="Top" Margin="2,2,2,6">
-                                <Button DockPanel.Dock="Right" Content="⊙ Sélectionner tous dans Revit" Command="{Binding SelectAllGenericCommand}" Tag="amber"/>
-                                <TextBlock Text="{Binding GenericSummaryText}" Foreground="{DynamicResource Fx.Ink.Amber}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            <!-- 0.163.0 : resume en cadre ambre, tableau en carte -->
+                            <Border DockPanel.Dock="Top" CornerRadius="10" BorderThickness="1" BorderBrush="#66FFC233" Background="#14FFC233" Padding="12,8" Margin="0,4,0,8">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="⊙ Sélectionner tous dans Revit" Command="{Binding SelectAllGenericCommand}" Tag="amber" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding GenericSummaryText}" Foreground="{DynamicResource Fx.Ink.Amber}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center"/>
                             </DockPanel>
-                            <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Muted}" FontSize="11" TextWrapping="Wrap" Margin="2,6,2,0"
+                            </Border>
+                            <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="2,8,2,0"
                                        Text="Signalés : modèles génériques (catégorie entière) ; types ou familles dont le nom contient Générique / Generic / Par défaut / Default ; matériaux génériques ou « par catégorie » ; éléments sans aucun matériau. Aussi dans l'onglet Audit (rubrique Matériaux) et dans Excel, feuille « Éléments génériques ». Motifs réglables : extraction.json, « inventaire »."/>
+                            <Border Style="{StaticResource Fx.Card}">
+                            <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFFC233" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Éléments génériques ou sans matériau" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic : sélectionner et zoomer dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                             <DataGrid x:Name="GenericGrid" ItemsSource="{Binding GenericFindings}" AutoGenerateColumns="False" IsReadOnly="True"
                                       HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single"
                                       ToolTip="Double-clic : sélectionner et zoomer l'élément dans Revit.">
@@ -2999,6 +3036,8 @@
                                     <DataGridTextColumn Header="Pourquoi" Binding="{Binding Reason}" Width="*"/>
                                 </DataGrid.Columns>
                             </DataGrid>
+                            </DockPanel>
+                            </Border>
                         </DockPanel>
                     </TabItem>
                 </TabControl>
