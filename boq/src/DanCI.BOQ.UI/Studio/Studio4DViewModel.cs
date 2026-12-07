@@ -276,6 +276,7 @@ namespace DanCI.BOQ.UI.Studio
             frameTimes.Enqueue(ms);
             while (frameTimes.Count > 10) frameTimes.Dequeue();
             double avg = frameTimes.Average();
+            AutoCalmRotation(avg);
             double fps = 1000.0 / Math.Max(speed.Milliseconds, avg);
             CadenceText = "Cadence réelle : " + fps.ToString("0.0", Fr) + " image(s)/s · Revit dessine une image en " + avg.ToString("0", Fr) + " ms" +
                           " · fenêtre Studio " + studioMs.ToString("0", Fr) + " ms" +
@@ -283,6 +284,25 @@ namespace DanCI.BOQ.UI.Studio
                           (AdaptiveCourses > rise.Courses ? " (adaptée au modèle lourd)" : string.Empty) +
                           (avg > speed.Milliseconds * 1.2 ? " — Revit impose le rythme (modèle lourd) : la lecture reste régulière, sans image sautée." : string.Empty);
             Raise(nameof(CadenceText));
+        }
+
+        // ---- 0.146.0 : ROTATION AUTOMATIQUEMENT COUPEE SUR MODELE LOURD
+        // Chaque image qui tourne oblige Revit a modifier la vue (transaction) puis a la recadrer : deux dessins complets
+        // par image. Sans rotation, la plupart des images sont « legeres » (seuls les rangs en construction sont redessines).
+        // Si Revit met plus de RotationLimitMs par image en lecture, la rotation est coupee une fois et la vue reste
+        // en 3/4 ; recocher « Rotation du bâtiment » la remet (elle n'est alors plus coupee pendant cette session).
+        private const double RotationLimitMs = 280;
+        private bool rotationAutoOff, rotationForced;
+
+        private void AutoCalmRotation(double avg)
+        {
+            if (!rotate || rotationForced || !timer.IsEnabled || landingFrame >= 0 || frameTimes.Count < 6 || avg <= RotationLimitMs) return;
+            rotationAutoOff = true;
+            rotate = false;
+            Raise(nameof(Rotate));
+            Status = "Lecture accélérée : Revit met " + avg.ToString("0", Fr) + " ms par image sur ce modèle, la rotation du bâtiment est coupée " +
+                     "(la vue reste en 3/4). Recochez « Rotation du bâtiment » pour la remettre.";
+            Raise(nameof(Status));
         }
 
         public SpeedChoice[] SpeedChoices => Speeds;
@@ -425,7 +445,15 @@ namespace DanCI.BOQ.UI.Studio
         }
 
         /// <summary>Le batiment tourne pendant la lecture (camera en orbite).</summary>
-        public bool Rotate { get => rotate; set => Set(ref rotate, value); }
+        public bool Rotate
+        {
+            get => rotate;
+            set
+            {
+                if (!Set(ref rotate, value)) return;
+                if (value && rotationAutoOff) rotationForced = true;   // choix de l'utilisateur : plus de coupure automatique
+            }
+        }
 
         /// <summary>Pas : un jour ouvre (vrai) ou une semaine (faux) — conserve pour compatibilite.</summary>
         public bool ByDay { get => byDay; set { if (Set(ref byDay, value)) StepSize = value ? Steps[0] : Steps[3]; } }
@@ -682,7 +710,8 @@ namespace DanCI.BOQ.UI.Studio
             // verifiee en tete de Tick, jusqu'a 10 s sur un modele lourd) : pas d'image sautee.
             // Laisser a Revit un temps libre entre deux images (boutons, souris, curseur restent reactifs).
             double avg = frameTimes.Count > 0 ? frameTimes.Average() : 0;
-            if ((DateTime.Now - appliedAt).TotalMilliseconds < Math.Max(30, avg * 0.25)) return;
+            // 0.146.0 : pause entre deux images limitee (avant : 25 % du temps d'une image, soit 100 ms et plus sur un modele lourd).
+            if ((DateTime.Now - appliedAt).TotalMilliseconds < Math.Max(30, Math.Min(70, avg * 0.12))) return;
             if (rotate) Turn();
             slew = (slew + 4) % 360; // la fleche de la grue pivote doucement pendant la lecture
             digPhase = (digPhase + 0.7) % (2 * Math.PI * 1000); // cycle de la pelle (creuse, pivote, deverse)
