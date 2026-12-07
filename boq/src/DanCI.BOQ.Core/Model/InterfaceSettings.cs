@@ -63,8 +63,9 @@ namespace DanCI.BOQ.Core.Model
         /// <summary>Style classique : fond clair, comme les premieres versions (controles Windows).</summary>
         public static BackgroundShades Classic { get; } = new BackgroundShades
         {
-            Night = "#F3F5F8", Strip = "#EBEFF5", Field = "#FFFFFF", Panel = "#FFFFFF", Alternate = "#F6F8FB",
-            Panel2 = "#E6ECF4", Select = "#CCE4F7", Line = "#C5D0DE", Glow = "#F3F5F8"
+            // 0.165.0 : fond gris-bleu plus marque pour que les cartes blanches ressortent (moins fade).
+            Night = "#E6ECF4", Strip = "#DCE5EF", Field = "#FFFFFF", Panel = "#FFFFFF", Alternate = "#F3F7FC",
+            Panel2 = "#E2EAF4", Select = "#C4DEF6", Line = "#B6C4D6", Glow = "#E6ECF4"
         };
 
         /// <summary>Luminance relative maximale acceptee (au-dela, le texte clair devient illisible).</summary>
@@ -187,8 +188,8 @@ namespace DanCI.BOQ.Core.Model
 
         public static InkSet Light { get; } = new InkSet
         {
-            Text = "#1B2430", Muted = "#56677D", Strong = "#000000", Cyan = "#00739E", Green = "#0B7D55", Orange = "#B85400",
-            Amber = "#8F6200", Red = "#C21F3A", Violet = "#6539BA", Blue = "#1F5FBF", Unclassified = "#FFF1D6"
+            Text = "#16202C", Muted = "#4A5B70", Strong = "#000000", Cyan = "#0072A8", Green = "#06855A", Orange = "#C25A00",
+            Amber = "#966700", Red = "#CC1F3D", Violet = "#6A36CC", Blue = "#1A5FD0", Unclassified = "#FFF1D6"
         };
 
         /// <summary>Couleur vive (#RRGGBB ou #AARRGGBB) rendue lisible sur fond clair : assombrie jusqu'a une luminance de 0,18.</summary>

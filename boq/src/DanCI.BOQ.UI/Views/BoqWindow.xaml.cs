@@ -197,9 +197,6 @@ namespace DanCI.BOQ.UI.Views
                 var outEase = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
                 var inOut = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut };
 
-                // Grille de plan qui defile doucement vers le bas
-                SplashGridShift.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(0, 48, 2.4, 0, true));
-
                 // Balayage de scanner, une fois, du haut vers le bas
                 SplashScan.BeginAnimation(OpacityProperty, Anim(0, 1, 0.2, 0.15));
                 SplashScanY.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(-120, h, 1.7, 0.15, false, inOut));
@@ -294,7 +291,6 @@ namespace DanCI.BOQ.UI.Views
                 {
                     if (child is System.Windows.Controls.TextBlock b && b.Tag is string final) b.Text = final;
                 }
-                SplashGridShift.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);
                 SplashTicksSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
                 SplashArcsSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
                 foreach (var child in SplashParticles.Children)

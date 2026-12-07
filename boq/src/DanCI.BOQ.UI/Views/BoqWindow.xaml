@@ -1,4 +1,4 @@
-<Window x:Class="DanCI.BOQ.UI.Views.BoqWindow"
+﻿<Window x:Class="DanCI.BOQ.UI.Views.BoqWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:DanCI.BOQ.UI.ViewModels"
@@ -7070,32 +7070,11 @@
         </Grid.Background>
         <!--
           0.155.0 — OUVERTURE PLUS FUTURISTE (memes 3 s environ, un clic passe toujours) :
-          grille de plan lumineuse qui defile, balayage de scanner, particules qui montent, anneaux de visee
+          balayage de scanner, particules qui montent, anneaux de visee
           qui tournent autour de l'embleme, lettres qui se decodent, tete lumineuse au bout de la barre,
           onde de choc a la fin du chargement, reperes d'angle. Tout est arrete a la fermeture de l'ecran.
         -->
-        <!-- Grille de plan (calque technique), estompee vers les bords -->
-        <Rectangle IsHitTestVisible="False">
-            <Rectangle.Fill>
-                <DrawingBrush TileMode="Tile" Viewport="0,0,48,48" ViewportUnits="Absolute" Viewbox="0,0,48,48" ViewboxUnits="Absolute">
-                    <DrawingBrush.Transform><TranslateTransform x:Name="SplashGridShift"/></DrawingBrush.Transform>
-                    <DrawingBrush.Drawing>
-                        <DrawingGroup>
-                            <GeometryDrawing Brush="#1A22E4FF"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,48,1"/></GeometryDrawing.Geometry></GeometryDrawing>
-                            <GeometryDrawing Brush="#1A22E4FF"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,1,48"/></GeometryDrawing.Geometry></GeometryDrawing>
-                            <GeometryDrawing Brush="#0A22E4FF"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,24,48,0.6"/></GeometryDrawing.Geometry></GeometryDrawing>
-                            <GeometryDrawing Brush="#0A22E4FF"><GeometryDrawing.Geometry><RectangleGeometry Rect="24,0,0.6,48"/></GeometryDrawing.Geometry></GeometryDrawing>
-                        </DrawingGroup>
-                    </DrawingBrush.Drawing>
-                </DrawingBrush>
-            </Rectangle.Fill>
-            <Rectangle.OpacityMask>
-                <RadialGradientBrush Center="0.5,0.45" GradientOrigin="0.5,0.45" RadiusX="0.6" RadiusY="0.65">
-                    <GradientStop Color="#FF000000" Offset="0"/>
-                    <GradientStop Color="#00000000" Offset="1"/>
-                </RadialGradientBrush>
-            </Rectangle.OpacityMask>
-        </Rectangle>
+        <!-- 0.165.0 : la grille de plan derriere l'animation est retiree (demande de l'utilisateur). -->
         <!-- Particules (remplies par le code) -->
         <Canvas x:Name="SplashParticles" IsHitTestVisible="False"/>
         <!-- Balayage de scanner : un trait lumineux et sa trainee, du haut vers le bas -->

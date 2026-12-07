@@ -4054,6 +4054,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.164.0 — Niveaux, BOQ descriptif et Temps unitaires.** Changement d'aspect seulement, aucun calcul ni export modifié. Niveaux : la liste des niveaux, le résumé du niveau choisi et ses articles sont dans des cartes ; les options « Sélectionner dans Revit à chaque clic » et « Isoler l'élément » deviennent des puces à cocher. BOQ descriptif : la barre « Présentation » suit le nouveau style. Temps unitaires : le résumé et le tableau sont dans des cartes, les titres de groupe ont une marque de couleur. Tous les onglets ont maintenant le même style.
 
+**0.165.0 — Ouverture sans quadrillage, interface claire plus vive.** L'écran d'ouverture garde son animation mais la grille qui défilait derrière est retirée. En style clair (classique), le fond devient gris-bleu, les cartes sont blanches avec un contour plus visible, les textes secondaires sont plus foncés et les couleurs (bleu, vert, violet, orange) un peu plus vives : les vues paraissent moins fades. Le style sombre ne change pas. Aucun calcul ni export modifié.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

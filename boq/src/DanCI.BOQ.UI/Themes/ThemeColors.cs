@@ -141,29 +141,29 @@ namespace DanCI.BOQ.UI.Themes
         /// </summary>
         private static void WriteChic(ResourceDictionary rd, bool light)
         {
-            rd["Fx.Chic.Hero"] = light ? Gradient(new Point(0, 0), new Point(1, 1), "#FFFFFFFF", "#FFEAF2FB", "#FFFFFFFF")
+            rd["Fx.Chic.Hero"] = light ? Gradient(new Point(0, 0), new Point(1, 1), "#FFFFFFFF", "#FFDCEBFB", "#FFF3F8FE")
                                        : Gradient(new Point(0, 0), new Point(1, 1), "#FF0B1730", "#FF102446", "#FF0B1730");
             rd["Fx.Chic.Panel"] = light ? Gradient(new Point(0, 0), new Point(0, 1), "#FFFFFFFF", "#FFF1F6FB")
                                         : Gradient(new Point(0, 0), new Point(0, 1), "#FF152948", "#FF0D1A31");
-            rd["Fx.Chic.Card"] = light ? Gradient(new Point(0, 0), new Point(0, 1), "#FFF8FBFF", "#FFE9F0F8")
+            rd["Fx.Chic.Card"] = light ? Gradient(new Point(0, 0), new Point(0, 1), "#FFFFFFFF", "#FFEEF4FB")
                                        : Gradient(new Point(0, 0), new Point(0, 1), "#FF1A2E50", "#FF0E1B33");
-            rd["Fx.Chic.Level"] = light ? Gradient(new Point(0, 0), new Point(1, 0), "#FFD3E4F8", "#FFE8F1FB", "#FFF7FAFD")
+            rd["Fx.Chic.Level"] = light ? Gradient(new Point(0, 0), new Point(1, 0), "#FFC6DDF7", "#FFE3EEFB", "#FFF7FAFD")
                                         : Gradient(new Point(0, 0), new Point(1, 0), "#FF1B3560", "#FF0E1D38", "#FF0B1730");
             rd["Fx.Chic.Group"] = light ? Gradient(new Point(0, 0), new Point(1, 0), "#FFECF2FA", "#FFF9FBFD")
                                         : Gradient(new Point(0, 0), new Point(1, 0), "#FF162B4C", "#FF0F1E38");
-            rd["Fx.Chic.Title"] = Brush(light ? "#12305A" : "#F2F6FF");
+            rd["Fx.Chic.Title"] = Brush(light ? "#0E2A55" : "#F2F6FF");
             rd["Fx.Chic.Text"] = Brush(light ? "#1B2633" : "#E6EDF8");
-            rd["Fx.Chic.Sub"] = Brush(light ? "#56677C" : "#8FA6C8");
-            rd["Fx.Chic.Note"] = Brush(light ? "#7A8899" : "#6F82A6");
-            rd["Fx.Chic.Label"] = Brush(light ? "#0A7891" : "#6FD3E6");
+            rd["Fx.Chic.Sub"] = Brush(light ? "#465870" : "#8FA6C8");
+            rd["Fx.Chic.Note"] = Brush(light ? "#66778C" : "#6F82A6");
+            rd["Fx.Chic.Label"] = Brush(light ? "#007FA3" : "#6FD3E6");
             rd["Fx.Chic.Accent"] = Brush(light ? "#0B5F8A" : "#BFEFFF");
             rd["Fx.Chic.LevelText"] = Brush(light ? "#0D2A52" : "#EAF6FF");
-            rd["Fx.Chic.Track"] = Brush(light ? "#DCE4EE" : "#1E2B45");
-            rd["Fx.Chic.Overlay"] = Brush(light ? "#F4F7FB" : "#0F1C35");
+            rd["Fx.Chic.Track"] = Brush(light ? "#D2DCE8" : "#1E2B45");
+            rd["Fx.Chic.Overlay"] = Brush(light ? "#FFFFFF" : "#0F1C35");
             rd["Fx.Chic.Chip"] = Brush(light ? "#FFFFFF" : "#14223F");
             rd["Fx.Chic.Bad"] = Brush(light ? "#FBE1E5" : "#4A1F2A");
             rd["Fx.Chic.Good"] = Brush(light ? "#DFF4E4" : "#1F4A2A");
-            rd["Fx.Chic.ChipOn"] = Brush(light ? "#D3E8FB" : "#1F4170");
+            rd["Fx.Chic.ChipOn"] = Brush(light ? "#C9E2FA" : "#1F4170");
             // Bandeau d'information du tableau de bord (0.131.0) : fond, cote des commandes, fondus aux bords.
             rd["Fx.Chic.Band"] = light ? Gradient(new Point(0, 0), new Point(0, 1), "#FFFFFFFF", "#FFEAF2FB", "#FFFFFFFF")
                                        : Gradient(new Point(0, 0), new Point(0, 1), "#FF0A1A3A", "#FF071229", "#FF0A1A3A");
@@ -171,7 +171,7 @@ namespace DanCI.BOQ.UI.Themes
             rd["Fx.Chic.BandSide"] = Brush("#FF" + side);
             rd["Fx.Chic.BandFadeL"] = Gradient(new Point(0, 0), new Point(1, 0), "#FF" + side, "#00" + side);
             rd["Fx.Chic.BandFadeR"] = Gradient(new Point(0, 0), new Point(1, 0), "#00" + side, "#FF" + side);
-            var edge = new SolidColorBrush(light ? System.Windows.Media.Color.FromArgb(0x55, 0x0A, 0x78, 0x91) : System.Windows.Media.Color.FromArgb(0x2A, 0x00, 0xE5, 0xFF));
+            var edge = new SolidColorBrush(light ? System.Windows.Media.Color.FromArgb(0x6E, 0x2A, 0x5C, 0x8A) : System.Windows.Media.Color.FromArgb(0x2A, 0x00, 0xE5, 0xFF));
             edge.Freeze();
             rd["Fx.Chic.Edge"] = edge;
         }
