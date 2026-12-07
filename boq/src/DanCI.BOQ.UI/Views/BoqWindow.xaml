@@ -589,6 +589,80 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!--
+          MENU DES REGLAGES (0.145.0) : la page « Parametres du projet » range ses rubriques dans une colonne de cartes :
+          pastille de couleur, survol eclaire, rubrique ouverte pleine avec un liseré orange et une fleche.
+        -->
+        <Style x:Key="Fx.SideTab" TargetType="TabItem">
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Text}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Grid Margin="0,1,0,1">
+                            <Border x:Name="bg" CornerRadius="8" Background="Transparent" Padding="14,8,10,8">
+                                <DockPanel>
+                                    <TextBlock x:Name="arrow" DockPanel.Dock="Right" Text="›" FontSize="15" Margin="8,-3,0,0" Opacity="0"
+                                               Foreground="#FFFF8A00" VerticalAlignment="Center"/>
+                                    <Ellipse x:Name="dot" DockPanel.Dock="Left" Width="7" Height="7" Margin="0,0,10,0" VerticalAlignment="Center"
+                                             Fill="#FFFF8A00" Opacity="0.35"/>
+                                    <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+                                </DockPanel>
+                            </Border>
+                            <Border x:Name="bar" Width="3.5" HorizontalAlignment="Left" CornerRadius="2" Margin="0,7,0,7" Background="#FFFF8A00" Opacity="0"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="{DynamicResource Fx.Chic.Chip}"/>
+                                <Setter TargetName="dot" Property="Opacity" Value="0.7"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="bg" Property="Background" Value="{DynamicResource Fx.Chic.ChipOn}"/>
+                                <Setter TargetName="bar" Property="Opacity" Value="1"/>
+                                <Setter TargetName="arrow" Property="Opacity" Value="1"/>
+                                <Setter TargetName="dot" Property="Opacity" Value="1"/>
+                                <Setter TargetName="dot" Property="Effect">
+                                    <Setter.Value><DropShadowEffect Color="#FFFF8A00" BlurRadius="8" ShadowDepth="0" Opacity="0.9"/></Setter.Value>
+                                </Setter>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Title}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Fx.SideTabs" TargetType="TabControl">
+            <Setter Property="ItemContainerStyle" Value="{StaticResource Fx.SideTab}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" MinWidth="200"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource Chic.Panel}" Padding="8,10,8,10" Margin="4,0,10,0" VerticalAlignment="Stretch">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,10">
+                                        <Path Width="14" Height="14" Stretch="Uniform" Fill="#FFFF8A00" Data="{x:Static vm:NavIcons.Settings}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="RÉGLAGES" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <StackPanel IsItemsHost="True"/>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                            <Border Grid.Column="1" Style="{StaticResource Chic.Panel}" Padding="4" Margin="0,0,4,0">
+                                <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid>
@@ -998,8 +1072,18 @@
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=24}"/>
 
                         <Border Height="1" Background="{DynamicResource Fx.Line}" Margin="4,14,4,8"/>
-                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Settings}" Tag="#FFFF8A00" Content="Paramètres du projet"
-                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=11}"/>
+                        <!-- 0.145.0 : le bouton des parametres est une carte a part, teintee orange. -->
+                        <Border CornerRadius="10" BorderThickness="1" BorderBrush="#55FF8A00" Padding="2" Margin="0,0,0,4">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#26FF8A00" Offset="0"/>
+                                    <GradientStop Color="#08FF8A00" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Settings}" Tag="#FFFF8A00" Content="Paramètres du projet"
+                                         ToolTip="Identité, devis, TVA, prix unitaires, réglages du métré, page de garde, interface, licence."
+                                         IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=11}"/>
+                        </Border>
 
                         <!-- Bibliotheque de prix du projet -->
                         <Border Style="{StaticResource Fx.SideCard}">
@@ -3651,7 +3735,7 @@
                     </StackPanel>
                 </Border>
                 <DockPanel DataContext="{Binding Settings}">
-                    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" Padding="8" Margin="0,6,0,0">
+                    <Border DockPanel.Dock="Bottom" Style="{StaticResource Chic.Panel}" Padding="10,8" Margin="4,8,4,4">
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="Enregistrer les paramètres du projet" FontWeight="SemiBold"
                                     Tag="primary" Padding="16,6"
@@ -3661,7 +3745,7 @@
                                        Text="Tant que vous n'avez pas cliqué sur « Enregistrer », le BOQ et les exports gardent les paramètres précédents. Un champ d'identité vide reprend la valeur des Informations sur le projet de Revit."/>
                         </DockPanel>
                     </Border>
-                    <TabControl TabStripPlacement="Left" SelectedIndex="{Binding DataContext.SettingsSubTab, RelativeSource={RelativeSource AncestorType=Window}}">
+                    <TabControl TabStripPlacement="Left" Style="{StaticResource Fx.SideTabs}" SelectedIndex="{Binding DataContext.SettingsSubTab, RelativeSource={RelativeSource AncestorType=Window}}">
                         <TabItem Header="Identité du projet">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <Grid Margin="10">

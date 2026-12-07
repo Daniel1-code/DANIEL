@@ -50,7 +50,8 @@ namespace DanCI.BOQ.UI.Views.Charts
         private readonly Border label = new Border
         {
             CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 4, 8, 5), Visibility = Visibility.Collapsed,
-            Background = new SolidColorBrush(Color.FromArgb(0xE6, 0x0B, 0x14, 0x28)), BorderThickness = new Thickness(1)
+            Background = new SolidColorBrush(Color.FromArgb(0xEE, 0x08, 0x12, 0x26)), BorderThickness = new Thickness(3, 1, 1, 1),
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Colors.Black, BlurRadius = 12, ShadowDepth = 3, Opacity = 0.5 }
         };
         private readonly TextBlock labelTitle = new TextBlock { Foreground = Brushes.White, FontWeight = FontWeights.SemiBold, FontSize = 12 };
         private readonly TextBlock labelSub = new TextBlock { Foreground = new SolidColorBrush(Color.FromRgb(0xA8, 0xB8, 0xD0)), FontSize = 10 };
@@ -94,17 +95,13 @@ namespace DanCI.BOQ.UI.Views.Charts
 
             label.Child = new StackPanel { Children = { labelTitle, labelSub } };
             overlay.Children.Add(label);
-            AddViewButton("3D", "Vue 3D", () => Aim(HomeAzimuth, HomeElevation));
-            AddViewButton("Face", "Vue de face", () => Aim(-90, 6));
-            AddViewButton("Dessus", "Vue de dessus", () => Aim(-90, 85));
-            AddViewButton("⟲", "Recentrer", () => { distance = homeDistance; Aim(HomeAzimuth, HomeElevation); });
-
             var grid = new Grid();
             grid.Children.Add(viewport);
+            InitLook(grid);               // 0.145.0 : vignettage, barre des vues, camera glissee
             AddWeatherLayers(grid);       // 0.142.0 : ciel, pluie, poussiere selon la meteo du site
             grid.Children.Add(hint);
             grid.Children.Add(legend);
-            grid.Children.Add(views);
+            grid.Children.Add(viewBar);
             grid.Children.Add(overlay);
             Child = grid;
 
@@ -112,7 +109,7 @@ namespace DanCI.BOQ.UI.Views.Charts
             {
                 try
                 {
-                    if (dragging || inside || intro.IsEnabled) return;
+                    if (dragging || inside || intro.IsEnabled || glide.IsEnabled) return;
                     azimuth += 0.2;
                     PlaceCamera();
                 }
@@ -132,7 +129,7 @@ namespace DanCI.BOQ.UI.Views.Charts
                 catch (Exception ex) { intro.Stop(); Fail("entrée", ex); }
             };
             IsVisibleChanged += (s, e) => { Spin(); UpdateFx(); };
-            Unloaded += (s, e) => { fx.Stop(); UiCalm.Changed -= OnCalm; DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= OnStyle; spin.Stop(); intro.Stop(); };
+            Unloaded += (s, e) => { glide.Stop(); fx.Stop(); UiCalm.Changed -= OnCalm; DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= OnStyle; spin.Stop(); intro.Stop(); };
             Loaded += (s, e) => { UiCalm.Changed -= OnCalm; UiCalm.Changed += OnCalm; DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= OnStyle; DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged += OnStyle; ApplyBackdrop(); Spin(); UpdateFx(); };
         }
 
@@ -141,7 +138,7 @@ namespace DanCI.BOQ.UI.Views.Charts
         /// <summary>Rotation lente seulement avec une carte graphique (pas en rendu logiciel) et si Windows autorise les animations.</summary>
         private void Spin()
         {
-            bool on = IsVisible && !failed && meshes.Count > 0 && Smooth && !UiCalm.Active;   // pause pendant le Studio 4D
+            bool on = IsVisible && !failed && meshes.Count > 0 && Smooth && !UiCalm.Active && !userPaused;   // pause pendant le Studio 4D ou a la demande
             if (on) spin.Start(); else spin.Stop();
         }
 
@@ -163,6 +160,7 @@ namespace DanCI.BOQ.UI.Views.Charts
             spin.Stop();
             fx.Stop();
             intro.Stop();
+            glide.Stop();
         }
 
         /// <summary>
@@ -187,6 +185,7 @@ namespace DanCI.BOQ.UI.Views.Charts
             }
             bg.Freeze();
             Background = bg;
+            ApplyVignette(light);
             hint.Foreground = light ? new SolidColorBrush(Color.FromArgb(200, 0x56, 0x67, 0x7C)) : new SolidColorBrush(Color.FromArgb(150, 0xC8, 0xD8, 0xF0));
         }
 
@@ -194,34 +193,6 @@ namespace DanCI.BOQ.UI.Views.Charts
         {
             try { ApplyBackdrop(); }
             catch (Exception ex) { Fail("style", ex); }
-        }
-
-        private void AddViewButton(string text, string tip, Action act)
-        {
-            var b = new Button
-            {
-                Content = text, ToolTip = tip, FontSize = 10, Padding = new Thickness(8, 2, 8, 3), Margin = new Thickness(4, 0, 0, 0), Cursor = Cursors.Hand,
-                Foreground = new SolidColorBrush(Color.FromRgb(0xC8, 0xD8, 0xF0)), Background = new SolidColorBrush(Color.FromArgb(0xB0, 0x0B, 0x14, 0x28)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(0x80, 0x22, 0xE4, 0xFF)), BorderThickness = new Thickness(1), Focusable = false
-            };
-            b.Click += (s, e) =>
-            {
-                try
-                {
-                    if (failed || meshes.Count == 0) return;
-                    intro.Stop();
-                    act();
-                }
-                catch (Exception ex) { Fail("vue", ex); }
-            };
-            views.Children.Add(b);
-        }
-
-        private void Aim(double az, double el)
-        {
-            azimuth = az;
-            elevation = el;
-            PlaceCamera();
         }
 
         private void Rebuild()
@@ -271,6 +242,9 @@ namespace DanCI.BOQ.UI.Views.Charts
                 camera.NearPlaneDistance = Math.Max(0.05, radius / 500);
                 azimuth = HomeAzimuth;
                 elevation = HomeElevation;
+                glide.Stop();
+                activeView = "3D";
+                RefreshViewItems();
                 PlaceCamera();
                 UpdateMaterials();
                 if (Smooth)
@@ -322,6 +296,7 @@ namespace DanCI.BOQ.UI.Views.Charts
             ground.Children.Add(Quad(-gx, gz - e, gx, gz + e, y * 0.8, edge, false));
             ground.Children.Add(Quad(-gx - e, -gz, -gx + e, gz, y * 0.8, edge, false));
             ground.Children.Add(Quad(gx - e, -gz, gx + e, gz, y * 0.8, edge, false));
+            BuildPodium(hx, hz, y);   // 0.145.0 : socle lumineux
         }
 
         private static Material Glow(Brush b)
@@ -361,7 +336,7 @@ namespace DanCI.BOQ.UI.Views.Charts
                 var chip = new Border
                 {
                     CornerRadius = new CornerRadius(6), Padding = new Thickness(6, 2, 8, 3), Margin = new Thickness(0, 0, 0, 3), HorizontalAlignment = HorizontalAlignment.Left,
-                    Background = new SolidColorBrush(Color.FromArgb(0x99, 0x0B, 0x14, 0x28)), BorderThickness = new Thickness(1), BorderBrush = Brushes.Transparent,
+                    Background = new SolidColorBrush(Color.FromArgb(0xB3, 0x08, 0x12, 0x26)), BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(0x26, 0x22, 0xE4, 0xFF)),
                     Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { swatch, text } }, ToolTip = "Ouvrir le niveau " + level
                 };
                 chip.MouseEnter += (s, e) => { try { hoverLevel = level; SetCurrentValue(SelectedLevelProperty, level); UpdateMaterials(); } catch (Exception ex) { Fail("légende", ex); } };
@@ -451,7 +426,7 @@ namespace DanCI.BOQ.UI.Views.Charts
                 foreach (KeyValuePair<string, (Border Chip, TextBlock Text)> kv in chips)
                 {
                     bool on = kv.Key == lit;
-                    kv.Value.Chip.BorderBrush = on ? new SolidColorBrush(Cyan) : Brushes.Transparent;
+                    kv.Value.Chip.BorderBrush = on ? new SolidColorBrush(Cyan) : new SolidColorBrush(Color.FromArgb(0x26, 0x22, 0xE4, 0xFF));
                     kv.Value.Text.Foreground = on ? Brushes.White : new SolidColorBrush(Color.FromRgb(0xA8, 0xB8, 0xD0));
                     kv.Value.Text.FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
                 }
@@ -507,6 +482,7 @@ namespace DanCI.BOQ.UI.Views.Charts
             dragging = true;
             moved = false;
             intro.Stop();
+            glide.Stop();
             CaptureMouse();
         }
 
@@ -537,14 +513,14 @@ namespace DanCI.BOQ.UI.Views.Charts
                 {
                     Vector d = p - lastAt;
                     lastAt = p;
-                    if ((p - downAt).Length > 4) moved = true;
+                    if ((p - downAt).Length > 4 && !moved) { moved = true; activeView = null; RefreshViewItems(); }
                     azimuth += d.X * 0.45;
                     elevation = Math.Max(5, Math.Min(85, elevation + d.Y * 0.3));
                     PlaceCamera();
                     label.Visibility = Visibility.Collapsed;
                     return;
                 }
-                if (legend.IsMouseOver || views.IsMouseOver)
+                if (legend.IsMouseOver || viewBar.IsMouseOver)
                 {
                     label.Visibility = Visibility.Collapsed;
                     return;
@@ -579,6 +555,7 @@ namespace DanCI.BOQ.UI.Views.Charts
             {
                 if (meshes.Count == 0) return;
                 intro.Stop();
+                glide.Stop();
                 distance = Math.Max(radius * 1.2, Math.Min(radius * 10, distance * (1 - e.Delta / 1200.0)));
                 PlaceCamera();
                 e.Handled = true;
