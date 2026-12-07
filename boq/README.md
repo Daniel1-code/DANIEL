@@ -4036,6 +4036,8 @@ Réserves et Sous-traitants mis en forme (0.154.0, visuel seulement : aucun calc
 
 Écran d'ouverture plus futuriste (0.155.0, visuel seulement). Même durée (environ 3 s) et un clic le passe toujours. Nouveaux effets : grille de plan lumineuse qui défile en fond, balayage de scanner du haut vers le bas, particules lumineuses qui montent, anneau gradué et arcs de visée qui tournent en sens contraire autour de l'emblème, lettres « DanCI » qui se décodent avant de se fixer, tête lumineuse au bout de la barre de chargement, onde de choc à la fin du chargement, repères d'angle comme un viseur, numéro de version en bas. Tous les effets s'arrêtent dès que l'écran se ferme. Non vérifié dans Revit.
 
+Nouvel aspect des onglets Risques et réunions et Rapport de chantier (0.156.0, visuel seulement, aucun calcul ni export changé). Risques et réunions : choix de la partie (réunions, actions, risques) dans un sélecteur en pilule ; listes et fiches dans des cartes avec un titre ; date, « Diffusé par » et « Prochaine réunion » en pastilles ; « Reprendre les participants » en puce à cocher ; un petit carré de couleur devant l'état d'une réunion, le statut d'une action et la note d'un risque ; étiquettes de champs plus discrètes. Rapport de chantier : période, boutons et rédacteur dans une carte ; points d'attention dans un encadré rouge doux ; chaque partie du rapport dans une carte, ses chiffres en tuiles (rouges quand c'est une alerte). Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
