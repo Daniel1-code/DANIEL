@@ -1491,6 +1491,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "Réserves et Sous-traitants (0.154.0) : liste et fiche dans des cartes, statuts avec pastille de couleur, saisies en pastilles. Les alertes des sous-traitants sont regroupées dans un encadré ambre ; les décomptes du contrat choisi ont leur propre carte.");
                 Bullets(col, "Écran d'ouverture (0.155.0) : grille lumineuse, balayage de scanner, particules, anneaux qui tournent, lettres qui se décodent, onde de choc. Environ 3 secondes ; un clic le passe.");
                 Bullets(col, "Nouvel aspect (0.156.0) : Risques et réunions (sélecteur en pilule, cartes, pastilles, carrés de couleur pour les états) et Rapport de chantier (période dans une carte, points d'attention encadrés, chiffres en tuiles). Rien d'autre ne change.");
+                Bullets(col, "Nouvel aspect (0.157.0) : onglet BOQ (bordereau et détail du métré en cartes, filtre de lot encadré, carrés de couleur devant les statuts) et police harmonisée sur le tableau de bord. Rien d'autre ne change.");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,

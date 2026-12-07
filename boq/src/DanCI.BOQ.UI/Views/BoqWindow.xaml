@@ -1835,7 +1835,7 @@
                                                     </Grid>
                                                 </Button>
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                    <TextBlock Text="Simulation 4D" Foreground="#FFFFC233" FontWeight="Bold" FontSize="12"/>
+                                                    <TextBlock Text="Simulation 4D" Foreground="#FFFFC233" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5"/>
                                                     <TextBlock Text="Faites glisser pour voir le chantier semaine par semaine" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5"/>
                                                     <Slider Minimum="0" Maximum="{Binding Scene.WeekMax}" Value="{Binding Scene.Week, Mode=TwoWay}" IsSnapToTickEnabled="True" TickFrequency="1"
                                                             IsEnabled="{Binding Scene.HasWeeks}" Margin="0,4,0,0"/>
@@ -1961,7 +1961,7 @@
                                         <v:SectionTitle Title="Ce qui a changé" Subtitle="Depuis la précédente analyse de la maquette (même périmètre)" Accent="#FF38E0A0"
                                                         Icon="{x:Static vm:NavIcons.Tracking}" Chip="{Binding Chip}"/>
                                         <TextBlock Text="{Binding Header}" Style="{StaticResource Optional}" Foreground="{DynamicResource Fx.Muted}" FontSize="10.5"/>
-                                        <TextBlock Text="{Binding DeltaText}" Style="{StaticResource Optional}" Foreground="{Binding DeltaColor}" FontFamily="Segoe UI Light" FontSize="22" Margin="0,4,0,0"/>
+                                        <TextBlock Text="{Binding DeltaText}" Style="{StaticResource Optional}" Foreground="{Binding DeltaColor}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Margin="0,4,0,0"/>
                                         <TextBlock Text="{Binding Counts}" Style="{StaticResource Optional}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5" TextWrapping="Wrap" Margin="0,0,0,6"/>
                                         <TextBlock Text="{Binding Message}" Style="{StaticResource Optional}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,6"/>
                                         <ItemsControl ItemsSource="{Binding Rows}">
@@ -2112,11 +2112,11 @@
                                             <ColumnDefinition Width="60"/>
                                             <ColumnDefinition Width="90"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="Article" Foreground="{DynamicResource Fx.Muted}" FontSize="10.5"/>
-                                        <TextBlock Grid.Column="1" Text="Désignation" Foreground="{DynamicResource Fx.Muted}" FontSize="10.5"/>
-                                        <TextBlock Grid.Column="2" Text="Origine" Foreground="{DynamicResource Fx.Muted}" FontSize="10.5"/>
-                                        <TextBlock Grid.Column="3" Text="Unité" Foreground="{DynamicResource Fx.Muted}" FontSize="10.5"/>
-                                        <TextBlock Grid.Column="4" Text="Quantité" Foreground="{DynamicResource Fx.Muted}" FontSize="10.5" HorizontalAlignment="Right"/>
+                                        <TextBlock Text="Article" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5"/>
+                                        <TextBlock Grid.Column="1" Text="Désignation" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5"/>
+                                        <TextBlock Grid.Column="2" Text="Origine" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5"/>
+                                        <TextBlock Grid.Column="3" Text="Unité" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5"/>
+                                        <TextBlock Grid.Column="4" Text="Quantité" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" HorizontalAlignment="Right"/>
                                     </Grid>
                                     <TextBlock Text="Lancez l'analyse : les premières lignes du BOQ s'affichent ici." Foreground="{DynamicResource Fx.Muted}" FontSize="11" Margin="10,4,0,4"
                                                Visibility="{Binding Scene.NoExtract, Converter={StaticResource BoolToVis}}"/>
@@ -2417,9 +2417,10 @@
                         </StackPanel>
                     </Border>
                 </WrapPanel></Border>
-                <Border DockPanel.Dock="Top" Style="{StaticResource Chic.Panel}" Padding="10,6" Margin="0,0,0,8">
+                <!-- 0.157.0 : barre de presentation en carte, libelle en minuscules comme les autres onglets -->
+                <Border DockPanel.Dock="Top" Style="{StaticResource Fx.Card}" Padding="12,7" Margin="0,6,0,8">
                     <DockPanel>
-                        <TextBlock Text="PRÉSENTATION" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="Présentation" Style="{StaticResource Fx.BarLabel}" Margin="0,0,10,0"/>
                         <Border Style="{StaticResource Fx.SegmentBar}" Margin="0,0,14,0">
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton Style="{StaticResource Fx.Segment}" GroupName="BoqPresentation" Content="▣  Par niveau" IsChecked="{Binding BoqByLevel}"
@@ -2432,14 +2433,14 @@
                                    Foreground="{DynamicResource Fx.Muted}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
                     </DockPanel>
                 </Border>
-                <Border DockPanel.Dock="Top" Background="{DynamicResource Fx.Panel2}" BorderBrush="#FF00E5FF" BorderThickness="3,0,0,0" Padding="10,4" Margin="0,0,0,6" CornerRadius="0,8,8,0"
+                <!-- Filtre de lot actif : encadre cyan doux, comme une alerte d'information -->
+                <Border DockPanel.Dock="Top" CornerRadius="10" BorderThickness="1" BorderBrush="#6600E5FF" Background="#1400E5FF" Padding="12,6" Margin="0,0,0,8"
                         Visibility="{Binding HasLotFilter, Converter={StaticResource BoolToVis}}">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="✕ Afficher tous les lots" Command="{Binding ClearLotFilterCommand}"/>
-                        <CheckBox DockPanel.Dock="Right" IsChecked="{Binding ShowExcavations3D}" VerticalAlignment="Center" Margin="0,0,12,0"
-                                  ToolTip="Lot 01 filtré, ou ligne de fouilles choisie : les fouilles calculées sont dessinées dans les vues 3D (terre semi-transparente). Affichage seulement.">
-                            <TextBlock Text="Fouilles en 3D" Foreground="{DynamicResource Fx.Ink.Orange}"/>
-                        </CheckBox>
+                        <Button DockPanel.Dock="Right" Content="✕ Afficher tous les lots" Command="{Binding ClearLotFilterCommand}" Padding="10,3"/>
+                        <CheckBox DockPanel.Dock="Right" Content="Fouilles en 3D" IsChecked="{Binding ShowExcavations3D}" Style="{StaticResource Fx.ToggleChip}" VerticalAlignment="Center" Margin="0,0,12,0"
+                                  ToolTip="Lot 01 filtré, ou ligne de fouilles choisie : les fouilles calculées sont dessinées dans les vues 3D (terre semi-transparente). Affichage seulement."/>
+                        <Ellipse Width="8" Height="8" Fill="#FF00E5FF" VerticalAlignment="Center" Margin="0,0,9,0"/>
                         <TextBlock Text="{Binding LotFilterText}" Foreground="{DynamicResource Fx.Ink.Cyan}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </DockPanel>
                 </Border>
@@ -2449,6 +2450,11 @@
                         <RowDefinition Height="12"/>
                         <RowDefinition Height="2*"/>
                     </Grid.RowDefinitions>
+                    <!-- 0.157.0 : le bordereau dans une carte avec un titre -->
+                    <Border Grid.Row="0" Style="{StaticResource Fx.Card}">
+                    <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF21E6A1" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Bordereau" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic sur une ligne : ses éléments dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
+                    <Grid>
                     <!-- BOQ par NIVEAU (chapitres = niveaux avec leur cote, puis sous-lots) -->
                     <DataGrid x:Name="LevelBoqGrid" ItemsSource="{Binding LevelBoqView}" SelectedItem="{Binding SelectedLevelBoqRow}"
                               Visibility="{Binding BoqByLevel, Converter={StaticResource BoolToVis}}"
@@ -2471,7 +2477,7 @@
                             <DataGridTextColumn Header="Quantité" Binding="{Binding Quantity, StringFormat=N2}" Width="90" ElementStyle="{StaticResource QuantityStrong}"/>
                             <DataGridTextColumn Header="PU" Binding="{Binding UnitPrice, StringFormat=N2}" Width="90" ElementStyle="{StaticResource Price}"/>
                             <DataGridTextColumn Header="Montant" Binding="{Binding Amount, StringFormat=N2}" Width="110" ElementStyle="{StaticResource Amount}"/>
-                            <DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="110" ElementStyle="{StaticResource StatusText}"/>
+                            <DataGridTemplateColumn Header="Statut" Width="120" SortMemberPath="Status"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Rectangle Width="7" Height="7" Fill="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding Status}" Foreground="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
                             <DataGridTextColumn Header="Élém." Binding="{Binding ElementCount}" Width="50" ElementStyle="{StaticResource Number}"/>
                         </DataGrid.Columns>
                     </DataGrid>
@@ -2506,17 +2512,17 @@
                             <DataGridTextColumn Header="Quantité" Binding="{Binding Quantity, StringFormat=N2}" Width="90" ElementStyle="{StaticResource QuantityStrong}"/>
                             <DataGridTextColumn Header="PU" Binding="{Binding UnitPrice, StringFormat=N2}" Width="90" ElementStyle="{StaticResource Price}"/>
                             <DataGridTextColumn Header="Montant" Binding="{Binding Amount, StringFormat=N2}" Width="110" ElementStyle="{StaticResource Amount}"/>
-                            <DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="110" ElementStyle="{StaticResource StatusText}"/>
+                            <DataGridTemplateColumn Header="Statut" Width="120" SortMemberPath="Status"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Rectangle Width="7" Height="7" Fill="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding Status}" Foreground="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
                             <DataGridTextColumn Header="Élém." Binding="{Binding ElementCount}" Width="50" ElementStyle="{StaticResource Number}"/>
                         </DataGrid.Columns>
                     </DataGrid>
+                    </Grid>
+                    </DockPanel>
+                    </Border>
                     <GridSplitter Grid.Row="1" Style="{StaticResource Fx.Splitter}" ToolTip="Glisser pour agrandir le bordereau ou le détail"/>
-                    <Border Grid.Row="2" Style="{StaticResource Chic.Panel}" Padding="10,8,10,10">
+                    <Border Grid.Row="2" Style="{StaticResource Fx.Card}">
                     <DockPanel>
-                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,2">
-                            <Border Width="3" Height="14" CornerRadius="1.5" Background="#FF21E6A1" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="DÉTAIL DU MÉTRÉ DE L'ARTICLE CHOISI" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/>
-                        </StackPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,2"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF21E6A1" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Détail du métré de l'article choisi" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic : l’élément dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                         <TextBlock DockPanel.Dock="Top" Text="{Binding SelectedLineInfo}" TextWrapping="Wrap" Margin="11,2,2,6" Foreground="{DynamicResource Fx.Muted}"/>
                         <DataGrid x:Name="DetailGrid" ItemsSource="{Binding Contributions}" AutoGenerateColumns="False" IsReadOnly="True"
                                   HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single"
@@ -2533,7 +2539,7 @@
                                 <DataGridTextColumn Header="Niveau" Binding="{Binding Level}" Width="90"/>
                                 <DataGridTextColumn Header="Quantité" Binding="{Binding Value, StringFormat=N3}" Width="80" ElementStyle="{StaticResource Number}"/>
                                 <DataGridTextColumn Header="Unité" Binding="{Binding Unit}" Width="45"/>
-                                <DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="100" ElementStyle="{StaticResource StatusText}"/>
+                                <DataGridTemplateColumn Header="Statut" Width="110" SortMemberPath="Status"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Rectangle Width="7" Height="7" Fill="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding Status}" Foreground="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
                                 <DataGridTextColumn Header="Règle" Binding="{Binding RuleId}" Width="100"/>
                                 <DataGridTextColumn Header="Méthode / hypothèse" Binding="{Binding Method}" Width="*"/>
                             </DataGrid.Columns>

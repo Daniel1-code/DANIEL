@@ -4038,6 +4038,8 @@ Réserves et Sous-traitants mis en forme (0.154.0, visuel seulement : aucun calc
 
 Nouvel aspect des onglets Risques et réunions et Rapport de chantier (0.156.0, visuel seulement, aucun calcul ni export changé). Risques et réunions : choix de la partie (réunions, actions, risques) dans un sélecteur en pilule ; listes et fiches dans des cartes avec un titre ; date, « Diffusé par » et « Prochaine réunion » en pastilles ; « Reprendre les participants » en puce à cocher ; un petit carré de couleur devant l'état d'une réunion, le statut d'une action et la note d'un risque ; étiquettes de champs plus discrètes. Rapport de chantier : période, boutons et rédacteur dans une carte ; points d'attention dans un encadré rouge doux ; chaque partie du rapport dans une carte, ses chiffres en tuiles (rouges quand c'est une alerte). Non vérifié dans Revit.
 
+Nouvel aspect de l'onglet BOQ et retouches du tableau de bord (0.157.0, visuel seulement, aucun calcul ni export changé). BOQ : le bordereau et le détail du métré sont dans des cartes avec un titre ; la barre « Présentation » est une carte, son libellé en minuscules ; le filtre de lot actif s'affiche dans un encadré cyan doux, avec « Fouilles en 3D » en puce à cocher ; un petit carré de couleur devant chaque statut (le tri par statut fonctionne toujours). Tableau de bord : même police (Bahnschrift) pour l'écart de « Ce qui a changé », le titre « Simulation 4D » et les en-têtes de l'extrait du BOQ ; tout le reste est inchangé. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
