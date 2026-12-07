@@ -2562,13 +2562,13 @@
                     </StackPanel>
                 </Border>
                 <!-- Controle de la maquette selon la charte de modelisation DanCI -->
-                <Border DockPanel.Dock="Top" Margin="4,0,4,8" CornerRadius="10" Padding="14,10" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1"
-                        Background="{DynamicResource Fx.Chic.Panel}">
+                <!-- 0.160.0 : controle de la maquette et liste des constats dans des cartes -->
+                <Border DockPanel.Dock="Top" Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Margin="8,6,8,8" Padding="14,10">
                     <Expander IsExpanded="True" Foreground="{DynamicResource Fx.Chic.Text}">
                         <Expander.Header>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="CONTRÔLE DE LA MAQUETTE" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                                <TextBlock Text="{Binding ModelCheckScore}" FontFamily="Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFFC233" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Contrôle de la maquette" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                <TextBlock Text="{Binding ModelCheckScore}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                 <Border Width="160" Height="8" CornerRadius="4" Background="{DynamicResource Fx.Chic.Track}" VerticalAlignment="Center" Margin="0,0,12,0">
                                     <Border Width="{Binding ModelCheckBar}" HorizontalAlignment="Left" CornerRadius="4" Background="{Binding ModelCheckColor}"/>
                                 </Border>
@@ -2582,7 +2582,7 @@
                             <ItemsControl ItemsSource="{Binding CharterChecks}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Fx.Line}" Padding="2,3" ToolTip="{Binding Tooltip}">
+                                        <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Padding="2,4" ToolTip="{Binding Tooltip}">
                                             <DockPanel>
                                                 <Button DockPanel.Dock="Right" Content="Sélectionner" MinWidth="0" Padding="8,1" Margin="8,0,0,0"
                                                         Command="{Binding DataContext.SelectCharterCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
@@ -2602,6 +2602,9 @@
                         </ScrollViewer>
                     </Expander>
                 </Border>
+                <Border Style="{StaticResource Fx.Card}" Margin="8,0,8,8">
+                <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFFC233" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Erreurs et avertissements" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic sur une ligne : les éléments dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                 <DataGrid x:Name="AuditGrid" ItemsSource="{Binding FindingsView}" AutoGenerateColumns="False" IsReadOnly="True"
                           HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single">
                     <DataGrid.InputBindings>
@@ -2620,11 +2623,16 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Gravité" Binding="{Binding Severity}" Width="120">
-                            <DataGridTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{Binding SeverityColor}"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
-                            </DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
+                        <DataGridTemplateColumn Header="Gravité" Width="130" SortMemberPath="Severity">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Rectangle Width="7" Height="7" Fill="{Binding SeverityColor}" VerticalAlignment="Center" Margin="0,1,7,0"/>
+                                        <TextBlock Text="{Binding Severity}" Foreground="{Binding SeverityColor}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="170"/>
                         <DataGridTextColumn Header="Élém." Binding="{Binding ElementCount}" Width="50" ElementStyle="{StaticResource Number}"/>
                         <DataGridTextColumn Header="Constat" Binding="{Binding Message}" Width="*">
@@ -2634,6 +2642,8 @@
                         </DataGridTextColumn>
                     </DataGrid.Columns>
                 </DataGrid>
+                </DockPanel>
+                </Border>
                 </DockPanel>
             </TabItem>
 
@@ -6814,11 +6824,8 @@
                                 <TextBlock Text="{Binding RejectedText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,6">
-                            <TextBlock Text="Délai de visa (jours)" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBox Text="{Binding VisaDelay, UpdateSourceTrigger=LostFocus}" Width="50"
-                                     ToolTip="Nombre de jours prévus au marché pour viser un document. Vide : aucun retard n'est calculé."/>
-                        </StackPanel>
+                        <Border Style="{StaticResource Fx.Field}" VerticalAlignment="Center" Margin="14,0,10,0"><StackPanel Orientation="Horizontal"><TextBlock Text="Délai de visa (jours)" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBox Text="{Binding VisaDelay, UpdateSourceTrigger=LostFocus}" Width="50" Margin="0,2"
+                                     ToolTip="Nombre de jours prévus au marché pour viser un document. Vide : aucun retard n'est calculé."/></StackPanel></Border>
                     </WrapPanel></Border>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
                     <Grid>
@@ -6826,13 +6833,16 @@
                             <ColumnDefinition Width="3*"/>
                             <ColumnDefinition Width="2*"/>
                         </Grid.ColumnDefinitions>
-                        <DockPanel Grid.Column="0" Margin="0,0,10,0">
-                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                                <TextBlock Text="Envoyé le" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <TextBox Text="{Binding NewDocDate, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,8,0"/>
-                                <Button Content="Nouveau document" Command="{Binding NewDocumentCommand}" Tag="primary" Padding="10,3" Margin="0,0,16,0"/>
-                                <TextBlock Text="Afficher" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <ComboBox ItemsSource="{Binding Source={x:Static vm:DocumentsViewModel.Filters}}" SelectedIndex="{Binding FilterIndex}" Width="170"/>
+                        <!-- 0.160.0 : a gauche le registre, a droite la fiche du document choisi, chacun dans une carte -->
+                        <Border Grid.Column="0" Style="{StaticResource Fx.Card}" Margin="0,0,10,0">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF7CE0C3" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Registre des documents" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                <Border Style="{StaticResource Fx.Field}"><StackPanel Orientation="Horizontal"><TextBlock Text="Envoyé le" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBox Text="{Binding NewDocDate, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,2"/></StackPanel></Border>
+                                <Button Content="Nouveau document" Command="{Binding NewDocumentCommand}" Tag="primary" Padding="10,3" Margin="0,0,0,5"/>
+                                <Rectangle Style="{StaticResource Fx.BarSep}" Margin="12,0,12,5"/>
+                                <TextBlock Text="Afficher" Style="{StaticResource Fx.CellLabel}" VerticalAlignment="Center" Margin="0,0,8,5"/>
+                                <ComboBox ItemsSource="{Binding Source={x:Static vm:DocumentsViewModel.Filters}}" SelectedIndex="{Binding FilterIndex}" Width="170" Margin="0,0,0,5"/>
                             </WrapPanel>
                             <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
                                 <DataGrid.Columns>
@@ -6844,16 +6854,19 @@
                                     <DataGridTemplateColumn Header="Visa" Width="1.4*">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <TextBlock Text="{Binding Visa}" FontWeight="SemiBold" Foreground="{Binding VisaColor, Converter={StaticResource Ink}}"/>
+                                                <StackPanel Orientation="Horizontal"><Rectangle Width="7" Height="7" Fill="{Binding VisaColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding Visa}" FontWeight="SemiBold" Foreground="{Binding VisaColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/></StackPanel>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
-                        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        </Border>
+                        <Border Grid.Column="1" Style="{StaticResource Fx.Card}" Padding="14,10,6,10">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="0,0,8,0">
-                                <TextBlock Text="{Binding DocumentTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding DocumentTitle}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
+                                <Rectangle Height="1" Fill="{DynamicResource Fx.Chic.Edge}" Margin="0,8,0,2"/>
                                 <StackPanel Visibility="{Binding HasDocument, Converter={StaticResource BoolToVis}}">
                                     <TextBlock Text="{Binding CurrentText}" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource Fx.Muted}"/>
                                     <Grid Margin="0,4,0,0">
@@ -6863,26 +6876,26 @@
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock Text="Code (ex. GO-PL-101)" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBlock Text="Code (ex. GO-PL-101)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
                                             <TextBox Text="{Binding Code, UpdateSourceTrigger=LostFocus}"/>
-                                            <TextBlock Text="Type" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBlock Text="Type" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
                                             <ComboBox IsEditable="True" ItemsSource="{Binding Source={x:Static vm:DocumentsViewModel.Kinds}}" Text="{Binding Kind, UpdateSourceTrigger=LostFocus}"/>
-                                            <TextBlock Text="Niveau" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBlock Text="Niveau" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
                                             <ComboBox IsEditable="True" ItemsSource="{Binding Levels}" Text="{Binding Level, UpdateSourceTrigger=LostFocus}"/>
-                                            <TextBlock Text="Viseur (bureau de contrôle, MOE...)" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBlock Text="Viseur (bureau de contrôle, MOE...)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
                                             <TextBox Text="{Binding Reviewer, UpdateSourceTrigger=LostFocus}"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
-                                            <TextBlock Text="Titre" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBlock Text="Titre" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
                                             <TextBox Text="{Binding Title, UpdateSourceTrigger=LostFocus}"/>
-                                            <TextBlock Text="Lot" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBlock Text="Lot" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
                                             <ComboBox IsEditable="True" ItemsSource="{Binding Lots}" Text="{Binding Lot, UpdateSourceTrigger=LostFocus}"/>
-                                            <TextBlock Text="Auteur (émetteur)" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBlock Text="Auteur (émetteur)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
                                             <TextBox Text="{Binding Author, UpdateSourceTrigger=LostFocus}"/>
                                         </StackPanel>
                                     </Grid>
 
-                                    <TextBlock Text="Visa de l'indice en cours" FontWeight="Bold" Margin="0,12,0,2"/>
+                                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Chic.Edge}" Margin="0,14,0,0" Padding="0,12,0,0"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF7CE0C3" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Visa de l'indice en cours" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel></Border>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
@@ -6895,20 +6908,18 @@
                                         <TextBox Grid.Column="2" Text="{Binding VisaBy, UpdateSourceTrigger=PropertyChanged}" ToolTip="Qui a visé"/>
                                         <TextBox Grid.Column="4" Text="{Binding VisaDate, UpdateSourceTrigger=PropertyChanged}" ToolTip="Date du visa (jj/mm/aaaa)"/>
                                     </Grid>
-                                    <TextBlock Text="Observations (obligatoires pour VAO et refus)" Margin="0,6,0,2"/>
+                                    <TextBlock Text="Observations (obligatoires pour VAO et refus)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
                                     <TextBox Text="{Binding VisaComments, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="50"/>
-                                    <Button Content="Enregistrer le visa" Command="{Binding VisaCommand}" Tag="primary" Padding="10,3" Margin="0,6,0,0" HorizontalAlignment="Left"/>
+                                    <Button Content="Enregistrer le visa" Command="{Binding VisaCommand}" Tag="primary" Padding="10,3" Margin="0,8,0,0" HorizontalAlignment="Left"/>
 
-                                    <TextBlock Text="Nouvel indice (document modifié et renvoyé)" FontWeight="Bold" Margin="0,12,0,2"/>
+                                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Chic.Edge}" Margin="0,14,0,0" Padding="0,12,0,0"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF7CE0C3" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Nouvel indice" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   document modifié et renvoyé" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
                                     <WrapPanel>
-                                        <TextBlock Text="Envoyé le" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                        <TextBox Text="{Binding NewRevDate, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,8,0"/>
-                                        <TextBlock Text="Objet" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                        <TextBox Text="{Binding NewRevNote, UpdateSourceTrigger=PropertyChanged}" Width="180" Margin="0,0,8,0"/>
-                                        <Button Content="Envoyer l'indice suivant" Command="{Binding NewRevisionCommand}" Padding="8,3"/>
+                                        <Border Style="{StaticResource Fx.Field}"><StackPanel Orientation="Horizontal"><TextBlock Text="Envoyé le" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBox Text="{Binding NewRevDate, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,2"/></StackPanel></Border>
+                                        <Border Style="{StaticResource Fx.Field}"><StackPanel Orientation="Horizontal"><TextBlock Text="Objet" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBox Text="{Binding NewRevNote, UpdateSourceTrigger=PropertyChanged}" Width="180" Margin="0,2"/></StackPanel></Border>
+                                        <Button Content="Envoyer l'indice suivant" Command="{Binding NewRevisionCommand}" Padding="10,3" Margin="0,0,0,5"/>
                                     </WrapPanel>
 
-                                    <TextBlock Text="Historique des indices" FontWeight="Bold" Margin="0,12,0,2"/>
+                                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Chic.Edge}" Margin="0,14,0,0" Padding="0,12,0,0"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF7CE0C3" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Historique des indices" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel></Border>
                                     <DataGrid ItemsSource="{Binding Revisions}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="220">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Ind." Binding="{Binding Index}" Width="40"/>
@@ -6919,14 +6930,15 @@
                                             <DataGridTextColumn Header="Observations" Binding="{Binding Comments}" Width="*"/>
                                         </DataGrid.Columns>
                                     </DataGrid>
-                                    <WrapPanel Margin="0,8,0,0">
-                                        <Button Content="Supprimer le dernier indice" Command="{Binding DeleteRevisionCommand}" Padding="8,3" Margin="0,0,8,0"/>
-                                        <Button Content="Supprimer le document" Command="{Binding DeleteDocumentCommand}" Padding="8,3"
+                                    <WrapPanel Margin="0,12,0,0">
+                                        <Button Content="Supprimer le dernier indice" Command="{Binding DeleteRevisionCommand}" Padding="10,3" Margin="0,0,6,0"/>
+                                        <Button Content="Supprimer le document" Command="{Binding DeleteDocumentCommand}" Padding="10,3"
                                                 ToolTip="Possible seulement si le document n'a jamais été visé (l'historique des visas est gardé)."/>
                                     </WrapPanel>
                                 </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
+                        </Border>
                     </Grid>
                 </DockPanel>
                 </DockPanel>

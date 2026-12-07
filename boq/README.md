@@ -4044,6 +4044,8 @@ Planning et Suivi de chantier harmonisés (0.158.0, visuel seulement, aucun calc
 
 Situations de travaux et Paramètres du projet harmonisés (0.159.0, visuel seulement, aucun calcul, export ni réglage changé). Situations : titre en Bahnschrift ; « Clauses du marché », « Décompte de la situation », « Situations enregistrées » et « Articles du marché » en minuscules avec une barre de couleur ; tableau des articles dans une carte ; montants importants et numéros de situation en Bahnschrift. Paramètres du projet : chaque bloc de réglages (terrassements, majorations, devise, page de garde…) est une carte qui suit le thème choisi, titre en Bahnschrift précédé d'une barre orange ; titres des pages (Modèles de devis, Réglages du métré, Échéancier, Style de l'interface, Couleur de fond, Licence) en grand et fin ; étiquettes plus discrètes. Non vérifié dans Revit.
 
+Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement, aucun calcul ni export changé). Plans et documents : le registre à gauche et la fiche du document à droite, chacun dans une carte ; délai de visa, dates et objet en pastilles ; petit carré de couleur devant le visa ; sous-parties (visa de l'indice en cours, nouvel indice, historique) séparées par un filet avec un titre ; étiquettes plus discrètes. Audit : « Contrôle de la maquette » et « Erreurs et avertissements » dans des cartes titrées ; note en Bahnschrift ; petit carré de couleur devant la gravité (le tri par gravité fonctionne toujours). Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
