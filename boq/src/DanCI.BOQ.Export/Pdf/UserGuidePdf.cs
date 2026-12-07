@@ -1500,6 +1500,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "Version 0.163.0 : nouvel aspect des onglets Exclus et Matériaux (en-têtes et tableaux en cartes, résumé des éléments génériques en cadre ambre). Les calculs ne changent pas.");
                 Bullets(col, "Version 0.164.0 : nouvel aspect des onglets Niveaux, BOQ descriptif et Temps unitaires ; tous les onglets ont maintenant le même style. Les calculs ne changent pas.");
                 Bullets(col, "Version 0.165.0 : l'écran d'ouverture n'a plus de quadrillage derrière l'animation ; le style clair est plus contrasté (fond gris-bleu, cartes blanches, textes plus foncés, couleurs plus vives). Le style sombre et les calculs ne changent pas.");
+                Bullets(col, "Version 0.166.0 : l'écran d'ouverture montre ce que fait DanCI (bâtiment qui se construit par niveau, bordereau qui se remplit, étapes Maquette › Métré › Prix › Devis › Planning 4D › Suivi). Un clic le passe toujours.");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,

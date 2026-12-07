@@ -7107,6 +7107,22 @@
         <TextBlock x:Name="SplashVersion" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="60,0,0,32" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" Foreground="#FF4F6A92" IsHitTestVisible="False"/>
         <TextBlock Text="Revit 2025 – 2027" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,60,32" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" Foreground="#FF4F6A92" IsHitTestVisible="False"/>
 
+        <!--
+          0.166.0 : l'ouverture montre ce que fait DanCI (dessins remplis par le code, sans aucun chiffre) :
+          a gauche un batiment qui se construit niveau par niveau (la maquette lue par niveau), a droite un
+          bordereau dont les lots se remplissent (le BOQ), sous le titre les etapes qui s'allument une a une.
+        -->
+        <Grid IsHitTestVisible="False">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="560"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Viewbox Grid.Column="0" MaxWidth="300" MaxHeight="330" Margin="24,0,8,0" Stretch="Uniform">
+                <Canvas x:Name="SplashBuild" Width="240" Height="300"/>
+            </Viewbox>
+            <Viewbox Grid.Column="2" MaxWidth="320" MaxHeight="330" Margin="8,0,24,0" Stretch="Uniform">
+                <Border x:Name="SplashBoqCard" Width="260" CornerRadius="10" BorderThickness="1" BorderBrush="#4422E4FF" Background="#120A1A3A" Padding="14,12" Opacity="0">
+                    <StackPanel x:Name="SplashBoq"/>
+                </Border>
+            </Viewbox>
+        </Grid>
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
             <Grid Width="240" Height="240" HorizontalAlignment="Center">
                 <!-- Onde de choc a la fin du chargement -->
@@ -7143,7 +7159,9 @@
                 <TextBlock Text="C" Foreground="#FF22E4FF"><TextBlock.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="24" ShadowDepth="0" Opacity="0.7"/></TextBlock.Effect></TextBlock>
                 <TextBlock Text="I" Foreground="#FF22E4FF"><TextBlock.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="24" ShadowDepth="0" Opacity="0.7"/></TextBlock.Effect></TextBlock>
             </StackPanel>
-            <TextBlock Text="Métré &amp; BOQ depuis votre maquette Revit" FontSize="16" Foreground="#FFB9CBE6" HorizontalAlignment="Center" Margin="0,6,0,18"/>
+            <TextBlock Text="Métré &amp; BOQ depuis votre maquette Revit" FontSize="16" Foreground="#FFB9CBE6" HorizontalAlignment="Center" Margin="0,6,0,12"/>
+            <!-- 0.166.0 : les etapes de DanCI qui s'allument une a une pendant le chargement -->
+            <WrapPanel x:Name="SplashSteps" HorizontalAlignment="Center" Margin="0,0,0,16" MaxWidth="560" IsHitTestVisible="False"/>
             <Grid Width="240" Height="10" HorizontalAlignment="Center">
                 <Border Height="3" CornerRadius="2" Background="#1FFFFFFF"/>
                 <Border x:Name="SplashBar" Width="0" Height="3" HorizontalAlignment="Left" CornerRadius="2">
@@ -7162,7 +7180,7 @@
                     <Ellipse.Effect><DropShadowEffect Color="#FFFFB45C" BlurRadius="16" ShadowDepth="0" Opacity="1"/></Ellipse.Effect>
                 </Ellipse>
             </Grid>
-            <TextBlock Text="Préparation de l'espace de travail…" FontSize="12.5" Foreground="#FF5F7AA3" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+            <TextBlock x:Name="SplashStatus" Text="Préparation de l'espace de travail…" FontSize="12.5" Foreground="#FF5F7AA3" HorizontalAlignment="Center" Margin="0,10,0,0"/>
         </StackPanel>
     </Grid>
     </Grid>
