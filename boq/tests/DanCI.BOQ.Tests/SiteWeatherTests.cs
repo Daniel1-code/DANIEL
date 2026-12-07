@@ -57,5 +57,45 @@ namespace DanCI.BOQ.Tests
             Assert.Equal(WeatherKind.Storm, SiteWeather.FromWmo(95));
             Assert.Equal(WeatherKind.Sun, SiteWeather.FromWmo(0));
         }
+
+        [Fact]
+        public void Previsions_sur_7_jours_et_conseils_travaux()
+        {
+            var site = new SiteLocationInfo { Latitude = 5.3599, Longitude = -4.0083, PlaceName = "Abidjan" };
+            string url = SiteWeather.OpenMeteoUrl(site);
+            Assert.Contains("daily=weather_code", url);
+            Assert.Contains("forecast_days=7", url);
+
+            string json = "{\"daily\":{\"time\":[\"2027-03-02\",\"2027-03-03\",\"2027-03-04\",\"2027-03-05\"]," +
+                          "\"weather_code\":[1,63,3,null]," +
+                          "\"temperature_2m_max\":[31.2,28.0,36.5,null],\"temperature_2m_min\":[24.1,23.0,26.0,null]," +
+                          "\"precipitation_sum\":[0,12.4,0,null],\"precipitation_probability_max\":[10,90,5,null]," +
+                          "\"wind_speed_10m_max\":[14,22,55,null]}}";
+            var days = SiteWeather.ParseOpenMeteoDaily(json);
+            Assert.Equal(4, days.Count);
+
+            Assert.Equal(WeatherKind.Sun, days[0].Kind);
+            Assert.True(days[0].Favorable);
+            Assert.Equal("Favorable aux travaux extérieurs", days[0].Advice);
+            Assert.Equal("24° / 31°", days[0].TempText);
+
+            Assert.Equal(WeatherKind.Rain, days[1].Kind);
+            Assert.False(days[1].Favorable);
+            Assert.Contains("coulage du béton", days[1].Advice);
+            Assert.Equal("Pluie 90 % · 12,4 mm", days[1].RainText);
+
+            Assert.Equal(WeatherKind.Wind, days[2].Kind);                                    // nuageux + 55 km/h
+            Assert.Contains("Vent fort", days[2].Advice);
+            Assert.Contains("forte chaleur", days[2].Advice);
+
+            Assert.Equal(WeatherKind.Unknown, days[3].Kind);                                 // rien dans la reponse : rien d'invente
+            Assert.False(days[3].Favorable);
+            Assert.Equal("Prévision incomplète", days[3].Advice);
+            Assert.Equal("—", days[3].TempText);
+
+            Assert.Empty(SiteWeather.ParseOpenMeteoDaily("{ pas du json"));
+            Assert.Empty(SiteWeather.ParseOpenMeteoDaily("{\"current\":{}}"));
+            Assert.Contains("Froid", SiteWeather.AdviceFor(WeatherKind.Cloud, 2, 9, 0, 0, 10).Advice);
+        }
     }
 }

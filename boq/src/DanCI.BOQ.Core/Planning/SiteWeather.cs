@@ -42,10 +42,45 @@ namespace DanCI.BOQ.Core.Planning
         public string Detail { get; set; }
         public double? TemperatureC { get; set; }
         public double? WindKmh { get; set; }
+        public double? HumidityPct { get; set; }
+        public double? RainMm { get; set; }
         public bool IsKnown => Kind != WeatherKind.Unknown;
         public string Icon => SiteWeather.IconOf(Kind);
 
         public static WeatherInfo NotRecorded(string detail) => new WeatherInfo { Kind = WeatherKind.Unknown, Text = "Météo non saisie", Detail = detail };
+    }
+
+    /// <summary>
+    /// Prevision d'un jour (0.167.0), lue dans la reponse d'Open-Meteo, avec un conseil travaux tire de reperes
+    /// indicatifs (pluie, vent, chaleur, froid). Une valeur absente de la reponse reste absente : rien n'est suppose.
+    /// </summary>
+    public sealed class DayForecast
+    {
+        private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+        public DateTime Date { get; set; }
+        public WeatherKind Kind { get; set; }
+        public double? MinC { get; set; }
+        public double? MaxC { get; set; }
+        public double? RainMm { get; set; }
+        public double? RainChancePct { get; set; }
+        public double? WindMaxKmh { get; set; }
+        /// <summary>Conseil travaux du jour (reperes indicatifs).</summary>
+        public string Advice { get; set; }
+        /// <summary>Jour favorable aux travaux exterieurs d'apres ces reperes.</summary>
+        public bool Favorable { get; set; }
+
+        public string Icon => SiteWeather.IconOf(Kind);
+        public string Name => SiteWeather.NameOf(Kind);
+        public string DayText => Date.Date == DateTime.Today ? "Aujourd'hui" : Date.Date == DateTime.Today.AddDays(1) ? "Demain" : Fr.TextInfo.ToTitleCase(Date.ToString("ddd dd/MM", Fr));
+        public string TempText => (MinC.HasValue || MaxC.HasValue)
+            ? (MinC.HasValue ? MinC.Value.ToString("0", Fr) + "°" : "—") + " / " + (MaxC.HasValue ? MaxC.Value.ToString("0", Fr) + "°" : "—")
+            : "—";
+        public string RainText => RainChancePct.HasValue || RainMm.HasValue
+            ? "Pluie " + (RainChancePct.HasValue ? RainChancePct.Value.ToString("0", Fr) + " %" : string.Empty) +
+              (RainMm.HasValue && RainMm.Value > 0 ? (RainChancePct.HasValue ? " · " : string.Empty) + RainMm.Value.ToString("0.#", Fr) + " mm" : string.Empty)
+            : "Pluie —";
+        public string WindText => WindMaxKmh.HasValue ? "Vent " + WindMaxKmh.Value.ToString("0", Fr) + " km/h" : "Vent —";
+        public string AdviceColor => Favorable ? "#FF21E6A1" : "#FFFFC233";
     }
 
     /// <summary>
@@ -159,7 +194,9 @@ namespace DanCI.BOQ.Core.Planning
             if (site == null || !site.IsValid) throw new ArgumentException("Emplacement du projet inconnu.");
             var inv = CultureInfo.InvariantCulture;
             return "https://api.open-meteo.com/v1/forecast?latitude=" + site.Latitude.ToString("0.####", inv) + "&longitude=" + site.Longitude.ToString("0.####", inv) +
-                   "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,precipitation&timezone=auto";
+                   "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,precipitation" +
+                   "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max" +
+                   "&forecast_days=7&timezone=auto";
         }
 
         /// <summary>Code meteo OMM (WMO) d'Open-Meteo vers le genre de temps.</summary>
@@ -202,6 +239,8 @@ namespace DanCI.BOQ.Core.Planning
                         Kind = kind,
                         TemperatureC = temp,
                         WindKmh = wind,
+                        HumidityPct = hum,
+                        RainMm = rain,
                         Text = NameOf(kind) + (temp.HasValue ? " · " + temp.Value.ToString("0", Fr) + " °C" : string.Empty),
                         Detail = "En direct (Open-Meteo, " + when + ") à " + (site?.Text ?? "l'emplacement du projet") + (parts.Count > 0 ? " : " + string.Join(", ", parts) : string.Empty) + "."
                     };
@@ -211,6 +250,76 @@ namespace DanCI.BOQ.Core.Planning
             {
                 return null;
             }
+        }
+
+        // ------------------------------------------------------------------ Previsions (0.167.0)
+        /// <summary>Reperes indicatifs du conseil travaux (a confirmer par le conducteur de travaux).</summary>
+        public const double RainChanceLimitPct = 60, RainMmLimit = 5, WindLimitKmh = 50, HeatLimitC = 35, ColdLimitC = 5;
+
+        /// <summary>Conseil travaux d'un jour, d'apres les reperes ci-dessus ; « favorable » seulement si rien ne gene.</summary>
+        public static (string Advice, bool Favorable) AdviceFor(WeatherKind kind, double? minC, double? maxC, double? rainMm, double? rainChance, double? windMax)
+        {
+            var notes = new List<string>();
+            bool rainy = kind == WeatherKind.Storm || kind == WeatherKind.HeavyRain || rainChance >= RainChanceLimitPct || rainMm >= RainMmLimit;
+            if (kind == WeatherKind.Storm) notes.Add("orage : travaux en hauteur et grue à arrêter");
+            if (rainy) notes.Add("pluie : coulage du béton et enduits extérieurs déconseillés");
+            if (windMax >= WindLimitKmh || kind == WeatherKind.Wind) notes.Add("vent fort : levage et travaux en hauteur à éviter");
+            if (maxC >= HeatLimitC || kind == WeatherKind.Heat) notes.Add("forte chaleur : arroser le béton (cure), pauses à l'ombre");
+            if (minC <= ColdLimitC) notes.Add("froid : protéger le béton frais");
+            if (kind == WeatherKind.Dust) notes.Add("poussière : protéger les yeux, bâcher les matériaux");
+            if (kind == WeatherKind.Fog) notes.Add("brouillard : prudence pour les engins");
+            if (notes.Count == 0)
+            {
+                bool anyValue = kind != WeatherKind.Unknown || minC.HasValue || maxC.HasValue || rainMm.HasValue || rainChance.HasValue || windMax.HasValue;
+                return anyValue ? ("Favorable aux travaux extérieurs", true) : ("Prévision incomplète", false);
+            }
+            string s = string.Join(" ; ", notes);
+            return (char.ToUpper(s[0], Fr) + s.Substring(1), false);
+        }
+
+        /// <summary>Previsions jour par jour de la reponse d'Open-Meteo (bloc « daily ») ; liste vide si absent ou illisible.</summary>
+        public static List<DayForecast> ParseOpenMeteoDaily(string json)
+        {
+            var days = new List<DayForecast>();
+            try
+            {
+                using (JsonDocument doc = JsonDocument.Parse(json ?? string.Empty))
+                {
+                    if (!doc.RootElement.TryGetProperty("daily", out JsonElement d) || !d.TryGetProperty("time", out JsonElement times) || times.ValueKind != JsonValueKind.Array)
+                        return days;
+                    double? At(string name, int i)
+                    {
+                        if (!d.TryGetProperty(name, out JsonElement arr) || arr.ValueKind != JsonValueKind.Array || i >= arr.GetArrayLength()) return null;
+                        JsonElement v = arr[i];
+                        return v.ValueKind == JsonValueKind.Number ? v.GetDouble() : (double?)null;
+                    }
+                    for (int i = 0; i < times.GetArrayLength(); i++)
+                    {
+                        if (times[i].ValueKind != JsonValueKind.String ||
+                            !DateTime.TryParse(times[i].GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date)) continue;
+                        double? code = At("weather_code", i);
+                        var f = new DayForecast
+                        {
+                            Date = date.Date,
+                            Kind = code.HasValue ? FromWmo((int)code.Value) : WeatherKind.Unknown,
+                            MinC = At("temperature_2m_min", i),
+                            MaxC = At("temperature_2m_max", i),
+                            RainMm = At("precipitation_sum", i),
+                            RainChancePct = At("precipitation_probability_max", i),
+                            WindMaxKmh = At("wind_speed_10m_max", i)
+                        };
+                        if (f.Kind == WeatherKind.Sun && f.MaxC >= 38) f.Kind = WeatherKind.Heat;
+                        if ((f.Kind == WeatherKind.Sun || f.Kind == WeatherKind.Cloud) && f.WindMaxKmh >= WindLimitKmh) f.Kind = WeatherKind.Wind;
+                        (f.Advice, f.Favorable) = AdviceFor(f.Kind, f.MinC, f.MaxC, f.RainMm, f.RainChancePct, f.WindMaxKmh);
+                        days.Add(f);
+                    }
+                }
+            }
+            catch (JsonException)
+            {
+                days.Clear();
+            }
+            return days;
         }
     }
 }

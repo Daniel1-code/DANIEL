@@ -291,6 +291,8 @@ namespace DanCI.BOQ.UI.ViewModels
                 else
                 {
                     live = w;
+                    Forecast = SiteWeather.ParseOpenMeteoDaily(json);   // 0.167.0
+                    liveAt = DateTime.Now;
                     liveStatus = null;
                     Stop();
                     Week = WeekMax;   // la meteo en direct se lit sur le batiment d'aujourd'hui
@@ -311,8 +313,69 @@ namespace DanCI.BOQ.UI.ViewModels
 
         private void RaiseWeather()
         {
-            foreach (string n in new[] { nameof(WeatherKind), nameof(WeatherIcon), nameof(WeatherTitle), nameof(WeatherSource), nameof(WeatherDetail), nameof(SiteText), nameof(LiveTip) })
+            foreach (string n in new[] { nameof(WeatherKind), nameof(WeatherIcon), nameof(WeatherTitle), nameof(WeatherSource), nameof(WeatherDetail), nameof(SiteText), nameof(LiveTip),
+                                         nameof(Forecast), nameof(HasForecast), nameof(NoForecast), nameof(LiveFacts), nameof(LiveStatusText), nameof(WeatherHeadline),
+                                         nameof(DiaryWeatherText), nameof(FavorableDaysText), nameof(LiveButtonText) })
                 Raise(n);
+        }
+
+        // ---- 0.167.0 : cadre « Meteo du chantier » du tableau de bord (previsions a 7 jours, conseils travaux)
+        private DateTime? liveAt;
+
+        /// <summary>Previsions des prochains jours (Open-Meteo), vides tant que la meteo en direct n'a pas ete demandee.</summary>
+        public List<DayForecast> Forecast { get; private set; } = new List<DayForecast>();
+        public bool HasForecast => Forecast.Count > 0;
+        public bool NoForecast => !HasForecast;
+
+        /// <summary>Temps actuel en grand : en direct si demande, sinon la derniere semaine du journal.</summary>
+        public string WeatherHeadline
+        {
+            get
+            {
+                if (live != null) return live.Icon + "  " + live.Text;
+                WeatherInfo recent = SiteWeather.FromDiary(diary, DateTime.Today.AddDays(-6), DateTime.Today);
+                return recent.IsKnown ? recent.Icon + "  " + recent.Text : "Météo non connue";
+            }
+        }
+
+        /// <summary>Releves du temps actuel (seulement ceux donnes par le service).</summary>
+        public string LiveFacts
+        {
+            get
+            {
+                if (live == null) return "Cliquez « Météo en direct » pour le temps actuel et les prévisions des 7 prochains jours à l'emplacement du projet.";
+                var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+                var parts = new List<string>();
+                if (live.WindKmh.HasValue) parts.Add("Vent " + live.WindKmh.Value.ToString("0", fr) + " km/h");
+                if (live.HumidityPct.HasValue) parts.Add("Humidité " + live.HumidityPct.Value.ToString("0", fr) + " %");
+                if (live.RainMm.HasValue) parts.Add("Pluie " + live.RainMm.Value.ToString("0.#", fr) + " mm");
+                return (parts.Count > 0 ? string.Join("   ·   ", parts) : "Relevés non fournis") +
+                       (liveAt.HasValue ? "   —   demandé à " + liveAt.Value.ToString("HH:mm", fr) : string.Empty);
+            }
+        }
+
+        public string LiveStatusText => liveStatus ?? string.Empty;
+        public string LiveButtonText => live == null ? "Météo en direct" : "Actualiser";
+
+        /// <summary>Ce que le journal de chantier dit des 7 derniers jours.</summary>
+        public string DiaryWeatherText
+        {
+            get
+            {
+                WeatherInfo recent = SiteWeather.FromDiary(diary, DateTime.Today.AddDays(-6), DateTime.Today);
+                return recent.IsKnown ? "Journal, 7 derniers jours : " + recent.Text + ". " + recent.Detail
+                                      : "Journal de chantier : " + (string.IsNullOrEmpty(recent.Detail) ? "météo non notée." : recent.Detail);
+            }
+        }
+
+        public string FavorableDaysText
+        {
+            get
+            {
+                if (!HasForecast) return string.Empty;
+                int ok = Forecast.Count(f => f.Favorable);
+                return ok + " jour" + (ok > 1 ? "s" : string.Empty) + " favorable" + (ok > 1 ? "s" : string.Empty) + " sur " + Forecast.Count + " aux travaux extérieurs";
+            }
         }
 
         /// <summary>Avancement de chaque niveau a la semaine choisie (null = batiment complet / pas de planning).</summary>

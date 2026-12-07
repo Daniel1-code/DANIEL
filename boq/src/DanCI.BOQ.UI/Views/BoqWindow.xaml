@@ -1949,6 +1949,66 @@
                                 </Grid>
                             </Grid>
 
+                            <!-- METEO DU CHANTIER (0.167.0) : temps actuel, previsions a 7 jours et conseils travaux.
+                                 Internet (Open-Meteo) seulement sur clic ; sans clic : ce que dit le journal de chantier. Rien n'est invente. -->
+                            <Border Style="{StaticResource Chic.Panel}" Margin="0,6,0,4" Visibility="{Binding Scene.HasData, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <v:SectionTitle Title="Météo du chantier" Subtitle="Temps actuel, 7 prochains jours et conseils pour les travaux extérieurs" Accent="#FF4DA3FF" Icon="{x:Static vm:NavIcons.Diary}" Chip="Open-Meteo · sur demande"/>
+                                    <Grid Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <!-- Temps actuel -->
+                                        <Border Style="{StaticResource Fx.Card}" Padding="14,10">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Scene.WeatherHeadline}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="20" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Scene.LiveFacts}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" Foreground="{DynamicResource Fx.Chic.Sub}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                                <TextBlock Text="{Binding Scene.DiaryWeatherText}" FontSize="11" Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                                <TextBlock Text="{Binding Scene.SiteText}" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                                    <Button Content="{Binding Scene.LiveButtonText}" Command="{Binding Scene.LiveCommand}" Tag="primary"
+                                                            ToolTip="{Binding Scene.LiveTip}" ToolTipService.ShowOnDisabled="True"/>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Scene.LiveStatusText}" FontSize="10.5" Foreground="{DynamicResource Fx.Ink.Amber}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <!-- Previsions des 7 prochains jours -->
+                                        <Border Grid.Column="2" Style="{StaticResource Fx.Card}" Padding="12,10">
+                                            <DockPanel>
+                                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Scene.FavorableDaysText}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" Foreground="{DynamicResource Fx.Ink.Green}" VerticalAlignment="Center"/>
+                                                    <StackPanel Orientation="Horizontal"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF4DA3FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Prévisions des 7 prochains jours" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
+                                                </DockPanel>
+                                                <TextBlock DockPanel.Dock="Bottom" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                                           Text="Conseils d'après des repères indicatifs : pluie à partir de 60 % ou 5 mm, vent à partir de 50 km/h, chaleur à partir de 35 °C, froid à 5 °C ou moins. À confirmer par le conducteur de travaux."/>
+                                                <Grid>
+                                                    <TextBlock Text="Aucune prévision pour l'instant : cliquez « Météo en direct » (internet). Seules les coordonnées du projet sont envoyées."
+                                                               Visibility="{Binding Scene.NoForecast, Converter={StaticResource BoolToVis}}"
+                                                               FontSize="11.5" Foreground="{DynamicResource Fx.Chic.Sub}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="2,10"/>
+                                                    <ItemsControl ItemsSource="{Binding Scene.Forecast}" Visibility="{Binding Scene.HasForecast, Converter={StaticResource BoolToVis}}">
+                                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border Margin="0,0,6,0" CornerRadius="10" BorderThickness="0,3,0,0" BorderBrush="{Binding AdviceColor, Converter={StaticResource Ink}}"
+                                                                        Background="{DynamicResource Fx.Chic.Chip}" Padding="8,8" ToolTip="{Binding Advice}">
+                                                                    <StackPanel>
+                                                                        <TextBlock Text="{Binding DayText}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="11.5" Foreground="{DynamicResource Fx.Chic.Title}" TextTrimming="CharacterEllipsis"/>
+                                                                        <TextBlock Text="{Binding Icon}" FontFamily="Segoe UI Emoji" FontSize="24" Margin="0,4,0,0"/>
+                                                                        <TextBlock Text="{Binding Name}" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Sub}" TextTrimming="CharacterEllipsis"/>
+                                                                        <TextBlock Text="{Binding TempText}" FontFamily="Bahnschrift, Segoe UI" FontSize="14" Foreground="{DynamicResource Fx.Chic.Text}" Margin="0,4,0,0"/>
+                                                                        <TextBlock Text="{Binding RainText}" FontFamily="Bahnschrift, Segoe UI" FontSize="10.5" Foreground="{DynamicResource Fx.Ink.Blue}" TextTrimming="CharacterEllipsis"/>
+                                                                        <TextBlock Text="{Binding WindText}" FontFamily="Bahnschrift, Segoe UI" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Sub}" TextTrimming="CharacterEllipsis"/>
+                                                                        <TextBlock Text="{Binding Advice}" FontSize="10" Foreground="{Binding AdviceColor, Converter={StaticResource Ink}}" TextWrapping="Wrap" Margin="0,6,0,0" MaxHeight="56"/>
+                                                                    </StackPanel>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </Grid>
+                                            </DockPanel>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
                             <!-- CE QUI A CHANGE · DEVIS ILLUSTRE (0.122.0) -->
                             <Grid Margin="0,6,0,4">
                                 <Grid.ColumnDefinitions>

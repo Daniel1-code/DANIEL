@@ -4058,6 +4058,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.166.0 — L'ouverture montre ce que fait DanCI.** Pendant l'écran d'ouverture (environ 4 s, un clic le passe toujours) : à gauche un bâtiment se construit niveau par niveau puis un trait de métré le parcourt ; à droite un bordereau dont les lots (Terrassement, Gros œuvre, Maçonnerie, Menuiseries, Plomberie, Finitions) se remplissent jusqu'à « Devis prêt » ; sous le titre, les étapes Maquette, Métré, Prix, Devis, Planning 4D et Suivi s'allument une à une, et le texte d'état suit. Ce sont des dessins, sans aucun chiffre. Aucun calcul ni export modifié.
 
+**0.167.0 — Météo du chantier au tableau de bord.** Un nouveau cadre « Météo du chantier » montre le temps actuel (température, vent, humidité, pluie), les prévisions des 7 prochains jours (minimum / maximum, risque de pluie, vent) et un conseil travaux pour chaque jour (ex. « pluie : coulage du béton déconseillé », « vent fort : levage à éviter »), avec le nombre de jours favorables. Les conseils viennent de repères indicatifs affichés (pluie 60 % ou 5 mm, vent 50 km/h, chaleur 35 °C, froid 5 °C) et sont à confirmer par le conducteur de travaux. La météo vient d'Open-Meteo, seulement quand vous cliquez « Météo en direct » ; seules les coordonnées du projet sont envoyées. Sans clic, le cadre montre ce que dit le journal de chantier. Rien n'est inventé.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
