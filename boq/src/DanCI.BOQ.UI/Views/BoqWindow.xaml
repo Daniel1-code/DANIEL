@@ -2658,13 +2658,20 @@
                     </StackPanel>
                 </Border>
                 <DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,4">
-                        <Button Content="Ajouter" Command="{Binding AddManualCommand}"/>
-                        <Button Content="Supprimer" Command="{Binding RemoveManualCommand}" CommandParameter="{Binding SelectedItem, ElementName=ManualGrid}"/>
-                        <Button Content="Enregistrer et recalculer" Command="{Binding SaveManualCommand}" FontWeight="SemiBold"
+                    <!-- 0.162.0 : commandes dans une barre en carte, tableau dans une carte -->
+                    <Border DockPanel.Dock="Top" Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8" Margin="8,4,8,8">
+                    <WrapPanel>
+                        <TextBlock Text="Lignes" Style="{StaticResource Fx.BarLabel}"/>
+                        <Button Content="Ajouter" Command="{Binding AddManualCommand}" VerticalAlignment="Center"/>
+                        <Button Content="Supprimer" Command="{Binding RemoveManualCommand}" CommandParameter="{Binding SelectedItem, ElementName=ManualGrid}" VerticalAlignment="Center"/>
+                        <Rectangle Style="{StaticResource Fx.BarSep}"/>
+                        <Button Content="Enregistrer et recalculer" Command="{Binding SaveManualCommand}" Tag="primary" VerticalAlignment="Center"
                                 ToolTip="Enregistre les forfaits dans le fichier projet .danciboq.json et recalcule le BOQ sans réanalyser la maquette."/>
-                        <TextBlock Text="Lignes non métrables (installation de chantier, études, essais…), conservées dans le fichier projet." VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{DynamicResource Fx.Muted}"/>
-                    </StackPanel>
+                    </WrapPanel>
+                    </Border>
+                    <Border Style="{StaticResource Fx.Card}" Margin="8,0,8,8">
+                    <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFB388FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Lignes forfaitaires" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   installation de chantier, études, essais… conservées dans le fichier projet" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                     <DataGrid x:Name="ManualGrid" ItemsSource="{Binding ManualLines}" AutoGenerateColumns="False" CanUserAddRows="False"
                               HeadersVisibility="Column" SelectionMode="Single">
                         <DataGrid.Columns>
@@ -2692,6 +2699,8 @@
                             <DataGridTextColumn Header="Justification" Binding="{Binding Justification}" Width="220"/>
                         </DataGrid.Columns>
                     </DataGrid>
+                    </DockPanel>
+                    </Border>
                 </DockPanel>
                 </DockPanel>
             </TabItem>
@@ -2713,15 +2722,15 @@
                             <StackPanel>
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11">
-                                        <Run Text="Vous : "/><Run Text="{Binding ApprovalUser, Mode=OneWay}" FontWeight="SemiBold"/>
+                                        <Run Text="Vous : "/><Run Text="{Binding ApprovalUser, Mode=OneWay}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" Foreground="{DynamicResource Fx.Chic.Title}"/>
                                     </TextBlock>
-                                    <TextBlock Text="CIRCUIT DE VALIDATION DU DEVIS" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF4DA3FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Circuit de validation du devis" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
                                 </DockPanel>
-                                <TextBlock Text="{Binding ApprovalSummary}" FontFamily="Segoe UI Light" FontSize="19" Foreground="{Binding ApprovalColor, Converter={StaticResource Ink}}" TextWrapping="Wrap" Margin="0,4,0,6"/>
+                                <TextBlock Text="{Binding ApprovalSummary}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="19" Foreground="{Binding ApprovalColor, Converter={StaticResource Ink}}" TextWrapping="Wrap" Margin="0,8,0,8"/>
                                 <ItemsControl ItemsSource="{Binding ApprovalSteps}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderThickness="3,0,0,0" BorderBrush="{Binding Color}" Padding="10,6" Margin="0,0,0,6" Background="{DynamicResource Fx.Chic.Overlay}" CornerRadius="0,6,6,0">
+                                            <Border BorderThickness="3,0,0,0" BorderBrush="{Binding Color}" Padding="10,7" Margin="0,0,0,6" Background="{DynamicResource Fx.Chic.Overlay}" CornerRadius="0,10,10,0">
                                                 <DockPanel>
                                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                                         <Button Content="Viser cette étape" Tag="primary"
@@ -2732,11 +2741,11 @@
                                                                 ToolTip="Renvoie l'étape à son auteur : le commentaire ci-dessous est obligatoire et inscrit au journal."/>
                                                     </StackPanel>
                                                     <Border DockPanel.Dock="Left" Width="140" CornerRadius="8" Padding="6,1" Margin="0,0,10,0" Background="{Binding Color}" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding StatusLabel}" Foreground="#FF070D1A" FontWeight="SemiBold" FontSize="11" HorizontalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding StatusLabel}" Foreground="#FF070D1A" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="11" HorizontalAlignment="Center"/>
                                                     </Border>
                                                     <StackPanel>
                                                         <TextBlock Foreground="{DynamicResource Fx.Chic.Text}">
-                                                            <Run Text="{Binding Number, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Note}"/><Run Text=". "/><Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="   "/><Run Text="{Binding Role, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11"/>
+                                                            <Run Text="{Binding Number, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Note}"/><Run Text=". "/><Run Text="{Binding Title, Mode=OneWay}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI"/><Run Text="   "/><Run Text="{Binding Role, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11"/>
                                                         </TextBlock>
                                                         <TextBlock Text="{Binding Text}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap"/>
                                                     </StackPanel>
@@ -2746,7 +2755,7 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <DockPanel Margin="0,2,0,0">
-                                    <TextBlock Text="Commentaire :" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource Fx.Chic.Text}"/>
+                                    <TextBlock Text="Commentaire" Style="{StaticResource Fx.BarLabel}"/>
                                     <TextBox Text="{Binding ApprovalComment, UpdateSourceTrigger=PropertyChanged}" ToolTip="Facultatif pour un visa, obligatoire pour une demande de correction. Inscrit au journal."/>
                                 </DockPanel>
                                 <Expander Margin="0,8,0,0" Header="Journal des visas (qui, quand, quel devis)" Foreground="{DynamicResource Fx.Chic.Text}">
@@ -2760,11 +2769,11 @@
                                     <Grid Margin="0,6,0,0">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                         <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
-                                        <TextBlock Text="Métreurs :" VerticalAlignment="Center" Foreground="{DynamicResource Fx.Chic.Text}"/>
+                                        <TextBlock Text="Métreurs" VerticalAlignment="Center" Style="{StaticResource Fx.CellLabel}"/>
                                         <TextBox Grid.Column="1" Text="{Binding TeamPreparers, UpdateSourceTrigger=PropertyChanged}" Margin="0,2" ToolTip="Comptes séparés par des virgules, ex. pmbuyi, akabila"/>
-                                        <TextBlock Grid.Row="1" Text="Économistes :" VerticalAlignment="Center" Foreground="{DynamicResource Fx.Chic.Text}"/>
+                                        <TextBlock Grid.Row="1" Text="Économistes" VerticalAlignment="Center" Style="{StaticResource Fx.CellLabel}"/>
                                         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding TeamEconomists, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
-                                        <TextBlock Grid.Row="2" Text="Responsables :" VerticalAlignment="Center" Foreground="{DynamicResource Fx.Chic.Text}"/>
+                                        <TextBlock Grid.Row="2" Text="Responsables" VerticalAlignment="Center" Style="{StaticResource Fx.CellLabel}"/>
                                         <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding TeamApprovers, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
                                         <CheckBox Grid.Row="3" Grid.Column="1" Content="Règle des quatre yeux : le responsable ne valide pas un devis dont il a visé le métré ou les prix" IsChecked="{Binding TeamFourEyes}" Margin="0,4" Foreground="{DynamicResource Fx.Chic.Text}"/>
                                         <Button Grid.Row="4" Grid.Column="1" HorizontalAlignment="Left" Content="Enregistrer l'équipe" Command="{Binding SaveTeamCommand}" Margin="0,4,0,0"/>
@@ -2774,32 +2783,41 @@
                                 </Expander>
                             </StackPanel>
                         </Border>
-                        <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Ink.Cyan}" Text="Validation du métré (protocole VALIDATION.md)"/>
-                        <TextBlock Margin="0,4,0,12" TextWrapping="Wrap"><Run Text="Empreinte du métré de la dernière analyse : "/><Run Text="{Binding Fingerprint, Mode=OneWay}" FontWeight="Bold"/><Run Text=" — deux analyses du même modèle (Revit 2026 et 2027) doivent donner la même."/></TextBlock>
+                        <!-- 0.162.0 : validation du metre en cartes -->
+                        <TextBlock Text="Validation du métré" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                        <TextBlock Text="protocole VALIDATION.md" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" Margin="0,0,0,8"/>
+                        <Border CornerRadius="10" BorderThickness="1" BorderBrush="#6600E5FF" Background="#1400E5FF" Padding="12,8" Margin="0,0,0,12">
+                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Fx.Chic.Text}"><Run Text="Empreinte du métré de la dernière analyse : " Foreground="{DynamicResource Fx.Chic.Sub}"/><Run Text="{Binding Fingerprint, Mode=OneWay}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" Foreground="{DynamicResource Fx.Ink.Cyan}"/><Run Text=" — deux analyses du même modèle (Revit 2026 et 2027) doivent donner la même." Foreground="{DynamicResource Fx.Chic.Sub}"/></TextBlock>
+                        </Border>
 
-                        <TextBlock FontWeight="SemiBold" Text="1. Comparer au métré manuel (cible : écart inférieur à 2 % sur le béton et l'acier)"/>
-                        <TextBlock TextWrapping="Wrap" Margin="0,2,0,6" Foreground="{DynamicResource Fx.Muted}"
+                        <Border Style="{StaticResource Fx.Card}" Padding="14,10" Margin="0,0,0,12"><StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF4DA3FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="1. Comparer au métré manuel" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   cible : écart inférieur à 2 % sur le béton et l'acier" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
+                        <TextBlock TextWrapping="Wrap" Margin="0,2,0,8" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5"
                                    Text="Générez le gabarit, faites-le remplir à la main par le métreur (les quantités du modèle n'y figurent volontairement pas), puis comparez. Le rapport donne l'écart par élément, par article et par nature, et les pistes d'explication de chaque écart."/>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <StackPanel Orientation="Horizontal">
                             <Button Content="Générer le gabarit de métré manuel" Command="{Binding ValidationTemplateCommand}"/>
-                            <Button Content="Comparer au gabarit rempli…" Command="{Binding CompareManualCommand}" FontWeight="SemiBold"/>
+                            <Button Content="Comparer au gabarit rempli…" Command="{Binding CompareManualCommand}" Tag="primary"/>
                         </StackPanel>
+                        </StackPanel></Border>
 
-                        <TextBlock FontWeight="SemiBold" Text="2. Reproductibilité entre versions de Revit"/>
-                        <TextBlock TextWrapping="Wrap" Margin="0,2,0,6" Foreground="{DynamicResource Fx.Muted}"
+                        <Border Style="{StaticResource Fx.Card}" Padding="14,10" Margin="0,0,0,12"><StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF00E5FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="2. Reproductibilité entre versions de Revit" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
+                        <TextBlock TextWrapping="Wrap" Margin="0,2,0,8" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5"
                                    Text="Analysez le même fichier dans Revit 2026 puis 2027 (même portée, même phase, même configuration), exportez, puis comparez les deux fichiers « …_metre_brut.csv ». Toute différence est listée quantité par quantité."/>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <StackPanel Orientation="Horizontal">
                             <Button Content="Comparer deux métrés bruts (CSV)…" Command="{Binding CompareRunsCommand}"/>
                         </StackPanel>
+                        </StackPanel></Border>
 
-                        <TextBlock FontWeight="SemiBold" Text="3. Historique des révisions du devis (indice A, B, C…)" Foreground="{DynamicResource Fx.Ink.Violet}"/>
-                        <TextBlock TextWrapping="Wrap" Margin="0,2,0,6" Foreground="{DynamicResource Fx.Muted}"
+                        <Border Style="{StaticResource Fx.Card}" Padding="14,10" Margin="0,0,0,12"><StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF9A7BFF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="3. Historique des révisions du devis" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   indice A, B, C…" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
+                        <TextBlock TextWrapping="Wrap" Margin="0,2,0,8" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5"
                                    Text="Chaque export enregistre une révision : un instantané des lignes, des prix et des totaux, à côté du projet. Choisissez une révision, puis comparez-la à la dernière analyse. Vous obtenez un classeur avec la synthèse, les écarts par lot (avec un graphique) et les écarts par article (ajoutés, supprimés, modifiés ; cause : quantité ou prix)."/>
                         <DataGrid ItemsSource="{Binding Revisions}" SelectedItem="{Binding SelectedRevision}" AutoGenerateColumns="False" IsReadOnly="True"
                                   HeadersVisibility="Column" MaxHeight="200" MinHeight="70">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Révision" Binding="{Binding Label}" Width="*"/>
-                                <DataGridTextColumn Header="Version" Binding="{Binding ApplicationVersion}" Width="70"/>
+                                <DataGridTextColumn Header="Version" Binding="{Binding ApplicationVersion}" Width="70" FontFamily="Bahnschrift, Segoe UI"/>
                             </DataGrid.Columns>
                         </DataGrid>
                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
@@ -2807,6 +2825,7 @@
                             <Button Content="Enregistrer une révision maintenant" Command="{Binding FreezeRevisionCommand}"
                                     ToolTip="Fige l'état actuel du devis (sans exporter). Pensez à changer l'indice dans Paramètres du projet > Identité."/>
                         </StackPanel>
+                        </StackPanel></Border>
                     </StackPanel>
                 </ScrollViewer>
                 </DockPanel>

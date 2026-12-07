@@ -4048,6 +4048,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.161.0 — Bordereau des prix et Sous-détail des prix.** Changement d'aspect seulement, aucun calcul ni export modifié. Bordereau des prix : le résumé et les commandes sont dans une carte, « Niveau par niveau » et « Seulement les lignes à chiffrer » deviennent des puces à cocher, le tableau est dans une carte « Prix unitaires » et les titres de groupe ont une marque de couleur. Sous-détail des prix : les hypothèses et les prix d'achat sont dans une carte à gauche, le coefficient de vente K est mis en valeur dans un cadre, et le tableau est dans une carte « Sous-détail par article ».
 
+**0.162.0 — Forfaits et Validation.** Changement d'aspect seulement, aucun calcul ni export modifié. Forfaits : les boutons sont dans une barre en carte (« Enregistrer et recalculer » en bouton principal) et le tableau est dans une carte « Lignes forfaitaires ». Validation : le titre du circuit de validation suit le nouveau style, l'empreinte du métré est mise en valeur dans un cadre, et les trois étapes (métré manuel, reproductibilité entre versions de Revit, historique des révisions) sont chacune dans une carte.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
