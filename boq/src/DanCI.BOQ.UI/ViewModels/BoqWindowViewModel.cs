@@ -1769,9 +1769,13 @@ namespace DanCI.BOQ.UI.ViewModels
                 if (PlanningByLevel == value) return;
                 planningByLevel = value;
                 Raise(nameof(PlanningByLevel));
+                Raise(nameof(PlanningByPhase));
                 LoadPlanning(outcome, keepStatus: true);
             }
         }
+
+        /// <summary>Inverse de <see cref="PlanningByLevel"/> : pour le selecteur « Par niveau / Par phase » (0.148.0).</summary>
+        public bool PlanningByPhase { get => !PlanningByLevel; set => PlanningByLevel = !value; }
 
         /// <summary>Gantt detaille : chaque tache suivie de ses sous-taches (ouvrages : coffrage, ferraillage, beton...).</summary>
         public bool ShowSubTasks
