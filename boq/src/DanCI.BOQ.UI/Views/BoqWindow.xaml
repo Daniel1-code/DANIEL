@@ -215,7 +215,9 @@
                             <Border.Background><DynamicResource ResourceKey="Fx.Chic.Level"/></Border.Background>
                             <Expander IsExpanded="True" BorderThickness="0" Background="Transparent">
                                 <Expander.Header>
-                                    <TextBlock Text="{Binding Name}" FontFamily="Segoe UI Semilight" FontSize="14" Foreground="{DynamicResource Fx.Chic.LevelText}" Margin="2,5"/>
+                                    <TextBlock FontFamily="Segoe UI Semilight" FontSize="14" Foreground="{DynamicResource Fx.Chic.LevelText}" Margin="2,5">
+                                        <Run Text="▣  " Foreground="#FF00E5FF"/><Run Text="{Binding Name, Mode=OneWay}"/><Run Text="     " /><Run Text="{Binding ItemCount, Mode=OneWay}" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}"/><Run Text=" ligne(s)" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                    </TextBlock>
                                 </Expander.Header>
                                 <ItemsPresenter/>
                             </Expander>
@@ -232,7 +234,9 @@
                             <Border.Background><DynamicResource ResourceKey="Fx.Chic.Group"/></Border.Background>
                             <Expander IsExpanded="True" BorderThickness="0" Background="Transparent">
                                 <Expander.Header>
-                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{Binding Name, Converter={StaticResource LotColor}}" Margin="2,3"/>
+                                    <TextBlock FontWeight="SemiBold" Foreground="{Binding Name, Converter={StaticResource LotColor}}" Margin="2,3">
+                                        <Run Text="{Binding Name, Mode=OneWay}"/><Run Text="     "/><Run Text="{Binding ItemCount, Mode=OneWay}" FontWeight="Normal" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}"/><Run Text=" ligne(s)" FontWeight="Normal" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                    </TextBlock>
                                 </Expander.Header>
                                 <ItemsPresenter/>
                             </Expander>
@@ -298,6 +302,68 @@
                 <Setter.Value><DropShadowEffect Color="#FF000814" BlurRadius="8" ShadowDepth="1.5" Opacity="0.3"/></Setter.Value>
             </Setter>
         </Style>
+        <!--
+          SELECTEUR EN PILULE (0.147.0) : choix exclusif (presentation par niveau / par lot...), l'option choisie est pleine.
+          A placer dans une Border « Fx.SegmentBar ».
+        -->
+        <Style x:Key="Fx.SegmentBar" TargetType="Border">
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="3"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
+            <Setter Property="Background" Value="{DynamicResource Fx.Chic.Overlay}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="Fx.Segment" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Text}"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="seg" CornerRadius="9" Padding="13,4,13,5" Background="Transparent">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" RecognizesAccessKey="False"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="seg" Property="Background" Value="{DynamicResource Fx.Chic.Chip}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="seg" Property="Background">
+                                    <Setter.Value>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#FF5CF2FF" Offset="0"/>
+                                            <GradientStop Color="#FF00B8D4" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Setter.Value>
+                                </Setter>
+                                <Setter Property="Foreground" Value="#FF06121F"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Separateur glissant entre deux zones : poignee discrete au centre. -->
+        <Style x:Key="Fx.Splitter" TargetType="GridSplitter">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Cursor" Value="SizeNS"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GridSplitter">
+                        <Border Background="Transparent">
+                            <Border x:Name="grip" Width="56" Height="4" CornerRadius="2" Background="{DynamicResource Fx.Line}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="grip" Property="Background" Value="#FF00E5FF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <!-- Panneau « chic » : carte en degrade, coins arrondis, ombre douce -->
         <Style x:Key="Chic.Panel" TargetType="Border">
             <Setter Property="CornerRadius" Value="10"/>
@@ -328,18 +394,23 @@
             </Setter>
         </Style>
         <!-- Article du BOQ descriptif (partagé par les présentations par niveau et par lot). -->
+                <!-- 0.147.0 : chaque article est une carte : code en pastille, designation, description, composition, metre ; chiffres a droite. -->
                 <DataTemplate x:Key="DescriptiveItem">
-                    <Border BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,0,0,1" Padding="4,6">
+                    <Border Margin="4,3,6,3" Padding="12,9,12,10" CornerRadius="8" BorderThickness="1"
+                            Background="{DynamicResource Fx.Chic.Card}" BorderBrush="{DynamicResource Fx.Chic.Edge}">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="80"/><ColumnDefinition Width="*"/><ColumnDefinition Width="140"/>
+                                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding Code}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
-                            <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                                <TextBlock Text="{Binding Designation}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding Prescription}" TextWrapping="Wrap" Margin="0,2,0,0">
+                            <Border VerticalAlignment="Top" CornerRadius="6" Padding="8,2,8,3" Margin="0,1,12,0" MinWidth="58"
+                                    Background="#2200E5FF" BorderBrush="#6600E5FF" BorderThickness="1">
+                                <TextBlock Text="{Binding Code}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}" HorizontalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="0,0,14,0">
+                                <TextBlock Text="{Binding Designation}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                <TextBlock Text="{Binding Prescription}" TextWrapping="Wrap" Margin="0,3,0,0">
                                     <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Optional}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding PrescriptionFromCatalog}" Value="False">
                                                     <Setter Property="FontStyle" Value="Italic"/>
@@ -349,18 +420,22 @@
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
-                                <TextBlock Text="{Binding Composition}" TextWrapping="Wrap" Margin="0,3,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}" FontSize="11"/>
-                                <TextBlock Text="{Binding Measurement}" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{DynamicResource Fx.Muted}" FontSize="11"/>
-                                <TextBlock Text="{Binding Derived, StringFormat=Quantités dérivées : {0}}" TextWrapping="Wrap" Foreground="{DynamicResource Fx.Muted}" FontSize="11"/>
+                                <TextBlock Style="{StaticResource Optional}" Text="{Binding Composition, StringFormat=◆ Composition : {0}}" TextWrapping="Wrap" Margin="0,5,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}" FontSize="11"/>
+                                <TextBlock Style="{StaticResource Optional}" Text="{Binding Measurement, StringFormat=◆ Métré : {0}}" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{DynamicResource Fx.Muted}" FontSize="11"/>
+                                <TextBlock Style="{StaticResource Optional}" Text="{Binding Derived, StringFormat=◆ Quantités dérivées : {0}}" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{DynamicResource Fx.Muted}" FontSize="11"/>
                             </StackPanel>
-                            <StackPanel Grid.Column="2" HorizontalAlignment="Right">
-                                <TextBlock HorizontalAlignment="Right">
-                                    <Run Text="{Binding Quantity, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
-                                    <Run Text="{Binding Unit, Mode=OneWay}"/>
-                                </TextBlock>
-                                <TextBlock Text="{Binding UnitPrice, StringFormat=PU {0:N2}}" HorizontalAlignment="Right" Foreground="{DynamicResource Fx.Muted}"/>
-                                <TextBlock Text="{Binding Amount, StringFormat={}{0:N2}}" HorizontalAlignment="Right" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Green}"/>
-                            </StackPanel>
+                            <Border Grid.Column="2" VerticalAlignment="Top" CornerRadius="7" Padding="10,6,10,7" MinWidth="150"
+                                    Background="{DynamicResource Fx.Chic.Overlay}" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1">
+                                <StackPanel>
+                                    <TextBlock HorizontalAlignment="Right">
+                                        <Run Text="{Binding Quantity, StringFormat=N2, Mode=OneWay}" FontWeight="SemiBold"/>
+                                        <Run Text="{Binding Unit, Mode=OneWay}" Foreground="{DynamicResource Fx.Muted}"/>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding UnitPrice, StringFormat=PU {0:N2}, TargetNullValue=PU à saisir}" HorizontalAlignment="Right" Foreground="{DynamicResource Fx.Ink.Amber}" FontSize="11" Margin="0,1,0,0"/>
+                                    <Border Height="1" Background="{DynamicResource Fx.Chic.Edge}" Margin="0,4,0,3"/>
+                                    <TextBlock Text="{Binding Amount, StringFormat={}{0:N2}, TargetNullValue=—}" HorizontalAlignment="Right" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource Fx.Ink.Green}"/>
+                                </StackPanel>
+                            </Border>
                         </Grid>
                     </Border>
                 </DataTemplate>
@@ -2112,16 +2187,62 @@
                         <TextBlock Text="Corps d'état › lot › catégorie Revit › type Revit — niveau par niveau ou par lot. Double-clic sur une ligne : ses éléments dans Revit." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
                 </Border>
-                <DockPanel>
-                <WrapPanel DockPanel.Dock="Top" Margin="2,2,2,6">
-                    <TextBlock Text="Présentation :" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0"/>
-                    <RadioButton Content="Par niveau (niveaux → lots)" IsChecked="{Binding BoqByLevel}" VerticalAlignment="Center" Margin="0,0,14,0"
-                                 ToolTip="Chaque niveau (avec sa cote en m) est un chapitre : ossature, maçonnerie, plomberie… de ce niveau. Les éléments sans niveau sont regroupés à la fin."/>
-                    <RadioButton Content="Par lot" IsChecked="{Binding BoqByLot}" VerticalAlignment="Center"/>
-                    <TextBlock Text="  (le PDF et Excel suivent le réglage « Présentation du BOQ » de Paramètres du projet > Devis)" Foreground="{DynamicResource Fx.Muted}"
-                               FontSize="11" VerticalAlignment="Center"/>
+                <DockPanel Margin="4,0,4,4">
+                <!-- 0.147.0 : chiffres du bordereau en un coup d'oeil -->
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,2">
+                    <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
+                        <StackPanel>
+                            <TextBlock Text="TOTAL DES TRAVAUX" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                            <TextBlock Text="{Binding WorksTotal}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF4DA3FF">
+                        <StackPanel>
+                            <TextBlock Text="TOTAL HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                            <TextBlock Text="{Binding TotalExcludingVat}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF8A00">
+                        <StackPanel>
+                            <TextBlock Text="TOTAL TTC" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                            <TextBlock Text="{Binding TotalIncludingVat}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFB388FF">
+                        <StackPanel>
+                            <TextBlock Text="ARTICLES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                            <TextBlock Text="{Binding BoqArticleCount}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5CC8FF">
+                        <StackPanel>
+                            <TextBlock Text="LOTS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                            <TextBlock Text="{Binding BoqLotCount}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC233" ToolTip="Lignes dont le prix unitaire n'est pas saisi : leur montant n'est pas compté dans les totaux.">
+                        <StackPanel>
+                            <TextBlock Text="LIGNES SANS PRIX" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                            <TextBlock Text="{Binding BoqUnpricedCount}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                        </StackPanel>
+                    </Border>
                 </WrapPanel>
-                <Border DockPanel.Dock="Top" Background="{DynamicResource Fx.Panel2}" BorderBrush="#FF00E5FF" BorderThickness="3,0,0,0" Padding="10,4" Margin="0,0,0,4"
+                <Border DockPanel.Dock="Top" Style="{StaticResource Chic.Panel}" Padding="10,6" Margin="0,0,0,8">
+                    <DockPanel>
+                        <TextBlock Text="PRÉSENTATION" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <Border Style="{StaticResource Fx.SegmentBar}" Margin="0,0,14,0">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource Fx.Segment}" GroupName="BoqPresentation" Content="▣  Par niveau" IsChecked="{Binding BoqByLevel}"
+                                             ToolTip="Chaque niveau (avec sa cote en m) est un chapitre : ossature, maçonnerie, plomberie… de ce niveau. Les éléments sans niveau sont regroupés à la fin."/>
+                                <RadioButton Style="{StaticResource Fx.Segment}" GroupName="BoqPresentation" Content="▤  Par lot" IsChecked="{Binding BoqByLot}" Margin="2,0,0,0"
+                                             ToolTip="Corps d'état › lot › catégorie Revit › type Revit, tous niveaux confondus."/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="Double-clic sur une ligne : ses éléments dans Revit. Le PDF et l'Excel suivent « Présentation du BOQ » de Paramètres du projet › Devis."
+                                   Foreground="{DynamicResource Fx.Muted}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    </DockPanel>
+                </Border>
+                <Border DockPanel.Dock="Top" Background="{DynamicResource Fx.Panel2}" BorderBrush="#FF00E5FF" BorderThickness="3,0,0,0" Padding="10,4" Margin="0,0,0,6" CornerRadius="0,8,8,0"
                         Visibility="{Binding HasLotFilter, Converter={StaticResource BoolToVis}}">
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Content="✕ Afficher tous les lots" Command="{Binding ClearLotFilterCommand}"/>
@@ -2135,7 +2256,7 @@
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="3*"/>
-                        <RowDefinition Height="5"/>
+                        <RowDefinition Height="12"/>
                         <RowDefinition Height="2*"/>
                     </Grid.RowDefinitions>
                     <!-- BOQ par NIVEAU (chapitres = niveaux avec leur cote, puis sous-lots) -->
@@ -2199,9 +2320,14 @@
                             <DataGridTextColumn Header="Élém." Binding="{Binding ElementCount}" Width="50" ElementStyle="{StaticResource Number}"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" Background="{DynamicResource Fx.Line}"/>
-                    <DockPanel Grid.Row="2">
-                        <TextBlock DockPanel.Dock="Top" Text="{Binding SelectedLineInfo}" TextWrapping="Wrap" Margin="2,4" Foreground="{DynamicResource Fx.Muted}"/>
+                    <GridSplitter Grid.Row="1" Style="{StaticResource Fx.Splitter}" ToolTip="Glisser pour agrandir le bordereau ou le détail"/>
+                    <Border Grid.Row="2" Style="{StaticResource Chic.Panel}" Padding="10,8,10,10">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,2">
+                            <Border Width="3" Height="14" CornerRadius="1.5" Background="#FF21E6A1" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="DÉTAIL DU MÉTRÉ DE L'ARTICLE CHOISI" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding SelectedLineInfo}" TextWrapping="Wrap" Margin="11,2,2,6" Foreground="{DynamicResource Fx.Muted}"/>
                         <DataGrid x:Name="DetailGrid" ItemsSource="{Binding Contributions}" AutoGenerateColumns="False" IsReadOnly="True"
                                   HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single"
                                   ToolTip="Détail du métré. Double-clic : sélectionner et zoomer l'élément dans Revit.">
@@ -2223,6 +2349,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
+                    </Border>
                 </Grid>
                 </DockPanel>
                 </DockPanel>
@@ -4521,12 +4648,42 @@
                         <TextBlock Text="Descriptions tirées du modèle Revit et composition réelle de chaque article — niveau par niveau ou par lot." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
                 </Border>
-                <DockPanel Margin="8">
-                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <TextBlock Text="{Binding DescriptiveSummary}" Margin="0,3,0,0" Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap"/>
-                        <CheckBox Content="Niveau par niveau (sinon : par lot)" IsChecked="{Binding DescriptiveByLevel}" Margin="0,5,0,0" Foreground="{DynamicResource Fx.Text}"
-                                  ToolTip="Niveau par niveau : chaque niveau (du plus bas au plus haut) avec ses lots, ses catégories Revit et ses articles ; quantités et montants du niveau."/>
-                    </StackPanel>
+                <DockPanel Margin="4,0,4,4">
+                    <!-- 0.147.0 : tuiles et selecteur de presentation -->
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,2">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF9AD0FF">
+                            <StackPanel>
+                                <TextBlock Text="ARTICLES DÉCRITS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding DescriptiveCountText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC233" ToolTip="Articles dont le type Revit n'a pas de « Description » : texte du catalogue, affiché en italique.">
+                            <StackPanel>
+                                <TextBlock Text="SANS DESCRIPTION DANS REVIT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding DescriptiveUntypedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
+                            <StackPanel>
+                                <TextBlock Text="TOTAL DES TRAVAUX" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding WorksTotal}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
+                    <Border DockPanel.Dock="Top" Style="{StaticResource Chic.Panel}" Padding="10,6" Margin="0,0,0,8">
+                        <DockPanel>
+                            <TextBlock Text="PRÉSENTATION" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <Border Style="{StaticResource Fx.SegmentBar}" Margin="0,0,14,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource Fx.Segment}" GroupName="DescriptivePresentation" Content="▣  Niveau par niveau" IsChecked="{Binding DescriptiveByLevel}"
+                                                 ToolTip="Chaque niveau (du plus bas au plus haut) avec ses lots, ses catégories Revit et ses articles ; quantités et montants du niveau."/>
+                                    <RadioButton Style="{StaticResource Fx.Segment}" GroupName="DescriptivePresentation" Content="▤  Par lot" IsChecked="{Binding DescriptiveByLot}" Margin="2,0,0,0"
+                                                 ToolTip="Corps d'état › lot › catégorie Revit › articles, tous niveaux confondus."/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{Binding DescriptiveSummary}" Foreground="{DynamicResource Fx.Muted}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        </DockPanel>
+                    </Border>
                     <Grid>
                         <!-- Niveau par niveau : niveau > corps d'état > lot > catégorie Revit > articles du niveau. -->
                         <ListBox ItemsSource="{Binding DescriptiveLevelView}" ItemTemplate="{StaticResource DescriptiveItem}"

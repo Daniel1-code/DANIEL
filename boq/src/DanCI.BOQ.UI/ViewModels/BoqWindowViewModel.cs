@@ -1212,6 +1212,9 @@ namespace DanCI.BOQ.UI.ViewModels
         // ------------------------------------------------------------ BOQ descriptif et temps unitaires
         public List<DanCI.BOQ.Core.Pricing.DescriptiveRow> DescriptiveRows { get; private set; } = new List<DanCI.BOQ.Core.Pricing.DescriptiveRow>();
         public string DescriptiveSummary { get; private set; } = "Lancez l'analyse : le BOQ descriptif se construit à partir des articles et des éléments du modèle.";
+        /// <summary>Tuiles du BOQ descriptif (0.147.0) : articles decrits, articles sans description dans le modele.</summary>
+        public string DescriptiveCountText { get; private set; } = "—";
+        public string DescriptiveUntypedText { get; private set; } = "—";
         public System.ComponentModel.ICollectionView UnitTimesView { get; private set; }
         public string UnitTimesSummary { get; private set; } = "Lancez l'analyse : les temps unitaires se calculent à partir des quantités et des rendements du planning.";
 
@@ -1222,7 +1225,11 @@ namespace DanCI.BOQ.UI.ViewModels
         public ICollectionView DescriptiveLevelView { get; private set; }
         /// <summary>BOQ descriptif par lot (corps d'etat > lot > categorie Revit).</summary>
         public ICollectionView DescriptiveLotView { get; private set; }
-        public bool DescriptiveByLot => !descriptiveByLevel;
+        public bool DescriptiveByLot
+        {
+            get => !descriptiveByLevel;
+            set => DescriptiveByLevel = !value;
+        }
         public bool DescriptiveByLevel
         {
             get => descriptiveByLevel;
@@ -1269,7 +1276,10 @@ namespace DanCI.BOQ.UI.ViewModels
             UnitTimesSummary = "Total : " + total.ToString("N0", fr) + " heures-homme, soit " + (total / (planning.HoursPerDay > 0 ? planning.HoursPerDay : 8)).ToString("N0", fr) +
                                " jours-homme — " + string.Join("  ·  ", DanCI.BOQ.Core.Planning.UnitTimes.ByLot(times).Select(l => "Lot " + l.Lot + " " + l.Hours.ToString("N0", fr) + " h")) +
                                (times.Any(t => t.IsDefaultRate) ? "  —  ⚠ " + times.Count(t => t.IsDefaultRate) + " article(s) au rendement par défaut (à compléter dans config\\planning.json)" : string.Empty);
-            foreach (string n in new[] { nameof(DescriptiveRows), nameof(DescriptiveSummary), nameof(UnitTimesView), nameof(UnitTimesSummary) }) Raise(n);
+            DescriptiveCountText = DescriptiveRows.Count.ToString("N0", fr);
+            DescriptiveUntypedText = typed.ToString("N0", fr);
+            foreach (string n in new[] { nameof(DescriptiveRows), nameof(DescriptiveSummary), nameof(UnitTimesView), nameof(UnitTimesSummary),
+                                         nameof(DescriptiveCountText), nameof(DescriptiveUntypedText) }) Raise(n);
         }
 
         private AnalysisOutcome bpuOutcome;
@@ -1399,6 +1409,11 @@ namespace DanCI.BOQ.UI.ViewModels
         public string TotalExcludingVat => Money(outcome?.Boq?.TotalExcludingVat);
         public string Vat => outcome?.Boq == null ? string.Empty : "TVA " + outcome.Boq.VatPercent.ToString("0.##", Fr) + " % : " + Money(outcome.Boq.Vat);
         public string TotalIncludingVat => Money(outcome?.Boq?.TotalIncludingVat);
+
+        // ---- 0.147.0 : tuiles de l'onglet BOQ (comptes lus dans le BOQ calcule, rien d'estime)
+        public string BoqArticleCount => outcome?.Boq == null ? "—" : outcome.Boq.AllLines.Count().ToString("N0", Fr);
+        public string BoqLotCount => outcome?.Boq == null ? "—" : outcome.Boq.Lots.Count(l => l.Code != "NC").ToString("N0", Fr);
+        public string BoqUnpricedCount => outcome?.Boq == null ? "—" : outcome.Boq.AllLines.Count(l => !l.Amount.HasValue).ToString("N0", Fr);
         public string SecondaryTotal => outcome?.Boq?.TotalIncludingVatSecondary == null ? string.Empty :
             "soit " + outcome.Boq.TotalIncludingVatSecondary.Value.ToString("N2", Fr) + " " + outcome.Boq.SecondaryCurrency;
 
@@ -2452,7 +2467,8 @@ namespace DanCI.BOQ.UI.ViewModels
             }
             foreach (string p in new[] { nameof(Currency), nameof(WorksTotal), nameof(Markups), nameof(TotalExcludingVat), nameof(Vat),
                                          nameof(TotalIncludingVat), nameof(SecondaryTotal), nameof(AmountWords), nameof(IsIncomplete), nameof(IncompleteText),
-                                         nameof(ReliabilityText), nameof(AuditHeader), nameof(ExcludedHeader), nameof(FooterText), nameof(Fingerprint) })
+                                         nameof(ReliabilityText), nameof(AuditHeader), nameof(ExcludedHeader), nameof(FooterText), nameof(Fingerprint),
+                                         nameof(BoqArticleCount), nameof(BoqLotCount), nameof(BoqUnpricedCount) })
             {
                 Raise(p);
             }
