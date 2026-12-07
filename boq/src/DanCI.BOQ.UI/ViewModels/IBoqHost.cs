@@ -131,6 +131,9 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Ecrit le compte rendu d'une reunion (PDF) ou le registre des risques et actions (PDF + Excel) a cote du projet (0.139.0).</summary>
         void RequestMeetingRiskExport(DanCI.BOQ.Core.Planning.MeetingRiskExportRequest request);
 
+        /// <summary>Ecrit le rapport de chantier d'une periode (PDF) a cote du projet, en relisant les onglets (0.141.0).</summary>
+        void RequestSiteReportExport(DanCI.BOQ.Core.Planning.SiteReportRequest request);
+
         /// <summary>Vue 3D coloree dans Revit (par lot, statut ou prix) : MODIFIE le modele (vue), apres confirmation.</summary>
         void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode);
 

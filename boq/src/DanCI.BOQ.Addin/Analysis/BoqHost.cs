@@ -1986,6 +1986,28 @@ namespace DanCI.BOQ.Addin.Analysis
             }
         });
 
+        public void RequestSiteReportExport(Core.Planning.SiteReportRequest request) => Enqueue(app =>
+        {
+            // Fichier seulement (aucune ecriture dans le modele ni dans les onglets). Toute erreur est affichee, Revit continue.
+            try
+            {
+                if (request == null || string.IsNullOrEmpty(request.ProjectFilePath))
+                {
+                    SetStatus("Rapport de chantier non créé : enregistrez d'abord le projet.");
+                    return;
+                }
+                string pdf = DanCI.BOQ.Export.Planning.SiteReportDocuments.Write(Path.GetDirectoryName(request.ProjectFilePath), request);
+                BoqLog.Info("Rapport de chantier créé : " + pdf);
+                SetStatus("Rapport de chantier : " + Path.GetFileName(pdf) + " créé.");
+                OpenFolder(pdf);
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Rapport de chantier non créé.", ex);
+                SetStatus("Rapport de chantier NON créé : " + ex.Message + " (le fichier est peut-être ouvert dans un autre programme).");
+            }
+        });
+
         public void RequestSubcontractExport(Core.Contract.SubcontractExportRequest request) => Enqueue(app =>
         {
             // Fichiers seulement (aucune ecriture dans le modele). Toute erreur est affichee, Revit continue.

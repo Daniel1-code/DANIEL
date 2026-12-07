@@ -1461,6 +1461,18 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                     "Une action est « EN RETARD » si elle est encore à faire après son échéance. Une action sans échéance n'est jamais en retard.",
                     "Un compte rendu diffusé ne peut plus être modifié ni supprimé ; ses actions peuvent toujours être suivies (faite, annulée). Un risque lié à des actions ne peut pas être supprimé : passez-le « Clos ».",
                     "Tout est gardé dans « <projet>_DanCI_risques_reunions.json ». La maquette n'est jamais modifiée.");
+                H2(col, "Rapport de chantier");
+                P(col, "L'onglet « Rapport de chantier » fait le point d'une période en un seul PDF, en relisant les autres onglets du chantier. Il ne modifie rien.");
+                Steps(col,
+                    "Choisissez la période : écrivez les dates « du » et « au » (par exemple 01/03/2027), ou cliquez « 7 derniers jours » ou « Ce mois ».",
+                    "Si vous voulez, écrivez votre nom (« Rédigé par ») et un commentaire : ils sont repris au début du rapport.",
+                    "Regardez l'aperçu : les points d'attention en haut, puis une partie par onglet. Après une saisie dans un autre onglet, cliquez « Actualiser l'aperçu ».",
+                    "« Créer le PDF » écrit « <projet>_Rapport_chantier_AAAA-MM-JJ.pdf » (date de fin de la période) à côté du fichier projet, puis ouvre le dossier.");
+                Bullets(col,
+                    "Planning : avancement prévu à la fin de la période, avancement réel saisi, tâches en retard (réel inférieur de plus de 5 points au prévu), tâches de la période et celles qui démarrent dans les 2 semaines suivantes.",
+                    "Journal : pages de la période, pages visées, heures perdues et causes, effectif, événements, instructions et visites. Approvisionnements : commandes et livraisons en retard, commandes à passer dans les 7 jours.",
+                    "Réserves : nouvelles, levées et acceptées sur la période, non closes, en retard, bloquantes. Sous-traitants : décomptes et paiements de la période, reste à payer, alertes. Réunions : réunions de la période, actions en retard, risques élevés et critiques.",
+                    "Rien n'est inventé : une partie sans données l'écrit (« Onglet pas encore utilisé », « Aucune page du journal sur la période »…). Un fichier illisible est signalé et n'est jamais réécrit.");
             };
             // 14 -----------------------------------------------------------------------------------------------
             yield return col =>
