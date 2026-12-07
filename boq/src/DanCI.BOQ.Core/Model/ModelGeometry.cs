@@ -25,6 +25,15 @@ namespace DanCI.BOQ.Core.Model
         /// <summary>Piece (volume d'air) : montree seulement quand elle est selectionnee, sinon elle cacherait le batiment.</summary>
         public bool IsSpace { get; set; }
 
+        /// <summary>
+        /// Niveau de l'element quand il n'est pas dans le metre (escaliers, garde-corps, menuiseries non metrees...) :
+        /// sert seulement au batiment du tableau de bord (0.140.0). Null = inconnu.
+        /// </summary>
+        public string Level { get; set; }
+
+        /// <summary>Vrai si l'element n'est pas dans le metre : montre pour que le batiment ressemble a la maquette (0.140.0).</summary>
+        public bool IsContext { get; set; }
+
         public int TriangleCount => Positions.Count / 9;
 
         public void AddTriangle(double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz)

@@ -918,7 +918,12 @@ namespace DanCI.BOQ.Export.Pdf
                 Bullets(col,
                     "Votre bâtiment, niveau par niveau : la VRAIE maquette Revit en 3D, colorée par niveau (du cyan en bas à l'orange en haut). Glissez pour la faire tourner, " +
                     "molette pour zoomer, boutons 3D / Face / Dessus / ⟲ pour changer de vue, légende des niveaux cliquable en haut à gauche. Survolez un niveau : il s'allume et la fiche du niveau, à droite, montre ses principaux ouvrages (quantité nette et origine « modèle » " +
-                    "ou « estimé »). Cliquez : l'onglet Niveaux s'ouvre sur ce niveau. La lecture des formes 3D est limitée à 20 s (au-delà, boîtes simplifiées) ; " +
+                    "ou « estimé »). Cliquez : l'onglet Niveaux s'ouvre sur ce niveau. " +
+                    "Le bâtiment montre ce qui est VISIBLE dans votre vue 3D par défaut « {3D} » (ou une autre vue 3D sans zone de coupe) : les éléments du métré et les autres éléments " +
+                    "de construction (escaliers, garde-corps, murs-rideaux, menuiseries…), avec la phase, les filtres et les éléments masqués de cette vue. Pour retirer quelque chose " +
+                    "du bâtiment, masquez-le dans cette vue puis relancez l'analyse. Le terrain, la végétation, les pièces et les masses ne sont pas montrés ; un objet oublié très loin " +
+                    "du bâtiment est écarté ; une forme illisible n'est pas remplacée par un bloc. Survolez le texte « … éléments de la maquette ⓘ » pour lire ce qui a été montré ou non. " +
+                    "La lecture est limitée à 30 s ; " +
                     "pour un IFC ou si la lecture échoue, un dessin des niveaux est affiché à la place.",
                     "Cartes chiffres : béton, armatures et coffrage (seulement s'ils sont dans le devis, avec leur origine) et éléments lus dans la maquette ; une petite barre par niveau.",
                     "Simulation 4D : faites glisser le curseur (ou ▶) pour voir le chantier semaine par semaine d'après le planning : niveau fantôme = pas commencé, contour orange = en chantier. Sans planning, la simulation l'écrit.",

@@ -36,6 +36,12 @@ namespace DanCI.BOQ.Core.Dashboard
         public int TriangleCount => Levels.Sum(l => l.TriangleCount);
         public int ElementCount => Levels.Sum(l => l.ElementCount);
         public int SkippedElements { get; set; }
+        /// <summary>Elements ecartes car tres loin du batiment (objet egare, point de repere...) (0.140.0).</summary>
+        public int FarElements { get; set; }
+        /// <summary>Elements montres qui ne sont pas dans le metre (escaliers, garde-corps...) (0.140.0).</summary>
+        public int ContextElements { get; set; }
+        /// <summary>Ce qui est montre et ce qui ne l'est pas, en clair (affiche sous le batiment) (0.140.0).</summary>
+        public string Note { get; set; }
         public bool IsEmpty => TriangleCount == 0;
 
         /// <param name="geometry">Formes lues dans Revit.</param>
@@ -55,10 +61,23 @@ namespace DanCI.BOQ.Core.Dashboard
                 string key = ModelGeometry.KeyOf(q);
                 if (!levelOf.ContainsKey(key)) levelOf[key] = q.Level;
             }
+            // Elements hors metre : niveau lu dans Revit (0.140.0).
+            foreach (ElementGeometry g in geometry.Elements.Values)
+            {
+                if (g != null && !string.IsNullOrEmpty(g.Level) && !levelOf.ContainsKey(g.Key)) levelOf[g.Key] = g.Level;
+            }
 
             // Boite du batiment (elements valides seulement, pieces exclues : on montre la construction).
             var parts = geometry.Elements.Values.Where(g => !g.IsSpace && g.TriangleCount > 0 && AllFinite(g.Positions)).ToList();
             model.SkippedElements = geometry.Elements.Values.Count(g => !g.IsSpace) - parts.Count;
+            // Objets egares tres loin du batiment : ils rapetissaient le batiment a l'ecran (0.140.0).
+            List<ElementGeometry> far = FarAway(parts);
+            if (far.Count > 0)
+            {
+                var drop = new HashSet<ElementGeometry>(far);
+                parts = parts.Where(p => !drop.Contains(p)).ToList();
+                model.FarElements = far.Count;
+            }
             if (parts.Count == 0) return model;
             double minX = double.MaxValue, minY = double.MaxValue, minZ = double.MaxValue;
             double maxX = double.MinValue, maxY = double.MinValue, maxZ = double.MinValue;
@@ -81,7 +100,7 @@ namespace DanCI.BOQ.Core.Dashboard
             var others = new LevelMesh { Level = null, Index = -1 };
             // Les plus petits elements d'abord n'ont pas de sens : on garde l'ordre des niveaux, puis le plafond.
             int budget = Math.Max(0, maxTriangles);
-            foreach (ElementGeometry g in parts.OrderBy(p => RankOf(levelOf, p.Key, levelOrder)).ThenBy(p => p.Key, StringComparer.Ordinal))
+            foreach (ElementGeometry g in parts.OrderBy(p => p.IsContext ? 1 : 0).ThenBy(p => RankOf(levelOf, p.Key, levelOrder)).ThenBy(p => p.Key, StringComparer.Ordinal))
             {
                 if (g.TriangleCount > budget)
                 {
@@ -104,12 +123,46 @@ namespace DanCI.BOQ.Core.Dashboard
                     mesh.Positions.Add((float)(g.Positions[i + 2] - minZ));
                 }
                 mesh.ElementCount++;
+                if (g.IsContext) model.ContextElements++;
                 budget -= g.TriangleCount;
             }
             model.Levels.AddRange(byLevel.Values.OrderBy(m => m.Index));
             if (others.TriangleCount > 0) model.Levels.Add(others);
             return model;
         }
+
+        /// <summary>
+        /// Elements dont le centre est tres loin du gros du batiment : au-dela de l'etendue des centres (5e-95e centile)
+        /// augmentee de cette etendue (au moins 50 m) de chaque cote. Rien n'est ecarte sous 10 elements.
+        /// </summary>
+        public static List<ElementGeometry> FarAway(IList<ElementGeometry> parts)
+        {
+            var result = new List<ElementGeometry>();
+            if (parts == null || parts.Count < 10) return result;
+            var centers = parts.Select(g => (G: g, X: Center(g.Positions, 0), Y: Center(g.Positions, 1))).ToList();
+            List<double> xs = centers.Select(c => c.X).OrderBy(v => v).ToList();
+            List<double> ys = centers.Select(c => c.Y).OrderBy(v => v).ToList();
+            double x0 = Pct(xs, 0.05), x1 = Pct(xs, 0.95), y0 = Pct(ys, 0.05), y1 = Pct(ys, 0.95);
+            double mx = Math.Max(50, x1 - x0), my = Math.Max(50, y1 - y0);
+            foreach (var c in centers)
+            {
+                if (c.X < x0 - mx || c.X > x1 + mx || c.Y < y0 - my || c.Y > y1 + my) result.Add(c.G);
+            }
+            return result;
+        }
+
+        private static double Center(List<double> pos, int axis)
+        {
+            double min = double.MaxValue, max = double.MinValue;
+            for (int i = axis; i < pos.Count; i += 3)
+            {
+                if (pos[i] < min) min = pos[i];
+                if (pos[i] > max) max = pos[i];
+            }
+            return (min + max) / 2;
+        }
+
+        private static double Pct(List<double> sorted, double p) => sorted[(int)Math.Round((sorted.Count - 1) * p)];
 
         private static int RankOf(Dictionary<string, string> levelOf, string key, IList<string> order)
         {

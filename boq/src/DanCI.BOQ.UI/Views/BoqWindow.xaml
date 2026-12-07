@@ -1489,7 +1489,8 @@
                                                                LevelCommand="{Binding DataContext.DashboardLevelCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
                                             <TextBlock Text="{Binding DataContext.DashboardModelText, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"
                                                        Visibility="{Binding DataContext.HasDashboardModel, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"
-                                                       Foreground="{DynamicResource Fx.Muted}" FontSize="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0" IsHitTestVisible="False"/>
+                                                       ToolTip="{Binding DataContext.DashboardModelNote, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"
+                                                       Foreground="{DynamicResource Fx.Muted}" FontSize="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0" Cursor="Help"/>
                                             <ch:ExplodedBuilding MinHeight="350" Visuals="{Binding Visuals}" ShowCard="False"
                                                                  Visibility="{Binding DataContext.NoDashboardModel, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"
                                                                  SelectedLevel="{Binding Scene.SelectedLevel, Mode=TwoWay}"

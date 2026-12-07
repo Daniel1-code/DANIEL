@@ -2859,12 +2859,16 @@ namespace DanCI.BOQ.Addin.Analysis
                 BoqLog.Info("Analyse : lecture des formes 3D pour le bâtiment du tableau de bord.");
                 List<ElementQuantity> quantities = outcome.Boq.AllLines.SelectMany(l => l.Contributions).Select(c => c.Element)
                     .Where(q => q != null).ToList();
-                ModelGeometry geometry = ModelGeometryReader.Read(doc, quantities, TimeSpan.FromSeconds(20), DanCI.BOQ.Core.Dashboard.BuildingModel3D.MaxTriangles);
+                // 0.140.0 : ce qui est visible dans la vue 3D de reference (elements du metre et autres elements de
+                // construction), sans bloc invente ; objets egares tres loin ecartes.
+                ModelGeometry geometry = ModelGeometryReader.ReadBuilding(doc, quantities, TimeSpan.FromSeconds(30), DanCI.BOQ.Core.Dashboard.BuildingModel3D.MaxTriangles, out string note);
                 List<string> order = window.ViewModel.Dashboard?.Visuals?.Levels.Select(l => l.Level).ToList()
                     ?? AnalysisService.LevelNames(doc).ToList();
                 var model = DanCI.BOQ.Core.Dashboard.BuildingModel3D.Build(geometry, quantities, order);
-                BoqLog.Info("Bâtiment 3D du tableau de bord : " + model.ElementCount + " élément(s), " + model.TriangleCount + " triangle(s)"
-                    + (model.SkippedElements > 0 ? ", " + model.SkippedElements + " non affiché(s)" : string.Empty) + ".");
+                model.Note = "Bâtiment 3D : " + note + (model.FarElements > 0 ? " " + model.FarElements + " objet(s) très éloigné(s) du bâtiment écarté(s)." : string.Empty);
+                BoqLog.Info("Bâtiment 3D du tableau de bord : " + model.ElementCount + " élément(s) dont " + model.ContextElements + " hors métré, " + model.TriangleCount + " triangle(s)"
+                    + (model.SkippedElements > 0 ? ", " + model.SkippedElements + " non affiché(s)" : string.Empty)
+                    + (model.FarElements > 0 ? ", " + model.FarElements + " très éloigné(s) écarté(s)" : string.Empty) + ".");
                 window.ViewModel.SetDashboardModel(model.IsEmpty ? null : model);
             }
             catch (Exception ex)

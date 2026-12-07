@@ -322,7 +322,11 @@ namespace DanCI.BOQ.UI.ViewModels
         public bool HasDashboardModel => dashboardModel != null;
         public bool NoDashboardModel => dashboardModel == null;
         public string DashboardModelText => dashboardModel == null ? string.Empty
-            : dashboardModel.ElementCount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) + " éléments de la maquette";
+            : dashboardModel.ElementCount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) + " éléments de la maquette"
+              + (string.IsNullOrEmpty(dashboardModel.Note) ? string.Empty : "  ⓘ");
+
+        /// <summary>Ce que montre le batiment et ce qu'il ne montre pas (infobulle) (0.140.0).</summary>
+        public string DashboardModelNote => dashboardModel?.Note;
 
         public void SetDashboardModel(DanCI.BOQ.Core.Dashboard.BuildingModel3D model)
         {
@@ -331,6 +335,7 @@ namespace DanCI.BOQ.UI.ViewModels
             Raise(nameof(HasDashboardModel));
             Raise(nameof(NoDashboardModel));
             Raise(nameof(DashboardModelText));
+            Raise(nameof(DashboardModelNote));
         }
 
         public bool HasDashboardImage => dashboardImage != null;

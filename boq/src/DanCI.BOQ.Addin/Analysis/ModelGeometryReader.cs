@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.Linq;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Architecture;
 using DanCI.BOQ.Core.Diagnostics;
@@ -88,6 +89,322 @@ namespace DanCI.BOQ.Addin.Analysis
             if (unreadable > 0) geo.Warnings.Add(unreadable.ToString(CultureInfo.InvariantCulture) + " élément(s) sans forme 3D lisible : absents de la maquette 3D (leurs quantités restent dans le BOQ).");
             BoqLog.Info("Maquette 3D : " + geo.Elements.Count + " éléments, " + total + " triangles, " + sw.ElapsedMilliseconds + " ms.");
             return geo;
+        }
+
+        // =====================================================================================================
+        // Batiment du tableau de bord (0.140.0) : montrer ce qu'on voit dans la maquette, rien d'autre.
+        // =====================================================================================================
+
+        /// <summary>Triangles maximum par element pour le tableau de bord (au-dela : niveau de detail « gros »).</summary>
+        private const int BuildingMaxTrianglesPerElement = 60000;
+
+        /// <summary>Categories jamais montrees : volumes d'air, terrain et vegetation, masses, groupes (deja montres par leurs membres)...</summary>
+        private static readonly HashSet<BuiltInCategory> NotBuilding = new HashSet<BuiltInCategory>
+        {
+            BuiltInCategory.OST_Rooms, BuiltInCategory.OST_Areas, BuiltInCategory.OST_MEPSpaces, BuiltInCategory.OST_HVAC_Zones,
+            BuiltInCategory.OST_Mass, BuiltInCategory.OST_Topography, BuiltInCategory.OST_Toposolid, BuiltInCategory.OST_Planting,
+            BuiltInCategory.OST_Entourage, BuiltInCategory.OST_Cameras, BuiltInCategory.OST_IOSModelGroups, BuiltInCategory.OST_RvtLinks,
+            BuiltInCategory.OST_SectionBox, BuiltInCategory.OST_PointClouds, BuiltInCategory.OST_Levels, BuiltInCategory.OST_Grids
+        };
+
+        /// <summary>Categories simples qu'on peut montrer par leur boite si le temps de lecture est epuise.</summary>
+        private static readonly HashSet<BuiltInCategory> BoxableCategories = new HashSet<BuiltInCategory>
+        {
+            BuiltInCategory.OST_Walls, BuiltInCategory.OST_Floors, BuiltInCategory.OST_StructuralColumns, BuiltInCategory.OST_Columns,
+            BuiltInCategory.OST_StructuralFraming, BuiltInCategory.OST_StructuralFoundation, BuiltInCategory.OST_Ceilings
+        };
+
+        /// <summary>
+        /// Vue 3D de reference : la vue 3D par defaut « {3D} » si elle n'a pas de zone de coupe active, sinon une autre vue 3D
+        /// sans zone de coupe. Null si aucune : on montre alors seulement les elements du metre (comme avant).
+        /// </summary>
+        internal static View3D ReferenceView(Document doc)
+        {
+            try
+            {
+                List<View3D> views = new FilteredElementCollector(doc).OfClass(typeof(View3D)).Cast<View3D>()
+                    .Where(v => v != null && !v.IsTemplate && v.CanBePrinted).ToList();
+                bool Usable(View3D v) { try { return !v.IsSectionBoxActive; } catch (Exception) { return false; } }
+                return views.FirstOrDefault(v => v.Name.StartsWith("{3D", StringComparison.Ordinal) && Usable(v))
+                       ?? views.FirstOrDefault(v => !v.IsPerspective && Usable(v));
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Warn("Bâtiment 3D : vue 3D de référence introuvable (" + ex.Message + ").");
+                return null;
+            }
+        }
+
+        private static bool IsBuildingElement(Element e)
+        {
+            if (e == null || e.ViewSpecific || e is ElementType || e is RevitLinkInstance || e is SpatialElement) return false;
+            Category c = e.Category;
+            if (c == null || c.CategoryType != CategoryType.Model) return false;
+            try { if (NotBuilding.Contains(c.BuiltInCategory)) return false; } catch (Exception) { }
+            return true;
+        }
+
+        /// <summary>
+        /// Formes du batiment pour le tableau de bord (0.140.0). LECTURE SEULE.
+        /// - Avec une vue 3D de reference : seulement ce qui y est VISIBLE (elements caches, categories masquees, filtres,
+        ///   phase et variantes de la vue respectes), elements du metre ET autres elements de construction (escaliers,
+        ///   garde-corps, murs-rideaux, menuiseries...), avec le niveau de detail et la visibilite de la vue.
+        /// - Sans vue : les elements du metre seulement.
+        /// Pas de boite de remplacement pour une forme illisible (elle dessinait des blocs qui n'existent pas) ; boite seulement
+        /// pour un mur, une dalle, un poteau, une poutre ou une fondation du metre quand le temps de lecture est epuise.
+        /// </summary>
+        public static ModelGeometry ReadBuilding(Document doc, IEnumerable<ElementQuantity> quantities, TimeSpan limit, int maxTotalTriangles, out string note)
+        {
+            note = null;
+            var geo = new ModelGeometry();
+            if (doc == null) return geo;
+            var sw = Stopwatch.StartNew();
+            List<ElementQuantity> boq = (quantities ?? Enumerable.Empty<ElementQuantity>()).Where(q => q != null).ToList();
+            View3D view = ReferenceView(doc);
+
+            // Liens du metre : instance -> (document, transformation, nom de source)
+            var links = new Dictionary<long, (Document Doc, Transform T, string Source)>();
+            foreach (ElementQuantity q in boq)
+            {
+                ElementRef r = ElementRef.Of(q);
+                if (!r.IsLinked || links.ContainsKey(r.LinkInstanceId.Value)) continue;
+                var inst = doc.GetElement(new ElementId(r.LinkInstanceId.Value)) as RevitLinkInstance;
+                links[r.LinkInstanceId.Value] = (inst?.GetLinkDocument(), inst?.GetTotalTransform() ?? Transform.Identity, q.SourceDocument ?? string.Empty);
+            }
+
+            // Visibilite dans la vue de reference : hote, puis chaque lien du metre.
+            HashSet<long> hostVisible = null;
+            var linkVisible = new Dictionary<long, HashSet<long>>();
+            if (view != null)
+            {
+                try
+                {
+                    hostVisible = new HashSet<long>(new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType().ToElementIds().Select(i => i.Value));
+                    foreach (long linkId in links.Keys)
+                    {
+                        try
+                        {
+                            if (!hostVisible.Contains(linkId)) { linkVisible[linkId] = new HashSet<long>(); continue; }   // lien masque dans la vue
+                            linkVisible[linkId] = new HashSet<long>(new FilteredElementCollector(doc, view.Id, new ElementId(linkId))
+                                .WhereElementIsNotElementType().ToElementIds().Select(i => i.Value));
+                        }
+                        catch (Exception ex)
+                        {
+                            BoqLog.Warn("Bâtiment 3D : visibilité du lien " + linkId + " non lue (" + ex.Message + ") : tous ses éléments du métré sont montrés.");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    BoqLog.Warn("Bâtiment 3D : visibilité de la vue « " + view.Name + " » non lue (" + ex.Message + ").");
+                    hostVisible = null;
+                    view = null;
+                }
+            }
+
+            var hostOptions = view != null
+                ? new Options { View = view, ComputeReferences = false, IncludeNonVisibleObjects = false }
+                : new Options { DetailLevel = ViewDetailLevel.Medium, ComputeReferences = false, IncludeNonVisibleObjects = false };
+            var linkOptions = new Options { DetailLevel = ViewDetailLevel.Medium, ComputeReferences = false, IncludeNonVisibleObjects = false };
+            var coarse = new Options { DetailLevel = ViewDetailLevel.Coarse, ComputeReferences = false, IncludeNonVisibleObjects = false };
+
+            var done = new HashSet<string>(StringComparer.Ordinal);
+            int total = 0, hidden = 0, unreadable = 0, boxes = 0, context = 0;
+            var levelCache = new Dictionary<Document, List<(string Name, double Z)>>();
+
+            void ReadOne(Document src, Element e, Transform t, string key, bool fromBoq, Options opt)
+            {
+                var g = new ElementGeometry { Key = key, Color = Color(src, e), IsContext = !fromBoq };
+                bool inTime = total < maxTotalTriangles && sw.Elapsed < limit;
+                if (inTime)
+                {
+                    if (!TryCollect(e, opt, t, g)) { g.Positions.Clear(); TryCollect(e, coarse, t, g); }
+                    if (g.TriangleCount == 0)
+                    {
+                        unreadable++;
+                        return;   // pas de bloc invente
+                    }
+                }
+                else
+                {
+                    BuiltInCategory bic = BuiltInCategory.INVALID;
+                    try { bic = e.Category?.BuiltInCategory ?? BuiltInCategory.INVALID; } catch (Exception) { }
+                    BoundingBoxXYZ bb = fromBoq && BoxableCategories.Contains(bic) ? e.get_BoundingBox(null) : null;
+                    if (bb == null) { unreadable++; return; }
+                    Box(bb, t, g);
+                    g.Simplified = true;
+                    boxes++;
+                }
+                if (!fromBoq) { g.Level = LevelName(src, e, t, levelCache); context++; }
+                total += g.TriangleCount;
+                geo.Add(g);
+            }
+
+            // 1) Elements du metre (en premier : ils comptent).
+            foreach (ElementQuantity q in boq)
+            {
+                string key = ModelGeometry.KeyOf(q);
+                if (!done.Add(key)) continue;
+                try
+                {
+                    ElementRef r = ElementRef.Of(q);
+                    Document src = doc;
+                    Transform t = Transform.Identity;
+                    Options opt = hostOptions;
+                    if (r.IsLinked)
+                    {
+                        if (!links.TryGetValue(r.LinkInstanceId.Value, out var link) || link.Doc == null) continue;
+                        if (linkVisible.TryGetValue(r.LinkInstanceId.Value, out HashSet<long> vis) && !vis.Contains(q.ElementId)) { hidden++; continue; }
+                        src = link.Doc;
+                        t = link.T;
+                        opt = linkOptions;
+                    }
+                    else if (hostVisible != null && !hostVisible.Contains(q.ElementId)) { hidden++; continue; }
+                    Element e = src.GetElement(new ElementId(q.ElementId));
+                    if (e == null || e is SpatialElement) continue;
+                    ReadOne(src, e, t, key, true, opt);
+                }
+                catch (Exception ex)
+                {
+                    unreadable++;
+                    BoqLog.Warn("Bâtiment 3D : forme de l'élément " + q.ElementId + " non lue (" + ex.Message + ").");
+                }
+            }
+
+            // 2) Autres elements de construction VISIBLES dans la vue (escaliers, garde-corps, menuiseries non metrees...).
+            if (view != null)
+            {
+                foreach (long id in hostVisible)
+                {
+                    if (sw.Elapsed >= limit || total >= maxTotalTriangles) break;
+                    string key = ModelGeometry.KeyOf(string.Empty, id);
+                    if (done.Contains(key)) continue;
+                    try
+                    {
+                        Element e = doc.GetElement(new ElementId(id));
+                        if (!IsBuildingElement(e)) continue;
+                        done.Add(key);
+                        ReadOne(doc, e, Transform.Identity, key, false, hostOptions);
+                    }
+                    catch (Exception ex) { BoqLog.Warn("Bâtiment 3D : élément " + id + " non lu (" + ex.Message + ")."); }
+                }
+                foreach (KeyValuePair<long, HashSet<long>> lv in linkVisible)
+                {
+                    if (!links.TryGetValue(lv.Key, out var link) || link.Doc == null) continue;
+                    foreach (long id in lv.Value)
+                    {
+                        if (sw.Elapsed >= limit || total >= maxTotalTriangles) break;
+                        string key = ModelGeometry.KeyOf(link.Source, id);
+                        if (done.Contains(key)) continue;
+                        try
+                        {
+                            Element e = link.Doc.GetElement(new ElementId(id));
+                            if (!IsBuildingElement(e)) continue;
+                            done.Add(key);
+                            ReadOne(link.Doc, e, link.T, key, false, linkOptions);
+                        }
+                        catch (Exception ex) { BoqLog.Warn("Bâtiment 3D : élément " + id + " du lien non lu (" + ex.Message + ")."); }
+                    }
+                }
+            }
+
+            var parts = new List<string>();
+            parts.Add(view != null ? "ce qui est visible dans la vue 3D « " + view.Name + " »" : "aucune vue 3D sans zone de coupe trouvée : éléments du métré seulement");
+            if (context > 0) parts.Add(context + " élément(s) hors métré montré(s) (escaliers, garde-corps, menuiseries…)");
+            if (hidden > 0) parts.Add(hidden + " élément(s) du métré masqué(s) dans cette vue, non dessiné(s)");
+            if (unreadable > 0) parts.Add(unreadable + " sans forme lisible, non dessiné(s)");
+            if (boxes > 0) parts.Add(boxes + " en volume simplifié (temps de lecture épuisé)");
+            if (sw.Elapsed >= limit) parts.Add("lecture arrêtée après " + (int)limit.TotalSeconds + " s");
+            note = string.Join(" ; ", parts) + ".";
+            BoqLog.Info("Bâtiment 3D : " + note + " " + geo.Elements.Count + " éléments, " + total + " triangles, " + sw.ElapsedMilliseconds + " ms.");
+            return geo;
+        }
+
+        /// <summary>Lit les solides ET les maillages (objets importes, DirectShape) ; faux si trop detaille.</summary>
+        private static bool TryCollect(Element e, Options opt, Transform t, ElementGeometry g)
+        {
+            GeometryElement ge = e.get_Geometry(opt);
+            return ge != null && CollectBuilding(ge, t, g);
+        }
+
+        private static bool CollectBuilding(GeometryElement ge, Transform t, ElementGeometry g)
+        {
+            foreach (GeometryObject o in ge)
+            {
+                if (g.TriangleCount > BuildingMaxTrianglesPerElement) return false;
+                if (o is Solid solid)
+                {
+                    if (solid.Faces.Size == 0) continue;
+                    foreach (Face f in solid.Faces)
+                    {
+                        Mesh m;
+                        try { m = f.Triangulate(); } catch (Exception) { continue; }
+                        if (m != null) AddMesh(m, t, g);
+                    }
+                }
+                else if (o is Mesh mesh)
+                {
+                    AddMesh(mesh, t, g);
+                }
+                else if (o is GeometryInstance gi)
+                {
+                    GeometryElement inner = gi.GetInstanceGeometry();
+                    if (inner != null && !CollectBuilding(inner, t, g)) return false;
+                }
+            }
+            return g.TriangleCount <= BuildingMaxTrianglesPerElement;
+        }
+
+        private static void AddMesh(Mesh m, Transform t, ElementGeometry g)
+        {
+            for (int i = 0; i < m.NumTriangles; i++)
+            {
+                MeshTriangle tr = m.get_Triangle(i);
+                XYZ a = t.OfPoint(tr.get_Vertex(0)), b = t.OfPoint(tr.get_Vertex(1)), c = t.OfPoint(tr.get_Vertex(2));
+                g.AddTriangle(a.X * FeetToMeters, a.Y * FeetToMeters, a.Z * FeetToMeters,
+                              b.X * FeetToMeters, b.Y * FeetToMeters, b.Z * FeetToMeters,
+                              c.X * FeetToMeters, c.Y * FeetToMeters, c.Z * FeetToMeters);
+            }
+        }
+
+        /// <summary>
+        /// Niveau d'un element hors metre : son niveau Revit (ou niveau de reference / de base), sinon le niveau le plus haut
+        /// sous le bas de l'element. Elements d'un lien : niveaux du lien. Null si le document n'a pas de niveau.
+        /// </summary>
+        private static string LevelName(Document src, Element e, Transform t, Dictionary<Document, List<(string Name, double Z)>> cache)
+        {
+            try
+            {
+                ElementId lid = e.LevelId;
+                if (lid == null || lid == ElementId.InvalidElementId)
+                {
+                    foreach (BuiltInParameter bip in new[] { BuiltInParameter.INSTANCE_REFERENCE_LEVEL_PARAM, BuiltInParameter.FAMILY_LEVEL_PARAM,
+                                                             BuiltInParameter.STAIRS_BASE_LEVEL_PARAM, BuiltInParameter.SCHEDULE_LEVEL_PARAM,
+                                                             BuiltInParameter.INSTANCE_SCHEDULE_ONLY_LEVEL_PARAM, BuiltInParameter.WALL_BASE_CONSTRAINT })
+                    {
+                        Parameter p = e.get_Parameter(bip);
+                        if (p != null && p.StorageType == StorageType.ElementId && p.AsElementId() != ElementId.InvalidElementId) { lid = p.AsElementId(); break; }
+                    }
+                }
+                if ((lid == null || lid == ElementId.InvalidElementId) && e is FamilyInstance fi && fi.Host != null) lid = fi.Host.LevelId;
+                if (lid != null && lid != ElementId.InvalidElementId && src.GetElement(lid) is Level lv) return lv.Name;
+
+                if (!cache.TryGetValue(src, out var levels))
+                {
+                    levels = new FilteredElementCollector(src).OfClass(typeof(Level)).Cast<Level>().Select(l => (l.Name, l.Elevation)).OrderBy(l => l.Elevation).ToList();
+                    cache[src] = levels;
+                }
+                BoundingBoxXYZ bb = e.get_BoundingBox(null);
+                if (bb == null || levels.Count == 0) return null;
+                double z = bb.Min.Z + 0.3;   // tolerance ~10 cm (pieds)
+                string best = levels[0].Name;
+                foreach (var l in levels) if (l.Z <= z) best = l.Name;
+                return best;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
         private static bool Collect(GeometryElement ge, Transform t, ElementGeometry g)
