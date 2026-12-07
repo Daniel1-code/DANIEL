@@ -185,7 +185,7 @@ namespace DanCI.BOQ.UI.Views
             PaintPageTitle();
             vm.PropertyChanged += (s, e) =>
             {
-                if (e.PropertyName == nameof(BoqWindowViewModel.PageTitle)) AnimatePageTitle(vm.PageTitle);
+                if (e.PropertyName == nameof(BoqWindowViewModel.PageTitle)) { AnimatePageTitle(vm.PageTitle); AnimatePageArrival(); }
             };
             if (DanciEmblem.AnimationsAllowed)
             {
@@ -273,6 +273,30 @@ namespace DanCI.BOQ.UI.Views
             };
             titleTimer.Start();
             SizeUnderline(title, true);
+        }
+
+        /// <summary>
+        /// Arrivee de la page (0.144.0) : la nouvelle page apparait en fondu en glissant de quelques pixels vers le haut
+        /// (0,28 s). Purement visuel ; sans animations (Bureau a distance, reglage Windows), rien ne bouge.
+        /// </summary>
+        private void AnimatePageArrival()
+        {
+            try
+            {
+                if (!DanciEmblem.AnimationsAllowed || PageTabs == null) return;
+                var shift = PageTabs.RenderTransform as TranslateTransform;
+                if (shift == null || shift.IsFrozen) { shift = new TranslateTransform(); PageTabs.RenderTransform = shift; }
+                var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+                var time = new Duration(System.TimeSpan.FromSeconds(0.28));
+                var fade = new System.Windows.Media.Animation.DoubleAnimation(0.25, 1, time) { EasingFunction = ease, FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop };
+                var slide = new System.Windows.Media.Animation.DoubleAnimation(12, 0, time) { EasingFunction = ease, FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop };
+                PageTabs.BeginAnimation(OpacityProperty, fade);
+                shift.BeginAnimation(TranslateTransform.YProperty, slide);
+            }
+            catch (System.Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Animation de page ignorée : " + ex.Message);
+            }
         }
 
         private void SizeUnderline(string title, bool animate)

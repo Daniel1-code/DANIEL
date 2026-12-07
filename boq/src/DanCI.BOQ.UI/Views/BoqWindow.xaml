@@ -283,6 +283,21 @@
             <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Sub}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
+        <!--
+          Tuile de chiffre des onglets (0.144.0) : petite carte en degrade, coins arrondis, liseré gauche a la
+          couleur de la tuile (BorderBrush), ombre douce. Remplace l'ancien simple trait vertical.
+        -->
+        <Style x:Key="Chic.Tile" TargetType="Border">
+            <Setter Property="BorderThickness" Value="3,0,0,0"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="12,6,20,7"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+            <Setter Property="MinWidth" Value="104"/>
+            <Setter Property="Background" Value="{DynamicResource Fx.Chic.Card}"/>
+            <Setter Property="Effect">
+                <Setter.Value><DropShadowEffect Color="#FF000814" BlurRadius="8" ShadowDepth="1.5" Opacity="0.3"/></Setter.Value>
+            </Setter>
+        </Style>
         <!-- Panneau « chic » : carte en degrade, coins arrondis, ombre douce -->
         <Style x:Key="Chic.Panel" TargetType="Border">
             <Setter Property="CornerRadius" Value="10"/>
@@ -1111,7 +1126,7 @@
                                    TextTrimming="CharacterEllipsis" ToolTip="{Binding PageHint}"/>
                     </DockPanel>
                 </Border>
-                <TabControl SelectedIndex="{Binding SelectedTab}" Style="{StaticResource Fx.PageTabControl}">
+                <TabControl x:Name="PageTabs" SelectedIndex="{Binding SelectedTab}" Style="{StaticResource Fx.PageTabControl}">
             <TabItem Header="Tableau de bord" Tag="#FF00E5FF">
                 <DockPanel x:Name="DashboardRoot" Background="{DynamicResource Fx.Night}" TextElement.Foreground="{DynamicResource Fx.Text}">
                 <!-- Barre de commande : bascule tableau interactif / planche du PDF -->
@@ -3208,19 +3223,19 @@
                                         <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Title}"/>
                                     </Style>
                                 </WrapPanel.Resources>
-                                <Border BorderThickness="2,0,0,0" BorderBrush="{DynamicResource Fx.Chic.Sub}" Padding="8,0,16,0" Margin="0,0,0,6">
+                                <Border Style="{StaticResource Chic.Tile}" BorderBrush="{DynamicResource Fx.Chic.Sub}" Padding="12,6,16,7">
                                     <StackPanel><TextBlock Text="PRÉVU À LA DATE" Style="{StaticResource KpiLabel}"/><TextBlock Text="{Binding TrackingPlannedText}" Style="{StaticResource KpiValue}"/></StackPanel>
                                 </Border>
-                                <Border BorderThickness="2,0,0,0" BorderBrush="#FF3DDC84" Padding="8,0,16,0" Margin="0,0,0,6">
+                                <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF3DDC84" Padding="12,6,16,7">
                                     <StackPanel><TextBlock Text="RÉALISÉ" Style="{StaticResource KpiLabel}"/><TextBlock Text="{Binding TrackingEarnedText}" Style="{StaticResource KpiValue}"/></StackPanel>
                                 </Border>
-                                <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,16,0" Margin="0,0,0,6">
+                                <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D" Padding="12,6,16,7">
                                     <StackPanel><TextBlock Text="ÉCART" Style="{StaticResource KpiLabel}"/><TextBlock Text="{Binding TrackingVarianceText}" Style="{StaticResource KpiValue}"/></StackPanel>
                                 </Border>
-                                <Border BorderThickness="2,0,0,0" BorderBrush="#FFF0306E" Padding="8,0,16,0" Margin="0,0,0,6">
+                                <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFF0306E" Padding="12,6,16,7">
                                     <StackPanel><TextBlock Text="TÂCHES EN RETARD" Style="{StaticResource KpiLabel}"/><TextBlock Text="{Binding TrackingLateText}" Style="{StaticResource KpiValue}"/></StackPanel>
                                 </Border>
-                                <Border BorderThickness="2,0,0,0" BorderBrush="#FF9A7BFF" Padding="8,0,22,0" Margin="0,0,0,6">
+                                <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF9A7BFF">
                                     <StackPanel><TextBlock Text="FIN PRÉVISIONNELLE" Style="{StaticResource KpiLabel}"/><TextBlock Text="{Binding TrackingForecastText}" Style="{StaticResource KpiValue}"/></StackPanel>
                                 </Border>
                             </WrapPanel>
@@ -3497,19 +3512,19 @@
                                        Visibility="{Binding Amendments.HasContractSummary, Converter={StaticResource BoolToVis}}"
                                        ToolTip="Montants de l'onglet « Avenants ». La situation reste calculée sur le BOQ de la dernière analyse."/>
                             <WrapPanel Margin="0,8,0,0">
-                                <Border BorderThickness="2,0,0,0" BorderBrush="#FF00E5FF" Padding="8,0,22,0" Margin="0,0,0,6">
+                                <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF00E5FF">
                                     <StackPanel>
                                         <TextBlock Text="À PAYER TTC (CETTE SITUATION)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                         <TextBlock Text="{Binding SituationDueText}" FontFamily="Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}"/>
                                     </StackPanel>
                                 </Border>
-                                <Border BorderThickness="2,0,0,0" BorderBrush="#FF3DDC84" Padding="8,0,22,0" Margin="0,0,0,6">
+                                <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF3DDC84">
                                     <StackPanel>
                                         <TextBlock Text="CUMUL EXÉCUTÉ HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                         <TextBlock Text="{Binding SituationCumulText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
                                     </StackPanel>
                                 </Border>
-                                <Border BorderThickness="2,0,0,0" BorderBrush="#FFFFC21A" Padding="8,0,22,0" Margin="0,0,0,6">
+                                <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC21A">
                                     <StackPanel>
                                         <TextBlock Text="TRAVAUX DE LA PÉRIODE HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                         <TextBlock Text="{Binding SituationPeriodText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
@@ -4612,19 +4627,19 @@
                 </Border>
                 <DockPanel Margin="8">
                     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF6B9A" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF6B9A">
                             <StackPanel>
                                 <TextBlock Text="ÉCART CHIFFRÉ (HT, PRIX DU MARCHÉ)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding DeltaText}" FontFamily="Segoe UI Light" FontSize="22" Foreground="{Binding DeltaColor, Converter={StaticResource Ink}}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFFC233" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC233">
                             <StackPanel>
                                 <TextBlock Text="TRAVAUX EN PLUS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding IncreaseText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF21E6A1" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
                             <StackPanel>
                                 <TextBlock Text="TRAVAUX EN MOINS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding DecreaseText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
@@ -4636,19 +4651,19 @@
                                 <TextBlock Text="{Binding ToPriceText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5B9BD5" Padding="8,0,22,0" Margin="16,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5B9BD5" Margin="16,0,8,8">
                             <StackPanel>
                                 <TextBlock Text="MARCHÉ INITIAL HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding InitialText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF21E6A1" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
                             <StackPanel>
                                 <TextBlock Text="AVENANTS VALIDÉS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding ValidatedText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF00E5FF" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF00E5FF">
                             <StackPanel>
                                 <TextBlock Text="MARCHÉ ACTUALISÉ HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding UpdatedText}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}"/>
@@ -4850,38 +4865,38 @@
                         </StackPanel>
                     </WrapPanel>
                     <WrapPanel DockPanel.Dock="Top" Margin="0,4,0,6">
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5B9BD5" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5B9BD5">
                             <StackPanel>
                                 <TextBlock Text="MARCHÉ HT (AVENANTS VALIDÉS COMPRIS)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding CashMarketText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFFC233" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC233">
                             <StackPanel>
                                 <TextBlock Text="AVANCE DE DÉMARRAGE" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding CashAdvanceText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF21E6A1" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
                             <StackPanel>
                                 <TextBlock Text="ENCAISSEMENTS PRÉVUS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding CashReceivedText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF8A00" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF8A00">
                             <StackPanel>
                                 <TextBlock Text="DÉPENSES PRÉVUES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding CashSpentText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
                             <StackPanel>
                                 <TextBlock Text="BESOIN DE TRÉSORERIE (PIC)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding CashPeakText}" FontSize="22" FontFamily="Segoe UI Light" Foreground="{Binding CashPeakColor, Converter={StaticResource Ink}}"/>
                                 <TextBlock Text="{Binding CashPeakMonthText}" FontSize="10" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF2DD4BF" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF2DD4BF">
                             <StackPanel>
                                 <TextBlock Text="TRÉSORERIE EN FIN DE PÉRIODE" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding CashFinalText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
@@ -4936,37 +4951,37 @@
                 </Border>
                 <DockPanel Margin="8">
                     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5B9BD5" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5B9BD5">
                             <StackPanel>
                                 <TextBlock Text="COMMANDES À PRÉVOIR" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding CountText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
                             <StackPanel>
                                 <TextBlock Text="EN RETARD" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding LateText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFFC233" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC233">
                             <StackPanel>
                                 <TextBlock Text="À COMMANDER CETTE SEMAINE" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding SoonText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF8A00" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF8A00">
                             <StackPanel>
                                 <TextBlock Text="ARTICLES SANS DÉLAI" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding NoLeadText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5CC8FF" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5CC8FF">
                             <StackPanel>
                                 <TextBlock Text="COMMANDÉES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding OrderedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF21E6A1" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
                             <StackPanel>
                                 <TextBlock Text="LIVRÉES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding DeliveredText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
@@ -5062,25 +5077,25 @@
                 </Border>
                 <DockPanel Margin="8">
                     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFFD54F" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFD54F">
                             <StackPanel>
                                 <TextBlock Text="PAGES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding PagesText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
                             <StackPanel>
                                 <TextBlock Text="HEURES PERDUES · JOURNÉES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding LostText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF8A00" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF8A00">
                             <StackPanel>
                                 <TextBlock Text="JOURS AVEC ARRÊT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding StoppedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5CC8FF" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5CC8FF">
                             <StackPanel>
                                 <TextBlock Text="EFFECTIF MOYEN / MAXI" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding CrewText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
@@ -5230,37 +5245,37 @@
                 </Border>
                 <DockPanel Margin="8">
                     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5B9BD5" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5B9BD5">
                             <StackPanel>
                                 <TextBlock Text="RÉSERVES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding TotalText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF8A00" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF8A00">
                             <StackPanel>
                                 <TextBlock Text="À LEVER" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding OpenText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5CC8FF" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5CC8FF">
                             <StackPanel>
                                 <TextBlock Text="LEVÉES, À CONTRÔLER" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding LiftedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF21E6A1" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
                             <StackPanel>
                                 <TextBlock Text="LEVÉES ACCEPTÉES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding AcceptedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
                             <StackPanel>
                                 <TextBlock Text="EN RETARD" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding OverdueText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
                             <StackPanel>
                                 <TextBlock Text="BLOQUANTES NON LEVÉES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding BlockingText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
@@ -5416,37 +5431,37 @@
                 </Border>
                 <DockPanel Margin="8">
                     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5B9BD5" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5B9BD5">
                             <StackPanel>
                                 <TextBlock Text="CONTRATS HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding ContractedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5CC8FF" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5CC8FF">
                             <StackPanel>
                                 <TextBlock Text="EXÉCUTÉ HT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding ExecutedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF21E6A1" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
                             <StackPanel>
                                 <TextBlock Text="PAYÉ" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding PaidText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF8A00" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF8A00">
                             <StackPanel>
                                 <TextBlock Text="RESTE À PAYER" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding UnpaidText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFB388FF" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFB388FF">
                             <StackPanel>
                                 <TextBlock Text="RETENUES DÉTENUES" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding RetentionText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
                             <StackPanel>
                                 <TextBlock Text="ALERTES (GRAVES / TOTAL)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding AlertsText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
@@ -5619,37 +5634,37 @@
                 </Border>
                 <DockPanel Margin="8">
                     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF9F43" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF9F43">
                             <StackPanel>
                                 <TextBlock Text="RISQUES OUVERTS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding RisksText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
                             <StackPanel>
                                 <TextBlock Text="CRITIQUES / ÉLEVÉS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding CriticalText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFB388FF" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFB388FF">
                             <StackPanel>
                                 <TextBlock Text="COÛT POSSIBLE (ESTIMÉ)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding CostText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFFC233" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC233">
                             <StackPanel>
                                 <TextBlock Text="ACTIONS À FAIRE" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding ActionsText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
                             <StackPanel>
                                 <TextBlock Text="ACTIONS EN RETARD" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding OverdueText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5B9BD5" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5B9BD5">
                             <StackPanel>
                                 <TextBlock Text="RÉUNIONS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding MeetingsText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
@@ -6032,31 +6047,31 @@
                 </Border>
                 <DockPanel Margin="8">
                     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF7CE0C3" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF7CE0C3">
                             <StackPanel>
                                 <TextBlock Text="DOCUMENTS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding TotalText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF21E6A1" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF21E6A1">
                             <StackPanel>
                                 <TextBlock Text="BONS POUR EXÉCUTION" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding ForConstructionText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFFC233" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC233">
                             <StackPanel>
                                 <TextBlock Text="EN ATTENTE DE VISA" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding PendingText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
                             <StackPanel>
                                 <TextBlock Text="VISAS EN RETARD" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding LateText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF5CA8" Padding="8,0,22,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF5CA8">
                             <StackPanel>
                                 <TextBlock Text="REFUSÉS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding RejectedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
