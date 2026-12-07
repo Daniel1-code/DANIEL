@@ -3054,26 +3054,28 @@
                         <TextBlock Text="Chaque niveau avec sa cote, ses lots, ses couches et ses matériaux." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
                 </Border>
-                <Grid>
+                <!-- 0.164.0 : liste des niveaux, resume, articles et elements dans des cartes -->
+                <Grid Margin="8,4,8,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="250"/>
                         <ColumnDefinition Width="6"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Fx.Card}">
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Text="NIVEAUX (du bas vers le haut)" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}" Margin="2,2,2,6"/>
-                        <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Muted}" FontSize="11" TextWrapping="Wrap" Margin="2,6,2,0"
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFA3E635" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Niveaux" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   du bas vers le haut" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
+                        <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="2,8,2,0"
                                    Text="* montant incomplet (lignes sans prix). Chaque ligne du BOQ est répartie entre niveaux au prorata des quantités nettes mesurées : la somme des niveaux redonne exactement le BOQ. Aussi dans Excel, feuille « BOQ par niveau »."/>
                         <ListBox ItemsSource="{Binding LevelBlocks}" SelectedItem="{Binding SelectedLevelBlock}" HorizontalContentAlignment="Stretch"
-                                 Background="{DynamicResource Fx.Panel}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" Padding="4"
+                                 Background="Transparent" BorderThickness="0" Padding="0"
                                  Foreground="{DynamicResource Fx.Text}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  ItemContainerStyle="{StaticResource LevelCard}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Margin="2,4">
                                         <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding TotalText}" Foreground="{DynamicResource Fx.Ink.Green}" FontWeight="SemiBold"/>
-                                            <TextBlock Text="{Binding Name}" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding TotalText}" Foreground="{DynamicResource Fx.Ink.Green}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI"/>
+                                            <TextBlock Text="{Binding Name}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="13" TextTrimming="CharacterEllipsis"/>
                                         </DockPanel>
                                         <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Fx.Muted}" FontSize="11"/>
                                         <TextBlock Text="{Binding Lots, StringFormat='Lots : {0}'}" Foreground="{DynamicResource Fx.Ink.Cyan}" FontSize="11"/>
@@ -3082,7 +3084,8 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </DockPanel>
-                    <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="{DynamicResource Fx.Line}"/>
+                    </Border>
+                    <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent" Cursor="SizeWE" ToolTip="Glisser pour élargir la liste des niveaux"/>
                     <Grid Grid.Column="2">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -3090,12 +3093,17 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="2*"/>
                         </Grid.RowDefinitions>
-                        <DockPanel Margin="2,2,2,6">
-                            <Button DockPanel.Dock="Right" Content="⊙ Voir ce niveau dans Revit" Command="{Binding SelectLevelCommand}" Tag="green"
+                        <Border Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8" Margin="0,0,0,8">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="⊙ Voir ce niveau dans Revit" Command="{Binding SelectLevelCommand}" Tag="green" VerticalAlignment="Center"
                                     ToolTip="Sélectionne et zoome tous les éléments métrés de ce niveau."/>
-                            <TextBlock Text="{Binding LevelSummaryText}" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding LevelSummaryText}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="13" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                         </DockPanel>
-                        <DataGrid Grid.Row="1" x:Name="LevelArticlesGrid" ItemsSource="{Binding LevelArticlesView}" AutoGenerateColumns="False" IsReadOnly="True"
+                        </Border>
+                        <Border Grid.Row="1" Style="{StaticResource Fx.Card}">
+                        <DockPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFA3E635" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Articles du niveau" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic : sélectionner leurs éléments dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
+                        <DataGrid x:Name="LevelArticlesGrid" ItemsSource="{Binding LevelArticlesView}" AutoGenerateColumns="False" IsReadOnly="True"
                                   SelectedItem="{Binding SelectedLevelArticle}"
                                   HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single"
                                   ToolTip="Articles du BOQ modélisés à ce niveau. Double-clic : sélectionner et zoomer leurs éléments dans Revit.">
@@ -3117,19 +3125,21 @@
                                 <DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="110" ElementStyle="{StaticResource StatusText}"/>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <TabControl Grid.Row="2" Grid.RowSpan="2" Margin="0,6,0,0">
+                        </DockPanel>
+                        </Border>
+                        <TabControl Grid.Row="2" Grid.RowSpan="2" Margin="0,8,0,0">
                             <TabItem Header="{Binding LevelElementsHeader}">
                                 <DockPanel>
                                     <WrapPanel DockPanel.Dock="Top" Margin="2,4,2,6">
                                         <Button Content="◀" Command="{Binding PreviousElementCommand}" MinWidth="34" ToolTip="Élément précédent"/>
-                                        <TextBlock Text="{Binding ElementCounter}" VerticalAlignment="Center" Margin="8,0" MinWidth="150" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding ElementCounter}" VerticalAlignment="Center" Margin="8,0" MinWidth="150" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5"/>
                                         <Button Content="▶" Command="{Binding NextElementCommand}" MinWidth="34" ToolTip="Élément suivant"/>
-                                        <CheckBox Content="Sélectionner dans Revit à chaque clic" IsChecked="{Binding FollowInRevit}" VerticalAlignment="Center" Margin="14,0,0,0"/>
-                                        <CheckBox Content="Isoler l'élément (temporaire)" IsChecked="{Binding IsolateElement}" VerticalAlignment="Center" Margin="14,0,0,0"
+                                        <Rectangle Style="{StaticResource Fx.BarSep}"/><CheckBox Content="Sélectionner dans Revit à chaque clic" IsChecked="{Binding FollowInRevit}" Style="{StaticResource Fx.ToggleChip}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <CheckBox Content="Isoler l'élément (temporaire)" IsChecked="{Binding IsolateElement}" Style="{StaticResource Fx.ToggleChip}" VerticalAlignment="Center"
                                                   ToolTip="Seul l'élément choisi reste visible dans la vue active (isolement temporaire, comme les lunettes de Revit)."/>
-                                        <Button Content="⊙ Voir" Command="{Binding ShowElementCommand}" Margin="14,0,0,0" Tag="green"/>
+                                        <Rectangle Style="{StaticResource Fx.BarSep}"/><Button Content="⊙ Voir" Command="{Binding ShowElementCommand}" Margin="0" Tag="green" VerticalAlignment="Center"/>
                                         <Button Content="Tout le niveau" Command="{Binding AllLevelElementsCommand}" Margin="6,0,0,0"
-                                                ToolTip="Retirer le filtre d'article : tous les éléments du niveau."/>
+                                                VerticalAlignment="Center" ToolTip="Retirer le filtre d'article : tous les éléments du niveau."/>
                                     </WrapPanel>
                                     <DataGrid x:Name="LevelElementsGrid" ItemsSource="{Binding LevelElementRows}" SelectedItem="{Binding SelectedLevelElement}"
                                               AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single"
@@ -5095,9 +5105,9 @@
                             </StackPanel>
                         </Border>
                     </WrapPanel></Border>
-                    <Border DockPanel.Dock="Top" Style="{StaticResource Chic.Panel}" Padding="10,6" Margin="0,0,0,8">
+                    <Border DockPanel.Dock="Top" Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8" Margin="0,6,0,8">
                         <DockPanel>
-                            <TextBlock Text="PRÉSENTATION" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <TextBlock Text="Présentation" Style="{StaticResource Fx.BarLabel}"/>
                             <Border Style="{StaticResource Fx.SegmentBar}" Margin="0,0,14,0">
                                 <StackPanel Orientation="Horizontal">
                                     <RadioButton Style="{StaticResource Fx.Segment}" GroupName="DescriptivePresentation" Content="▣  Niveau par niveau" IsChecked="{Binding DescriptiveByLevel}"
@@ -5106,7 +5116,7 @@
                                                  ToolTip="Corps d'état › lot › catégorie Revit › articles, tous niveaux confondus."/>
                                 </StackPanel>
                             </Border>
-                            <TextBlock Text="{Binding DescriptiveSummary}" Foreground="{DynamicResource Fx.Muted}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding DescriptiveSummary}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
                         </DockPanel>
                     </Border>
                     <Grid>
@@ -5148,17 +5158,21 @@
                     </StackPanel>
                 </Border>
                 <DockPanel Margin="8">
-                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <TextBlock Text="{Binding UnitTimesSummary}" Margin="0,3,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap" Margin="0,6,0,0"
+                    <!-- 0.164.0 : resume en carte, tableau en carte -->
+                    <Border DockPanel.Dock="Top" Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8" Margin="0,0,0,8">
+                        <TextBlock Text="{Binding UnitTimesSummary}" Foreground="{DynamicResource Fx.Ink.Cyan}" FontFamily="Bahnschrift, Segoe UI" FontSize="12.5" TextWrapping="Wrap"/>
+                    </Border>
+                    <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="2,8,0,0"
                                Text="Rendements, effectifs (« effectif » par rendement, « effectifs » par lot) et heures par jour (« heuresParJour ») : config\planning.json. Taux horaire implicite = main-d'œuvre du prix unitaire (décomposition saisie dans Paramètres du projet > Prix unitaires) ÷ temps unitaire : contrôle de cohérence des prix."/>
+                    <Border Style="{StaticResource Fx.Card}">
+                    <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFFB86B" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Temps par article" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   heures-homme par unité = heures/jour × effectif ÷ rendement de l'équipe" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                     <DataGrid ItemsSource="{Binding UnitTimesView}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" EnableRowVirtualization="True">
                         <DataGrid.GroupStyle>
                             <GroupStyle>
                                 <GroupStyle.HeaderTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Cyan}" Margin="0,8,0,2"/>
+                                        <StackPanel Orientation="Horizontal" Margin="2,10,0,4"><Rectangle Width="7" Height="7" Fill="#FFFFB86B" VerticalAlignment="Center" Margin="0,1,8,0"/><TextBlock Text="{Binding Name}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="13" Foreground="{DynamicResource Fx.Chic.Title}"/></StackPanel>
                                     </DataTemplate>
                                 </GroupStyle.HeaderTemplate>
                             </GroupStyle>
@@ -5170,13 +5184,15 @@
                             <DataGridTextColumn Header="Quantité" Binding="{Binding Quantity, StringFormat=N2}" Width="80"/>
                             <DataGridTextColumn Header="Rendement (u/j/équipe)" Binding="{Binding PerDay, StringFormat=N2}" Width="110"/>
                             <DataGridTextColumn Header="Effectif" Binding="{Binding Workers}" Width="60"/>
-                            <DataGridTextColumn Header="Temps unitaire (h.h/u)" Binding="{Binding UnitHours, StringFormat=N2}" Width="110"/>
-                            <DataGridTextColumn Header="Heures-homme" Binding="{Binding TotalHours, StringFormat=N1}" Width="95"/>
-                            <DataGridTextColumn Header="Jours d'équipe" Binding="{Binding CrewDays, StringFormat=N1}" Width="90"/>
+                            <DataGridTextColumn FontFamily="Bahnschrift, Segoe UI" Header="Temps unitaire (h.h/u)" Binding="{Binding UnitHours, StringFormat=N2}" Width="110"/>
+                            <DataGridTextColumn FontFamily="Bahnschrift, Segoe UI" Header="Heures-homme" Binding="{Binding TotalHours, StringFormat=N1}" Width="95"/>
+                            <DataGridTextColumn FontFamily="Bahnschrift, Segoe UI" Header="Jours d'équipe" Binding="{Binding CrewDays, StringFormat=N1}" Width="90"/>
                             <DataGridTextColumn Header="Taux horaire implicite" Binding="{Binding ImpliedHourlyRate, StringFormat=N2}" Width="110"/>
                             <DataGridTextColumn Header="Origine du rendement" Binding="{Binding Basis}" Width="2*"/>
                         </DataGrid.Columns>
                     </DataGrid>
+                    </DockPanel>
+                    </Border>
                 </DockPanel>
                 </DockPanel>
             </TabItem>

@@ -4052,6 +4052,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.163.0 — Exclus et Matériaux.** Changement d'aspect seulement, aucun calcul ni export modifié. Exclus : le tableau est dans une carte « Quantités écartées du métré ». Matériaux : dans les sous-onglets Inventaire et Couches, l'en-tête est dans une carte (titre sans majuscules, total mis en valeur) et chacun des deux tableaux est dans sa propre carte, séparées par une poignée à glisser ; dans Éléments génériques, le résumé est dans un cadre ambre et le tableau dans une carte.
 
+**0.164.0 — Niveaux, BOQ descriptif et Temps unitaires.** Changement d'aspect seulement, aucun calcul ni export modifié. Niveaux : la liste des niveaux, le résumé du niveau choisi et ses articles sont dans des cartes ; les options « Sélectionner dans Revit à chaque clic » et « Isoler l'élément » deviennent des puces à cocher. BOQ descriptif : la barre « Présentation » suit le nouveau style. Temps unitaires : le résumé et le tableau sont dans des cartes, les titres de groupe ont une marque de couleur. Tous les onglets ont maintenant le même style.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
