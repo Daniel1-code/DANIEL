@@ -4022,6 +4022,8 @@ Onglets BOQ et BOQ descriptif plus clairs (0.147.0, visuel seulement : aucun cal
 
 Planning et Suivi de chantier plus clairs (0.148.0, visuel seulement : aucun calcul de planning, de durée ou d'avancement modifié). Planning : le choix « Par niveau / Par phase » devient un sélecteur en pilule ; « Sous-tâches », « Liens » et « Critique seulement » deviennent des pastilles qu'on allume ou éteint ; le Gantt est posé dans une carte arrondie avec une légende des barres (couleur du lot, bord rouge = critique, partie assombrie = % réel, trait gris = référence, trait vert = date choisie, losange = réception). Suivi de chantier : titre souligné, filtres dans une carte, tableau « Avancement par tâche » dans une carte titrée, boutons 0 / 25 / 50 / 75 / 100 en petites pilules. Non vérifié dans Revit.
 
+Situations de travaux et tableau de bord plus beaux (0.149.0, visuel seulement : aucun montant, aucune retenue ni aucun calcul de situation modifié). Situations : titre souligné et numéro de la situation en pastille ; clauses du marché (retenue, avance, révision, pénalités) rangées dans une carte, chaque réglage dans sa pastille ; décompte avec les lignes importantes surlignées ; chaque situation enregistrée en petite carte (numéro rond, date, cumul HT, payé TTC) ; tableau des articles dans une carte titrée. Tableau de bord : chaque tuile a un voile de sa couleur, une pastille devant son titre et monte légèrement au survol ; les panneaux s'allument doucement au survol (dans tous les onglets). Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
