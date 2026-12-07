@@ -137,6 +137,9 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Ecrit le registre des plans et documents (PDF + Excel) a cote du projet (0.143.0).</summary>
         void RequestDocumentExport(DanCI.BOQ.Core.Planning.DocumentExportRequest request);
 
+        /// <summary>Appel d'offres (0.168.0) : dossier DAO ou offre chiffrée, Word + Excel à côté du projet. Aucune écriture dans le modèle.</summary>
+        void RequestTenderExport(DanCI.BOQ.Core.Contract.TenderExportRequest request);
+
         /// <summary>Vue 3D coloree dans Revit (par lot, statut ou prix) : MODIFIE le modele (vue), apres confirmation.</summary>
         void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode);
 

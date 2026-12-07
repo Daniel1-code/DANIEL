@@ -26,6 +26,8 @@ namespace DanCI.BOQ.Core.Model
         public const string Reserves = "M12,2 L22,20 H2 Z M12,6 L5.5,18 H18.5 Z M11,9 H13 V14 H11 Z M11,15.5 H13 V17 H11 Z";
         /// <summary>Risques et reunions (0.139.0) : bloc-notes de compte rendu.</summary>
         public const string Meetings = "M6,3 H9 V2 H15 V3 H18 A1,1 0 0 1 19,4 V21 A1,1 0 0 1 18,22 H6 A1,1 0 0 1 5,21 V4 A1,1 0 0 1 6,3 Z M7,5 V20 H17 V5 Z M9,8 H15 V9.5 H9 Z M9,11.5 H15 V13 H9 Z M9,15 H13 V16.5 H9 Z";
+        /// <summary>Appel d'offres (0.168.0) : enveloppe scellée.</summary>
+        public const string Tender = "M2,5 H22 V19 H2 Z M4,7.2 V17 H20 V7.2 L12,13 Z M5.6,7 L12,11.6 L18.4,7 Z";
         public const string Documents = "M3,5 L9,3 L15,5 L21,3 V19 L15,21 L9,19 L3,21 Z M5,6.4 V18.2 L8,17.2 V5.4 Z M10,5.4 V17.2 L14,18.6 V6.8 Z M16,6.8 V18.6 L19,17.6 V5.8 Z";
         public const string SiteReport = "M5,2 H15 L20,7 V21 A1,1 0 0 1 19,22 H5 A1,1 0 0 1 4,21 V3 A1,1 0 0 1 5,2 Z M6,4 V20 H18 V8 H14 V4 Z M8,17 V13 H10 V17 Z M11,17 V10 H13 V17 Z M14,17 V12 H16 V17 Z";
         /// <summary>Sous-traitants (0.138.0) : deux personnes.</summary>

@@ -1191,6 +1191,8 @@
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=14}"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Validation}" Tag="#FF4DA3FF" Content="Validation et visas"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=4}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Tender}" Tag="#FFE0B04D" Content="Appel d'offres"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=25}"/>
 
                         <StackPanel Style="{StaticResource Fx.NavGroup}">
                             <Border>
@@ -7094,6 +7096,206 @@
                             </StackPanel>
                         </ScrollViewer>
                         </Border>
+                    </Grid>
+                </DockPanel>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Appel d'offres" Tag="#FFE0B04D">
+                <DockPanel DataContext="{Binding Tender}">
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Créer le dossier (DAO)" Command="{Binding ExportDossierCommand}" Tag="primary" Padding="10,4" Margin="0,0,6,0"
+                                        ToolTip="Écrit « projet_DAO.docx » (avis, instructions, DPAO, CCAP, CCTP, BPU et DQE à prix VIDES, formulaires, pièces à fournir) et « projet_DAO_BPU_DQE.xlsx », à côté du fichier projet."/>
+                                <Button Content="Créer l'offre chiffrée" Command="{Binding ExportOfferCommand}" Tag="primary" Padding="10,4"
+                                        ToolTip="Écrit « projet_Offre.docx » (bordereau des pièces, lettre de soumission, BPU et DQE aux prix du BOQ, montant en lettres, trame du mémoire technique) et le classeur Excel."/>
+                            </StackPanel>
+                            <TextBlock Text="Appel d'offres" Style="{StaticResource Chic.Title}"/>
+                        </DockPanel>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Projet public ou réglementé (modèle des marchés publics d'Afrique francophone). Les quantités viennent du BOQ, les prix de l'offre viennent du BPU : rien n'est recalculé ni inventé. Le cadre juridique, les garanties et les critères restent « à compléter » tant que vous ne les saisissez pas. Faites relire les documents par la personne responsable des marchés." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <DockPanel Margin="8">
+                    <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,4"><WrapPanel Margin="-1,0,0,0">
+                        <Border Style="{StaticResource Fx.Cell}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFE0B04D"/><TextBlock Text="Je suis" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                    <CheckBox Content="Maître d'ouvrage : je prépare le DAO" IsChecked="{Binding IsDossier}" Style="{StaticResource Fx.ToggleChip}" Margin="0,0,6,0"/>
+                                    <CheckBox Content="Entreprise : je réponds" IsChecked="{Binding OfferChip}" Style="{StaticResource Fx.ToggleChip}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF21E6A1"/><TextBlock Text="Dépôt des offres" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding Countdown}" Foreground="{Binding CountdownColor, Converter={StaticResource Ink}}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="15" MaxWidth="330" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF5CC8FF"/><TextBlock Text="Pièces" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding PiecesSummary}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21" MaxWidth="330" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="Contrôles" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding ChecksTitle}" Foreground="{Binding ChecksColor, Converter={StaticResource Ink}}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="15" MaxWidth="330" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel></Border>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding ModeHint}" TextWrapping="Wrap" Margin="2,2,0,8" Foreground="{DynamicResource Fx.Muted}"/>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*"/>
+                            <ColumnDefinition Width="2*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Style="{StaticResource Fx.Card}" Margin="0,0,10,0" Padding="14,10,6,10">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,0,8,0">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFE0B04D" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Données du BOQ" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   quantités et prix lus dans la dernière analyse" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
+                                <TextBlock Text="{Binding BoqText}" TextWrapping="Wrap" Foreground="{DynamicResource Fx.Muted}"/>
+                                <TextBlock Text="{Binding CompanyText}" TextWrapping="Wrap" Foreground="{DynamicResource Fx.Muted}" Margin="0,2,0,0"/>
+                                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Chic.Edge}" Margin="0,14,0,0" Padding="0,12,0,0"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFE0B04D" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Le marché" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   à recopier de l'avis ou du DAO" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+                                <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Autorité contractante (maître d'ouvrage)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding Authority, UpdateSourceTrigger=LostFocus}" ToolTip="Vide : le client des Paramètres du projet est repris dans les documents."/>
+<TextBlock Text="Objet du marché" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding Subject, UpdateSourceTrigger=LostFocus}"/>
+<TextBlock Text="Source de financement (budget de l'État, bailleur...)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding Financing, UpdateSourceTrigger=LostFocus}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="N° du DAO" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding Reference, UpdateSourceTrigger=LostFocus}"/>
+                                            <TextBlock Text="Mode de passation" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <ComboBox IsEditable="True" ItemsSource="{Binding Source={x:Static vm:TenderViewModel.Procedures}}" Text="{Binding Procedure, UpdateSourceTrigger=LostFocus}"/>
+<TextBlock Text="Allotissement (vide = lot unique)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding Lots, UpdateSourceTrigger=LostFocus}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                <TextBlock Text="Cadre juridique (loi / code des marchés publics applicable)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding LegalFramework, UpdateSourceTrigger=LostFocus}" ToolTip="Jamais deviné par DanCI : saisissez le texte en vigueur dans votre pays."/>
+                                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Chic.Edge}" Margin="0,14,0,0" Padding="0,12,0,0"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFE0B04D" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Calendrier" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel></Border>
+                                <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Date limite de dépôt (jj/mm/aaaa hh:mm)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding DeadlineText, UpdateSourceTrigger=LostFocus}"/>
+<TextBlock Text="Lieu de dépôt des offres" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding SubmissionPlace, UpdateSourceTrigger=LostFocus}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Ouverture des plis (jj/mm/aaaa hh:mm)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding OpeningText, UpdateSourceTrigger=LostFocus}"/>
+<TextBlock Text="Visite de site (date, lieu, obligatoire ?)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding SiteVisit, UpdateSourceTrigger=LostFocus}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Chic.Edge}" Margin="0,14,0,0" Padding="0,12,0,0"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFE0B04D" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Conditions du marché" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   pourcentages et délais saisis par vous" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+                                <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Délai d'exécution (jours)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding ExecutionDaysText, UpdateSourceTrigger=LostFocus}"/>
+<TextBlock Text="Garantie de soumission (montant)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding BidSecurity, UpdateSourceTrigger=LostFocus}"/>
+<TextBlock Text="Retenue de garantie (%)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding RetentionText, UpdateSourceTrigger=LostFocus}"/>
+<TextBlock Text="Pénalités de retard" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding LatePenalty, UpdateSourceTrigger=LostFocus}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Validité des offres (jours)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding BidValidityDaysText, UpdateSourceTrigger=LostFocus}"/>
+<TextBlock Text="Garantie de bonne exécution (%)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding PerformanceSecurityText, UpdateSourceTrigger=LostFocus}"/>
+<TextBlock Text="Avance de démarrage (%)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding AdvanceText, UpdateSourceTrigger=LostFocus}"/>
+<TextBlock Text="Critères d'attribution" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding AwardCriteria, UpdateSourceTrigger=LostFocus}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                <TextBlock Text="Qualifications exigées des soumissionnaires" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding Qualifications, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="44"/>
+                                <StackPanel Visibility="{Binding IsOffer, Converter={StaticResource BoolToVis}}">
+                                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Chic.Edge}" Margin="0,14,0,0" Padding="0,12,0,0"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFE0B04D" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Notre offre" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   signataire et délai proposé" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Signataire de l'offre" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding Signatory, UpdateSourceTrigger=LostFocus}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Qualité du signataire (gérant, DG...)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding SignatoryRole, UpdateSourceTrigger=LostFocus}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="Délai proposé (jours, vide = délai demandé)" Style="{StaticResource Fx.CellLabel}" Margin="0,10,0,3"/>
+                                            <TextBox Text="{Binding ProposedDaysText, UpdateSourceTrigger=LostFocus}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                        </Border>
+                        <Grid Grid.Column="1">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="2*"/>
+                                <RowDefinition Height="10"/>
+                                <RowDefinition Height="3*"/>
+                            </Grid.RowDefinitions>
+                            <Border Grid.Row="0" Style="{StaticResource Fx.Card}">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="{Binding ChecksColor, Converter={StaticResource Ink}}" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="{Binding ChecksTitle}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{Binding ChecksColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/></StackPanel>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl ItemsSource="{Binding Checks}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="0,0,0,5">
+                                                    <Border DockPanel.Dock="Left" CornerRadius="3" Padding="5,1" Margin="0,0,8,0" VerticalAlignment="Top" BorderThickness="1" BorderBrush="{Binding Color, Converter={StaticResource Ink}}">
+                                                        <TextBlock Text="{Binding Tag}" FontSize="10" FontWeight="SemiBold" Foreground="{Binding Color, Converter={StaticResource Ink}}"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap"/>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                            </Border>
+                            <Border Grid.Row="2" Style="{StaticResource Fx.Card}">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFE0B04D" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Pièces du dossier" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   cochez les pièces jointes à l'offre" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
+                                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                    <Button Content="Ajouter une pièce" Command="{Binding AddPieceCommand}" Padding="10,3" Margin="0,0,6,5"/>
+                                    <Button Content="Liste type" Command="{Binding StandardPiecesCommand}" Padding="10,3" Margin="0,0,6,5"
+                                            ToolTip="Ajoute les pièces habituellement exigées qui manquent (lettre de soumission, garantie, RCCM, attestations fiscale et sociale...). À adapter au DAO."/>
+                                    <Button Content="Tout cocher" Command="{Binding AllProvidedCommand}" Padding="10,3" Margin="0,0,6,5"/>
+                                    <Button Content="Retirer la pièce choisie" Command="{Binding RemovePieceCommand}" CommandParameter="{Binding SelectedItem, ElementName=TenderPiecesGrid}" Padding="10,3" Margin="0,0,0,5"/>
+                                </WrapPanel>
+                                <DataGrid x:Name="TenderPiecesGrid" ItemsSource="{Binding Pieces}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column">
+                                    <DataGrid.Columns>
+                                        <DataGridCheckBoxColumn Header="Jointe" Binding="{Binding Provided, UpdateSourceTrigger=PropertyChanged}" Width="50"/>
+                                        <DataGridTextColumn Header="Pièce" Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" Width="2*"/>
+                                        <DataGridTextColumn Header="Valable jusqu'au" Binding="{Binding ValidUntilText, UpdateSourceTrigger=LostFocus}" Width="95"/>
+                                        <DataGridTemplateColumn Header="État" Width="80" IsReadOnly="True">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal"><Rectangle Width="7" Height="7" Fill="{Binding StateColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,1,6,0"/><TextBlock Text="{Binding State}" FontWeight="SemiBold" Foreground="{Binding StateColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/></StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="Note" Binding="{Binding Note, UpdateSourceTrigger=LostFocus}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                            </Border>
+                        </Grid>
                     </Grid>
                 </DockPanel>
                 </DockPanel>

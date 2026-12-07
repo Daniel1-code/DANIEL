@@ -2030,6 +2030,29 @@ namespace DanCI.BOQ.Addin.Analysis
             }
         });
 
+        public void RequestTenderExport(Core.Contract.TenderExportRequest request) => Enqueue(app =>
+        {
+            // Fichiers seulement (aucune ecriture dans le modele). Toute erreur est affichee, Revit continue.
+            string what = request != null && request.IsDossier ? "Dossier d'appel d'offres" : "Offre";
+            try
+            {
+                if (request == null || string.IsNullOrEmpty(request.ProjectFilePath))
+                {
+                    SetStatus(what + " non créé(e) : enregistrez d'abord le projet.");
+                    return;
+                }
+                var files = DanCI.BOQ.Export.Contract.TenderDocuments.Write(Path.GetDirectoryName(request.ProjectFilePath), request);
+                BoqLog.Info(what + " exporté : " + files.Word + " ; " + files.Excel);
+                SetStatus(what + " : " + Path.GetFileName(files.Word) + " et " + Path.GetFileName(files.Excel) + " créés.");
+                OpenFolder(files.Word);
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error(what + " non exporté.", ex);
+                SetStatus(what + " non créé(e) : " + ex.Message);
+            }
+        });
+
         public void RequestDocumentExport(Core.Planning.DocumentExportRequest request) => Enqueue(app =>
         {
             // Fichiers seulement (aucune ecriture dans le modele). Toute erreur est affichee, Revit continue.

@@ -313,6 +313,7 @@ namespace DanCI.BOQ.UI.Diagnostics
             public void RequestMeetingRiskExport(DanCI.BOQ.Core.Planning.MeetingRiskExportRequest request) { }
             public void RequestSiteReportExport(DanCI.BOQ.Core.Planning.SiteReportRequest request) { }
             public void RequestDocumentExport(DanCI.BOQ.Core.Planning.DocumentExportRequest request) { }
+            public void RequestTenderExport(DanCI.BOQ.Core.Contract.TenderExportRequest request) { }
             public void RequestFreezeRevision() { }
             public void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode) { }
             public void RequestSaveProject(ProjectFile project) { }

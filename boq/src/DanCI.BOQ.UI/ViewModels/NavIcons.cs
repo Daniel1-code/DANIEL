@@ -35,6 +35,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public static readonly Geometry Meetings = Make(UiIcons.Meetings);
         public static readonly Geometry SiteReport = Make(UiIcons.SiteReport);
         public static readonly Geometry Documents = Make(UiIcons.Documents);
+        public static readonly Geometry Tender = Make(UiIcons.Tender);
         public static readonly Geometry Settings = Make(UiIcons.Settings);
         public static readonly Geometry Eye = Make(UiIcons.Eye);
         public static readonly Geometry Download = Make(UiIcons.Download);

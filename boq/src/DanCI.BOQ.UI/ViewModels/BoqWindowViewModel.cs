@@ -119,6 +119,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public const int MeetingsTab = 22;
         public const int SiteReportTab = 23;
         public const int DocumentsTab = 24;
+        public const int TenderTab = 25;
 
         private int selectedTab = BoqTab;
 
@@ -145,6 +146,7 @@ namespace DanCI.BOQ.UI.ViewModels
                     if (value == MeetingsTab) RefreshMeetings();           // 0.139.0
                     if (value == SiteReportTab) RefreshSiteReport();       // 0.141.0
                     if (value == DocumentsTab) RefreshDocuments();         // 0.143.0
+                    if (value == TenderTab) RefreshTender();               // 0.168.0
                 }
             }
         }
@@ -180,6 +182,7 @@ namespace DanCI.BOQ.UI.ViewModels
             ("ÉTAPE 5 · CHANTIER", "Risques et réunions", "Comptes rendus de réunion, actions à suivre (responsable, échéance, retard) et registre des risques noté probabilité × gravité.", "#FFFF9F43"),
             ("ÉTAPE 5 · CHANTIER", "Rapport de chantier", "Le point d'une période en un PDF : planning, journal, approvisionnements, réserves, sous-traitants, réunions et risques — relus dans les onglets, rien d'inventé.", "#FF5CC8FF"),
             ("ÉTAPE 5 · CHANTIER", "Plans et documents", "Registre des plans, notes de calcul et fiches techniques : indices successifs, visas (VSO, VAO, refus) et visas en retard selon VOTRE délai.", "#FF7CE0C3"),
+            ("ÉTAPE 3 · PRIX & DEVIS", "Appel d'offres", "Marché public ou réglementé : préparer le dossier (DAO, BPU et DQE à prix vides) ou répondre avec une offre chiffrée aux prix du BOQ.", "#FFE0B04D"),
         };
 
         private (string Group, string Title, string Hint, string Accent) Page =>
@@ -193,10 +196,10 @@ namespace DanCI.BOQ.UI.ViewModels
         private static readonly System.Windows.Media.Geometry[] PageIcons =
         {
             NavIcons.Dashboard, NavIcons.Boq, NavIcons.Audit, NavIcons.Lumpsum, NavIcons.Validation, NavIcons.Excluded, NavIcons.Materials, NavIcons.Levels,
-            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail, NavIcons.Amendments, NavIcons.Cashflow, NavIcons.Supply, NavIcons.Diary, NavIcons.Reserves, NavIcons.Subcontracts, NavIcons.Meetings, NavIcons.SiteReport, NavIcons.Documents
+            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail, NavIcons.Amendments, NavIcons.Cashflow, NavIcons.Supply, NavIcons.Diary, NavIcons.Reserves, NavIcons.Subcontracts, NavIcons.Meetings, NavIcons.SiteReport, NavIcons.Documents, NavIcons.Tender
         };
 
-        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5 };
+        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3 };
 
         /// <summary>Etape du travail de la page affichee : 1 maquette ... 5 chantier ; 0 pour le pilotage et le projet.</summary>
         public int PageStep => selectedTab >= 0 && selectedTab < PageSteps.Length ? PageSteps[selectedTab] : 0;
@@ -279,6 +282,17 @@ namespace DanCI.BOQ.UI.ViewModels
                 Documents.Refresh(ProjectFilePath, ProjectIdentity?.Name ?? outcome?.DocumentTitle, lots, WorkPlan?.Levels);
             }
             catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Registre des documents non chargé.", ex); }
+        }
+
+        private TenderViewModel tender;
+
+        /// <summary>Onglet « Appel d'offres » (0.168.0).</summary>
+        public TenderViewModel Tender => tender ?? (tender = new TenderViewModel(host.RequestTenderExport));
+
+        private void RefreshTender()
+        {
+            try { Tender.Refresh(ProjectFilePath, ProjectIdentity?.Name ?? outcome?.DocumentTitle, outcome?.Boq, ProjectIdentity); }
+            catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Appel d'offres non chargé.", ex); }
         }
 
         private SiteReportViewModel siteReport;
@@ -985,6 +999,7 @@ namespace DanCI.BOQ.UI.ViewModels
             RefreshMeetings();                                // 0.139.0 (erreurs absorbees)
             RefreshSiteReport();                              // 0.141.0 (erreurs absorbees)
             RefreshDocuments();                               // 0.143.0 (erreurs absorbees)
+            RefreshTender();                                  // 0.168.0
         }
 
         public ProjectFile BuildProjectFile() => new ProjectFile
@@ -2434,6 +2449,7 @@ namespace DanCI.BOQ.UI.ViewModels
             RefreshMeetings();                                               // 0.139.0 (erreurs absorbees)
             RefreshSiteReport();                                             // 0.141.0 (erreurs absorbees)
             RefreshDocuments();                                              // 0.143.0 (erreurs absorbees)
+            RefreshTender();                                                 // 0.168.0
             DashboardViewModel dash = DashboardViewModel.Empty;
             if (result.Boq != null)
             {
