@@ -41,7 +41,7 @@ namespace DanCI.BOQ.Tests
                 var req = new SiteReportRequest { ProjectFilePath = proj, ProjectTitle = "Immeuble", Currency = "FCFA", From = new DateTime(2027, 3, 12), To = new DateTime(2027, 3, 6), Plan = Plan() };
                 SiteReport r = SiteReportBuilder.Build(req);
                 Assert.Equal(new DateTime(2027, 3, 6), r.From);                     // periode remise dans l'ordre
-                Assert.Equal(6, r.Sections.Count);
+                Assert.Equal(7, r.Sections.Count);
 
                 ReportSection planning = r.Sections[0];
                 Assert.True(planning.HasData);
@@ -57,6 +57,7 @@ namespace DanCI.BOQ.Tests
                 Assert.Contains(r.Sections[3].Figures, f => f.Label == "En retard" && f.Value == "1");
                 Assert.Contains("illisible", r.Sections[4].Empty);
                 Assert.Equal("Onglet pas encore utilisé pour ce projet.", r.Sections[5].Empty);
+                Assert.Equal("Onglet pas encore utilisé pour ce projet.", r.Sections[6].Empty);   // plans et documents (0.143.0)
                 Assert.Contains(r.Highlights, h => h.StartsWith("Réserves — "));
                 Assert.Equal("Immeuble_Rapport_chantier_2027-03-12", req.FileStem);
                 Assert.Equal("{ pas du json", File.ReadAllText(SubcontractStore.PathFor(proj)));   // jamais reecrit

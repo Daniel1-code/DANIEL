@@ -118,6 +118,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public const int SubcontractsTab = 21;
         public const int MeetingsTab = 22;
         public const int SiteReportTab = 23;
+        public const int DocumentsTab = 24;
 
         private int selectedTab = BoqTab;
 
@@ -143,6 +144,7 @@ namespace DanCI.BOQ.UI.ViewModels
                     if (value == SubcontractsTab) RefreshSubcontracts();   // 0.138.0
                     if (value == MeetingsTab) RefreshMeetings();           // 0.139.0
                     if (value == SiteReportTab) RefreshSiteReport();       // 0.141.0
+                    if (value == DocumentsTab) RefreshDocuments();         // 0.143.0
                 }
             }
         }
@@ -177,6 +179,7 @@ namespace DanCI.BOQ.UI.ViewModels
             ("ÉTAPE 5 · CHANTIER", "Sous-traitants", "Contrats, assurance et agrément, décomptes mensuels, paiements et retenues de garantie ; montants saisis par vous.", "#FF7C9CFF"),
             ("ÉTAPE 5 · CHANTIER", "Risques et réunions", "Comptes rendus de réunion, actions à suivre (responsable, échéance, retard) et registre des risques noté probabilité × gravité.", "#FFFF9F43"),
             ("ÉTAPE 5 · CHANTIER", "Rapport de chantier", "Le point d'une période en un PDF : planning, journal, approvisionnements, réserves, sous-traitants, réunions et risques — relus dans les onglets, rien d'inventé.", "#FF5CC8FF"),
+            ("ÉTAPE 5 · CHANTIER", "Plans et documents", "Registre des plans, notes de calcul et fiches techniques : indices successifs, visas (VSO, VAO, refus) et visas en retard selon VOTRE délai.", "#FF7CE0C3"),
         };
 
         private (string Group, string Title, string Hint, string Accent) Page =>
@@ -190,10 +193,10 @@ namespace DanCI.BOQ.UI.ViewModels
         private static readonly System.Windows.Media.Geometry[] PageIcons =
         {
             NavIcons.Dashboard, NavIcons.Boq, NavIcons.Audit, NavIcons.Lumpsum, NavIcons.Validation, NavIcons.Excluded, NavIcons.Materials, NavIcons.Levels,
-            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail, NavIcons.Amendments, NavIcons.Cashflow, NavIcons.Supply, NavIcons.Diary, NavIcons.Reserves, NavIcons.Subcontracts, NavIcons.Meetings, NavIcons.SiteReport
+            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail, NavIcons.Amendments, NavIcons.Cashflow, NavIcons.Supply, NavIcons.Diary, NavIcons.Reserves, NavIcons.Subcontracts, NavIcons.Meetings, NavIcons.SiteReport, NavIcons.Documents
         };
 
-        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5 };
+        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5 };
 
         /// <summary>Etape du travail de la page affichee : 1 maquette ... 5 chantier ; 0 pour le pilotage et le projet.</summary>
         public int PageStep => selectedTab >= 0 && selectedTab < PageSteps.Length ? PageSteps[selectedTab] : 0;
@@ -261,6 +264,21 @@ namespace DanCI.BOQ.UI.ViewModels
                 DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Météo du tableau de bord : journal non relu : " + ex.Message);
                 return null;
             }
+        }
+
+        private DocumentsViewModel documents;
+
+        /// <summary>Onglet « Plans et documents » (0.143.0).</summary>
+        public DocumentsViewModel Documents => documents ?? (documents = new DocumentsViewModel(host.RequestDocumentExport));
+
+        private void RefreshDocuments()
+        {
+            try
+            {
+                IEnumerable<string> lots = outcome?.Boq?.Lots.Where(l => l.Code != "NC").Select(l => l.Code + " · " + l.Designation);
+                Documents.Refresh(ProjectFilePath, ProjectIdentity?.Name ?? outcome?.DocumentTitle, lots, WorkPlan?.Levels);
+            }
+            catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Registre des documents non chargé.", ex); }
         }
 
         private SiteReportViewModel siteReport;
@@ -966,6 +984,7 @@ namespace DanCI.BOQ.UI.ViewModels
             RefreshSubcontracts();                            // 0.138.0 (erreurs absorbees)
             RefreshMeetings();                                // 0.139.0 (erreurs absorbees)
             RefreshSiteReport();                              // 0.141.0 (erreurs absorbees)
+            RefreshDocuments();                               // 0.143.0 (erreurs absorbees)
         }
 
         public ProjectFile BuildProjectFile() => new ProjectFile
@@ -2392,6 +2411,7 @@ namespace DanCI.BOQ.UI.ViewModels
             RefreshSubcontracts();                                           // 0.138.0 (erreurs absorbees)
             RefreshMeetings();                                               // 0.139.0 (erreurs absorbees)
             RefreshSiteReport();                                             // 0.141.0 (erreurs absorbees)
+            RefreshDocuments();                                              // 0.143.0 (erreurs absorbees)
             DashboardViewModel dash = DashboardViewModel.Empty;
             if (result.Boq != null)
             {

@@ -2030,6 +2030,28 @@ namespace DanCI.BOQ.Addin.Analysis
             }
         });
 
+        public void RequestDocumentExport(Core.Planning.DocumentExportRequest request) => Enqueue(app =>
+        {
+            // Fichiers seulement (aucune ecriture dans le modele). Toute erreur est affichee, Revit continue.
+            try
+            {
+                if (request == null || string.IsNullOrEmpty(request.ProjectFilePath))
+                {
+                    SetStatus("Registre des documents non exporté : enregistrez d'abord le projet.");
+                    return;
+                }
+                var files = DanCI.BOQ.Export.Planning.DocumentDocuments.Write(Path.GetDirectoryName(request.ProjectFilePath), request);
+                BoqLog.Info("Registre des documents exporté : " + files.Pdf + " ; " + files.Excel);
+                SetStatus("Registre des documents : " + Path.GetFileName(files.Pdf) + " et " + Path.GetFileName(files.Excel) + " créés.");
+                OpenFolder(files.Pdf);
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Registre des documents non exporté.", ex);
+                SetStatus("Registre des documents NON exporté : " + ex.Message + " (le fichier est peut-être ouvert dans un autre programme).");
+            }
+        });
+
         public void RequestSubcontractExport(Core.Contract.SubcontractExportRequest request) => Enqueue(app =>
         {
             // Fichiers seulement (aucune ecriture dans le modele). Toute erreur est affichee, Revit continue.

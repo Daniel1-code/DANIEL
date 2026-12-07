@@ -100,6 +100,7 @@ namespace DanCI.BOQ.Core.Planning
             report.Sections.Add(Safe("Réserves", () => Reserves(path, from, to)));
             report.Sections.Add(Safe("Sous-traitants", () => Subcontracts(path, r.Currency, from, to)));
             report.Sections.Add(Safe("Réunions, actions et risques", () => Meetings(path, r.Currency, from, to)));
+            report.Sections.Add(Safe("Plans et documents", () => Documents(path, from, to)));   // 0.143.0
             return report;
         }
 
@@ -265,6 +266,39 @@ namespace DanCI.BOQ.Core.Planning
             foreach (SubcontractAlert a in sum.Alerts.Where(a => a.IsSerious)) s.Alerts.Add(a.Text);
             var other = sum.Alerts.Where(a => !a.IsSerious).Select(a => "  " + a.Text).ToList();
             if (other.Count > 0) { s.Lines.Add("À surveiller :"); Cap(s, other, "point(s)"); }
+            return s;
+        }
+
+        // ------------------------------------------------------------------ plans et documents (0.143.0)
+        public static ReportSection Documents(string projectPath, DateTime from, DateTime to)
+        {
+            var s = new ReportSection();
+            DocumentRegisterFile reg = Load(projectPath, DocumentStore.PathFor, DocumentStore.Load, out string empty);
+            if (reg == null) { s.Empty = empty; return s; }
+            if (reg.Documents.Count == 0) { s.Empty = "Aucun document au registre."; return s; }
+            var revs = reg.Documents.SelectMany(d => d.Revisions.Select(v => (D: d, V: v))).ToList();
+            DocumentSummary sum = DocumentBook.Summarize(reg, to);
+            F(s, "Indices envoyés sur la période", revs.Count(x => In(x.V.IssuedOn, from, to)).ToString(Fr));
+            F(s, "Visas reçus sur la période", revs.Count(x => In(x.V.VisaOn, from, to)).ToString(Fr));
+            F(s, "Bons pour exécution", sum.ForConstruction + " / " + sum.Total);
+            F(s, "En attente de visa", sum.Pending.ToString(Fr));
+            F(s, "Visas en retard", reg.VisaDelayDays.HasValue ? sum.Late.ToString(Fr) : "délai non saisi", sum.Late > 0);
+            F(s, "Refusés à reprendre", sum.Rejected.ToString(Fr), sum.Rejected > 0);
+            if (sum.Late > 0) s.Alerts.Add(sum.Late + " visa(s) en retard.");
+            if (sum.Rejected > 0) s.Alerts.Add(sum.Rejected + " document(s) refusé(s) à reprendre.");
+            var visas = revs.Where(x => In(x.V.VisaOn, from, to)).OrderBy(x => x.V.VisaOn).ToList();
+            if (visas.Count > 0)
+            {
+                s.Lines.Add("Visas reçus :");
+                Cap(s, visas.Select(x => "  " + x.D.Label + " ind. " + x.V.Index + " — " + x.V.VisaText + " le " + D(x.V.VisaOn.Value) +
+                                         (string.IsNullOrWhiteSpace(x.V.Comments) ? string.Empty : " : " + x.V.Comments.Trim())), "visa(s)");
+            }
+            var late = reg.Documents.Where(d => d.IsVisaLate(to, reg.VisaDelayDays)).ToList();
+            if (late.Count > 0)
+            {
+                s.Lines.Add("Visas en retard :");
+                Cap(s, late.Select(d => "  " + d.Label + " ind. " + d.Current.Index + " — attendu le " + D(d.VisaDue(reg.VisaDelayDays).Value) + " — EN RETARD"), "document(s)");
+            }
             return s;
         }
 

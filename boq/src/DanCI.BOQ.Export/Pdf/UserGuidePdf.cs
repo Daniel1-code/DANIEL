@@ -1480,6 +1480,21 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                     "Une semaine sans météo notée affiche « Météo non saisie » ; une semaine future affiche « Semaine à venir ». Aucun effet n'est alors dessiné : rien n'est inventé.",
                     "« Météo en direct » demande le temps actuel au service gratuit Open-Meteo (internet), pour l'emplacement du projet dans Revit (Gérer > Emplacement). Seules ces coordonnées sont envoyées. Vérifiez cet emplacement : un gabarit Revit garde souvent une ville par défaut. Sans internet, un message le dit.",
                     "Studio 4D (0.142.0) : l'environnement de chantier est séparé en une partie fixe (terrain, palissade, échafaudages), redessinée seulement quand elle change, et une petite partie animée (grue, pelle, camion). La lecture ne ralentit plus au fil du chantier. Sur un très gros modèle, décocher « Rotation du bâtiment » accélère encore la lecture.");
+                H2(col, "Plans et documents");
+                P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
+                Steps(col,
+                    "Écrivez la date d'envoi, puis cliquez « Nouveau document » : il reçoit un numéro (D001, D002…) et l'indice A, en attente de visa.",
+                    "À droite, donnez son code (par exemple GO-PL-101), son titre, son type, son lot, son niveau, l'auteur et le viseur (bureau de contrôle, maître d'œuvre…).",
+                    "Quand le visa arrive, choisissez VSO (bon pour exécution), VAO (bon avec observations), Refusé ou Pour information, indiquez qui a visé et la date, puis « Enregistrer le visa ». Les observations sont obligatoires pour VAO et Refusé.",
+                    "Document corrigé et renvoyé : écrivez la date et l'objet, puis « Envoyer l'indice suivant » (A, B, C… puis AA après Z). L'historique garde chaque indice et son visa.",
+                    "« Registre PDF + Excel » crée « <projet>_Registre_documents.pdf » (résumé, visas en retard, liste) et le classeur Excel (feuilles Documents et Indices) à côté du fichier projet.");
+                Bullets(col,
+                    "Délai de visa : écrivez le nombre de jours prévu au marché. Un indice en attente au-delà de ce délai est « EN RETARD ». Laissé vide, aucun retard n'est calculé.",
+                    "Un nouvel indice n'est possible qu'après le visa du précédent et à une date qui n'est pas antérieure. « Supprimer le dernier indice » corrige une erreur de saisie.",
+                    "Un document déjà visé ne peut pas être supprimé : son historique reste la trace des échanges.",
+                    "Filtre « Afficher » : tous, en attente de visa, visas en retard, refusés, bons pour exécution (VSO ou VAO).",
+                    "Le rapport de chantier reprend une partie « Plans et documents » : documents envoyés et visés sur la période, visas en retard, refus.",
+                    "Tout est gardé dans « <projet>_DanCI_documents.json ».");
             };
             // 14 -----------------------------------------------------------------------------------------------
             yield return col =>

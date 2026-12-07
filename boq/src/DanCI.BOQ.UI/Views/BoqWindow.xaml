@@ -979,6 +979,8 @@
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=22}"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.SiteReport}" Tag="#FF5CC8FF" Content="Rapport de chantier"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=23}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Documents}" Tag="#FF7CE0C3" Content="Plans et documents"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=24}"/>
 
                         <Border Height="1" Background="{DynamicResource Fx.Line}" Margin="4,14,4,8"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Settings}" Tag="#FFFF8A00" Content="Paramètres du projet"
@@ -6010,6 +6012,170 @@
                             </ItemsControl>
                         </StackPanel>
                     </ScrollViewer>
+                </DockPanel>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Plans et documents" Tag="#FF7CE0C3">
+                <DockPanel DataContext="{Binding Documents}">
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Registre PDF + Excel" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4"
+                                        ToolTip="Écrit « projet_Registre_documents.pdf » (résumé, visas en retard, liste) et le classeur Excel (documents + tous les indices), à côté du fichier projet."/>
+                            </StackPanel>
+                            <TextBlock Text="Plans et documents" Style="{StaticResource Chic.Title}"/>
+                        </DockPanel>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Registre des plans, notes de calcul, fiches techniques et autres documents envoyés pour visa : indice A, B, C..., visa VSO (bon pour exécution), VAO (avec observations) ou refus, et visas en retard selon le délai que VOUS fixez. Tout est saisi par vous ; la maquette n'est jamais modifiée." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <DockPanel Margin="8">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF7CE0C3" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="DOCUMENTS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding TotalText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF21E6A1" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="BONS POUR EXÉCUTION" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding ForConstructionText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFFC233" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="EN ATTENTE DE VISA" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding PendingText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="VISAS EN RETARD" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding LateText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF5CA8" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="REFUSÉS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding RejectedText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,6">
+                            <TextBlock Text="Délai de visa (jours)" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox Text="{Binding VisaDelay, UpdateSourceTrigger=LostFocus}" Width="50"
+                                     ToolTip="Nombre de jours prévus au marché pour viser un document. Vide : aucun retard n'est calculé."/>
+                        </StackPanel>
+                    </WrapPanel>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*"/>
+                            <ColumnDefinition Width="2*"/>
+                        </Grid.ColumnDefinitions>
+                        <DockPanel Grid.Column="0" Margin="0,0,10,0">
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                <TextBlock Text="Envoyé le" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBox Text="{Binding NewDocDate, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,8,0"/>
+                                <Button Content="Nouveau document" Command="{Binding NewDocumentCommand}" Tag="primary" Padding="10,3" Margin="0,0,16,0"/>
+                                <TextBlock Text="Afficher" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <ComboBox ItemsSource="{Binding Source={x:Static vm:DocumentsViewModel.Filters}}" SelectedIndex="{Binding FilterIndex}" Width="170"/>
+                            </WrapPanel>
+                            <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="110"/>
+                                    <DataGridTextColumn Header="Titre" Binding="{Binding Title}" Width="2*"/>
+                                    <DataGridTextColumn Header="Lot" Binding="{Binding Lot}" Width="*"/>
+                                    <DataGridTextColumn Header="Ind." Binding="{Binding Index}" Width="40"/>
+                                    <DataGridTextColumn Header="Envoyé" Binding="{Binding Issued}" Width="80"/>
+                                    <DataGridTemplateColumn Header="Visa" Width="1.4*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Visa}" FontWeight="SemiBold" Foreground="{Binding VisaColor, Converter={StaticResource Ink}}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock Text="{Binding DocumentTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
+                                <StackPanel Visibility="{Binding HasDocument, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding CurrentText}" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource Fx.Muted}"/>
+                                    <Grid Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Code (ex. GO-PL-101)" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding Code, UpdateSourceTrigger=LostFocus}"/>
+                                            <TextBlock Text="Type" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <ComboBox IsEditable="True" ItemsSource="{Binding Source={x:Static vm:DocumentsViewModel.Kinds}}" Text="{Binding Kind, UpdateSourceTrigger=LostFocus}"/>
+                                            <TextBlock Text="Niveau" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <ComboBox IsEditable="True" ItemsSource="{Binding Levels}" Text="{Binding Level, UpdateSourceTrigger=LostFocus}"/>
+                                            <TextBlock Text="Viseur (bureau de contrôle, MOE...)" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding Reviewer, UpdateSourceTrigger=LostFocus}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Titre" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding Title, UpdateSourceTrigger=LostFocus}"/>
+                                            <TextBlock Text="Lot" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <ComboBox IsEditable="True" ItemsSource="{Binding Lots}" Text="{Binding Lot, UpdateSourceTrigger=LostFocus}"/>
+                                            <TextBlock Text="Auteur (émetteur)" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBox Text="{Binding Author, UpdateSourceTrigger=LostFocus}"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TextBlock Text="Visa de l'indice en cours" FontWeight="Bold" Margin="0,12,0,2"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="90"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox Grid.Column="0" ItemsSource="{Binding Source={x:Static vm:DocumentsViewModel.VisaChoices}}" SelectedIndex="{Binding VisaIndex}"/>
+                                        <TextBox Grid.Column="2" Text="{Binding VisaBy, UpdateSourceTrigger=PropertyChanged}" ToolTip="Qui a visé"/>
+                                        <TextBox Grid.Column="4" Text="{Binding VisaDate, UpdateSourceTrigger=PropertyChanged}" ToolTip="Date du visa (jj/mm/aaaa)"/>
+                                    </Grid>
+                                    <TextBlock Text="Observations (obligatoires pour VAO et refus)" Margin="0,6,0,2"/>
+                                    <TextBox Text="{Binding VisaComments, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="50"/>
+                                    <Button Content="Enregistrer le visa" Command="{Binding VisaCommand}" Tag="primary" Padding="10,3" Margin="0,6,0,0" HorizontalAlignment="Left"/>
+
+                                    <TextBlock Text="Nouvel indice (document modifié et renvoyé)" FontWeight="Bold" Margin="0,12,0,2"/>
+                                    <WrapPanel>
+                                        <TextBlock Text="Envoyé le" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBox Text="{Binding NewRevDate, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,8,0"/>
+                                        <TextBlock Text="Objet" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBox Text="{Binding NewRevNote, UpdateSourceTrigger=PropertyChanged}" Width="180" Margin="0,0,8,0"/>
+                                        <Button Content="Envoyer l'indice suivant" Command="{Binding NewRevisionCommand}" Padding="8,3"/>
+                                    </WrapPanel>
+
+                                    <TextBlock Text="Historique des indices" FontWeight="Bold" Margin="0,12,0,2"/>
+                                    <DataGrid ItemsSource="{Binding Revisions}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="220">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Ind." Binding="{Binding Index}" Width="40"/>
+                                            <DataGridTextColumn Header="Envoyé" Binding="{Binding Issued}" Width="80"/>
+                                            <DataGridTextColumn Header="Objet" Binding="{Binding Note}" Width="*"/>
+                                            <DataGridTextColumn Header="Visa" Binding="{Binding Visa}" Width="*"/>
+                                            <DataGridTextColumn Header="Visé le / par" Binding="{Binding VisaInfo}" Width="*"/>
+                                            <DataGridTextColumn Header="Observations" Binding="{Binding Comments}" Width="*"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                    <WrapPanel Margin="0,8,0,0">
+                                        <Button Content="Supprimer le dernier indice" Command="{Binding DeleteRevisionCommand}" Padding="8,3" Margin="0,0,8,0"/>
+                                        <Button Content="Supprimer le document" Command="{Binding DeleteDocumentCommand}" Padding="8,3"
+                                                ToolTip="Possible seulement si le document n'a jamais été visé (l'historique des visas est gardé)."/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
                 </DockPanel>
                 </DockPanel>
             </TabItem>
