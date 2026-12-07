@@ -1963,6 +1963,29 @@ namespace DanCI.BOQ.Addin.Analysis
             }
         });
 
+        public void RequestMeetingRiskExport(Core.Planning.MeetingRiskExportRequest request) => Enqueue(app =>
+        {
+            // Fichiers seulement (aucune ecriture dans le modele). Toute erreur est affichee, Revit continue.
+            try
+            {
+                if (request?.Register == null || string.IsNullOrEmpty(request.ProjectFilePath))
+                {
+                    SetStatus("Risques et réunions non exportés : enregistrez d'abord le projet.");
+                    return;
+                }
+                var files = DanCI.BOQ.Export.Planning.MeetingRiskDocuments.Write(Path.GetDirectoryName(request.ProjectFilePath), request);
+                BoqLog.Info("Risques et réunions exportés : " + files.Pdf + (files.Excel == null ? string.Empty : " ; " + files.Excel));
+                SetStatus((request.MeetingNumber.HasValue ? "Compte rendu : " : "Risques et actions : ") + Path.GetFileName(files.Pdf) +
+                          (files.Excel == null ? string.Empty : " et " + Path.GetFileName(files.Excel)) + " créé(s).");
+                OpenFolder(files.Pdf);
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Risques et réunions non exportés.", ex);
+                SetStatus("Risques et réunions NON exportés : " + ex.Message + " (le fichier est peut-être ouvert dans un autre programme).");
+            }
+        });
+
         public void RequestSubcontractExport(Core.Contract.SubcontractExportRequest request) => Enqueue(app =>
         {
             // Fichiers seulement (aucune ecriture dans le modele). Toute erreur est affichee, Revit continue.

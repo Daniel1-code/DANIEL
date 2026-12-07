@@ -975,6 +975,8 @@
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=20}"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Subcontracts}" Tag="#FF7C9CFF" Content="Sous-traitants"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=21}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Meetings}" Tag="#FFFF9F43" Content="Risques et réunions"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=22}"/>
 
                         <Border Height="1" Background="{DynamicResource Fx.Line}" Margin="4,14,4,8"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Settings}" Tag="#FFFF8A00" Content="Paramètres du projet"
@@ -5573,6 +5575,333 @@
                                 </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
+                    </Grid>
+                </DockPanel>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Risques et réunions" Tag="#FFFF9F43">
+                <DockPanel DataContext="{Binding Meetings}">
+                <Border Style="{StaticResource Chic.Hero}">
+                    <StackPanel>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Registre PDF + Excel" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4"
+                                        ToolTip="Écrit « projet_Risques_et_actions.pdf » (matrice, risques, actions à faire, réunions) et le classeur Excel, à côté du fichier projet."/>
+                            </StackPanel>
+                            <TextBlock Text="Risques et réunions" Style="{StaticResource Chic.Title}"/>
+                        </DockPanel>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Comptes rendus des réunions de chantier, actions décidées (responsable, échéance, suivi) et registre des risques noté probabilité × gravité de 1 à 4. Tout est saisi par vous ; la maquette n'est jamais modifiée." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <DockPanel Margin="8">
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF9F43" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="RISQUES OUVERTS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding RisksText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="CRITIQUES / ÉLEVÉS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding CriticalText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFB388FF" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="COÛT POSSIBLE (ESTIMÉ)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding CostText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFFC233" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="ACTIONS À FAIRE" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding ActionsText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="ACTIONS EN RETARD" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding OverdueText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="2,0,0,0" BorderBrush="#FF5B9BD5" Padding="8,0,22,0" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="RÉUNIONS" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                <TextBlock Text="{Binding MeetingsText}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <RadioButton GroupName="RrSection" Content="Réunions et comptes rendus" IsChecked="{Binding IsMeetings}" Margin="0,0,18,0" FontWeight="SemiBold"/>
+                        <RadioButton GroupName="RrSection" Content="Actions à suivre" IsChecked="{Binding IsActions}" Margin="0,0,18,0" FontWeight="SemiBold"/>
+                        <RadioButton GroupName="RrSection" Content="Registre des risques" IsChecked="{Binding IsRisks}" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
+                    <Grid>
+                        <!-- ============================ REUNIONS ============================ -->
+                        <Grid Visibility="{Binding IsMeetings, Converter={StaticResource BoolToVis}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*"/>
+                                <ColumnDefinition Width="3*"/>
+                            </Grid.ColumnDefinitions>
+                            <DockPanel Grid.Column="0" Margin="0,0,10,0">
+                                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <TextBlock Text="Date" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBox Text="{Binding NewMeetingDate, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,8,0"/>
+                                    <Button Content="Nouvelle réunion" Command="{Binding NewMeetingCommand}" Tag="primary" Padding="10,3" Margin="0,0,8,0"/>
+                                    <CheckBox Content="Reprendre les participants" IsChecked="{Binding CopyAttendees}" VerticalAlignment="Center"/>
+                                </WrapPanel>
+                                <DataGrid ItemsSource="{Binding MeetingRows}" SelectedItem="{Binding SelectedMeeting}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="N°" Binding="{Binding Number}" Width="40"/>
+                                        <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="95"/>
+                                        <DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="*"/>
+                                        <DataGridTextColumn Header="Présents" Binding="{Binding Present}" Width="55"/>
+                                        <DataGridTextColumn Header="Actions" Binding="{Binding Actions}" Width="50"/>
+                                        <DataGridTemplateColumn Header="État" Width="60">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding State}" FontWeight="SemiBold" Foreground="{Binding StateColor, Converter={StaticResource Ink}}"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="0,0,8,0">
+                                    <TextBlock Text="{Binding MeetingTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
+                                    <StackPanel Visibility="{Binding HasMeeting, Converter={StaticResource BoolToVis}}">
+                                        <StackPanel IsEnabled="{Binding MeetingEditable}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="110"/>
+                                                    <ColumnDefinition Width="10"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="10"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="Date" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                                    <TextBox Text="{Binding MeetingDate, UpdateSourceTrigger=LostFocus}"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock Text="Type de réunion" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                                    <ComboBox IsEditable="True" ItemsSource="{Binding Source={x:Static vm:MeetingsRisksViewModel.MeetingKinds}}" Text="{Binding MeetingKind, UpdateSourceTrigger=LostFocus}"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="4">
+                                                    <TextBlock Text="Lieu" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                                    <TextBox Text="{Binding MeetingPlace, UpdateSourceTrigger=LostFocus}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                            <DockPanel Margin="0,8,0,2">
+                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                    <Button Content="Ajouter un participant" Command="{Binding AddAttendeeCommand}" Padding="8,2" Margin="0,0,4,0"/>
+                                                    <Button Content="Retirer" Command="{Binding RemoveAttendeeCommand}" Padding="8,2"/>
+                                                </StackPanel>
+                                                <TextBlock Text="Participants (décochez les absents)" FontWeight="Bold" VerticalAlignment="Center"/>
+                                            </DockPanel>
+                                            <DataGrid ItemsSource="{Binding Attendees}" SelectedItem="{Binding SelectedAttendee}" AutoGenerateColumns="False" CanUserAddRows="False"
+                                                      CanUserDeleteRows="False" HeadersVisibility="Column" MinHeight="70" MaxHeight="170">
+                                                <DataGrid.Columns>
+                                                    <DataGridTextColumn Header="Nom" Binding="{Binding Name, UpdateSourceTrigger=LostFocus}" Width="*"/>
+                                                    <DataGridTextColumn Header="Entreprise / organisme" Binding="{Binding Company, UpdateSourceTrigger=LostFocus}" Width="*"/>
+                                                    <DataGridTextColumn Header="Rôle" Binding="{Binding Role, UpdateSourceTrigger=LostFocus}" Width="*"/>
+                                                    <DataGridCheckBoxColumn Header="Présent" Binding="{Binding Present, UpdateSourceTrigger=PropertyChanged}" Width="55"/>
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                            <TextBlock Text="Points abordés (compte rendu)" FontWeight="Bold" Margin="0,8,0,2"/>
+                                            <TextBox Text="{Binding MeetingNotes, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap" Height="120" VerticalScrollBarVisibility="Auto"/>
+                                            <WrapPanel Margin="0,6,0,0">
+                                                <TextBlock Text="Prochaine réunion le" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <TextBox Text="{Binding NextMeeting, UpdateSourceTrigger=LostFocus}" Width="85"/>
+                                            </WrapPanel>
+                                            <TextBlock Text="Décider une action" FontWeight="Bold" Margin="0,8,0,2"/>
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Content="Ajouter l'action" Command="{Binding AddMeetingActionCommand}" Padding="8,2" Margin="6,0,0,0"/>
+                                                <TextBox Text="{Binding NewMeetingAction, UpdateSourceTrigger=PropertyChanged}" ToolTip="Ce qui doit être fait. Le responsable et l'échéance se règlent dans « Actions à suivre »."/>
+                                            </DockPanel>
+                                        </StackPanel>
+                                        <TextBlock Text="Actions du compte rendu (décidées ici et suites des réunions précédentes)" FontWeight="Bold" Margin="0,8,0,2"/>
+                                        <DataGrid ItemsSource="{Binding MeetingActions}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MinHeight="60" MaxHeight="180">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="N°" Binding="{Binding Number}" Width="45"/>
+                                                <DataGridTextColumn Header="Action" Binding="{Binding Text}" Width="2*"/>
+                                                <DataGridTextColumn Header="Responsable" Binding="{Binding Owner}" Width="*"/>
+                                                <DataGridTextColumn Header="Échéance" Binding="{Binding Due}" Width="75"/>
+                                                <DataGridTextColumn Header="Origine" Binding="{Binding Origin}" Width="55"/>
+                                                <DataGridTemplateColumn Header="Statut" Width="*">
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding Status}" Foreground="{Binding StatusColor, Converter={StaticResource Ink}}"/>
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                        <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Line}" Margin="0,10,0,0" Padding="0,8,0,0">
+                                            <WrapPanel>
+                                                <Button Content="Compte rendu PDF" Command="{Binding MinutesCommand}" Tag="primary" Padding="8,2" Margin="0,0,8,4"
+                                                        ToolTip="Écrit « projet_Compte_rendu_NN.pdf » à côté du projet (« PROJET » tant qu'il n'est pas diffusé)."/>
+                                                <TextBlock Text="Diffusé par" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                                <TextBox Text="{Binding ValidateName, UpdateSourceTrigger=PropertyChanged}" Width="120" Margin="0,0,6,4"/>
+                                                <Button Content="Diffuser (figer)" Command="{Binding ValidateMeetingCommand}" Padding="8,2" Margin="0,0,8,4"
+                                                        ToolTip="Le compte rendu diffusé n'est plus modifiable."/>
+                                                <Button Content="Supprimer la réunion" Command="{Binding DeleteMeetingCommand}" Padding="8,2" Margin="0,0,0,4"/>
+                                            </WrapPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+
+                        <!-- ============================ ACTIONS ============================ -->
+                        <Grid Visibility="{Binding IsActions, Converter={StaticResource BoolToVis}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="3*"/>
+                                <ColumnDefinition Width="2*"/>
+                            </Grid.ColumnDefinitions>
+                            <DockPanel Grid.Column="0" Margin="0,0,10,0">
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <TextBlock Text="Afficher" VerticalAlignment="Center" Margin="10,0,6,0"/>
+                                        <ComboBox ItemsSource="{Binding Source={x:Static vm:MeetingsRisksViewModel.ActionFilters}}" SelectedItem="{Binding ActionFilter}" Width="110"/>
+                                    </StackPanel>
+                                    <Button DockPanel.Dock="Right" Content="Nouvelle action" Command="{Binding NewActionCommand}" Tag="primary" Padding="10,3" Margin="6,0,0,0"/>
+                                    <TextBox Text="{Binding NewActionText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Action hors réunion. Pour une action de réunion, passez par la réunion."/>
+                                </DockPanel>
+                                <DataGrid ItemsSource="{Binding ActionRows}" SelectedItem="{Binding SelectedAction}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="N°" Binding="{Binding Number}" Width="45"/>
+                                        <DataGridTextColumn Header="Action" Binding="{Binding Text}" Width="3*"/>
+                                        <DataGridTextColumn Header="Responsable" Binding="{Binding Owner}" Width="*"/>
+                                        <DataGridTextColumn Header="Échéance" Binding="{Binding Due}" Width="75"/>
+                                        <DataGridTextColumn Header="Origine" Binding="{Binding Origin}" Width="60"/>
+                                        <DataGridTemplateColumn Header="Statut" Width="*">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Status}" FontWeight="SemiBold" Foreground="{Binding StatusColor, Converter={StaticResource Ink}}"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="0,0,8,0">
+                                    <TextBlock Text="{Binding ActionTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
+                                    <StackPanel Visibility="{Binding HasAction, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="Action" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                        <TextBox Text="{Binding ActionText, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding ActionTextEditable}" AcceptsReturn="True" TextWrapping="Wrap" Height="50"
+                                                 ToolTip="Le texte d'une action d'un compte rendu diffusé n'est plus modifiable."/>
+                                        <TextBlock Text="Responsable" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                        <TextBox Text="{Binding ActionOwner, UpdateSourceTrigger=LostFocus}"/>
+                                        <TextBlock Text="Entreprise" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                        <TextBox Text="{Binding ActionCompany, UpdateSourceTrigger=LostFocus}"/>
+                                        <TextBlock Text="Échéance" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                        <TextBox Text="{Binding ActionDue, UpdateSourceTrigger=LostFocus}" ToolTip="Par exemple 15/01/2027. Vide : sans échéance (jamais en retard)."/>
+                                        <TextBlock Text="Note de suivi" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                        <TextBox Text="{Binding ActionNote, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap" Height="44"/>
+                                        <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Line}" Margin="0,10,0,0" Padding="0,8,0,0">
+                                            <WrapPanel>
+                                                <TextBlock Text="Date" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                                <TextBox Text="{Binding ActionDate, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="0,0,8,4"/>
+                                                <Button Content="Faite" Command="{Binding ActionDoneCommand}" Tag="primary" Padding="8,2" Margin="0,0,4,4"/>
+                                                <Button Content="Annuler" Command="{Binding ActionCancelCommand}" Padding="8,2" Margin="0,0,4,4"/>
+                                                <Button Content="Rouvrir" Command="{Binding ActionReopenCommand}" Padding="8,2" Margin="0,0,4,4"/>
+                                                <Button Content="Supprimer" Command="{Binding DeleteActionCommand}" Padding="8,2" Margin="0,0,4,4"/>
+                                            </WrapPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+
+                        <!-- ============================ RISQUES ============================ -->
+                        <Grid Visibility="{Binding IsRisks, Converter={StaticResource BoolToVis}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="3*"/>
+                                <ColumnDefinition Width="2*"/>
+                            </Grid.ColumnDefinitions>
+                            <DockPanel Grid.Column="0" Margin="0,0,10,0">
+                                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Button Content="Nouveau risque" Command="{Binding NewRiskCommand}" Tag="primary" Padding="10,3" Margin="0,0,8,0"/>
+                                    <Button Content="Supprimer" Command="{Binding DeleteRiskCommand}" Padding="10,3" ToolTip="Seulement un risque sans action liée. Sinon, passez-le « Clos »."/>
+                                </StackPanel>
+                                <TextBlock DockPanel.Dock="Bottom" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Chic.Sub}"
+                                           Text="Note = probabilité × gravité (1 à 4 chacune) : 1-3 faible, 4-6 moyen, 8-9 élevé, 12-16 critique. Liste triée de la note la plus haute à la plus basse ; les risques clos à la fin."/>
+                                <DataGrid ItemsSource="{Binding RiskRows}" SelectedItem="{Binding SelectedRisk}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="N°" Binding="{Binding Number}" Width="40"/>
+                                        <DataGridTemplateColumn Header="Note" Width="90">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Score}" FontWeight="SemiBold" Foreground="{Binding ScoreColor, Converter={StaticResource Ink}}"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="Risque" Binding="{Binding Title}" Width="3*"/>
+                                        <DataGridTextColumn Header="Catégorie" Binding="{Binding Category}" Width="*"/>
+                                        <DataGridTextColumn Header="Responsable" Binding="{Binding Owner}" Width="*"/>
+                                        <DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="0,0,8,0">
+                                    <TextBlock Text="{Binding RiskTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
+                                    <StackPanel Visibility="{Binding HasRisk, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="Titre" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                        <TextBox Text="{Binding RiskName, UpdateSourceTrigger=LostFocus}"/>
+                                        <TextBlock Text="Description" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                        <TextBox Text="{Binding RiskDescription, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap" Height="44"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="10"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="Catégorie" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                                <ComboBox IsEditable="True" ItemsSource="{Binding Source={x:Static vm:MeetingsRisksViewModel.RiskCategories}}" Text="{Binding RiskCategory, UpdateSourceTrigger=LostFocus}"/>
+                                                <TextBlock Text="Probabilité (1 peu probable … 4 très probable)" FontWeight="SemiBold" Margin="0,6,0,2" TextWrapping="Wrap"/>
+                                                <ComboBox ItemsSource="{Binding Source={x:Static vm:MeetingsRisksViewModel.Scale}}" SelectedItem="{Binding RiskProbability}"/>
+                                                <TextBlock Text="Responsable" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                                <TextBox Text="{Binding RiskOwner, UpdateSourceTrigger=LostFocus}"/>
+                                                <TextBlock Text="Coût possible" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                                <TextBox Text="{Binding RiskCost, UpdateSourceTrigger=LostFocus}" ToolTip="Votre estimation si le risque survient. Vide : non estimé."/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="Lot concerné" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                                <ComboBox IsEditable="True" ItemsSource="{Binding Lots}" Text="{Binding RiskLot, UpdateSourceTrigger=LostFocus}"/>
+                                                <TextBlock Text="Gravité (1 faible … 4 très grave)" FontWeight="SemiBold" Margin="0,6,0,2" TextWrapping="Wrap"/>
+                                                <ComboBox ItemsSource="{Binding Source={x:Static vm:MeetingsRisksViewModel.Scale}}" SelectedItem="{Binding RiskImpact}"/>
+                                                <TextBlock Text="Échéance des mesures" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                                <TextBox Text="{Binding RiskDue, UpdateSourceTrigger=LostFocus}"/>
+                                                <TextBlock Text="Retard possible (jours)" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                                <TextBox Text="{Binding RiskDelay, UpdateSourceTrigger=LostFocus}" ToolTip="Votre estimation si le risque survient. Vide : non estimé."/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock Text="Mesures pour réduire le risque" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                        <TextBox Text="{Binding RiskMitigation, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" TextWrapping="Wrap" Height="50"/>
+                                        <TextBlock Text="Statut" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                        <ComboBox ItemsSource="{Binding Source={x:Static vm:MeetingsRisksViewModel.RiskStatuses}}" SelectedItem="{Binding RiskStatusChoice}"/>
+                                        <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Line}" Margin="0,10,0,0" Padding="0,8,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="Actions liées à ce risque" FontWeight="Bold"/>
+                                                <TextBlock Text="{Binding RiskActionsText}" TextWrapping="Wrap" Margin="0,2,0,4" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Content="Créer l'action" Command="{Binding RiskActionCommand}" Padding="8,2" Margin="6,0,0,0"/>
+                                                    <TextBox Text="{Binding NewRiskAction, UpdateSourceTrigger=PropertyChanged}"/>
+                                                </DockPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
                     </Grid>
                 </DockPanel>
                 </DockPanel>

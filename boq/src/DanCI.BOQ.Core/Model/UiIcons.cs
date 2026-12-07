@@ -24,6 +24,8 @@ namespace DanCI.BOQ.Core.Model
         public const string Situations = "M5,2 H19 V22 L16.5,20 L14,22 L11.5,20 L9,22 L6.5,20 L5,21.2 Z M8,6 V7.5 H16 V6 Z M8,10 V11.5 H16 V10 Z M8,14 V15.5 H13 V14 Z";
         /// <summary>Avenants (0.132.0) : document avec un signe plus.</summary>
         public const string Reserves = "M12,2 L22,20 H2 Z M12,6 L5.5,18 H18.5 Z M11,9 H13 V14 H11 Z M11,15.5 H13 V17 H11 Z";
+        /// <summary>Risques et reunions (0.139.0) : bloc-notes de compte rendu.</summary>
+        public const string Meetings = "M6,3 H9 V2 H15 V3 H18 A1,1 0 0 1 19,4 V21 A1,1 0 0 1 18,22 H6 A1,1 0 0 1 5,21 V4 A1,1 0 0 1 6,3 Z M7,5 V20 H17 V5 Z M9,8 H15 V9.5 H9 Z M9,11.5 H15 V13 H9 Z M9,15 H13 V16.5 H9 Z";
         /// <summary>Sous-traitants (0.138.0) : deux personnes.</summary>
         public const string Subcontracts = "M8,3 A3,3 0 1 1 7.99,3 Z M2,21 V15 A4,4 0 0 1 6,11 H10 A4,4 0 0 1 14,15 V21 Z M4,19 H12 V15 A2,2 0 0 0 10,13 H6 A2,2 0 0 0 4,15 Z M17,5 A2.5,2.5 0 1 1 16.99,5 Z M15.5,12 H18.5 A3.5,3.5 0 0 1 22,15.5 V21 H15.5 V19 H20 V15.5 A1.5,1.5 0 0 0 18.5,14 H15.5 Z";
         public const string Diary = "M5,2 H18 A1,1 0 0 1 19,3 V21 A1,1 0 0 1 18,22 H5 Z M7,4 V20 H17 V4 Z M9,7 H15 V8.5 H9 Z M9,11 H15 V12.5 H9 Z M9,15 H13 V16.5 H9 Z M3,5 H6 V6.5 H3 Z M3,11 H6 V12.5 H3 Z M3,17 H6 V18.5 H3 Z";

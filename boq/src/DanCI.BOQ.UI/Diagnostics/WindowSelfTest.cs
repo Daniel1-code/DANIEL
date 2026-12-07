@@ -310,6 +310,7 @@ namespace DanCI.BOQ.UI.Diagnostics
             public void RequestDiaryExport(DanCI.BOQ.Core.Planning.DiaryExportRequest request) { }
             public void RequestReserveExport(DanCI.BOQ.Core.Planning.ReserveExportRequest request) { }
             public void RequestSubcontractExport(DanCI.BOQ.Core.Contract.SubcontractExportRequest request) { }
+            public void RequestMeetingRiskExport(DanCI.BOQ.Core.Planning.MeetingRiskExportRequest request) { }
             public void RequestFreezeRevision() { }
             public void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode) { }
             public void RequestSaveProject(ProjectFile project) { }

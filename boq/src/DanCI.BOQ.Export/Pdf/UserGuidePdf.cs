@@ -1442,6 +1442,20 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                     "Un décompte est refusé si le montant du contrat n'est pas saisi, si la date est antérieure au précédent, si le cumul baisse ou s'il dépasse le montant du contrat (passez d'abord un avenant).",
                     "À droite, un rappel en lecture seule : dates du planning et avancement réel saisi des lots confiés, nombre de réserves non closes de l'entreprise. Rien n'est recopié dans les décomptes.",
                     "Tous les montants sont saisis par vous : rien n'est déduit du devis. Les contrats sont gardés dans « <projet>_DanCI_soustraitants.json ». La maquette n'est jamais modifiée.");
+                H2(col, "Risques et réunions");
+                P(col, "L'onglet « Risques et réunions » a trois parties, choisies en haut : « Réunions et comptes rendus », « Actions à suivre » et « Registre des risques ».");
+                Steps(col,
+                    "Réunion : écrivez la date puis « Nouvelle réunion » (R01, R02…). Avec « Reprendre les participants », la liste de la réunion précédente est recopiée : décochez les absents. Choisissez le type, le lieu, puis écrivez les points abordés et la date de la prochaine réunion.",
+                    "Dans la réunion, écrivez une action puis « Ajouter l'action » (A001, A002…). Le compte rendu reprend aussi, automatiquement, les actions des réunions précédentes encore à faire à cette date.",
+                    "« Compte rendu PDF » crée « <projet>_Compte_rendu_NN.pdf » : participants, points abordés, actions, risques élevés et critiques, prochaine réunion. Tant qu'il n'est pas diffusé, il porte la mention « PROJET ». « Diffuser (figer) », avec votre nom, le rend non modifiable.",
+                    "Actions à suivre : filtrez (à faire, en retard, faites, toutes), choisissez une action, puis indiquez le responsable, l'entreprise, l'échéance et une note. « Faite », « Annuler » ou « Rouvrir » à la date indiquée.",
+                    "Registre des risques : « Nouveau risque » (K01, K02…). Donnez un titre, la catégorie, le lot, la probabilité et la gravité de 1 à 4, les mesures, le responsable, l'échéance et, si vous le savez, le coût et le retard possibles. « Créer l'action » ajoute une action liée au risque.",
+                    "« Registre PDF + Excel » crée « <projet>_Risques_et_actions.pdf » (matrice probabilité × gravité, fiches des risques, actions à faire, liste des réunions) et le classeur Excel (feuilles Risques, Actions, Réunions).");
+                Bullets(col,
+                    "Note du risque = probabilité × gravité : 1 à 3 faible, 4 à 6 moyen, 8 et 9 élevé, 12 à 16 critique. Les notes, coûts et retards sont VOS estimations : rien n'est calculé à votre place ; un coût non saisi est compté « non estimé ».",
+                    "Une action est « EN RETARD » si elle est encore à faire après son échéance. Une action sans échéance n'est jamais en retard.",
+                    "Un compte rendu diffusé ne peut plus être modifié ni supprimé ; ses actions peuvent toujours être suivies (faite, annulée). Un risque lié à des actions ne peut pas être supprimé : passez-le « Clos ».",
+                    "Tout est gardé dans « <projet>_DanCI_risques_reunions.json ». La maquette n'est jamais modifiée.");
             };
             // 14 -----------------------------------------------------------------------------------------------
             yield return col =>
