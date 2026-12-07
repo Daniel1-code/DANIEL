@@ -3251,7 +3251,7 @@
                             </StackPanel>
                         </Border>
                         <!-- 3. Retards (seulement s'il y en a) -->
-                        <Border CornerRadius="6" Padding="10,5" Margin="0,0,0,6" BorderThickness="1"
+                        <Border CornerRadius="10" Padding="12,6" Margin="0,0,0,8" BorderThickness="1"
                                 Visibility="{Binding HasLateSummary, Converter={StaticResource BoolToVis}}">
                             <Border.Style>
                                 <Style TargetType="Border">
@@ -3302,7 +3302,7 @@
                     <DockPanel>
                     <Border DockPanel.Dock="Top" CornerRadius="10,10,0,0" Padding="12,6,12,6" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
                         <WrapPanel TextElement.FontSize="10.5" TextElement.Foreground="{DynamicResource Fx.Chic.Sub}">
-                            <TextBlock Text="LÉGENDE" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            <TextBlock Text="Légende" FontFamily="Bahnschrift, Segoe UI" FontSize="12" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" Margin="0,0,14,0"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,16,0" VerticalAlignment="Center">
                                 <Border Width="26" Height="10" CornerRadius="5" Margin="0,0,6,0" BorderBrush="#40FFFFFF" BorderThickness="1">
                                     <Border.Background>
@@ -3347,12 +3347,12 @@
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/><ColumnDefinition Width="50"/><ColumnDefinition Width="72"/><ColumnDefinition Width="72"/><ColumnDefinition Width="64"/><ColumnDefinition Width="56"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="5" Text="RÉEL %" FontWeight="SemiBold" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,6"/>
-                                        <TextBlock Text="TÂCHE  ·  LOT  ·  NIVEAU" FontWeight="SemiBold" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
-                                        <TextBlock Grid.Column="1" Text="DURÉE" FontWeight="SemiBold" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,6"/>
-                                        <TextBlock Grid.Column="2" Text="DÉBUT" FontWeight="SemiBold" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,6"/>
-                                        <TextBlock Grid.Column="3" Text="FIN" FontWeight="SemiBold" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,6"/>
-                                        <TextBlock Grid.Column="4" Text="MARGE" FontWeight="SemiBold" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,6"/>
+                                        <TextBlock Grid.Column="5" Text="Réel %" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,6"/>
+                                        <TextBlock Text="Tâche  ·  lot  ·  niveau" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
+                                        <TextBlock Grid.Column="1" Text="Durée" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,6"/>
+                                        <TextBlock Grid.Column="2" Text="Début" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,6"/>
+                                        <TextBlock Grid.Column="3" Text="Fin" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,6"/>
+                                        <TextBlock Grid.Column="4" Text="Marge" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,6"/>
                                     </Grid>
                                 </Border>
                                 <Canvas Width="{Binding GanttWidth}" Height="44">
@@ -3529,7 +3529,7 @@
                             <!-- Jalons -->
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,6">
                                 <Border Width="616" Padding="8,0">
-                                    <TextBlock Text="JALONS" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Violet}" VerticalAlignment="Top"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF9A7BFF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Jalons" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
                                 </Border>
                                 <Canvas Width="{Binding GanttWidth}" Height="62">
                                     <ItemsControl ItemsSource="{Binding GanttMilestones}">
@@ -3552,9 +3552,12 @@
                                 </Canvas>
                             </StackPanel>
                             <!-- Tresorerie : montant HT par mois (barres) et cumul (courbe en S) -->
-                            <StackPanel Margin="6,4,0,12" Visibility="{Binding HasCashFlow, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="TRÉSORERIE DES TRAVAUX (HT) — montant par mois et cumul (courbe en S)" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Green}" Margin="0,0,0,4"/>
-                                <TextBlock Text="Montant de chaque tâche réparti sur ses jours ouvrés. Base de l'échéancier des situations de travaux." Foreground="{DynamicResource Fx.Muted}" FontSize="11" Margin="0,0,0,6"/>
+                            <!-- 0.158.0 : tresorerie posee dans une carte, titre en minuscules -->
+                            <Border Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" HorizontalAlignment="Left" Margin="8,4,0,12" Padding="14,10,16,10"
+                                    Visibility="{Binding HasCashFlow, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF3DDC84" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Trésorerie des travaux (HT)" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   montant par mois et cumul (courbe en S)" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
+                                <TextBlock Text="Montant de chaque tâche réparti sur ses jours ouvrés. Base de l'échéancier des situations de travaux." Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" Margin="11,0,0,10"/>
                                 <Grid HorizontalAlignment="Left">
                                     <ItemsControl ItemsSource="{Binding CashMonths}">
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -3565,7 +3568,7 @@
                                                         <Border VerticalAlignment="Bottom" Height="{Binding BarHeight}" Margin="10,0" CornerRadius="3,3,0,0" Background="{DynamicResource Fx.Ink.Cyan}" Opacity="0.75"
                                                                 ToolTip="{Binding Amount}"/>
                                                     </Grid>
-                                                    <TextBlock Text="{Binding Month}" HorizontalAlignment="Center" FontWeight="SemiBold" FontSize="11"/>
+                                                    <TextBlock Text="{Binding Month}" HorizontalAlignment="Center" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="11.5" Margin="0,4,0,0"/>
                                                     <TextBlock Text="{Binding Amount}" HorizontalAlignment="Center" FontSize="10" Foreground="{DynamicResource Fx.Text}"/>
                                                     <TextBlock Text="{Binding Share}" HorizontalAlignment="Center" FontSize="10" Foreground="{DynamicResource Fx.Ink.Orange}"/>
                                                 </StackPanel>
@@ -3575,15 +3578,16 @@
                                     <Polyline Points="{Binding CashCurvePoints}" Stroke="{DynamicResource Fx.Ink.Orange}" StrokeThickness="2.5" IsHitTestVisible="False"
                                               VerticalAlignment="Top" HorizontalAlignment="Left"/>
                                 </Grid>
-                                <TextBlock Text="Barres : montant du mois · courbe orange : cumul (0 à 100 %)." Foreground="{DynamicResource Fx.Muted}" FontSize="10" Margin="0,4,0,0"/>
+                                <TextBlock Text="Barres : montant du mois · courbe orange : cumul (0 à 100 %)." Foreground="{DynamicResource Fx.Muted}" FontSize="10.5" Margin="0,6,0,0"/>
                             </StackPanel>
+                            </Border>
                             <!-- Jalon de reception -->
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,10">
                                 <Border Width="616"/>
                                 <Canvas Width="{Binding GanttWidth}" Height="24">
                                     <StackPanel Orientation="Horizontal" Canvas.Left="{Binding GanttFinishLeft}">
                                         <TextBlock Text="◆" FontSize="16" Foreground="{DynamicResource Fx.Ink.Green}"/>
-                                        <TextBlock Text="{Binding GanttFinishLabel}" FontWeight="Bold" Foreground="{DynamicResource Fx.Ink.Green}" Margin="4,2,0,0"/>
+                                        <TextBlock Text="{Binding GanttFinishLabel}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="13" Foreground="{DynamicResource Fx.Ink.Green}" Margin="4,2,0,0"/>
                                     </StackPanel>
                                 </Canvas>
                             </StackPanel>
@@ -3628,7 +3632,7 @@
                                 </ToggleButton>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
-                                    <TextBlock Text="Suivi de chantier" FontFamily="Segoe UI Light" FontSize="24" Foreground="{DynamicResource Fx.Chic.Title}"
+                                    <TextBlock Text="Suivi de chantier" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="24" Foreground="{DynamicResource Fx.Chic.Title}"
                                                ToolTip="Pour chaque tâche du planning, dites ce qui est réalisé sur le chantier : 0 %, 25 %, 50 %, 100 %… DanCI analyse le reste : réalisé, en cours, en retard ou pas encore fait, et le montre sur la maquette 3D et dans le diagramme de Revit."/>
                                     <Border Height="2" Width="130" HorizontalAlignment="Left" Margin="1,3,0,0" CornerRadius="1">
                                         <Border.Background>
@@ -3640,10 +3644,11 @@
                                         </Border.Background>
                                     </Border>
                                     </StackPanel>
-                                    <TextBlock Text="DATE D'ÉTAT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <DatePicker SelectedDate="{Binding TrackingDate, Mode=TwoWay}" Width="130" VerticalAlignment="Center"
-                                                ToolTip="Date du relevé de chantier : l'avancement prévu et les retards sont calculés à cette date."/>
-                                    <Button Content="Vue 3D du suivi" Command="{Binding TrackingViewCommand}" Tag="primary" Margin="12,0,0,0" VerticalAlignment="Center"
+                                    <Border Style="{StaticResource Fx.Field}" Margin="0" VerticalAlignment="Center"><StackPanel Orientation="Horizontal"><TextBlock Text="Date d'état" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <DatePicker SelectedDate="{Binding TrackingDate, Mode=TwoWay}" Width="130" VerticalAlignment="Center" Margin="0,2"
+                                                ToolTip="Date du relevé de chantier : l'avancement prévu et les retards sont calculés à cette date."/></StackPanel></Border>
+                                    <Rectangle Style="{StaticResource Fx.BarSep}" Margin="12,0"/>
+                                    <Button Content="Vue 3D du suivi" Command="{Binding TrackingViewCommand}" Tag="primary" Margin="0" VerticalAlignment="Center"
                                             ToolTip="Crée ou met à jour la vue 3D « DanCI — Suivi de chantier » : chaque élément coloré selon son état (après confirmation)."/>
                                     <Button Content="Sélectionner les retards" Command="{Binding SelectLateCommand}" Margin="6,0,0,0" VerticalAlignment="Center"
                                             ToolTip="Sélectionne dans Revit les éléments des tâches en retard (ou non réalisées à la fin du projet)."/>
@@ -3684,7 +3689,7 @@
                                 <StackPanel ToolTip="Le trait blanc marque ce qui devait être fait à la date d'état : si le vert le dépasse, le chantier est en avance ; s'il s'arrête avant, il est en retard.">
                                     <DockPanel Width="1000">
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding TrackingPlannedMarkerText}" Foreground="{DynamicResource Fx.Chic.Text}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Bottom"/>
-                                        <TextBlock Text="{Binding TrackingDoneHeadline}" FontFamily="Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding TrackingDoneHeadline}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" TextTrimming="CharacterEllipsis"/>
                                     </DockPanel>
                                     <Grid Width="1000" HorizontalAlignment="Left" Margin="0,6,0,0">
                                         <Border Height="34" CornerRadius="17" Background="{DynamicResource Fx.Chic.Track}"/>
@@ -3789,7 +3794,7 @@
                                 </Setter>
                             </Style>
                         </WrapPanel.Resources>
-                        <TextBlock Text="AFFICHER" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="Afficher" Style="{StaticResource Fx.BarLabel}"/>
                         <RadioButton Content="{Binding TrackingCountAll}" IsChecked="{Binding TrackingFilterAll}" Tag="#FF8FA6C8"/>
                         <RadioButton Content="{Binding TrackingCountLate}" IsChecked="{Binding TrackingFilterLate}" Tag="#FFF0306E"/>
                         <RadioButton Content="{Binding TrackingCountRunning}" IsChecked="{Binding TrackingFilterRunning}" Tag="#FFFFC21A"/>
@@ -3798,13 +3803,13 @@
                         <TextBlock Text="   ·   double-clic sur une tâche : ses éléments dans Revit" Foreground="{DynamicResource Fx.Chic.Note}" FontSize="11" VerticalAlignment="Center"/>
                     </WrapPanel>
                     </Border>
-                    <Border Margin="4,0,4,4" CornerRadius="10" Padding="6,6,6,6" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Overlay}">
+                    <Border Style="{StaticResource Fx.Card}" Margin="4,0,4,4" Padding="6,8,6,6">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <StackPanel Orientation="Horizontal" Margin="4,0,0,6">
                             <Border Width="3" Height="14" CornerRadius="1.5" Background="#FF3DDC84" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="AVANCEMENT PAR TÂCHE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/>
-                            <TextBlock Text="  ·  saisissez le % réalisé ou cliquez une pastille" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center"/>
+                            <TextBlock Text="Avancement par tâche" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>
+                            <TextBlock Text="   saisissez le % réalisé ou cliquez une pastille" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <!-- Suivi simple : chaque tache du planning, on dit le % realise -->
                         <DataGrid Grid.Row="1" x:Name="TrackingTasksGrid" ItemsSource="{Binding TrackingTasksView}" SelectedItem="{Binding SelectedTrackingTask}" AutoGenerateColumns="False"
@@ -3871,7 +3876,7 @@
                                 <DataGridTemplateColumn Header="Écart" Width="70" IsReadOnly="True">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding Gap}" Foreground="{Binding GapColor}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                            <TextBlock Text="{Binding Gap}" Foreground="{Binding GapColor}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" HorizontalAlignment="Right"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>

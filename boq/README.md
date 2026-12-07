@@ -4040,6 +4040,8 @@ Nouvel aspect des onglets Risques et réunions et Rapport de chantier (0.156.0, 
 
 Nouvel aspect de l'onglet BOQ et retouches du tableau de bord (0.157.0, visuel seulement, aucun calcul ni export changé). BOQ : le bordereau et le détail du métré sont dans des cartes avec un titre ; la barre « Présentation » est une carte, son libellé en minuscules ; le filtre de lot actif s'affiche dans un encadré cyan doux, avec « Fouilles en 3D » en puce à cocher ; un petit carré de couleur devant chaque statut (le tri par statut fonctionne toujours). Tableau de bord : même police (Bahnschrift) pour l'écart de « Ce qui a changé », le titre « Simulation 4D » et les en-têtes de l'extrait du BOQ ; tout le reste est inchangé. Non vérifié dans Revit.
 
+Planning et Suivi de chantier harmonisés (0.158.0, visuel seulement, aucun calcul ni export changé). Planning : légende et en-têtes de colonnes du Gantt en minuscules (Bahnschrift) ; « Jalons » avec une barre violette ; la trésorerie des travaux dans une carte avec un titre ; date de réception et mois en Bahnschrift ; encadré des retards arrondi. Suivi de chantier : titre et grand pourcentage en Bahnschrift ; « Date d'état » dans une pastille, suivie d'un séparateur ; « Afficher » et « Avancement par tâche » en minuscules ; le tableau des tâches dans une carte. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
