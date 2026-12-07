@@ -411,6 +411,24 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- CARTE DE SECTION (0.150.0) : cadre arrondi discret autour d'un tableau ou d'un groupe. -->
+        <Style x:Key="Fx.Card" TargetType="Border">
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="8,7,8,8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
+            <Setter Property="Background" Value="{DynamicResource Fx.Chic.Overlay}"/>
+        </Style>
+        <!-- REGLAGE EN PASTILLE (0.150.0) : un libelle et sa case de saisie dans une pilule. -->
+        <Style x:Key="Fx.Field" TargetType="Border">
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="10,1,6,1"/>
+            <Setter Property="Margin" Value="0,0,6,5"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
+            <Setter Property="Background" Value="{DynamicResource Fx.Chic.Chip}"/>
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource Fx.Chic.Text}"/>
+        </Style>
         <!-- Separateur glissant entre deux zones : poignee discrete au centre. -->
         <Style x:Key="Fx.Splitter" TargetType="GridSplitter">
             <Setter Property="HorizontalAlignment" Value="Stretch"/>
@@ -5136,7 +5154,7 @@
                                 <TextBlock Text="{Binding DecreaseText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFF4D6D" Padding="8,0,0,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFF4D6D">
                             <StackPanel>
                                 <TextBlock Text="PRIX NOUVEAUX À SAISIR" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock Text="{Binding ToPriceText}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
@@ -5160,7 +5178,7 @@
                                 <TextBlock Text="{Binding UpdatedText}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             </StackPanel>
                         </Border>
-                        <Border BorderThickness="2,0,0,0" BorderBrush="#FFFFC233" Padding="8,0,0,0" Margin="0,0,0,6">
+                        <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FFFFC233">
                             <StackPanel>
                                 <TextBlock Text="EN ATTENTE · NON PASSÉ EN AVENANT" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                 <TextBlock FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"><Run Text="{Binding ProposedText, Mode=OneWay}"/><Run Text="  ·  "/><Run Text="{Binding PendingText, Mode=OneWay}"/></TextBlock>
@@ -5180,11 +5198,12 @@
                             <RowDefinition Height="2*"/>
                         </Grid.RowDefinitions>
                         <!-- Articles changes -->
-                        <DockPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,6">
+                        <Border Style="{StaticResource Fx.Card}" Grid.Row="0" Grid.Column="0" Margin="0,0,8,8">
+                        <DockPanel>
                             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
                                 <Button DockPanel.Dock="Right" Content="Enregistrer les prix nouveaux" Command="{Binding SavePricesCommand}" Padding="8,2"
                                         ToolTip="Enregistre les prix nouveaux convenus saisis dans la colonne « Prix nouveau convenu » (articles absents du marché ou sans PU au marché)."/>
-                                <TextBlock Text="Articles changés depuis le marché (double-clic : voir dans Revit)" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <StackPanel Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFF6B9A" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="ARTICLES CHANGÉS DEPUIS LE MARCHÉ" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/><TextBlock Text="  ·  double-clic : voir dans Revit" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center"/></StackPanel>
                             </DockPanel>
                             <DataGrid ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" AutoGenerateColumns="False" IsReadOnly="True"
                                       CanUserAddRows="False" HeadersVisibility="Column">
@@ -5218,9 +5237,11 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
+                        </Border>
                         <!-- Par lot et par niveau -->
-                        <DockPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,6">
-                            <TextBlock DockPanel.Dock="Top" Text="Par lot" FontWeight="Bold" Margin="0,0,0,4"/>
+                        <Border Style="{StaticResource Fx.Card}" Grid.Row="0" Grid.Column="1" Margin="0,0,0,8">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFFC233" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="PAR LOT" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/></StackPanel>
                             <DataGrid DockPanel.Dock="Top" ItemsSource="{Binding Lots}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="220">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Lot" Binding="{Binding Lot}" Width="2*"/>
@@ -5235,7 +5256,7 @@
                                     <DataGridTextColumn Header="À saisir" Binding="{Binding ToPrice}" Width="55"/>
                                 </DataGrid.Columns>
                             </DataGrid>
-                            <TextBlock DockPanel.Dock="Top" Text="Par niveau (nombre d'éléments)" FontWeight="Bold" Margin="0,8,0,4"/>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,10,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF5B9BD5" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="PAR NIVEAU · NOMBRE D'ÉLÉMENTS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/></StackPanel>
                             <DataGrid ItemsSource="{Binding Levels}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Niveau" Binding="{Binding Level}" Width="*"/>
@@ -5245,15 +5266,19 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
+                        </Border>
                         <!-- Elements -->
-                        <DockPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,0">
-                            <TextBlock DockPanel.Dock="Top" Text="{Binding ElementsHeader}" FontWeight="Bold" Margin="0,0,0,4"/>
+                        <Border Style="{StaticResource Fx.Card}" Grid.Row="1" Grid.Column="0" Margin="0,0,8,0">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF21E6A1" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="{Binding ElementsHeader}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
                             <DataGrid ItemsSource="{Binding Elements}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" EnableRowVirtualization="True">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Header="Changement" Width="85">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <TextBlock Text="{Binding Change}" FontWeight="SemiBold" Foreground="{Binding Color, Converter={StaticResource Ink}}"/>
+                                                <Border CornerRadius="8" Padding="7,0,7,1" HorizontalAlignment="Left" BorderThickness="1" BorderBrush="{Binding Color, Converter={StaticResource Ink}}" Background="#14FFFFFF">
+                                                    <TextBlock Text="{Binding Change}" FontWeight="SemiBold" FontSize="11" Foreground="{Binding Color, Converter={StaticResource Ink}}"/>
+                                                </Border>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -5268,9 +5293,11 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
+                        </Border>
                         <!-- Avenants numerotes (0.133.0) -->
-                        <DockPanel Grid.Row="1" Grid.Column="1">
-                            <TextBlock DockPanel.Dock="Top" Text="Avenants" FontWeight="Bold" Margin="0,0,0,4"/>
+                        <Border Style="{StaticResource Fx.Card}" Grid.Row="1" Grid.Column="1">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF00E5FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="AVENANTS NUMÉROTÉS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/></StackPanel>
                             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
                                 <Button DockPanel.Dock="Right" Content="Créer l'avenant" Command="{Binding CreateCommand}" Tag="primary" Padding="8,2" Margin="6,0,0,0"
                                         ToolTip="Crée l'avenant suivant (proposé) avec les écarts qui ne sont pas encore dans un avenant."/>
@@ -5279,17 +5306,17 @@
                             </DockPanel>
                             <StackPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
                                 <DockPanel Margin="0,0,0,4">
-                                    <TextBlock Text="Décision par" VerticalAlignment="Center" Margin="0,0,6,0" Width="78"/>
+                                    <TextBlock Text="Décision par" VerticalAlignment="Center" Margin="0,0,6,0" Width="84" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                     <TextBox Text="{Binding DecisionBy, UpdateSourceTrigger=PropertyChanged}" ToolTip="Nom de la personne qui valide ou refuse l'avenant choisi."/>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,4">
-                                    <TextBlock Text="Motif du refus" VerticalAlignment="Center" Margin="0,0,6,0" Width="78"/>
+                                    <TextBlock Text="Motif du refus" VerticalAlignment="Center" Margin="0,0,6,0" Width="84" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                     <TextBox Text="{Binding RefuseReason, UpdateSourceTrigger=PropertyChanged}"/>
                                 </DockPanel>
                                 <WrapPanel>
-                                    <Button Content="Valider" Command="{Binding ValidateCommand}" Padding="10,3" Margin="0,0,6,4"
+                                    <Button Content="✓ Valider" Command="{Binding ValidateCommand}" Tag="green" Padding="10,3" Margin="0,0,6,4"
                                             ToolTip="Valide l'avenant choisi (seulement si tous ses prix sont connus). Le marché actualisé est mis à jour."/>
-                                    <Button Content="Refuser" Command="{Binding RefuseCommand}" Padding="10,3" Margin="0,0,6,4"
+                                    <Button Content="✕ Refuser" Command="{Binding RefuseCommand}" Padding="10,3" Margin="0,0,6,4"
                                             ToolTip="Refuse l'avenant choisi : ses écarts redeviennent « non passés en avenant »."/>
                                     <Button Content="PDF + Excel" Command="{Binding ExportCommand}" Padding="10,3" Margin="0,0,6,4"
                                             ToolTip="Crée le PDF à signer et l'Excel de l'avenant choisi, à côté du fichier projet."/>
@@ -5302,10 +5329,12 @@
                                     <DataGridTextColumn Header="N°" Binding="{Binding Number}" Width="45"/>
                                     <DataGridTextColumn Header="Objet" Binding="{Binding Title}" Width="2*"/>
                                     <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="75"/>
-                                    <DataGridTemplateColumn Header="Statut" Width="65">
+                                    <DataGridTemplateColumn Header="Statut" Width="80">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <TextBlock Text="{Binding Status}" FontWeight="SemiBold" Foreground="{Binding Color, Converter={StaticResource Ink}}"/>
+                                                <Border CornerRadius="8" Padding="7,0,7,1" HorizontalAlignment="Left" BorderThickness="1" BorderBrush="{Binding Color, Converter={StaticResource Ink}}" Background="#14FFFFFF">
+                                                    <TextBlock Text="{Binding Status}" FontWeight="SemiBold" FontSize="11" Foreground="{Binding Color, Converter={StaticResource Ink}}"/>
+                                                </Border>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -5315,6 +5344,7 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
+                        </Border>
                     </Grid>
                 </DockPanel>
                 </DockPanel>
@@ -5333,29 +5363,35 @@
                     </StackPanel>
                 </Border>
                 <DockPanel Margin="8">
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <StackPanel Orientation="Horizontal" Margin="0,2,18,2" ToolTip="Nombre de jours entre l'émission d'une situation et son paiement par le client. 0 = payée le jour même.">
+                    <!-- 0.150.0 : hypotheses dans une carte, chaque reglage en pastille -->
+                    <Border DockPanel.Dock="Top" Style="{StaticResource Fx.Card}" Margin="0,0,0,8" Background="{DynamicResource Fx.Chic.Card}">
+                    <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF2DD4BF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="HYPOTHÈSES DE TRÉSORERIE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/><TextBlock Text="  ·  survolez un réglage pour son explication" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center"/></StackPanel>
+                    <WrapPanel>
+                        <Border Style="{StaticResource Fx.Field}"><StackPanel Orientation="Horizontal" ToolTip="Nombre de jours entre l'émission d'une situation et son paiement par le client. 0 = payée le jour même.">
                             <TextBlock Text="Délai de paiement du client (jours)" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBox Text="{Binding CashClientDelay, UpdateSourceTrigger=LostFocus}" Width="60" HorizontalContentAlignment="Right"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,2,18,2" ToolTip="Part des travaux HT qui part en dépenses (main-d'œuvre, matériaux, matériel, sous-traitants). Vide = dépenses non calculées.">
+                            <TextBox Text="{Binding CashClientDelay, UpdateSourceTrigger=LostFocus}" Width="60" HorizontalContentAlignment="Right" Margin="0,2"/>
+                        </StackPanel></Border>
+                        <Border Style="{StaticResource Fx.Field}"><StackPanel Orientation="Horizontal" ToolTip="Part des travaux HT qui part en dépenses (main-d'œuvre, matériaux, matériel, sous-traitants). Vide = dépenses non calculées.">
                             <TextBlock Text="Coût de revient (% des travaux)" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBox Text="{Binding CashCostPercent, UpdateSourceTrigger=LostFocus}" Width="60" HorizontalContentAlignment="Right"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,2,18,2" ToolTip="Nombre de jours entre la fin du mois et le paiement des dépenses du mois.">
+                            <TextBox Text="{Binding CashCostPercent, UpdateSourceTrigger=LostFocus}" Width="60" HorizontalContentAlignment="Right" Margin="0,2"/>
+                        </StackPanel></Border>
+                        <Border Style="{StaticResource Fx.Field}"><StackPanel Orientation="Horizontal" ToolTip="Nombre de jours entre la fin du mois et le paiement des dépenses du mois.">
                             <TextBlock Text="Délai fournisseurs (jours)" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBox Text="{Binding CashSupplierDelay, UpdateSourceTrigger=LostFocus}" Width="60" HorizontalContentAlignment="Right"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,2,18,2" ToolTip="Argent disponible au démarrage du chantier.">
+                            <TextBox Text="{Binding CashSupplierDelay, UpdateSourceTrigger=LostFocus}" Width="60" HorizontalContentAlignment="Right" Margin="0,2"/>
+                        </StackPanel></Border>
+                        <Border Style="{StaticResource Fx.Field}"><StackPanel Orientation="Horizontal" ToolTip="Argent disponible au démarrage du chantier.">
                             <TextBlock Text="Trésorerie au départ" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBox Text="{Binding CashStartingCash, UpdateSourceTrigger=LostFocus}" Width="90" HorizontalContentAlignment="Right"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,2,18,2" ToolTip="Nombre de mois après la fin des travaux où la retenue de garantie est rendue (souvent 12). Vide = non prévue.">
+                            <TextBox Text="{Binding CashStartingCash, UpdateSourceTrigger=LostFocus}" Width="90" HorizontalContentAlignment="Right" Margin="0,2"/>
+                        </StackPanel></Border>
+                        <Border Style="{StaticResource Fx.Field}"><StackPanel Orientation="Horizontal" ToolTip="Nombre de mois après la fin des travaux où la retenue de garantie est rendue (souvent 12). Vide = non prévue.">
                             <TextBlock Text="Restitution de la retenue (mois après la fin)" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBox Text="{Binding CashRetentionRelease, UpdateSourceTrigger=LostFocus}" Width="44" HorizontalContentAlignment="Right"/>
-                        </StackPanel>
+                            <TextBox Text="{Binding CashRetentionRelease, UpdateSourceTrigger=LostFocus}" Width="44" HorizontalContentAlignment="Right" Margin="0,2"/>
+                        </StackPanel></Border>
                     </WrapPanel>
-                    <WrapPanel DockPanel.Dock="Top" Margin="0,4,0,6">
+                    </StackPanel>
+                    </Border>
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
                         <Border Style="{StaticResource Chic.Tile}" BorderBrush="#FF5B9BD5">
                             <StackPanel>
                                 <TextBlock Text="MARCHÉ HT (AVENANTS VALIDÉS COMPRIS)" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Sub}"/>
@@ -5396,15 +5432,26 @@
                     </WrapPanel>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding CashStatus}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding CashNotes}" TextWrapping="Wrap" Margin="0,6,0,0" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                    <Border Style="{StaticResource Fx.Card}">
+                    <DockPanel>
+                    <DockPanel DockPanel.Dock="Top">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,6">
+                            <Border Width="16" Height="5" CornerRadius="2.5" Background="#FF21E6A1" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Encaissements" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Sub}" Margin="0,0,12,0"/>
+                            <Border Width="16" Height="5" CornerRadius="2.5" Background="#FFFF8A00" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Dépenses" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF2DD4BF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="TRÉSORERIE MOIS PAR MOIS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}" VerticalAlignment="Center"/></StackPanel>
+                    </DockPanel>
                     <DataGrid ItemsSource="{Binding CashflowRows}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Mois" Binding="{Binding Month}" Width="90"/>
-                            <DataGridTextColumn Header="Travaux prévus" Binding="{Binding Works}" Width="*"/>
-                            <DataGridTextColumn Header="Situation nette émise" Binding="{Binding Billed}" Width="*"/>
-                            <DataGridTextColumn Header="Situations réelles" Binding="{Binding Actual}" Width="*"/>
-                            <DataGridTextColumn Header="Encaissements" Binding="{Binding Received}" Width="1.3*"/>
-                            <DataGridTextColumn Header="Dépenses" Binding="{Binding Spent}" Width="*"/>
-                            <DataGridTextColumn Header="Solde du mois" Binding="{Binding Balance}" Width="*"/>
+                            <DataGridTextColumn Header="Mois" Binding="{Binding Month}" Width="90" FontWeight="SemiBold"/>
+                            <DataGridTextColumn Header="Travaux prévus" Binding="{Binding Works}" ElementStyle="{StaticResource Number}" Width="*"/>
+                            <DataGridTextColumn Header="Situation nette émise" Binding="{Binding Billed}" ElementStyle="{StaticResource Number}" Width="*"/>
+                            <DataGridTextColumn Header="Situations réelles" Binding="{Binding Actual}" ElementStyle="{StaticResource Number}" Width="*"/>
+                            <DataGridTextColumn Header="Encaissements" Binding="{Binding Received}" ElementStyle="{StaticResource Number}" Width="1.3*"/>
+                            <DataGridTextColumn Header="Dépenses" Binding="{Binding Spent}" ElementStyle="{StaticResource Number}" Width="*"/>
+                            <DataGridTextColumn Header="Solde du mois" Binding="{Binding Balance}" ElementStyle="{StaticResource Number}" Width="*"/>
                             <DataGridTemplateColumn Header="Trésorerie fin de mois" Width="*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -5416,14 +5463,16 @@
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Margin="2,1">
-                                            <Rectangle Height="5" HorizontalAlignment="Left" Width="{Binding ReceivedBar}" Fill="#FF21E6A1" Margin="0,0,0,1"/>
-                                            <Rectangle Height="5" HorizontalAlignment="Left" Width="{Binding SpentBar}" Fill="#FFFF8A00"/>
+                                            <Rectangle Height="5" HorizontalAlignment="Left" Width="{Binding ReceivedBar}" Fill="#FF21E6A1" Margin="0,0,0,2" RadiusX="2.5" RadiusY="2.5"/>
+                                            <Rectangle Height="5" HorizontalAlignment="Left" Width="{Binding SpentBar}" Fill="#FFFF8A00" RadiusX="2.5" RadiusY="2.5"/>
                                         </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
+                    </DockPanel>
+                    </Border>
                 </DockPanel>
                 </DockPanel>
             </TabItem>

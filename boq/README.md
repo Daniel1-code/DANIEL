@@ -4024,6 +4024,8 @@ Planning et Suivi de chantier plus clairs (0.148.0, visuel seulement : aucun cal
 
 Situations de travaux et tableau de bord plus beaux (0.149.0, visuel seulement : aucun montant, aucune retenue ni aucun calcul de situation modifié). Situations : titre souligné et numéro de la situation en pastille ; clauses du marché (retenue, avance, révision, pénalités) rangées dans une carte, chaque réglage dans sa pastille ; décompte avec les lignes importantes surlignées ; chaque situation enregistrée en petite carte (numéro rond, date, cumul HT, payé TTC) ; tableau des articles dans une carte titrée. Tableau de bord : chaque tuile a un voile de sa couleur, une pastille devant son titre et monte légèrement au survol ; les panneaux s'allument doucement au survol (dans tous les onglets). Non vérifié dans Revit.
 
+Avenants et Trésorerie plus beaux (0.150.0, visuel seulement : aucun écart, aucun montant ni aucun calcul de trésorerie modifié). Avenants : toutes les tuiles ont le même aspect ; les quatre zones (articles changés, par lot et par niveau, éléments, avenants numérotés) sont dans des cartes titrées ; le statut de chaque avenant et le changement de chaque élément sont des pastilles colorées ; boutons « ✓ Valider » (vert) et « ✕ Refuser ». Trésorerie : les hypothèses sont rangées dans une carte, chaque réglage dans sa pastille ; le tableau mois par mois est dans une carte titrée avec la légende des barres (vert = encaissements, orange = dépenses) ; montants alignés à droite. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
