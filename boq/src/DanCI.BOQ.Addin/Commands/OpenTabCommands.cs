@@ -253,4 +253,15 @@ namespace DanCI.BOQ.Addin.Commands
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
             ShowDashboardCommand.ShowTabAndRun(commandData, ref message, 1, vm => vm.SchedulesCommand, "Nomenclatures BOQ");
     }
+
+    /// <summary>
+    /// 0.179.0 : ecrit DanCI_BOQ_Code et DanCI_BOQ_Lot sur les elements metres. MODIFIE le modele : la confirmation
+    /// (« Non » par defaut) est demandee comme depuis la fenetre ; annulable (Ctrl+Z). Transaction dans l'evenement externe.
+    /// </summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class RunWriteCodesCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTabAndRun(commandData, ref message, 1, vm => vm.WriteParametersCommand, "Écrire les codes dans le modèle");
+    }
 }

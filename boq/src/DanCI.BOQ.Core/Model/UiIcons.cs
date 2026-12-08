@@ -60,6 +60,8 @@ namespace DanCI.BOQ.Core.Model
         /// <summary>Barres de planning avec une flèche de sortie (MS Project / P6).</summary>
         /// <summary>Tableau avec en-tete et cases (nomenclatures Revit, 0.178.0).</summary>
         public const string Schedule = "M3,3 H21 V21 H3 Z M5,9 V11.5 H9 V9 Z M10.5,9 V11.5 H19 V9 Z M5,13 V15.5 H9 V13 Z M10.5,13 V15.5 H19 V13 Z M5,17 V19.5 H9 V17 Z M10.5,17 V19.5 H19 V17 Z";
+        /// <summary>Crayon qui ecrit une ligne (ecrire les codes dans le modele, 0.179.0).</summary>
+        public const string WriteCodes = "M15,3 L21,9 L10,20 L4,14 Z M3,15 L9,21 L2,22 Z M13,19.5 H21.5 V21.5 H13 Z";
         public const string MsProject = "M3,5 H11 V8 H3 Z M6,10.5 H15 V13.5 H6 Z M3,16 H10 V19 H3 Z M13,16.5 H18 V14 L22,17.5 L18,21 V18.5 H13 Z";
     }
 }

@@ -4082,6 +4082,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.178.0 — Nomenclatures Revit sur le ruban.** Le panneau « Exports » gagne un grand bouton « Nomenclatures BOQ » (tableau, violet). Il fait la même chose que le bouton de la fenêtre : il crée ou met à jour les nomenclatures « DanCI — BOQ » et « DanCI — BOQ par niveau » (Navigateur de projet > Nomenclatures/Quantités). Attention : cela MODIFIE le modèle (deux vues de nomenclature, aucun élément touché). Revit demande d'abord confirmation, et une seule annulation (Ctrl+Z) défait l'ensemble. Si le BOQ n'est pas encore calculé, l'analyse est faite d'abord. Non vérifié dans Revit.
 
+**0.179.0 — Écrire les codes dans le modèle, depuis le ruban.** Le panneau « Exports » gagne un grand bouton « Écrire les codes » (crayon, orange foncé). Il fait la même chose que le bouton de la fenêtre : il écrit DanCI_BOQ_Code et DanCI_BOQ_Lot sur les éléments métrés du modèle hôte. Attention : cela MODIFIE le modèle. Revit demande d'abord confirmation (« Non » par défaut), et une seule annulation (Ctrl+Z) défait l'ensemble. Si le BOQ n'est pas encore calculé, l'analyse est faite d'abord. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
