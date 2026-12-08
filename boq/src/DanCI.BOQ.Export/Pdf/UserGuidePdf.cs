@@ -1515,6 +1515,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "Version 0.178.0 : bouton « Nomenclatures BOQ » sur le ruban (panneau Exports). Il crée ou met à jour les deux nomenclatures DanCI dans le projet : cela modifie le modèle, Revit demande confirmation, annulable par Ctrl+Z.");
                 Bullets(col, "Version 0.179.0 : bouton « Écrire les codes » sur le ruban (panneau Exports). Il écrit DanCI_BOQ_Code et DanCI_BOQ_Lot sur les éléments métrés : cela modifie le modèle, Revit demande confirmation, annulable par Ctrl+Z.");
                 Bullets(col, "Version 0.180.0 : bouton « Guide illustré » sur le ruban (panneau Métré & BOQ). Il crée ce guide, illustré par les captures des onglets, sans modifier le modèle.");
+                Bullets(col, "Version 0.181.0 : cadre Météo du tableau de bord redessiné : icônes dessinées, température en grand, cartes des 7 jours avec barre de température, jauge de pluie et étiquette du conseil travaux.");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,

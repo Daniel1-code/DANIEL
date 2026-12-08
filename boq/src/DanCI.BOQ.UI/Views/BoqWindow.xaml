@@ -1956,49 +1956,203 @@
                             <Border Style="{StaticResource Chic.Panel}" Margin="0,6,0,4" Visibility="{Binding Scene.HasData, Converter={StaticResource BoolToVis}}">
                                 <StackPanel>
                                     <v:SectionTitle Title="Météo du chantier" Subtitle="Temps actuel, 7 prochains jours et conseils pour les travaux extérieurs" Accent="#FF4DA3FF" Icon="{x:Static vm:NavIcons.Diary}" Chip="Open-Meteo · sur demande"/>
-                                    <Grid Margin="0,4,0,0">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                        <!-- Temps actuel -->
-                                        <Border Style="{StaticResource Fx.Card}" Padding="14,10">
+                                    <!-- 0.181.0 : habillage refait. Icones dessinees (plus d'emojis), temperature en grand, releves en tuiles,
+                                         7 cartes avec barre des temperatures sur l'ecart de la semaine, risque de pluie en jauge,
+                                         etiquette courte du conseil travaux (le conseil complet reste dans l'info-bulle). -->
+                                    <Grid Margin="0,6,0,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <!-- Maintenant -->
+                                        <Border Style="{StaticResource Fx.Card}" Padding="16,14">
                                             <StackPanel>
-                                                <TextBlock Text="{Binding Scene.WeatherHeadline}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="20" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
-                                                <TextBlock Text="{Binding Scene.LiveFacts}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" Foreground="{DynamicResource Fx.Chic.Sub}" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                                                <TextBlock Text="{Binding Scene.DiaryWeatherText}" FontSize="11" Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                                                <TextBlock Text="{Binding Scene.SiteText}" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                                    <Button Content="{Binding Scene.LiveButtonText}" Command="{Binding Scene.LiveCommand}" Tag="primary"
-                                                            ToolTip="{Binding Scene.LiveTip}" ToolTipService.ShowOnDisabled="True"/>
-                                                </StackPanel>
+                                                <TextBlock Text="Maintenant" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                                <Grid Margin="0,8,0,0">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                    <Grid Width="78" Height="78" VerticalAlignment="Center">
+                                                        <Ellipse>
+                                                            <Ellipse.Fill>
+                                                                <RadialGradientBrush>
+                                                                    <GradientStop Color="#404DA3FF" Offset="0"/>
+                                                                    <GradientStop Color="#144DA3FF" Offset="0.7"/>
+                                                                    <GradientStop Color="#004DA3FF" Offset="1"/>
+                                                                </RadialGradientBrush>
+                                                            </Ellipse.Fill>
+                                                        </Ellipse>
+                                                        <v:WeatherGlyph Kind="{Binding Scene.NowKind}" Width="60" Height="60"/>
+                                                    </Grid>
+                                                    <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Scene.NowTempText}" Visibility="{Binding Scene.HasNowTemp, Converter={StaticResource BoolToVis}}"
+                                                                   FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="46" Foreground="{DynamicResource Fx.Chic.Title}" Margin="0,-8,0,-4"/>
+                                                        <TextBlock Text="{Binding Scene.NowName}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="{Binding Scene.NowSourceText}" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Sub}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                                <!-- Releves du service (seulement ceux donnes) -->
+                                                <UniformGrid Columns="3" Margin="0,14,0,0" Visibility="{Binding Scene.HasLiveFacts, Converter={StaticResource BoolToVis}}">
+                                                    <Border CornerRadius="8" Background="{DynamicResource Fx.Chic.Chip}" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1" Padding="8,6" Margin="0,0,4,0">
+                                                        <StackPanel>
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <Path Data="M3,8 H14 C17.5,8 17.5,3.5 14.5,3.5 M3,13 H18 C21.5,13 21.5,18 18.5,18 M3,18 H10" Stroke="#FF8FD3FF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="Vent" FontSize="10" Foreground="{DynamicResource Fx.Chic.Sub}" Margin="5,0,0,0"/>
+                                                            </StackPanel>
+                                                            <TextBlock Margin="0,3,0,0"><Run Text="{Binding Scene.NowWindText, Mode=OneWay}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="16" Foreground="{DynamicResource Fx.Chic.Text}"/><Run Text=" km/h" FontSize="10" Foreground="{DynamicResource Fx.Chic.Sub}"/></TextBlock>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border CornerRadius="8" Background="{DynamicResource Fx.Chic.Chip}" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1" Padding="8,6" Margin="2,0">
+                                                        <StackPanel>
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <Path Data="M12,2 C12,2 5,10.5 5,15 A7,7 0 0 0 19,15 C19,10.5 12,2 12,2 Z" Fill="#FF4DA3FF" Width="11" Height="13" Stretch="Uniform" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="Humidité" FontSize="10" Foreground="{DynamicResource Fx.Chic.Sub}" Margin="5,0,0,0"/>
+                                                            </StackPanel>
+                                                            <TextBlock Margin="0,3,0,0"><Run Text="{Binding Scene.NowHumidityText, Mode=OneWay}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="16" Foreground="{DynamicResource Fx.Chic.Text}"/><Run Text=" %" FontSize="10" Foreground="{DynamicResource Fx.Chic.Sub}"/></TextBlock>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border CornerRadius="8" Background="{DynamicResource Fx.Chic.Chip}" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1" Padding="8,6" Margin="4,0,0,0">
+                                                        <StackPanel>
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <Path Data="M8,4 L6,10 M13,4 L11,10 M18,4 L16,10 M10.5,13 L8.5,19 M15.5,13 L13.5,19" Stroke="#FF4DA3FF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="Pluie" FontSize="10" Foreground="{DynamicResource Fx.Chic.Sub}" Margin="5,0,0,0"/>
+                                                            </StackPanel>
+                                                            <TextBlock Margin="0,3,0,0"><Run Text="{Binding Scene.NowRainText, Mode=OneWay}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="16" Foreground="{DynamicResource Fx.Chic.Text}"/><Run Text=" mm" FontSize="10" Foreground="{DynamicResource Fx.Chic.Sub}"/></TextBlock>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </UniformGrid>
+                                                <TextBlock Text="{Binding Scene.NowHint}" Visibility="{Binding Scene.HasNowHint, Converter={StaticResource BoolToVis}}"
+                                                           FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                                                <Button Content="{Binding Scene.LiveButtonText}" Command="{Binding Scene.LiveCommand}" Tag="primary" HorizontalAlignment="Left" Margin="0,12,0,0"
+                                                        ToolTip="{Binding Scene.LiveTip}" ToolTipService.ShowOnDisabled="True"/>
                                                 <TextBlock Text="{Binding Scene.LiveStatusText}" FontSize="10.5" Foreground="{DynamicResource Fx.Ink.Amber}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                                <Border Height="1" Background="{DynamicResource Fx.Chic.Edge}" Margin="0,10,0,8"/>
+                                                <TextBlock Text="{Binding Scene.DiaryWeatherText}" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Scene.SiteText}" FontSize="10" Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,5,0,0"/>
                                             </StackPanel>
                                         </Border>
                                         <!-- Previsions des 7 prochains jours -->
-                                        <Border Grid.Column="2" Style="{StaticResource Fx.Card}" Padding="12,10">
+                                        <Border Grid.Column="2" Style="{StaticResource Fx.Card}" Padding="12,12">
                                             <DockPanel>
-                                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Scene.FavorableDaysText}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" Foreground="{DynamicResource Fx.Ink.Green}" VerticalAlignment="Center"/>
-                                                    <StackPanel Orientation="Horizontal"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF4DA3FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Prévisions des 7 prochains jours" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
+                                                <DockPanel DockPanel.Dock="Top" Margin="2,0,2,10">
+                                                    <Border DockPanel.Dock="Right" CornerRadius="10" Padding="9,2" Background="{DynamicResource Fx.Chic.Good}" VerticalAlignment="Center"
+                                                            Visibility="{Binding Scene.HasForecast, Converter={StaticResource BoolToVis}}">
+                                                        <TextBlock Text="{Binding Scene.FavorableDaysText}" FontFamily="Bahnschrift, Segoe UI" FontSize="11" Foreground="{DynamicResource Fx.Ink.Green}"/>
+                                                    </Border>
+                                                    <TextBlock Text="Les 7 prochains jours" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="13" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>
                                                 </DockPanel>
-                                                <TextBlock DockPanel.Dock="Bottom" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,8,0,0"
-                                                           Text="Conseils d'après des repères indicatifs : pluie à partir de 60 % ou 5 mm, vent à partir de 50 km/h, chaleur à partir de 35 °C, froid à 5 °C ou moins. À confirmer par le conducteur de travaux."/>
+                                                <TextBlock DockPanel.Dock="Bottom" FontSize="10" Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="2,10,2,0"
+                                                           Text="Conseils d'après des repères indicatifs : pluie à partir de 60 % ou 5 mm, vent à partir de 50 km/h, chaleur à partir de 35 °C, froid à 5 °C ou moins. Survolez un jour pour le conseil complet. À confirmer par le conducteur de travaux."/>
                                                 <Grid>
-                                                    <TextBlock Text="Aucune prévision pour l'instant : cliquez « Météo en direct » (internet). Seules les coordonnées du projet sont envoyées."
-                                                               Visibility="{Binding Scene.NoForecast, Converter={StaticResource BoolToVis}}"
-                                                               FontSize="11.5" Foreground="{DynamicResource Fx.Chic.Sub}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="2,10"/>
-                                                    <ItemsControl ItemsSource="{Binding Scene.Forecast}" Visibility="{Binding Scene.HasForecast, Converter={StaticResource BoolToVis}}">
+                                                    <StackPanel Visibility="{Binding Scene.NoForecast, Converter={StaticResource BoolToVis}}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,18">
+                                                        <v:WeatherGlyph Kind="Cloud" Width="56" Height="56" Opacity="0.55" HorizontalAlignment="Center"/>
+                                                        <TextBlock Text="Aucune prévision pour l'instant" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="13" Foreground="{DynamicResource Fx.Chic.Title}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                                                        <TextBlock Text="Cliquez « Météo en direct » (internet). Seules les coordonnées du projet sont envoyées." FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}"
+                                                                   TextWrapping="Wrap" TextAlignment="Center" MaxWidth="360" Margin="0,3,0,0"/>
+                                                    </StackPanel>
+                                                    <ItemsControl ItemsSource="{Binding Scene.ForecastCards}" Visibility="{Binding Scene.HasForecast, Converter={StaticResource BoolToVis}}">
                                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate>
-                                                                <Border Margin="0,0,6,0" CornerRadius="10" BorderThickness="0,3,0,0" BorderBrush="{Binding AdviceColor, Converter={StaticResource Ink}}"
-                                                                        Background="{DynamicResource Fx.Chic.Chip}" Padding="8,8" ToolTip="{Binding Advice}">
+                                                                <Border Margin="3,0" CornerRadius="12" BorderThickness="1" Padding="8,10" ToolTip="{Binding Advice}">
+                                                                    <Border.Style>
+                                                                        <Style TargetType="Border">
+                                                                            <Setter Property="Background" Value="{DynamicResource Fx.Chic.Chip}"/>
+                                                                            <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                                                                    <Setter Property="Background" Value="{DynamicResource Fx.Chic.ChipOn}"/>
+                                                                                    <Setter Property="BorderBrush" Value="#FF4DA3FF"/>
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </Border.Style>
                                                                     <StackPanel>
-                                                                        <TextBlock Text="{Binding DayText}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="11.5" Foreground="{DynamicResource Fx.Chic.Title}" TextTrimming="CharacterEllipsis"/>
-                                                                        <TextBlock Text="{Binding Icon}" FontFamily="Segoe UI Emoji" FontSize="24" Margin="0,4,0,0"/>
-                                                                        <TextBlock Text="{Binding Name}" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Sub}" TextTrimming="CharacterEllipsis"/>
-                                                                        <TextBlock Text="{Binding TempText}" FontFamily="Bahnschrift, Segoe UI" FontSize="14" Foreground="{DynamicResource Fx.Chic.Text}" Margin="0,4,0,0"/>
-                                                                        <TextBlock Text="{Binding RainText}" FontFamily="Bahnschrift, Segoe UI" FontSize="10.5" Foreground="{DynamicResource Fx.Ink.Blue}" TextTrimming="CharacterEllipsis"/>
-                                                                        <TextBlock Text="{Binding WindText}" FontFamily="Bahnschrift, Segoe UI" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Sub}" TextTrimming="CharacterEllipsis"/>
-                                                                        <TextBlock Text="{Binding Advice}" FontSize="10" Foreground="{Binding AdviceColor, Converter={StaticResource Ink}}" TextWrapping="Wrap" Margin="0,6,0,0" MaxHeight="56"/>
+                                                                        <TextBlock Text="{Binding DayText}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="11.5" Foreground="{DynamicResource Fx.Chic.Title}"
+                                                                                   HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                                        <v:WeatherGlyph Kind="{Binding Kind}" Width="42" Height="42" Margin="0,7,0,2" HorizontalAlignment="Center"/>
+                                                                        <TextBlock Text="{Binding Name}" FontSize="10" Foreground="{DynamicResource Fx.Chic.Sub}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                                        <!-- Temperatures : max en grand, min plus discret, barre placee sur l'ecart de la semaine -->
+                                                                        <Grid Margin="0,8,0,0">
+                                                                            <TextBlock Text="{Binding MaxText}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="17" Foreground="{DynamicResource Fx.Chic.Text}" HorizontalAlignment="Left"/>
+                                                                            <TextBlock Text="{Binding MinText}" FontFamily="Bahnschrift, Segoe UI" FontSize="13" Foreground="{DynamicResource Fx.Chic.Sub}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,1"/>
+                                                                        </Grid>
+                                                                        <Grid Height="5" Margin="0,4,0,0" Visibility="{Binding HasBar, Converter={StaticResource BoolToVis}}">
+                                                                            <Border CornerRadius="2.5" Background="{DynamicResource Fx.Chic.Track}"/>
+                                                                            <Grid>
+                                                                                <Grid.ColumnDefinitions>
+                                                                                    <ColumnDefinition Width="{Binding BarBefore}"/>
+                                                                                    <ColumnDefinition Width="{Binding BarFill}"/>
+                                                                                    <ColumnDefinition Width="{Binding BarAfter}"/>
+                                                                                </Grid.ColumnDefinitions>
+                                                                                <Border Grid.Column="1" CornerRadius="2.5">
+                                                                                    <Border.Background>
+                                                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                                                            <GradientStop Color="#FF4DA3FF" Offset="0"/>
+                                                                                            <GradientStop Color="#FFFFC233" Offset="0.7"/>
+                                                                                            <GradientStop Color="#FFFF8A3D" Offset="1"/>
+                                                                                        </LinearGradientBrush>
+                                                                                    </Border.Background>
+                                                                                </Border>
+                                                                            </Grid>
+                                                                        </Grid>
+                                                                        <!-- Pluie : risque en jauge, hauteur si donnee -->
+                                                                        <DockPanel Margin="0,10,0,0">
+                                                                            <Path DockPanel.Dock="Left" Data="M12,2 C12,2 5,10.5 5,15 A7,7 0 0 0 19,15 C19,10.5 12,2 12,2 Z" Fill="#FF4DA3FF" Width="9" Height="11" Stretch="Uniform" VerticalAlignment="Center"/>
+                                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding RainMmText}" FontSize="9.5" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center"/>
+                                                                            <TextBlock Text="{Binding RainChanceText}" FontFamily="Bahnschrift, Segoe UI" FontSize="11" Foreground="{DynamicResource Fx.Ink.Blue}" Margin="5,0,4,0" VerticalAlignment="Center"/>
+                                                                        </DockPanel>
+                                                                        <Grid Height="3" Margin="0,4,0,0" Visibility="{Binding HasRainChance, Converter={StaticResource BoolToVis}}">
+                                                                            <Border CornerRadius="1.5" Background="{DynamicResource Fx.Chic.Track}"/>
+                                                                            <Grid>
+                                                                                <Grid.ColumnDefinitions>
+                                                                                    <ColumnDefinition Width="{Binding RainFill}"/>
+                                                                                    <ColumnDefinition Width="{Binding RainRest}"/>
+                                                                                </Grid.ColumnDefinitions>
+                                                                                <Border CornerRadius="1.5" Background="#FF4DA3FF"/>
+                                                                            </Grid>
+                                                                        </Grid>
+                                                                        <!-- Vent -->
+                                                                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                                                            <Path Data="M3,8 H14 C17.5,8 17.5,3.5 14.5,3.5 M3,13 H18 C21.5,13 21.5,18 18.5,18 M3,18 H10" Stroke="#FF8FD3FF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                                                  Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center"/>
+                                                                            <TextBlock Text="{Binding WindText}" FontFamily="Bahnschrift, Segoe UI" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                                                        </StackPanel>
+                                                                        <!-- Conseil travaux en etiquette courte -->
+                                                                        <Border CornerRadius="9" Padding="7,2,8,2" Margin="0,10,0,0" HorizontalAlignment="Center">
+                                                                            <Border.Style>
+                                                                                <Style TargetType="Border">
+                                                                                    <Setter Property="Background" Value="#26FFC233"/>
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding Favorable}" Value="True">
+                                                                                            <Setter Property="Background" Value="{DynamicResource Fx.Chic.Good}"/>
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Border.Style>
+                                                                            <StackPanel Orientation="Horizontal">
+                                                                                <Path Data="{Binding BadgeGlyph}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                                                      Width="9" Height="9" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,4,0">
+                                                                                    <Path.Style>
+                                                                                        <Style TargetType="Path">
+                                                                                            <Setter Property="Stroke" Value="{DynamicResource Fx.Ink.Amber}"/>
+                                                                                            <Style.Triggers>
+                                                                                                <DataTrigger Binding="{Binding Favorable}" Value="True">
+                                                                                                    <Setter Property="Stroke" Value="{DynamicResource Fx.Ink.Green}"/>
+                                                                                                </DataTrigger>
+                                                                                            </Style.Triggers>
+                                                                                        </Style>
+                                                                                    </Path.Style>
+                                                                                </Path>
+                                                                                <TextBlock Text="{Binding Badge}" FontSize="10" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="110" VerticalAlignment="Center">
+                                                                                    <TextBlock.Style>
+                                                                                        <Style TargetType="TextBlock">
+                                                                                            <Setter Property="Foreground" Value="{DynamicResource Fx.Ink.Amber}"/>
+                                                                                            <Style.Triggers>
+                                                                                                <DataTrigger Binding="{Binding Favorable}" Value="True">
+                                                                                                    <Setter Property="Foreground" Value="{DynamicResource Fx.Ink.Green}"/>
+                                                                                                </DataTrigger>
+                                                                                            </Style.Triggers>
+                                                                                        </Style>
+                                                                                    </TextBlock.Style>
+                                                                                </TextBlock>
+                                                                            </StackPanel>
+                                                                        </Border>
                                                                     </StackPanel>
                                                                 </Border>
                                                             </DataTemplate>

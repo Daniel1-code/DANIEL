@@ -4086,6 +4086,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.180.0 — Guide illustré sur le ruban.** Le panneau « Métré & BOQ » gagne un grand bouton « Guide illustré » (livre ouvert, bleu-vert), après « À propos ». Il ouvre la fenêtre, passe l'écran d'ouverture pour qu'il n'apparaisse pas sur les photos, fait défiler les onglets pour les photographier, puis crée le guide PDF et l'ouvre, comme le bouton de la fenêtre. Le modèle Revit n'est pas modifié : seul un PDF est écrit. Non vérifié dans Revit.
 
+**0.181.0 — Météo du tableau de bord redessinée.** Le cadre « Météo du chantier » est plus lisible : de vraies icônes dessinées (soleil, nuages, pluie, orage, vent, brouillard, chaleur, poussière) remplacent les emojis de Windows ; la température du moment s'affiche en grand, avec le vent, l'humidité et la pluie en trois petites tuiles ; chacun des 7 jours est une carte avec la température maximale et minimale, une barre de température placée sur l'écart de la semaine, le risque de pluie en jauge, le vent, et une étiquette courte du conseil travaux (« Favorable », « Pluie », « Vent fort »…). Le conseil complet reste dans l'info-bulle. Les calculs, les repères et l'appel à Open-Meteo (seulement sur clic) ne changent pas. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

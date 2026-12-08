@@ -11,6 +11,79 @@ using DanCI.BOQ.UI.Mvvm;
 
 namespace DanCI.BOQ.UI.ViewModels
 {
+    /// <summary>
+    /// Carte d'un jour de prevision (0.181.0) : valeurs du service seulement (une valeur absente reste « — »),
+    /// barre des temperatures placee sur l'ecart min-max de la semaine, etiquette courte du conseil travaux.
+    /// </summary>
+    public sealed class ForecastCard
+    {
+        private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+
+        public ForecastCard(DayForecast f, double weekMin, double weekMax)
+        {
+            Day = f;
+            double span = weekMax - weekMin;
+            if (f.MinC.HasValue && f.MaxC.HasValue && span > 0.01)
+            {
+                double a = (f.MinC.Value - weekMin) / span, b = (f.MaxC.Value - weekMin) / span;
+                BarBefore = new System.Windows.GridLength(Math.Max(0, a), System.Windows.GridUnitType.Star);
+                BarFill = new System.Windows.GridLength(Math.Max(0.06, b - a), System.Windows.GridUnitType.Star);
+                BarAfter = new System.Windows.GridLength(Math.Max(0, 1 - b), System.Windows.GridUnitType.Star);
+                HasBar = true;
+            }
+            else if (f.MinC.HasValue && f.MaxC.HasValue)
+            {
+                HasBar = true;   // toute la semaine a la meme temperature : barre pleine
+            }
+            if (f.RainChancePct.HasValue)
+            {
+                double r = Math.Max(0, Math.Min(100, f.RainChancePct.Value)) / 100.0;
+                RainFill = new System.Windows.GridLength(r, System.Windows.GridUnitType.Star);
+                RainRest = new System.Windows.GridLength(1 - r, System.Windows.GridUnitType.Star);
+            }
+        }
+
+        public DayForecast Day { get; }
+        public WeatherKind Kind => Day.Kind;
+        public string DayText => Day.DayText;
+        public bool IsToday => Day.Date.Date == DateTime.Today;
+        public string Name => Day.Name;
+        public string MaxText => Day.MaxC.HasValue ? Day.MaxC.Value.ToString("0", Fr) + "°" : "—";
+        public string MinText => Day.MinC.HasValue ? Day.MinC.Value.ToString("0", Fr) + "°" : "—";
+        public bool HasBar { get; }
+        public System.Windows.GridLength BarBefore { get; } = new System.Windows.GridLength(0, System.Windows.GridUnitType.Star);
+        public System.Windows.GridLength BarFill { get; } = new System.Windows.GridLength(1, System.Windows.GridUnitType.Star);
+        public System.Windows.GridLength BarAfter { get; } = new System.Windows.GridLength(0, System.Windows.GridUnitType.Star);
+        public bool HasRainChance => Day.RainChancePct.HasValue;
+        public System.Windows.GridLength RainFill { get; } = new System.Windows.GridLength(0, System.Windows.GridUnitType.Star);
+        public System.Windows.GridLength RainRest { get; } = new System.Windows.GridLength(1, System.Windows.GridUnitType.Star);
+        public string RainChanceText => Day.RainChancePct.HasValue ? Day.RainChancePct.Value.ToString("0", Fr) + " %" : "—";
+        public string RainMmText => Day.RainMm.HasValue && Day.RainMm.Value > 0 ? Day.RainMm.Value.ToString("0.#", Fr) + " mm" : string.Empty;
+        public string WindText => Day.WindMaxKmh.HasValue ? Day.WindMaxKmh.Value.ToString("0", Fr) + " km/h" : "—";
+        public bool Favorable => Day.Favorable;
+        public string Advice => Day.Advice;
+        public string AdviceColor => Day.AdviceColor;
+
+        /// <summary>Etiquette courte : « Favorable », sinon les causes (« Pluie · Vent fort »), lues dans le conseil complet.</summary>
+        public string Badge
+        {
+            get
+            {
+                if (Day.Favorable) return "Favorable";
+                if (string.IsNullOrEmpty(Day.Advice)) return "—";
+                if (Day.Advice.StartsWith("Prévision incomplète", StringComparison.Ordinal)) return "Incomplet";
+                var causes = Day.Advice.Split(new[] { " ; " }, StringSplitOptions.RemoveEmptyEntries)
+                                       .Select(p => p.Split(':')[0].Trim())
+                                       .Where(p => p.Length > 0)
+                                       .Select(p => char.ToUpper(p[0], Fr) + p.Substring(1))
+                                       .ToList();
+                return causes.Count == 0 ? "Prudence" : string.Join(" · ", causes);
+            }
+        }
+
+        public string BadgeGlyph => Day.Favorable ? "M4,12.5 L9.5,18 L20,6.5" : "M12,4 L12,14 M12,19 L12,19.5";
+    }
+
     /// <summary>Carte chiffre du tableau de bord (beton, armatures, coffrage, elements lus).</summary>
     public sealed class KpiCard
     {
@@ -315,7 +388,9 @@ namespace DanCI.BOQ.UI.ViewModels
         {
             foreach (string n in new[] { nameof(WeatherKind), nameof(WeatherIcon), nameof(WeatherTitle), nameof(WeatherSource), nameof(WeatherDetail), nameof(SiteText), nameof(LiveTip),
                                          nameof(Forecast), nameof(HasForecast), nameof(NoForecast), nameof(LiveFacts), nameof(LiveStatusText), nameof(WeatherHeadline),
-                                         nameof(DiaryWeatherText), nameof(FavorableDaysText), nameof(LiveButtonText) })
+                                         nameof(DiaryWeatherText), nameof(FavorableDaysText), nameof(LiveButtonText),
+                                         nameof(NowKind), nameof(NowTempText), nameof(HasNowTemp), nameof(NowName), nameof(NowSourceText), nameof(HasLiveFacts),
+                                         nameof(NowWindText), nameof(NowHumidityText), nameof(NowRainText), nameof(NowHint), nameof(HasNowHint), nameof(ForecastCards) })
                 Raise(n);
         }
 
@@ -375,6 +450,51 @@ namespace DanCI.BOQ.UI.ViewModels
                 if (!HasForecast) return string.Empty;
                 int ok = Forecast.Count(f => f.Favorable);
                 return ok + " jour" + (ok > 1 ? "s" : string.Empty) + " favorable" + (ok > 1 ? "s" : string.Empty) + " sur " + Forecast.Count + " aux travaux extérieurs";
+            }
+        }
+
+        // ---- 0.181.0 : nouvel habillage du cadre meteo (icones dessinees, temperature en grand, cartes des 7 jours)
+
+        private WeatherInfo NowWeather => live ?? SiteWeather.FromDiary(diary, DateTime.Today.AddDays(-6), DateTime.Today);
+
+        /// <summary>Genre de temps du moment (en direct, sinon journal des 7 derniers jours) pour l'icone dessinee.</summary>
+        public WeatherKind NowKind => NowWeather.Kind;
+
+        /// <summary>Temperature en grand, seulement si le service l'a donnee (le journal n'en note pas).</summary>
+        public string NowTempText => live?.TemperatureC is double t ? t.ToString("0", Fr) + "°" : string.Empty;
+        public bool HasNowTemp => NowTempText.Length > 0;
+
+        public string NowName
+        {
+            get
+            {
+                WeatherInfo w = NowWeather;
+                if (live != null) return SiteWeather.NameOf(live.Kind);
+                return w.IsKnown ? w.Text : "Météo non connue";
+            }
+        }
+
+        public string NowSourceText => live != null
+            ? "En direct" + (liveAt.HasValue ? " · demandé à " + liveAt.Value.ToString("HH:mm", Fr) : string.Empty)
+            : (NowWeather.IsKnown ? "Journal de chantier · 7 derniers jours" : "Ni journal ni météo en direct pour l'instant");
+
+        public bool HasLiveFacts => live != null && (live.WindKmh.HasValue || live.HumidityPct.HasValue || live.RainMm.HasValue);
+        public string NowWindText => live?.WindKmh is double v ? v.ToString("0", Fr) : "—";
+        public string NowHumidityText => live?.HumidityPct is double v ? v.ToString("0", Fr) : "—";
+        public string NowRainText => live?.RainMm is double v ? v.ToString("0.#", Fr) : "—";
+
+        /// <summary>Phrase d'invitation tant que la meteo en direct n'a pas ete demandee.</summary>
+        public string NowHint => live == null ? "Cliquez « Météo en direct » pour la température, le vent, l'humidité et les 7 prochains jours." : string.Empty;
+        public bool HasNowHint => live == null;
+
+        /// <summary>Cartes des prochains jours, avec la barre des temperatures placee sur l'ecart de toute la semaine.</summary>
+        public List<ForecastCard> ForecastCards
+        {
+            get
+            {
+                var all = Forecast.SelectMany(f => new[] { f.MinC, f.MaxC }).Where(v => v.HasValue).Select(v => v.Value).ToList();
+                double lo = all.Count > 0 ? all.Min() : 0, hi = all.Count > 0 ? all.Max() : 0;
+                return Forecast.Select(f => new ForecastCard(f, lo, hi)).ToList();
             }
         }
 
