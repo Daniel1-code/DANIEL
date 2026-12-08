@@ -4096,6 +4096,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.185.0 — Studio 4D plus clair.** Le bandeau du Studio est rangé en deux lignes : en haut la date, le lecteur (boutons ronds et grand bouton Lecture dans une barre arrondie), la frise de dates et les trois indicateurs ; en bas les réglages avec un libellé court devant chaque liste (Vitesse, Pas, Montée, Rotation, Couleurs), les options en pastilles à cocher et les actions à droite. Courbe en S, histogramme et Gantt au style épuré (barres plates, en-têtes en minuscules, curseur de date ambre). Mêmes commandes, planning et vidéo inchangés. Non vérifié dans Revit.
 
+**0.186.0 — Panneau Diagramme plus clair.** Dans Revit, le panneau Diagramme passe au style épuré : en-tête sans halo (titre Bahnschrift, total en dessous), modes « Afficher » et « Hauteur » en pastilles arrondies, chaque ligne du diagramme dans une petite carte (pastille numérotée de couleur, nom, part en %, barre fine sans halo, quantités), boutons d'action arrondis à la couleur de leur rôle. Mêmes commandes : isoler, sélectionner, colorer, barres 3D inchangés. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
