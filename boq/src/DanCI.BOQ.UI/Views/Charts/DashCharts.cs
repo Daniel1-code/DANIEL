@@ -242,7 +242,10 @@ namespace DanCI.BOQ.UI.Views.Charts
         private void OnVisualsChanged() => Animate();
 
         /// <summary>Rejoue l'apparition (sauf si Windows demande de reduire les animations).</summary>
-        public void Animate()
+        public void Animate() => Animate(0);
+
+        /// <summary>Rejoue l'apparition a partir de <paramref name="from"/> (0.188.0 : changement de niveau plus court).</summary>
+        protected void Animate(double from)
         {
             if (!DanciEmblem.AnimationsAllowed || !IsVisible)
             {
@@ -250,7 +253,8 @@ namespace DanCI.BOQ.UI.Views.Charts
                 Progress = 1.0;
                 return;
             }
-            BeginAnimation(ProgressProperty, new DoubleAnimation(0, 1, new Duration(TimeSpan.FromSeconds(AnimationSeconds)))
+            from = Math.Max(0, Math.Min(0.95, from));
+            BeginAnimation(ProgressProperty, new DoubleAnimation(from, 1, new Duration(TimeSpan.FromSeconds(AnimationSeconds * (1 - from))))
             {
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
             });
@@ -643,6 +647,46 @@ namespace DanCI.BOQ.UI.Views.Charts
     /// </summary>
     public abstract class CleanChart : DashChart
     {
+        /// <summary>
+        /// 0.188.0 — Niveau suivi par le graphique (nom Revit ; vide = tout le batiment). Lie dans les deux sens
+        /// au niveau choisi du tableau de bord : un clic dans un graphique choisit aussi le niveau partout.
+        /// Affichage seulement : aucune valeur n'est recalculee, on lit ce que l'analyse a deja produit.
+        /// </summary>
+        public static readonly DependencyProperty LevelProperty = DependencyProperty.Register(nameof(Level), typeof(string), typeof(CleanChart),
+            new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
+                (d, e) => ((CleanChart)d).OnLevelChanged()));
+
+        public string Level
+        {
+            get => (string)GetValue(LevelProperty);
+            set => SetValue(LevelProperty, value);
+        }
+
+        /// <summary>Changement de niveau : le graphique rejoue une apparition courte.</summary>
+        protected virtual void OnLevelChanged()
+        {
+            try { Animate(0.35); }
+            catch (Exception) { Progress = 1.0; }
+        }
+
+        /// <summary>Le niveau suivi (null = tout le batiment ou niveau introuvable).</summary>
+        protected LevelSlab FocusSlab(DashboardVisuals v) =>
+            v == null || string.IsNullOrEmpty(Level) ? null : v.Levels.FirstOrDefault(l => string.Equals(l.Level, Level, StringComparison.Ordinal));
+
+        protected int FocusIndex(DashboardVisuals v) =>
+            v == null || string.IsNullOrEmpty(Level) ? -1 : v.Levels.FindIndex(l => string.Equals(l.Level, Level, StringComparison.Ordinal));
+
+        /// <summary>Accent du niveau suivi (meme degrade que les barres de beton : bas = cyan, haut = orange).</summary>
+        protected static Color LevelColor(int i, int n)
+        {
+            double t = n <= 1 ? 0 : (double)i / (n - 1);
+            return t < 0.5 ? Mix(Col("#FF22E4FF"), Col("#FF8B6CFF"), t * 2) : Mix(Col("#FF8B6CFF"), Col("#FFFF8A00"), (t - 0.5) * 2);
+        }
+
+        /// <summary>Etiquette du perimetre en haut a droite : « R+1 » ou « Tout le bâtiment ».</summary>
+        protected void ScopeTag(DrawingContext dc, string text, Color c) =>
+            Pill(dc, text, new Point(ActualWidth, 0), c, 9.5, alignRight: true);
+
         private static readonly Brush TrackNight = Frozen("#FF1E2B45"), TrackDay = Frozen("#FFD2DCE8");
         protected static Brush Track => Light ? TrackDay : TrackNight;
 
@@ -713,6 +757,12 @@ namespace DanCI.BOQ.UI.Views.Charts
     {
         protected override bool IsLive => true;
 
+        private struct Ring
+        {
+            public string Name, Value, Detail;
+            public double Share;
+        }
+
         protected override void Render(DrawingContext dc)
         {
             DashboardVisuals v = Visuals;
@@ -722,51 +772,89 @@ namespace DanCI.BOQ.UI.Views.Charts
                 return;
             }
             double W = ActualWidth, H = ActualHeight;
-            double R = Math.Max(30, Math.Min(H / 2 - 8, W * 0.22));
-            var center = new Point(R + 8, H / 2);
-            List<TradeRing> trades = v.Trades.Take(5).ToList();
-            double ringW = Math.Max(6, Math.Min(13, R / (trades.Count * 1.55 + 1.2)));
-            bool anyAmount = trades.Any(t => t.Amount > 0m);
-            int maxArticles = Math.Max(1, trades.Max(t => t.ArticleCount));
-            for (int i = 0; i < trades.Count; i++)
+            // 0.188.0 : niveau suivi -> anneaux = principaux lots de ce niveau (part du montant du niveau).
+            LevelSlab slab = FocusSlab(v);
+            bool byLevel = slab != null && slab.Amount > 0m && slab.TopLots.Count > 0;
+            var rings = new List<Ring>();
+            string bigText, smallText;
+            Color tagColor;
+            if (byLevel)
+            {
+                foreach (var lot in slab.TopLots.Take(5))
+                {
+                    double share = (double)(lot.Amount / slab.Amount);
+                    rings.Add(new Ring
+                    {
+                        Name = string.IsNullOrWhiteSpace(lot.Designation) ? lot.Code : lot.Designation,
+                        Value = (share * 100).ToString("0", Fr) + " %",
+                        Detail = lot.Code + " · " + Money(lot.Amount) + " " + v.Currency,
+                        Share = share
+                    });
+                }
+                bigText = (slab.Share * 100m).ToString("0", Fr) + " %";
+                smallText = "du devis";
+                tagColor = LevelColor(FocusIndex(v), v.Levels.Count);
+            }
+            else
+            {
+                List<TradeRing> trades = v.Trades.Take(5).ToList();
+                bool anyAmount = trades.Any(t => t.Amount > 0m);
+                int maxArticles = Math.Max(1, trades.Max(t => t.ArticleCount));
+                foreach (TradeRing t in trades)
+                {
+                    rings.Add(new Ring
+                    {
+                        Name = t.Trade,
+                        Value = anyAmount ? (t.Share * 100m).ToString("0", Fr) + " %" : t.ArticleCount.ToString(Fr),
+                        Detail = t.ArticleCount + " article(s)" + (anyAmount ? " · " + Money(t.Amount) + " " + v.Currency : " · sans prix"),
+                        Share = anyAmount ? (double)t.Share : (double)t.ArticleCount / maxArticles
+                    });
+                }
+                bigText = ((int)Math.Round(trades.Sum(t => t.ArticleCount) * Clamp01(Progress))).ToString("N0", Fr);
+                smallText = "articles";
+                tagColor = Col("#FF8B6CFF");
+            }
+            ScopeTag(dc, byLevel ? slab.Label : slab != null ? "Pas de prix sur ce niveau · tout le bâtiment" : "Tout le bâtiment", tagColor);
+
+            double top = 18;
+            double R = Math.Max(30, Math.Min((H - top) / 2 - 6, W * 0.22));
+            var center = new Point(R + 8, top + (H - top) / 2);
+            double ringW = Math.Max(6, Math.Min(13, R / (rings.Count * 1.55 + 1.2)));
+            for (int i = 0; i < rings.Count; i++)
             {
                 double r = R - i * ringW * 1.5 - ringW / 2;
                 if (r <= 4) break;
                 Color c = Palette[i % Palette.Length];
                 dc.DrawEllipse(null, new Pen(Track, ringW), center, r, r);
-                double share = anyAmount ? (double)trades[i].Share : (double)trades[i].ArticleCount / maxArticles;
-                double sweep = Clamp01(share) * 359.9 * Stagger(i);
+                double sweep = Clamp01(rings[i].Share) * 359.9 * Stagger(i);
                 if (sweep <= 0.5) continue;
                 Geometry arc = ArcGeo(center, r, 0, sweep);
                 dc.DrawGeometry(null, new Pen(Freeze(new LinearGradientBrush(Mix(c, Colors.White, 0.25), c, 45)), ringW) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, arc);
                 if (Progress >= 1) Dot(dc, OnCircle(center, r, sweep), c, ringW * 0.32, i * 0.35, i == 0);
             }
-            int total = trades.Sum(t => t.ArticleCount);
-            var big = Num(((int)Math.Round(total * Clamp01(Progress))).ToString("N0", Fr), 22, Ink, true);
+            var big = Num(bigText, byLevel ? 19 : 22, Ink, true);
             dc.DrawText(big, new Point(center.X - big.Width / 2, center.Y - big.Height / 2 - 6));
-            var lbl = Text("articles", 9.5, Sub);
+            var lbl = Text(smallText, 9.5, Sub);
             dc.DrawText(lbl, new Point(center.X - lbl.Width / 2, center.Y + 9));
 
-            double x = center.X + R + 18, lw = W - x - 2, rowH = Math.Min(38, (H - 4) / trades.Count), y = (H - rowH * trades.Count) / 2;
+            double x = center.X + R + 18, lw = W - x - 2, rowH = Math.Min(38, (H - top - 4) / Math.Max(1, rings.Count)), y = top + (H - top - rowH * rings.Count) / 2;
             if (lw < 70) return;
-            for (int i = 0; i < trades.Count; i++)
+            for (int i = 0; i < rings.Count; i++)
             {
                 Color c = Palette[i % Palette.Length];
                 double appear = Stagger(i);
-                double share = anyAmount ? (double)trades[i].Share : (double)trades[i].ArticleCount / maxArticles;
                 dc.PushOpacity(appear);
                 double dx = 8 * (1 - appear);
                 dc.DrawEllipse(Brush(c), null, new Point(x + 4 + dx, y + 8), 4, 4);
-                FormattedText pct = Num(anyAmount ? (trades[i].Share * 100m).ToString("0", Fr) + " %" : trades[i].ArticleCount.ToString(Fr), 13, Brush(Readable(c)), true);
+                FormattedText pct = Num(rings[i].Value, 13, Brush(Readable(c)), true);
                 dc.DrawText(pct, new Point(x + lw - pct.Width, y));
-                dc.DrawText(Text(trades[i].Trade, 11, Ink, true, Math.Max(10, lw - pct.Width - 22)), new Point(x + 14 + dx, y));
-                string detail = trades[i].ArticleCount + " article(s)" + (anyAmount ? " · " + Money(trades[i].Amount) + " " + v.Currency : " · sans prix");
-                dc.DrawText(Text(detail, 9.5, Sub, false, lw - 16), new Point(x + 14 + dx, y + 15));
+                dc.DrawText(Text(rings[i].Name, 11, Ink, true, Math.Max(10, lw - pct.Width - 22)), new Point(x + 14 + dx, y));
+                dc.DrawText(Text(rings[i].Detail, 9.5, Sub, false, lw - 16), new Point(x + 14 + dx, y + 15));
                 double by = y + 29, bw = lw - 14;
                 if (rowH >= 34 && bw > 10)
                 {
                     dc.DrawRoundedRectangle(Track, null, new Rect(x + 14, by, bw, 3), 1.5, 1.5);
-                    dc.DrawRoundedRectangle(Brush(c), null, new Rect(x + 14, by, Math.Max(3, bw * Clamp01(share) * appear), 3), 1.5, 1.5);
+                    dc.DrawRoundedRectangle(Brush(c), null, new Rect(x + 14, by, Math.Max(3, bw * Clamp01(rings[i].Share) * appear), 3), 1.5, 1.5);
                 }
                 dc.Pop();
                 y += rowH;
@@ -779,6 +867,16 @@ namespace DanCI.BOQ.UI.Views.Charts
     {
         protected override bool IsLive => true;
         private static readonly Color Cyan = Col("#FF22E4FF"), Orange = Col("#FFFF8A00"), Amber = Col("#FFFFC233");
+
+        /// <summary>0.188.0 — Semaine de la simulation 4D (curseur qui suit la lecture ; -1 = pas de curseur).</summary>
+        public static readonly DependencyProperty WeekProperty = DependencyProperty.Register(nameof(Week), typeof(int), typeof(SCurveChart),
+            new FrameworkPropertyMetadata(-1, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public int Week
+        {
+            get => (int)GetValue(WeekProperty);
+            set => SetValue(WeekProperty, value);
+        }
 
         /// <summary>Point qui parcourt la courbe (toutes les 5 s).</summary>
         private static void Traveller(DrawingContext dc, List<Point> pts, Color c)
@@ -829,13 +927,20 @@ namespace DanCI.BOQ.UI.Views.Charts
         }
 
         /// <summary>Legende en haut a gauche : trait plein « Prevu », pointilles « Reel ».</summary>
-        private void Legend(DrawingContext dc, double x, double y, bool withActual)
+        private void Legend(DrawingContext dc, double x, double y, bool withActual, string levelLabel = null, Color levelColor = default(Color))
         {
             dc.DrawLine(new Pen(Brush(Cyan), 2.2) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, new Point(x, y + 6), new Point(x + 14, y + 6));
-            var a = Text("Prévu", 9.5, Sub);
+            var a = Text(levelLabel == null ? "Prévu" : "Prévu chantier", 9.5, Sub);
             dc.DrawText(a, new Point(x + 18, y));
-            if (!withActual) return;
             double x2 = x + 26 + a.Width;
+            if (levelLabel != null)
+            {
+                dc.DrawLine(new Pen(Brush(levelColor), 2.6) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, new Point(x2, y + 6), new Point(x2 + 14, y + 6));
+                var b = Text(levelLabel, 9.5, Sub, false, 120);
+                dc.DrawText(b, new Point(x2 + 18, y));
+                x2 += 26 + b.Width;
+            }
+            if (!withActual) return;
             dc.DrawLine(new Pen(Brush(Orange), 2) { DashStyle = DashStyles.Dot, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, new Point(x2, y + 6), new Point(x2 + 14, y + 6));
             dc.DrawText(Text("Réel", 9.5, Sub), new Point(x2 + 18, y));
         }
@@ -859,6 +964,11 @@ namespace DanCI.BOQ.UI.Views.Charts
             if (pw < 40 || ph < 30) return;
             Axes(dc, L, T, pw, ph);
             Legend(dc, L, 2, false);
+            if (FocusSlab(v) != null)
+            {
+                var note = Text("Avancement par niveau : disponible avec le planning semaine par semaine", 9, Sub, false, pw - 8);
+                dc.DrawText(note, new Point(L + 6, T + ph - note.Height - 3));
+            }
             var pts = new List<Point> { new Point(L, T + ph) };
             int n = v.SCurve.Count;
             for (int i = 0; i < n; i++) pts.Add(new Point(L + pw * (i + 1) / n, T + ph * (1 - Clamp01((double)v.SCurve[i].CumulativeShare))));
@@ -905,19 +1015,48 @@ namespace DanCI.BOQ.UI.Views.Charts
             double pw = W - L - Rm, ph = H - B - T;
             if (pw < 40 || ph < 30) return;
             Axes(dc, L, T, pw, ph);
-            Legend(dc, L, 2, v.ActualProgress.HasValue);
+            // 0.188.0 : courbe propre au niveau suivi (avancement prevu de ses taches, deja calcule par l'analyse).
+            int li = FocusIndex(v);
+            bool levelLine = li >= 0 && v.Weeks.Count > 0 && li < v.Weeks[0].LevelProgress.Length && v.Weeks.Any(wk => wk.LevelProgress[li] > 0);
+            Color lc = li >= 0 ? LevelColor(li, v.Levels.Count) : Cyan;
+            Legend(dc, L, 2, v.ActualProgress.HasValue, levelLine ? v.Levels[li].Level : null, lc);
             int n = v.Weeks.Count;
             double X(int w) => L + pw * (w + 1) / n;
             double Y(double share) => T + ph * (1 - Clamp01(share));
             var pts = new List<Point> { new Point(L, T + ph) };
             for (int w = 0; w < n; w++) pts.Add(new Point(X(w), Y(v.Weeks[w].Planned)));
+            List<Point> lpts = null;
+            if (levelLine)
+            {
+                lpts = new List<Point> { new Point(L, T + ph) };
+                for (int w = 0; w < n; w++) lpts.Add(new Point(X(w), Y(v.Weeks[w].LevelProgress[li])));
+            }
 
             dc.PushClip(new RectangleGeometry(new Rect(0, 0, L + pw * Progress + 1, H)));
-            dc.DrawGeometry(Freeze(new LinearGradientBrush(Color.FromArgb(70, Cyan.R, Cyan.G, Cyan.B), Color.FromArgb(0, Cyan.R, Cyan.G, Cyan.B), 90)), null, Area(pts, T + ph, L + pw));
-            dc.DrawGeometry(null, new Pen(Brush(Cyan), 2.2) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, Line(pts));
-            if (Progress >= 1) Traveller(dc, pts, Cyan);
-            else if (Progress > 0.02) dc.DrawEllipse(Brush(Cyan), null, new Point(L + pw * Progress, Y(InterpolatePlanned(v, Progress * n - 1))), 2.6, 2.6);
+            dc.DrawGeometry(Freeze(new LinearGradientBrush(Color.FromArgb((byte)(levelLine ? 34 : 70), Cyan.R, Cyan.G, Cyan.B), Color.FromArgb(0, Cyan.R, Cyan.G, Cyan.B), 90)), null, Area(pts, T + ph, L + pw));
+            dc.DrawGeometry(null, new Pen(Brush(Cyan, (byte)(levelLine ? 150 : 255)), levelLine ? 1.6 : 2.2) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, Line(pts));
+            if (lpts != null)
+            {
+                dc.DrawGeometry(Freeze(new LinearGradientBrush(Color.FromArgb(60, lc.R, lc.G, lc.B), Color.FromArgb(0, lc.R, lc.G, lc.B), 90)), null, Area(lpts, T + ph, L + pw));
+                dc.DrawGeometry(null, new Pen(Brush(lc), 2.6) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, Line(lpts));
+            }
+            if (Progress >= 1) Traveller(dc, lpts ?? pts, lpts != null ? lc : Cyan);
+            else if (Progress > 0.02 && lpts == null) dc.DrawEllipse(Brush(Cyan), null, new Point(L + pw * Progress, Y(InterpolatePlanned(v, Progress * n - 1))), 2.6, 2.6);
             dc.Pop();
+
+            // Curseur de la simulation 4D : suit la lecture semaine par semaine.
+            int wk4 = Week;
+            if (wk4 >= 0 && wk4 < n && wk4 != v.TodayWeek)
+            {
+                double cx = X(wk4);
+                dc.DrawLine(new Pen(Brush(lc, 170), 1.2), new Point(cx, T), new Point(cx, T + ph));
+                Pill(dc, "S" + (wk4 + 1) + " · 4D", new Point(cx, T + ph - 16), lc, 9, center: true);
+                double share = lpts != null ? v.Weeks[wk4].LevelProgress[li] : v.Weeks[wk4].Planned;
+                Dot(dc, new Point(cx, Y(share)), lc, 4.2, 0.2);
+                bool rightSide = cx < L + pw - 96;
+                Pill(dc, (lpts != null ? v.Levels[li].Level + " " : "Prévu ") + (share * 100).ToString("0", Fr) + " %",
+                    new Point(rightSide ? cx + 8 : cx - 8, Math.Max(T, Y(share) - 20)), lc, 10, alignRight: !rightSide);
+            }
 
             int every = Math.Max(1, (int)Math.Ceiling(n / 6.0));
             for (int w = 0; w < n; w += every)
@@ -1020,6 +1159,11 @@ namespace DanCI.BOQ.UI.Views.Charts
                 dc.DrawText(name, new Point(nx, y));
                 Pill(dc, valueText, new Point(left ? x + blockW : right ? x : x + blockW / 2, y + name.Height), dot, 9.5, alignRight: left, center: !left && !right);
             }
+            // 0.188.0 : la sante est celle du devis entier ; le niveau suivi s'affiche en vignette (ses principaux
+            // ouvrages et l'origine de leurs quantites, tels que l'analyse les a lus).
+            ScopeTag(dc, "Tout le devis", Col("#FF38E0A0"));
+            LevelSlab slab = FocusSlab(v);
+            if (slab != null) LevelCard(dc, v, slab);
             if (v.HealthScore.HasValue)
             {
                 var score = Num(v.HealthScore.Value.ToString(Fr), 20, Ink, true);
@@ -1027,6 +1171,40 @@ namespace DanCI.BOQ.UI.Views.Charts
                 dc.DrawEllipse(Brush(Light ? Colors.White : Col("#FF0E1B33")), new Pen(Brush(Col("#FF22E4FF"), 170), 1.5), c, rr, rr);
                 dc.DrawText(score, new Point(c.X - score.Width / 2, c.Y - score.Height / 2));
             }
+        }
+
+        private static Color OriginColor(string origin) =>
+            origin == OriginText.Model ? Col("#FF38E0A0") : origin == OriginText.Estimated ? Col("#FFFF8A00") :
+            origin == OriginText.Manual ? Col("#FF8B6CFF") : !string.IsNullOrEmpty(origin) && origin.EndsWith(OriginText.Model, StringComparison.Ordinal) ? Col("#FFFFC233") : Col("#FFFF4F6E");
+
+        /// <summary>Vignette du niveau suivi, en haut a gauche : nom, part du devis, origine de ses principaux ouvrages.</summary>
+        private void LevelCard(DrawingContext dc, DashboardVisuals v, LevelSlab slab)
+        {
+            Color lc = LevelColor(FocusIndex(v), v.Levels.Count);
+            double a = Clamp01(Progress * 1.6 - 0.2);
+            if (a <= 0) return;
+            dc.PushOpacity(a);
+            double x = -6 * (1 - a);
+            const double w = 172, h = 42;
+            dc.DrawRoundedRectangle(Brush(lc, (byte)(Light ? 22 : 26)), new Pen(Brush(lc, 110), 1), new Rect(x, 0, w, h), 8, 8);
+            dc.DrawRoundedRectangle(Brush(lc), null, new Rect(x, 8, 3, h - 16), 1.5, 1.5);
+            var share = Num((slab.Share * 100m).ToString("0", Fr) + " %", 10, Brush(Readable(lc)), true);
+            dc.DrawText(share, new Point(x + w - share.Width - 8, 4));
+            var name = Text(slab.Level, 10.5, Ink, true, Math.Max(20, w - share.Width - 26));
+            dc.DrawText(name, new Point(x + 10, 4));
+            List<LevelItem> items = slab.Items;
+            int measured = items.Count(i => i.Origin == OriginText.Model);
+            string detail = items.Count == 0 ? "aucun ouvrage lu" : items.Count + " ouvrage(s) : " + measured + " mesuré(s)";
+            dc.DrawText(Text(detail, 9, Sub, false, w - 18), new Point(x + 10, 18));
+            double bx = x + 10, bw = w - 20, by = h - 8;
+            dc.DrawRoundedRectangle(Track, null, new Rect(bx, by, bw, 3), 1.5, 1.5);
+            if (items.Count > 0)
+            {
+                double seg = bw / items.Count;
+                for (int i = 0; i < items.Count; i++)
+                    dc.DrawRectangle(Brush(OriginColor(items[i].Origin)), null, new Rect(bx + seg * i + (i > 0 ? 1 : 0), by, Math.Max(1, seg - (i > 0 ? 1 : 0)), 3));
+            }
+            dc.Pop();
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
@@ -1048,6 +1226,14 @@ namespace DanCI.BOQ.UI.Views.Charts
         protected override bool IsLive => true;
         private int hover = -1;
         private readonly List<Rect> bars = new List<Rect>();
+        private double focusAt = -10;
+
+        /// <summary>0.188.0 : pas de nouvelle pousse des barres ; la mise en avant glisse vers le niveau choisi.</summary>
+        protected override void OnLevelChanged()
+        {
+            focusAt = Phase;
+            InvalidateVisual();
+        }
 
         protected override void Render(DrawingContext dc)
         {
@@ -1080,17 +1266,27 @@ namespace DanCI.BOQ.UI.Views.Charts
             }
             double slot = pw / Math.Max(1, n);
             double bw = Math.Max(6, Math.Min(42, slot * 0.56));
+            int focus = FocusIndex(v);
+            int lead = hover >= 0 ? hover : focus;
+            double settle = Clamp01((Phase - focusAt) / 0.35);
+            ScopeTag(dc, focus >= 0 ? "Niveau suivi : " + cols[focus].Level : "Tout le bâtiment · cliquez une barre", focus >= 0 ? LevelColor(focus, n) : Col("#FF8B6CFF"));
             for (int i = 0; i < n; i++)
             {
                 LevelSlab s = cols[i];
-                double t = n <= 1 ? 0 : (double)i / (n - 1);
-                Color c = t < 0.5 ? Mix(Col("#FF22E4FF"), Col("#FF8B6CFF"), t * 2) : Mix(Col("#FF8B6CFF"), Col("#FFFF8A00"), (t - 0.5) * 2);
-                bool lit = i == hover, dim = hover >= 0 && !lit;
+                Color c = LevelColor(i, n);
+                bool lit = i == lead, dim = lead >= 0 && !lit;
+                if (i == focus && i != hover)
+                {
+                    // Socle du niveau suivi : bande teintee qui s'ouvre en douceur, filet au sol.
+                    double fw = (slot - 4) * (0.6 + 0.4 * settle);
+                    dc.DrawRoundedRectangle(Brush(c, (byte)(18 * settle + 10)), null, new Rect(L + slot * i + (slot - fw) / 2, T, fw, ph), 6, 6);
+                    dc.DrawRoundedRectangle(Brush(c), null, new Rect(L + slot * i + (slot - fw) / 2, T + ph - 1, fw, 2), 1, 1);
+                }
                 double h = axisMax <= 0 ? 0 : ph * (double)s.ConcreteM3 / axisMax * Stagger(i, 0.08);
                 double x = L + slot * i + (slot - bw) / 2;
                 var r = new Rect(x, T + ph - h, bw, Math.Max(0, h));
                 bars.Add(new Rect(L + slot * i, T, slot, ph + B));
-                if (lit) dc.DrawRoundedRectangle(Brush(c, 22), null, new Rect(L + slot * i + 2, T, slot - 4, ph), 6, 6);
+                if (i == hover) dc.DrawRoundedRectangle(Brush(c, 22), null, new Rect(L + slot * i + 2, T, slot - 4, ph), 6, 6);
                 if (h > 0.5)
                 {
                     Geometry bar = TopRounded(r, Math.Min(6, bw / 3));
@@ -1111,8 +1307,16 @@ namespace DanCI.BOQ.UI.Views.Charts
                     }
                     dc.Pop();
                 }
-                var val = Num(s.ConcreteM3 > 0m ? ((double)s.ConcreteM3 * Stagger(i, 0.08)).ToString("N1", Fr) : "—", 10.5, lit ? Brush(Readable(c)) : Ink, true);
-                dc.DrawText(val, new Point(x + bw / 2 - val.Width / 2, Math.Max(0, r.Y - val.Height - 2)));
+                if (lit && s.ConcreteM3 > 0m && total > 0m)
+                {
+                    string label = ((double)s.ConcreteM3 * Stagger(i, 0.08)).ToString("N1", Fr) + " m³ · " + (s.ConcreteM3 / total * 100m).ToString("0", Fr) + " %";
+                    Pill(dc, label, new Point(x + bw / 2, Math.Max(16, r.Y - 19)), c, 10, center: true);
+                }
+                else
+                {
+                    var val = Num(s.ConcreteM3 > 0m ? ((double)s.ConcreteM3 * Stagger(i, 0.08)).ToString("N1", Fr) : "—", 10.5, dim ? Sub : Ink, true);
+                    dc.DrawText(val, new Point(x + bw / 2 - val.Width / 2, Math.Max(0, r.Y - val.Height - 2)));
+                }
                 var name = Text(s.Level, 9.5, lit ? Brush(Readable(c)) : Sub, lit, slot - 2);
                 dc.DrawText(name, new Point(L + slot * i + (slot - name.Width) / 2, T + ph + 5));
             }
@@ -1139,7 +1343,8 @@ namespace DanCI.BOQ.UI.Views.Charts
                 if (i == hover) return;
                 hover = i;
                 DashboardVisuals v = Visuals;
-                ToolTip = i >= 0 && v != null && i < v.Levels.Count ? v.Levels[i].Label + " : " + v.Levels[i].ConcreteM3.ToString("N2", Fr) + " m³ nets de béton" : null;
+                ToolTip = i >= 0 && v != null && i < v.Levels.Count ? v.Levels[i].Label + " : " + v.Levels[i].ConcreteM3.ToString("N2", Fr) + " m³ nets de béton (clic : suivre ce niveau)" : null;
+                Cursor = i >= 0 ? Cursors.Hand : null;
                 InvalidateVisual();
             }
             catch (Exception) { ToolTip = null; }
@@ -1151,6 +1356,19 @@ namespace DanCI.BOQ.UI.Views.Charts
             if (hover == -1) return;
             hover = -1;
             InvalidateVisual();
+        }
+
+        /// <summary>0.188.0 : un clic sur une barre choisit ce niveau dans tout le tableau de bord.</summary>
+        protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+        {
+            base.OnMouseLeftButtonUp(e);
+            try
+            {
+                DashboardVisuals v = Visuals;
+                int i = bars.FindIndex(b => b.Contains(e.GetPosition(this)));
+                if (v != null && i >= 0 && i < v.Levels.Count) Level = v.Levels[i].Level;
+            }
+            catch (Exception) { }
         }
     }
 

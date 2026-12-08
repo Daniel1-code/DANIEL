@@ -98,11 +98,26 @@ namespace DanCI.BOQ.UI.ViewModels
         public List<KpiBar> Bars { get; } = new List<KpiBar>();
     }
 
-    public sealed class KpiBar
+    public sealed class KpiBar : INotifyPropertyChanged
     {
+        private bool isFocus;
         public double Height { get; set; }
         public string Tip { get; set; }
-        public double Opacity { get; set; } = 1.0;
+        /// <summary>Niveau Revit de la barre (0.188.0 : la barre du niveau choisi ressort).</summary>
+        public string Level { get; set; }
+        public bool IsFocus
+        {
+            get => isFocus;
+            set
+            {
+                if (value == isFocus) return;
+                isFocus = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsFocus)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Opacity)));
+            }
+        }
+        public double Opacity => isFocus ? 1.0 : 0.45;
+        public event PropertyChangedEventHandler PropertyChanged;
     }
 
     /// <summary>Un ouvrage de la fiche du niveau selectionne.</summary>
@@ -170,7 +185,8 @@ namespace DanCI.BOQ.UI.ViewModels
                     card.Bars.Add(new KpiBar
                     {
                         Height = max <= 0m ? 2 : Math.Max(2, (double)(t.PerLevel[i] / max) * CardBarMax),
-                        Tip = level + " : " + t.PerLevel[i].ToString("N1", Fr) + " " + t.Unit
+                        Tip = level + " : " + t.PerLevel[i].ToString("N1", Fr) + " " + t.Unit,
+                        Level = i < v.Levels.Count ? v.Levels[i].Level : null
                     });
                 }
                 Kpis.Add(card);
@@ -189,6 +205,7 @@ namespace DanCI.BOQ.UI.ViewModels
             }
             LevelSlab largest = v.Levels.OrderByDescending(l => l.Amount).FirstOrDefault();
             selectedLevel = largest?.Level;
+            FocusBars();
             week = v.HasWeeks ? v.Weeks.Count - 1 : 0;
         }
 
@@ -228,8 +245,68 @@ namespace DanCI.BOQ.UI.ViewModels
                 Raise(nameof(LevelSubtitle));
                 Raise(nameof(LevelItems));
                 Raise(nameof(HasLevelItems));
+                FocusBars();
+                Raise(nameof(LevelShareText));
+                Raise(nameof(LevelAmountText));
+                Raise(nameof(LevelShareWidth));
+                Raise(nameof(LevelShareStar));
+                Raise(nameof(LevelShareRest));
+                Raise(nameof(ChartLevel));
+                Raise(nameof(ChartScopeText));
             }
         }
+
+        // ---- Graphiques en direct lies au niveau (0.188.0, affichage seulement)
+
+        private bool chartsFollowLevel = true;
+
+        private void FocusBars()
+        {
+            foreach (KpiCard c in Kpis)
+                foreach (KpiBar b in c.Bars) b.IsFocus = selectedLevel == null || string.Equals(b.Level, selectedLevel, StringComparison.Ordinal);
+        }
+
+        /// <summary>Vrai : les 4 graphiques en direct suivent le niveau choisi ; faux : tout le batiment.</summary>
+        public bool ChartsFollowLevel
+        {
+            get => chartsFollowLevel;
+            set
+            {
+                if (value == chartsFollowLevel) return;
+                chartsFollowLevel = value;
+                Raise(nameof(ChartsFollowLevel));
+                Raise(nameof(ChartsWholeBuilding));
+                Raise(nameof(ChartLevel));
+                Raise(nameof(ChartScopeText));
+            }
+        }
+
+        public bool ChartsWholeBuilding
+        {
+            get => !chartsFollowLevel;
+            set => ChartsFollowLevel = !value;
+        }
+
+        /// <summary>Niveau donne aux graphiques (null = tout le batiment). Un clic dans un graphique choisit le niveau partout.</summary>
+        public string ChartLevel
+        {
+            get => chartsFollowLevel ? selectedLevel : null;
+            set
+            {
+                if (string.IsNullOrEmpty(value)) return;
+                SelectedLevel = value;
+                ChartsFollowLevel = true;
+            }
+        }
+
+        public string ChartScopeText => visuals == null ? "—" : chartsFollowLevel && Slab != null ? "Niveau suivi : " + Slab.Label : "Tout le bâtiment";
+
+        /// <summary>Fiche du niveau : part du devis (texte, et largeur de la jauge sur 100).</summary>
+        public string LevelShareText => Slab == null ? "—" : (Slab.Share * 100m).ToString("0", Fr) + " %";
+        public string LevelAmountText => Slab == null ? string.Empty : Slab.Amount.ToString("N2", Fr) + " " + visuals.Currency;
+        public double LevelShareWidth => Slab == null ? 0 : Math.Max(0, Math.Min(100, (double)Slab.Share * 100));
+        public System.Windows.GridLength LevelShareStar => new System.Windows.GridLength(Math.Max(0.0001, LevelShareWidth), System.Windows.GridUnitType.Star);
+        public System.Windows.GridLength LevelShareRest => new System.Windows.GridLength(Math.Max(0.0001, 100 - LevelShareWidth), System.Windows.GridUnitType.Star);
 
         private LevelSlab Slab => visuals?.Levels.FirstOrDefault(l => l.Level == selectedLevel);
 

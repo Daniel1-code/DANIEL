@@ -1708,15 +1708,17 @@
                               nombre en grand et unite en petit, etat en petite pastille carree, et une jauge graduee comme un metre
                               de chantier. Un clic sur une case ouvre le detail (inchange). Affichage seulement.
                             -->
-                            <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}"
-                                    Margin="0,0,0,10" SnapsToDevicePixels="True">
+                            <!-- 0.188.0 : cartouche refait. Chaque case : libelle et pastille de couleur, chiffre en Bahnschrift SemiBold,
+                                 jauge arrondie avec son pourcentage, filet de couleur qui apparait au survol. Memes donnees, meme clic. -->
+                            <Border CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}"
+                                    Margin="0,0,0,10" SnapsToDevicePixels="True" ClipToBounds="True">
                             <ItemsControl ItemsSource="{Binding Tiles}" AlternationCount="100" Focusable="False">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><v:BalancedPanel MinItemWidth="190" MaxColumns="8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Grid>
                                             <!-- Filet vertical entre deux cases (pas avant la premiere) -->
-                                            <Rectangle Width="1" HorizontalAlignment="Left" Margin="0,14" Fill="{DynamicResource Fx.Chic.Edge}" IsHitTestVisible="False">
+                                            <Rectangle Width="1" HorizontalAlignment="Left" Margin="0,16" Fill="{DynamicResource Fx.Chic.Edge}" IsHitTestVisible="False">
                                                 <Rectangle.Style>
                                                     <Style TargetType="Rectangle">
                                                         <Style.Triggers>
@@ -1731,51 +1733,54 @@
                                                     ToolTip="{Binding Hint, TargetNullValue='Cliquer pour ouvrir le détail'}" Cursor="Hand" Focusable="True">
                                                 <Button.Template>
                                                     <ControlTemplate TargetType="Button">
-                                                        <Border x:Name="cell" Background="Transparent" Padding="18,13,16,13" Margin="1,0,0,0">
-                                                            <ContentPresenter/>
-                                                        </Border>
+                                                        <Grid Margin="1,0,0,0">
+                                                            <Border x:Name="cell" Background="Transparent" Padding="18,14,18,14">
+                                                                <ContentPresenter/>
+                                                            </Border>
+                                                            <Border x:Name="edge" Height="2" VerticalAlignment="Bottom" Margin="16,0" CornerRadius="1" Background="{Binding Color}" Opacity="0"/>
+                                                            <TextBlock x:Name="go" Text="›" FontSize="16" Foreground="{DynamicResource Fx.Chic.Sub}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,12,0" Opacity="0"/>
+                                                        </Grid>
                                                         <ControlTemplate.Triggers>
                                                             <Trigger Property="IsMouseOver" Value="True">
                                                                 <Setter TargetName="cell" Property="Background" Value="{DynamicResource Fx.Chic.Chip}"/>
+                                                                <Setter TargetName="edge" Property="Opacity" Value="1"/>
+                                                                <Setter TargetName="go" Property="Opacity" Value="1"/>
                                                             </Trigger>
                                                             <Trigger Property="IsKeyboardFocused" Value="True">
                                                                 <Setter TargetName="cell" Property="Background" Value="{DynamicResource Fx.Chic.Chip}"/>
+                                                                <Setter TargetName="edge" Property="Opacity" Value="1"/>
                                                             </Trigger>
                                                         </ControlTemplate.Triggers>
                                                     </ControlTemplate>
                                                 </Button.Template>
                                                 <StackPanel>
-                                                    <!-- Libelle en minuscules, precede de la pastille d'etat -->
                                                     <StackPanel Orientation="Horizontal">
-                                                        <Rectangle Width="7" Height="7" Fill="{Binding Color}" VerticalAlignment="Center" Margin="0,1,8,0"/>
-                                                        <TextBlock Text="{Binding Label}" FontFamily="Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Sub}"
+                                                        <Border Width="8" Height="8" CornerRadius="2.5" Background="{Binding Color}" VerticalAlignment="Center" Margin="0,1,8,0"/>
+                                                        <TextBlock Text="{Binding Label}" FontFamily="Bahnschrift, Segoe UI" FontSize="12" Foreground="{DynamicResource Fx.Chic.Sub}"
                                                                    TextTrimming="CharacterEllipsis"/>
                                                     </StackPanel>
-                                                    <!-- Le nombre, puis l'unite en petit -->
-                                                    <TextBlock Margin="0,6,0,0" TextTrimming="CharacterEllipsis">
-                                                        <Run Text="{Binding ValueMain, Mode=OneWay}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="27" Foreground="{DynamicResource Fx.Chic.Title}"/>
-                                                        <Run Text="{Binding ValueUnit, Mode=OneWay}" FontFamily="Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                                    <TextBlock Margin="0,7,0,0" TextTrimming="CharacterEllipsis">
+                                                        <Run Text="{Binding ValueMain, Mode=OneWay}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="25" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                                        <Run Text="{Binding ValueUnit, Mode=OneWay}" FontFamily="Bahnschrift, Segoe UI" FontSize="12" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                                     </TextBlock>
-                                                    <!-- Jauge graduee (un trait tous les 10 %), comme un metre de chantier -->
-                                                    <Viewbox Stretch="Fill" Height="8" Margin="0,8,0,2" Visibility="{Binding HasGauge, Converter={StaticResource BoolToVis}}">
-                                                        <Grid Width="180" Height="8">
-                                                            <Rectangle Height="5" VerticalAlignment="Bottom" Margin="0,0,0,1">
-                                                                <Rectangle.Fill>
-                                                                    <DrawingBrush TileMode="Tile" Viewport="0,0,18,5" ViewportUnits="Absolute" Viewbox="0,0,18,5" ViewboxUnits="Absolute">
-                                                                        <DrawingBrush.Drawing>
-                                                                            <GeometryDrawing Brush="#668A9BB4">
-                                                                                <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,0.8,5"/></GeometryDrawing.Geometry>
-                                                                            </GeometryDrawing>
-                                                                        </DrawingBrush.Drawing>
-                                                                    </DrawingBrush>
-                                                                </Rectangle.Fill>
-                                                            </Rectangle>
-                                                            <Rectangle Height="1" VerticalAlignment="Bottom" Fill="{DynamicResource Fx.Chic.Edge}"/>
-                                                            <Rectangle Height="3" Width="{Binding GaugeWidth}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Fill="{Binding Color}"/>
+                                                    <!-- Jauge arrondie : piste neutre, part en couleur, pourcentage a droite -->
+                                                    <Grid Margin="0,9,0,0" Visibility="{Binding HasGauge, Converter={StaticResource BoolToVis}}">
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <Grid VerticalAlignment="Center" Height="6">
+                                                            <Border CornerRadius="3" Background="{DynamicResource Fx.Chic.Track}"/>
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="{Binding GaugeStar}"/>
+                                                                    <ColumnDefinition Width="{Binding GaugeRestStar}"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <Border CornerRadius="3" Background="{Binding Color}"/>
+                                                            </Grid>
                                                         </Grid>
-                                                    </Viewbox>
+                                                        <TextBlock Grid.Column="1" Text="{Binding GaugeText}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="11"
+                                                                   Foreground="{DynamicResource Fx.Chic.Label}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                                    </Grid>
                                                     <TextBlock Text="{Binding Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11" Foreground="{DynamicResource Fx.Muted}"
-                                                               TextTrimming="CharacterEllipsis" Margin="0,5,0,0"/>
+                                                               TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/>
                                                 </StackPanel>
                                             </Button>
                                         </Grid>
@@ -1881,32 +1886,34 @@
                                 </Border>
                                 <Grid Grid.Column="2">
                                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                    <!-- Cartes chiffres : beton, armatures, coffrage, elements lus (une barre par niveau) -->
+                                    <!-- Cartes chiffres : beton, armatures, coffrage, elements lus (une barre par niveau).
+                                         0.188.0 : cartes arrondies, origine en pastille teintee, la barre du niveau choisi ressort. -->
                                     <ItemsControl ItemsSource="{Binding Scene.Kpis}">
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border Style="{StaticResource Chic.Panel}" Margin="0,0,8,8" Padding="12,10">
+                                                <Border Margin="0,0,8,8" Padding="14,11,14,10" CornerRadius="12" BorderThickness="1"
+                                                        BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
                                                     <StackPanel>
                                                         <DockPanel>
-                                                            <Border DockPanel.Dock="Right" CornerRadius="7" Padding="6,0" BorderThickness="1" BorderBrush="{Binding OriginColor}" VerticalAlignment="Center"
-                                                                    Visibility="{Binding HasOrigin, Converter={StaticResource BoolToVis}}">
-                                                                <TextBlock Text="{Binding Origin}" Foreground="{Binding OriginColor}" FontSize="9.5"/>
-                                                            </Border>
-                                                            <Ellipse Width="7" Height="7" Fill="{Binding Color}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                                            <Grid DockPanel.Dock="Right" VerticalAlignment="Center" Visibility="{Binding HasOrigin, Converter={StaticResource BoolToVis}}">
+                                                                <Border CornerRadius="8" Background="{Binding OriginColor}" Opacity="0.16"/>
+                                                                <TextBlock Text="{Binding Origin}" Foreground="{Binding OriginColor}" FontFamily="Bahnschrift, Segoe UI" FontSize="10" Margin="7,1,7,2"/>
+                                                            </Grid>
+                                                            <Border Width="8" Height="8" CornerRadius="2.5" Background="{Binding Color}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                                             <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                                         </DockPanel>
-                                                        <TextBlock Margin="0,2,0,4">
-                                                            <Run Text="{Binding ValueText, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="26"/><Run Text=" "/><Run Text="{Binding Unit, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11"/>
+                                                        <TextBlock Margin="0,5,0,6">
+                                                            <Run Text="{Binding ValueText, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="24"/><Run Text=" "/><Run Text="{Binding Unit, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5"/>
                                                         </TextBlock>
-                                                        <!-- 0.182.0 : barres par niveau arrondies, posees sur une ligne de sol -->
+                                                        <!-- Barres par niveau, posees sur une ligne de sol ; celle du niveau choisi en pleine couleur -->
                                                         <Grid>
                                                             <ItemsControl ItemsSource="{Binding Bars}" Height="36" Margin="0,0,0,1">
                                                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" VerticalAlignment="Bottom"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                                                 <ItemsControl.ItemTemplate>
                                                                     <DataTemplate>
-                                                                        <Border Width="14" Height="{Binding Height}" Margin="0,0,4,0" VerticalAlignment="Bottom" CornerRadius="3,3,1,1" ToolTip="{Binding Tip}"
-                                                                                Background="{Binding DataContext.Color, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Opacity="0.9"/>
+                                                                        <Border Width="13" Height="{Binding Height}" Margin="0,0,4,0" VerticalAlignment="Bottom" CornerRadius="3.5,3.5,1,1" ToolTip="{Binding Tip}"
+                                                                                Background="{Binding DataContext.Color, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Opacity="{Binding Opacity}"/>
                                                                     </DataTemplate>
                                                                 </ItemsControl.ItemTemplate>
                                                             </ItemsControl>
@@ -1917,35 +1924,60 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <!-- Fiche du niveau survole : remplit la hauteur restante (0.129.0) -->
-                                    <Border Grid.Row="1" Style="{StaticResource Chic.Panel}" Margin="0,0,8,0" BorderBrush="#6622E4FF">
+                                    <!-- Fiche du niveau choisi : remplit la hauteur restante (0.129.0).
+                                         0.188.0 : en-tete avec la part du devis en grand et sa jauge, ouvrages en lignes nettes. -->
+                                    <Border Grid.Row="1" Margin="0,0,8,0" Padding="16,14" CornerRadius="12" BorderThickness="1"
+                                            BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
                                         <StackPanel>
-                                            <StackPanel Orientation="Horizontal">
-                                                <Border Background="#FF22E4FF" CornerRadius="6" Padding="7,1" VerticalAlignment="Center" Margin="0,0,10,0">
-                                                    <TextBlock Text="Niveau" Foreground="#FF06131F" FontSize="10.5" FontWeight="Bold"/>
-                                                </Border>
-                                                <TextBlock Text="{Binding Scene.LevelName}" Foreground="{DynamicResource Fx.Chic.Label}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-                                            <TextBlock Text="{Binding Scene.LevelSubtitle}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,8"/>
+                                            <DockPanel>
+                                                <StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Top">
+                                                    <TextBlock Text="{Binding Scene.LevelShareText}" Foreground="#FF22E4FF" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="24" HorizontalAlignment="Right"/>
+                                                    <TextBlock Text="du devis" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="10.5" HorizontalAlignment="Right" Margin="0,-2,0,0"/>
+                                                </StackPanel>
+                                                <StackPanel>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Border Width="3" Height="14" CornerRadius="1.5" Background="#FF22E4FF" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                        <TextBlock Text="Niveau choisi" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Scene.LevelName}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="18" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                                    <TextBlock Text="{Binding Scene.LevelAmountText}" Foreground="{DynamicResource Fx.Chic.Label}" FontFamily="Bahnschrift, Segoe UI" FontSize="12" Margin="0,1,0,0"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <Grid Height="5" Margin="0,10,0,0">
+                                                <Border CornerRadius="2.5" Background="{DynamicResource Fx.Chic.Track}"/>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="{Binding Scene.LevelShareStar}"/>
+                                                        <ColumnDefinition Width="{Binding Scene.LevelShareRest}"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border CornerRadius="2.5" Background="#FF22E4FF"/>
+                                                </Grid>
+                                            </Grid>
+                                            <TextBlock Text="{Binding Scene.LevelSubtitle}" Foreground="{DynamicResource Fx.Muted}" FontSize="10.5" TextWrapping="Wrap" Margin="0,7,0,10"/>
                                             <ItemsControl ItemsSource="{Binding Scene.LevelItems}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
-                                                        <StackPanel Margin="0,0,0,8">
-                                                            <DockPanel>
-                                                                <TextBlock DockPanel.Dock="Right" Text="{Binding QuantityText}" Foreground="{DynamicResource Fx.Chic.Label}" FontSize="11.5" FontWeight="SemiBold" Margin="8,0,0,0"/>
-                                                                <Border DockPanel.Dock="Right" CornerRadius="6" Padding="6,0" BorderThickness="1" BorderBrush="{Binding OriginColor}" VerticalAlignment="Center">
-                                                                    <TextBlock Text="{Binding Origin}" Foreground="{Binding OriginColor}" FontSize="9.5"/>
-                                                                </Border>
-                                                                <TextBlock Text="{Binding Designation}" Foreground="{DynamicResource Fx.Chic.Label}" FontSize="11.5" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
-                                                            </DockPanel>
-                                                            <Border Height="3" Width="{Binding BarWidth}" HorizontalAlignment="Left" CornerRadius="1.5" Margin="0,3,0,0" Background="{Binding OriginColor}"/>
-                                                        </StackPanel>
+                                                        <Border Margin="0,0,0,6" Padding="10,7,10,8" CornerRadius="8" Background="{DynamicResource Fx.Chic.Chip}">
+                                                            <StackPanel>
+                                                                <DockPanel>
+                                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding QuantityText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12" Margin="8,0,0,0"/>
+                                                                    <TextBlock Text="{Binding Designation}" Foreground="{DynamicResource Fx.Chic.Label}" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
+                                                                </DockPanel>
+                                                                <DockPanel Margin="0,5,0,0">
+                                                                    <Grid DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0">
+                                                                        <Border CornerRadius="7" Background="{Binding OriginColor}" Opacity="0.16"/>
+                                                                        <TextBlock Text="{Binding Origin}" Foreground="{Binding OriginColor}" FontFamily="Bahnschrift, Segoe UI" FontSize="9.5" Margin="6,0,6,1"/>
+                                                                    </Grid>
+                                                                    <Border Height="3" Width="{Binding BarWidth}" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="1.5" Background="{Binding OriginColor}"/>
+                                                                </DockPanel>
+                                                            </StackPanel>
+                                                        </Border>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
-                                            <Button Style="{StaticResource Hit}" HorizontalAlignment="Left" Command="{Binding DataContext.DashboardLevelCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            <Button Style="{StaticResource Hit}" HorizontalAlignment="Left" Margin="0,2,0,0" Command="{Binding DataContext.DashboardLevelCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                     CommandParameter="{Binding Scene.SelectedLevel}">
-                                                <TextBlock Text="Ouvrir ce niveau dans l'onglet Niveaux ›" Foreground="#FF22E4FF" FontSize="10.5"/>
+                                                <TextBlock Text="Ouvrir ce niveau dans l'onglet Niveaux ›" Foreground="#FF22E4FF" FontFamily="Bahnschrift, Segoe UI" FontSize="11"/>
                                             </Button>
                                         </StackPanel>
                                     </Border>
@@ -2298,9 +2330,51 @@
                             </Grid>
 
                             <!-- GRAPHIQUES EN DIRECT (0.123.0) : 4 graphiques, comme la maquette validee -->
+                            <!-- 0.188.0 : les 4 graphiques suivent le niveau choisi (batiment 3D, fiche, ou clic sur une barre de beton) ;
+                                 bouton « Tout le bâtiment » pour revenir a la vue d'ensemble. Affichage seulement. -->
                             <Border Style="{StaticResource Chic.Panel}" Margin="0,6,0,4">
+                                <Border.Resources>
+                                    <Style x:Key="Seg" TargetType="RadioButton">
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Sub}"/>
+                                        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="RadioButton">
+                                                    <Border x:Name="b" CornerRadius="10" Padding="11,3" Background="Transparent">
+                                                        <ContentPresenter VerticalAlignment="Center" TextElement.FontFamily="Bahnschrift, Segoe UI" TextElement.FontSize="11.5"/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="b" Property="Background" Value="{DynamicResource Fx.Chic.Chip}"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                                            <Setter TargetName="b" Property="Background" Value="{DynamicResource Fx.Chic.Chip}"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsChecked" Value="True">
+                                                            <Setter TargetName="b" Property="Background" Value="{DynamicResource Fx.Chic.ChipOn}"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Title}"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </Border.Resources>
                                 <StackPanel>
-                                    <v:SectionTitle Title="Graphiques en direct" Subtitle="Mis à jour à chaque analyse et pendant la simulation 4D" Accent="#FF8B6CFF" Icon="{x:Static vm:NavIcons.Dashboard}" Chip="4 graphiques · en direct"/>
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Right" VerticalAlignment="Top" Margin="8,4,0,0" CornerRadius="12" Padding="2" BorderThickness="1"
+                                                BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Track}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton Style="{StaticResource Seg}" GroupName="ChartScope" IsChecked="{Binding Scene.ChartsFollowLevel, Mode=TwoWay}"
+                                                             ToolTip="Les graphiques montrent le niveau choisi dans le bâtiment 3D">
+                                                    <TextBlock Text="{Binding Scene.LevelName, StringFormat='Niveau : {0}'}" MaxWidth="170" TextTrimming="CharacterEllipsis"/>
+                                                </RadioButton>
+                                                <RadioButton Style="{StaticResource Seg}" GroupName="ChartScope" IsChecked="{Binding Scene.ChartsWholeBuilding, Mode=TwoWay}" Content="Tout le bâtiment"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <v:SectionTitle Title="Graphiques en direct" Subtitle="Ils suivent le niveau choisi et la simulation 4D · cliquez une barre de béton pour changer de niveau" Accent="#FF8B6CFF" Icon="{x:Static vm:NavIcons.Dashboard}" Chip="{Binding Scene.ChartScopeText}"/>
+                                    </DockPanel>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
@@ -2314,26 +2388,26 @@
                                         </Grid.RowDefinitions>
                                         <Border CornerRadius="10" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
                                             <StackPanel>
-                                                <v:SectionTitle Title="Articles par corps d'état" Subtitle="Un anneau par corps d'état : part du montant" Accent="#FFFF8A00" Icon="{x:Static vm:NavIcons.Dashboard}"/>
-                                                <ch:TradeRingsChart Height="200" Visuals="{Binding Visuals}"/>
+                                                <v:SectionTitle Title="Corps d'état et lots" Subtitle="Un anneau par lot : part du montant du niveau suivi" Accent="#FFFF8A00" Icon="{x:Static vm:NavIcons.Dashboard}"/>
+                                                <ch:TradeRingsChart Height="200" Visuals="{Binding Visuals}" Level="{Binding Scene.ChartLevel, Mode=TwoWay}"/>
                                             </StackPanel>
                                         </Border>
                                         <Border Grid.Column="2" CornerRadius="10" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
                                             <StackPanel>
-                                                <v:SectionTitle Title="Avancement du chantier" Subtitle="Prévu et réel, en % cumulé du montant" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Planning}"/>
-                                                <ch:SCurveChart Height="200" Visuals="{Binding Visuals}"/>
+                                                <v:SectionTitle Title="Avancement du chantier" Subtitle="Prévu, réel et courbe du niveau suivi, en % cumulé" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Planning}"/>
+                                                <ch:SCurveChart Height="200" Visuals="{Binding Visuals}" Level="{Binding Scene.ChartLevel, Mode=TwoWay}" Week="{Binding Scene.Week}"/>
                                             </StackPanel>
                                         </Border>
                                         <Border Grid.Row="2" CornerRadius="10" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
                                             <StackPanel>
-                                                <v:SectionTitle Title="Santé du devis et de la maquette" Subtitle="Prix, fiabilité, note, charte, classement" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Validation}"/>
-                                                <ch:HealthRadarChart Height="200" Visuals="{Binding Visuals}"/>
+                                                <v:SectionTitle Title="Santé du devis et de la maquette" Subtitle="Tout le devis · vignette du niveau suivi" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Validation}"/>
+                                                <ch:HealthRadarChart Height="200" Visuals="{Binding Visuals}" Level="{Binding Scene.ChartLevel, Mode=TwoWay}"/>
                                             </StackPanel>
                                         </Border>
                                         <Border Grid.Row="2" Grid.Column="2" CornerRadius="10" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
                                             <StackPanel>
-                                                <v:SectionTitle Title="Béton par niveau" Subtitle="m³ nets lus dans la maquette (lots 02 et 03)" Accent="#FF8B6CFF" Icon="{x:Static vm:NavIcons.Materials}"/>
-                                                <ch:ConcreteBarsChart Height="200" Visuals="{Binding Visuals}"/>
+                                                <v:SectionTitle Title="Béton par niveau" Subtitle="m³ nets (lots 02 et 03) · clic = suivre ce niveau" Accent="#FF8B6CFF" Icon="{x:Static vm:NavIcons.Materials}"/>
+                                                <ch:ConcreteBarsChart Height="200" Visuals="{Binding Visuals}" Level="{Binding Scene.ChartLevel, Mode=TwoWay}"/>
                                             </StackPanel>
                                         </Border>
                                     </Grid>
@@ -2349,48 +2423,65 @@
                                         </Button>
                                         <v:SectionTitle Title="Extrait du BOQ" Subtitle="Les premières lignes du bordereau, avec leur origine" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Boq}" Chip="{Binding Scene.ExtractChip}"/>
                                     </DockPanel>
-                                    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Margin="0,0,0,6" Padding="0,0,0,5">
-                                    <Grid Margin="13,0,10,0">
+                                    <!-- 0.188.0 : tableau net dans un cadre arrondi — en-tete sur fond de piste, lignes separees par des filets,
+                                         code en pastille, origine en pastille teintee, quantite en Bahnschrift a droite. Memes donnees. -->
+                                    <Border CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}" ClipToBounds="True">
+                                    <StackPanel>
+                                    <Border Background="{DynamicResource Fx.Chic.Track}" Padding="14,7,16,7" CornerRadius="11,11,0,0">
+                                    <Grid>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="96"/>
                                             <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="110"/>
-                                            <ColumnDefinition Width="60"/>
-                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="104"/>
+                                            <ColumnDefinition Width="56"/>
+                                            <ColumnDefinition Width="96"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="Article" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5"/>
-                                        <TextBlock Grid.Column="1" Text="Désignation" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5"/>
-                                        <TextBlock Grid.Column="2" Text="Origine" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5"/>
-                                        <TextBlock Grid.Column="3" Text="Unité" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5"/>
-                                        <TextBlock Grid.Column="4" Text="Quantité" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" HorizontalAlignment="Right"/>
+                                        <TextBlock Text="Article" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="11"/>
+                                        <TextBlock Grid.Column="1" Text="Désignation" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="11"/>
+                                        <TextBlock Grid.Column="2" Text="Origine" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="11"/>
+                                        <TextBlock Grid.Column="3" Text="Unité" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="11"/>
+                                        <TextBlock Grid.Column="4" Text="Quantité" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="11" HorizontalAlignment="Right"/>
                                     </Grid>
                                     </Border>
-                                    <TextBlock Text="Lancez l'analyse : les premières lignes du BOQ s'affichent ici." Foreground="{DynamicResource Fx.Muted}" FontSize="11" Margin="10,4,0,4"
+                                    <TextBlock Text="Lancez l'analyse : les premières lignes du BOQ s'affichent ici." Foreground="{DynamicResource Fx.Muted}" FontSize="11" Margin="14,10,0,10"
                                                Visibility="{Binding Scene.NoExtract, Converter={StaticResource BoolToVis}}"/>
                                     <ItemsControl ItemsSource="{Binding Scene.Extract}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border CornerRadius="8" Margin="0,0,0,5" Padding="10,7" Background="{DynamicResource Fx.Chic.Chip}" BorderBrush="{Binding OriginColor}" BorderThickness="3,0,0,0">
+                                                <Border x:Name="row" Padding="14,8,16,8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="Transparent">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="87"/>
+                                                            <ColumnDefinition Width="96"/>
                                                             <ColumnDefinition Width="*"/>
-                                                            <ColumnDefinition Width="110"/>
-                                                            <ColumnDefinition Width="60"/>
-                                                            <ColumnDefinition Width="90"/>
+                                                            <ColumnDefinition Width="104"/>
+                                                            <ColumnDefinition Width="56"/>
+                                                            <ColumnDefinition Width="96"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <TextBlock Text="{Binding Code}" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="12"/>
-                                                        <TextBlock Grid.Column="1" Text="{Binding Designation}" Foreground="{DynamicResource Fx.Chic.Label}" FontSize="11.5" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
-                                                        <Border Grid.Column="2" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="8" Padding="8,1" BorderThickness="1" BorderBrush="{Binding OriginColor}">
-                                                            <TextBlock Text="{Binding Origin}" Foreground="{Binding OriginColor}" FontSize="10"/>
+                                                        <Border HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="6" Padding="7,1,7,2" Background="{DynamicResource Fx.Chic.Chip}" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}">
+                                                            <TextBlock Text="{Binding Code}" Foreground="{DynamicResource Fx.Chic.Label}" FontFamily="Bahnschrift, Segoe UI" FontSize="11"/>
                                                         </Border>
-                                                        <TextBlock Grid.Column="3" Text="{Binding Unit}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5"/>
-                                                        <TextBlock Grid.Column="4" Text="{Binding QuantityText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" HorizontalAlignment="Right"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding Designation}" Foreground="{DynamicResource Fx.Chic.Label}" FontSize="11.5" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                                        <Grid Grid.Column="2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                            <Border CornerRadius="8" Background="{Binding OriginColor}" Opacity="0.16"/>
+                                                            <StackPanel Orientation="Horizontal" Margin="7,1,8,2">
+                                                                <Ellipse Width="6" Height="6" Fill="{Binding OriginColor}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                                <TextBlock Text="{Binding Origin}" Foreground="{Binding OriginColor}" FontFamily="Bahnschrift, Segoe UI" FontSize="10.5"/>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <TextBlock Grid.Column="3" Text="{Binding Unit}" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="4" Text="{Binding QuantityText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="13" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                                     </Grid>
                                                 </Border>
+                                                <DataTemplate.Triggers>
+                                                    <Trigger SourceName="row" Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="row" Property="Background" Value="{DynamicResource Fx.Chic.Chip}"/>
+                                                    </Trigger>
+                                                </DataTemplate.Triggers>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                    </StackPanel>
+                                    </Border>
                                 </StackPanel>
                             </Border>
 
@@ -2407,38 +2498,59 @@
                                 <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
                                     <StackPanel>
                                         <v:SectionTitle Title="Origine des montants" Subtitle="Mesuré, estimé ou saisi à la main" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Target}"/>
-                                        <TextBlock Text="D'où viennent les quantités qui font le devis ? Cliquez sur une part pour la vérifier." Foreground="{DynamicResource Fx.Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                                        <Border Background="{DynamicResource Fx.Chic.Track}" CornerRadius="11" Height="22" Width="360" HorizontalAlignment="Left" ClipToBounds="True">
+                                        <!-- 0.188.0 : barre fine sur toute la largeur, puis une ligne par origine (montant et part en grand).
+                                             Memes parts, memes clics (ouvrent la verification). Affichage seulement. -->
+                                        <TextBlock Text="D'où viennent les quantités qui font le devis ? Cliquez sur une ligne pour la vérifier." Foreground="{DynamicResource Fx.Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                        <Border CornerRadius="5" Height="10" Background="{DynamicResource Fx.Chic.Track}" Visibility="{Binding HasOrigins, Converter={StaticResource BoolToVis}}">
                                             <Border.OpacityMask>
                                                 <VisualBrush>
-                                                    <VisualBrush.Visual><Border Width="360" Height="22" CornerRadius="11" Background="Black"/></VisualBrush.Visual>
+                                                    <VisualBrush.Visual><Border Width="360" Height="10" CornerRadius="5" Background="Black"/></VisualBrush.Visual>
                                                 </VisualBrush>
                                             </Border.OpacityMask>
-                                            <ItemsControl ItemsSource="{Binding Origins}">
-                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Button Style="{StaticResource Hit}" Width="{Binding Width}" ToolTip="{Binding Tooltip}"
-                                                                Command="{Binding DataContext.DashboardNavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
-                                                            <Border Background="{Binding Color}" Height="22">
-                                                                <TextBlock Text="{Binding Share}" Foreground="#FF070D1A" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                                            </Border>
-                                                        </Button>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
+                                            <Viewbox Stretch="Fill">
+                                                <ItemsControl ItemsSource="{Binding Origins}" Width="360" Height="10">
+                                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Width="{Binding Width}" Height="10" Background="{Binding Color}" ToolTip="{Binding Tooltip}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource Fx.Chic.Card}"/>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Viewbox>
                                         </Border>
                                         <ItemsControl ItemsSource="{Binding Origins}" Margin="0,10,0,0">
-                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Border CornerRadius="10" Padding="8,3,10,3" Margin="0,0,6,6" Background="{DynamicResource Fx.Chic.Chip}" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1">
-                                                        <StackPanel Orientation="Horizontal">
-                                                            <Ellipse Width="8" Height="8" Fill="{Binding Color}" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                                                            <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                                                            <TextBlock Text="{Binding Share}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12" VerticalAlignment="Center"/>
-                                                        </StackPanel>
-                                                    </Border>
+                                                    <Button ToolTip="{Binding Tooltip}" Cursor="Hand" Margin="0,0,0,4"
+                                                            Command="{Binding DataContext.DashboardNavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                                                        <Button.Template>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border x:Name="b" CornerRadius="10" Padding="12,8" Background="{DynamicResource Fx.Chic.Chip}" BorderThickness="1" BorderBrush="Transparent">
+                                                                    <ContentPresenter/>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
+                                                                        <Setter TargetName="b" Property="Background" Value="{DynamicResource Fx.Chic.ChipOn}"/>
+                                                                    </Trigger>
+                                                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                                                        <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Button.Template>
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Share}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="18" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                                            <Border Width="4" Height="28" CornerRadius="2" Background="{Binding Color}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                            <StackPanel VerticalAlignment="Center">
+                                                                <DockPanel>
+                                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Amount}" Foreground="{DynamicResource Fx.Chic.Label}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" Margin="8,0,0,0"/>
+                                                                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5"/>
+                                                                </DockPanel>
+                                                                <TextBlock Text="{Binding Hint}" Foreground="{DynamicResource Fx.Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                    </Button>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>

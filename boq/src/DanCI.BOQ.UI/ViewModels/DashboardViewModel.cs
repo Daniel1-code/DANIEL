@@ -49,6 +49,10 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Jauge 0..1 (null = pas de jauge).</summary>
         public double? Gauge { get; set; }
         public double GaugeWidth => (Gauge ?? 0) * 180.0;
+        /// <summary>0.188.0 : jauge en proportions (colonnes « * ») et en texte. Affichage seulement.</summary>
+        public System.Windows.GridLength GaugeStar => new System.Windows.GridLength(System.Math.Max(0.0001, System.Math.Min(1, Gauge ?? 0)), System.Windows.GridUnitType.Star);
+        public System.Windows.GridLength GaugeRestStar => new System.Windows.GridLength(System.Math.Max(0.0001, 1 - System.Math.Min(1, Gauge ?? 0)), System.Windows.GridUnitType.Star);
+        public string GaugeText => Gauge.HasValue ? (System.Math.Max(0, System.Math.Min(1, Gauge.Value)) * 100).ToString("0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) + " %" : string.Empty;
         public bool HasGauge => Gauge.HasValue;
         /// <summary>Ou mene un clic : boq, prix, audit, identite, devis.</summary>
         public string Target { get; set; } = "boq";
@@ -124,6 +128,9 @@ namespace DanCI.BOQ.UI.ViewModels
         public string Color { get; set; }
         public string Tooltip { get; set; }
         public string Target { get; set; }
+        /// <summary>0.188.0 : montant de la part (texte) et explication courte, pour la liste sous la barre.</summary>
+        public string Amount { get; set; }
+        public string Hint { get; set; }
     }
 
     /// <summary>Article sans prix : un clic ouvre la saisie de son prix.</summary>
@@ -352,6 +359,8 @@ namespace DanCI.BOQ.UI.ViewModels
                 Width = (double)share * OriginBarMax,
                 Color = color,
                 Tooltip = label + " : " + Money(amount) + " " + cur + " (" + Percent(share) + "). " + hint,
+                Amount = Money(amount) + " " + cur,
+                Hint = hint,
                 Target = label == "Manuel" ? "forfaits" : "audit"
             });
         }
