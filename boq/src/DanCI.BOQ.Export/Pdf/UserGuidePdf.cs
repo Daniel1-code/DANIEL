@@ -1521,6 +1521,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "0.184.0 : tous les onglets harmonisés avec le tableau de bord (titres, cartes, tableaux, cadres de groupe, boutons) ; affichage seulement.");
                 Bullets(col, "0.185.0 : Studio 4D réorganisé : lecteur et indicateurs en haut, réglages libellés et options en pastilles en bas ; graphiques et Gantt au style épuré.");
                 Bullets(col, "0.186.0 : panneau Diagramme au style épuré : modes en pastilles, une carte par ligne avec part en % et barre fine.");
+                Bullets(col, "0.187.0 : fenêtre d'activation redessinée : une carte numérotée par étape, état de la licence bien visible ; même fonctionnement.");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,

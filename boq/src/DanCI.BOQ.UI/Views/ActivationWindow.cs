@@ -24,11 +24,18 @@ namespace DanCI.BOQ.UI.Views
         private static readonly Brush Ink = Hex("#FFE6EDF8");
         private static readonly Brush Sub = Hex("#FF8FA6C8");
         private static readonly Brush Label = Hex("#FF6FD3E6");
+        // 0.187.0 : style epure (cartes d'etape, titres Bahnschrift, sans halo).
+        private static readonly Brush StepCard = Hex("#FF101E38");
+        private static readonly Brush Edge = Hex("#FF22355A");
+        private static readonly Brush TitleInk = Hex("#FFF2F6FF");
+        private static readonly Brush Cyan = Hex("#FF00E5FF");
+        private static readonly FontFamily Display = new FontFamily("Bahnschrift SemiBold, Bahnschrift, Segoe UI");
+        private static readonly FontFamily TextFont = new FontFamily("Bahnschrift, Segoe UI");
 
         private readonly Func<string, string, string, LicenseStatus> activate;
         private readonly string machineCode;
         private readonly TextBox nameBox = new TextBox(), emailBox = new TextBox(), keyBox = new TextBox();
-        private readonly TextBlock message = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), FontSize = 13 };
+        private readonly TextBlock message = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4, 12, 4, 0), FontSize = 13 };
 
         /// <summary>Vrai si DanCI peut s'ouvrir en sortie (licence activee, ou essai poursuivi).</summary>
         public bool CanOpen { get; private set; }
@@ -61,34 +68,42 @@ namespace DanCI.BOQ.UI.Views
             root.Children.Add(body);
 
             // Etat de la licence
+            bool blocked = status?.IsBlocked == true;
+            string tone = blocked ? "#FFF0306E" : "#FFFFC21A";
             var state = new Border
             {
-                Background = Card, CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10, 14, 10),
-                BorderThickness = new Thickness(4, 0, 0, 0), BorderBrush = Hex(status?.IsBlocked == true ? "#FFF0306E" : "#FFFFC21A")
+                Background = Hex(blocked ? "#FF2A1424" : "#FF241F12"), CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 12, 16, 12),
+                BorderThickness = new Thickness(1), BorderBrush = Hex(blocked ? "#66F0306E" : "#55FFC21A")
             };
+            var stRow = new DockPanel();
+            var dot = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(5), Background = Hex(tone), Margin = new Thickness(0, 7, 12, 0), VerticalAlignment = VerticalAlignment.Top };
+            DockPanel.SetDock(dot, Dock.Left);
+            stRow.Children.Add(dot);
             var st = new StackPanel();
-            st.Children.Add(new TextBlock { Text = status?.Title ?? "DanCI n'est pas encore activé", FontSize = 17, Foreground = Ink, TextWrapping = TextWrapping.Wrap });
-            st.Children.Add(new TextBlock { Text = status?.Detail ?? string.Empty, Foreground = Sub, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
-            state.Child = st;
+            st.Children.Add(new TextBlock { Text = status?.Title ?? "DanCI n'est pas encore activé", FontFamily = Display, FontSize = 16.5, Foreground = TitleInk, TextWrapping = TextWrapping.Wrap });
+            st.Children.Add(new TextBlock { Text = status?.Detail ?? string.Empty, Foreground = Sub, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0), LineHeight = 18 });
+            stRow.Children.Add(st);
+            state.Child = stRow;
             body.Children.Add(state);
 
             // Etape 1 : identite et code du PC
-            body.Children.Add(Step("1", "VOS COORDONNÉES", "Saisissez votre nom (ou celui de votre entreprise) et votre e-mail. Retenez-les : vous devrez les ressaisir EXACTEMENT à l'activation."));
-            body.Children.Add(Field("Nom ou entreprise", nameBox));
-            body.Children.Add(Field("E-mail", emailBox));
-            var codeRow = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
-            codeRow.Children.Add(new TextBlock { Text = "Code de ce PC", Width = 150, VerticalAlignment = VerticalAlignment.Center, Foreground = Sub });
+            var step1 = Step("1", "Vos coordonnées", "Saisissez votre nom (ou celui de votre entreprise) et votre e-mail. Retenez-les : vous devrez les ressaisir exactement à l'activation.");
+            step1.Add(Field("Nom ou entreprise", nameBox));
+            step1.Add(Field("E-mail", emailBox));
+            var codeRow = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
+            codeRow.Children.Add(new TextBlock { Text = "Code de ce PC", Width = 150, VerticalAlignment = VerticalAlignment.Center, Foreground = Sub, FontFamily = TextFont });
             var copy = new Button { Content = "Copier", Margin = new Thickness(8, 0, 0, 0) };
             copy.Click += (s, e) => Copy(machineCode, "Code du PC copié.");
             DockPanel.SetDock(copy, Dock.Right);
             codeRow.Children.Add(copy);
-            codeRow.Children.Add(new TextBox { Text = machineCode, IsReadOnly = true, FontFamily = new FontFamily("Consolas"), FontSize = 16 });
-            body.Children.Add(codeRow);
+            codeRow.Children.Add(new TextBox { Text = machineCode, IsReadOnly = true, FontFamily = new FontFamily("Consolas"), FontSize = 16, Foreground = Cyan });
+            step1.Add(codeRow);
+            body.Children.Add(step1.Card);
 
             // Etape 2 : demande
-            body.Children.Add(Step("2", "ENVOYEZ VOTRE DEMANDE", "Choisissez UN moyen. L'éditeur vous renvoie une clé liée à votre nom, votre e-mail et ce PC. " +
-                "Éditeur : " + LicenseManager.PublisherEmail + "  ·  WhatsApp " + LicenseManager.PublisherWhatsAppDisplay));
-            var req = new WrapPanel();
+            var step2 = Step("2", "Envoyez votre demande", "Choisissez un seul moyen. L'éditeur vous renvoie une clé liée à votre nom, votre e-mail et ce PC. " +
+                "Éditeur : " + LicenseManager.PublisherEmail + "  ·  WhatsApp " + LicenseManager.PublisherWhatsAppDisplay);
+            var req = new WrapPanel { Margin = new Thickness(0, 4, 0, -6) };
             Button Send(string label, string tag, Action click)
             {
                 var b = new Button { Content = label, Tag = tag, Margin = new Thickness(0, 0, 8, 6) };
@@ -107,23 +122,27 @@ namespace DanCI.BOQ.UI.Views
                 if (!CheckIdentity()) return;
                 Copy(Request(), "Demande copiée : collez-la dans un e-mail à " + LicenseManager.PublisherEmail + " ou un WhatsApp au " + LicenseManager.PublisherWhatsAppDisplay + ".");
             });
-            body.Children.Add(req);
+            step2.Add(req);
+            body.Children.Add(step2.Card);
 
             // Etape 3 : cle
-            body.Children.Add(Step("3", "COLLEZ LA CLÉ REÇUE", "Collez toute la clé (de « " + LicenseManager.KeyPrefix + " » à la dernière ligne), vérifiez nom et e-mail ci-dessus, puis Activer."));
+            var step3 = Step("3", "Collez la clé reçue", "Collez toute la clé (de « " + LicenseManager.KeyPrefix + " » à la dernière ligne), vérifiez nom et e-mail ci-dessus, puis cliquez « Activer DanCI ».");
             keyBox.AcceptsReturn = true;
             keyBox.TextWrapping = TextWrapping.Wrap;
             keyBox.Height = 96;
             keyBox.FontFamily = new FontFamily("Consolas");
             keyBox.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
-            body.Children.Add(keyBox);
+            keyBox.Margin = new Thickness(0, 4, 0, 0);
+            step3.Add(keyBox);
+            body.Children.Add(step3.Card);
             body.Children.Add(message);
 
             // Boutons
-            var buttons = new DockPanel { Margin = new Thickness(0, 16, 0, 0), LastChildFill = false };
-            var activateButton = new Button { Content = "Activer DanCI", Tag = "green", FontWeight = FontWeights.SemiBold, MinWidth = 150 };
+            body.Children.Add(new Border { Height = 1, Background = Edge, Margin = new Thickness(0, 16, 0, 0) });
+            var buttons = new DockPanel { Margin = new Thickness(0, 14, 0, 0), LastChildFill = false };
+            var activateButton = new Button { Content = "Activer DanCI", Tag = "primary", FontWeight = FontWeights.SemiBold, MinWidth = 160, Padding = new Thickness(16, 7, 16, 7) };
             activateButton.Click += (s, e) => DoActivate();
-            var close = new Button { Content = status?.IsBlocked == true ? "Fermer" : "Plus tard", IsCancel = true, Margin = new Thickness(8, 0, 0, 0) };
+            var close = new Button { Content = status?.IsBlocked == true ? "Fermer" : "Plus tard", IsCancel = true, Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(14, 7, 14, 7) };
             close.Click += (s, e) => Close();
             DockPanel.SetDock(close, Dock.Right);
             DockPanel.SetDock(activateButton, Dock.Right);
@@ -131,7 +150,7 @@ namespace DanCI.BOQ.UI.Views
             buttons.Children.Add(activateButton);
             if (status != null && !status.IsBlocked)
             {
-                var trial = new Button { Content = "Continuer l'essai" + (status.State == LicenseState.Trial ? " (" + status.DaysLeft + " j)" : string.Empty), Tag = "amber" };
+                var trial = new Button { Content = "Continuer l'essai" + (status.State == LicenseState.Trial ? " (" + status.DaysLeft + " j)" : string.Empty), Tag = "amber", Padding = new Thickness(14, 7, 14, 7) };
                 trial.Click += (s, e) => { CanOpen = true; Close(); };
                 DockPanel.SetDock(trial, Dock.Left);
                 buttons.Children.Add(trial);
@@ -142,47 +161,56 @@ namespace DanCI.BOQ.UI.Views
 
         private static UIElement Header()
         {
-            var band = new Border { Padding = new Thickness(26, 16, 26, 16) };
-            band.Background = new LinearGradientBrush((Color)ColorConverter.ConvertFromString("#FF1B3A6B"), (Color)ColorConverter.ConvertFromString("#FF0E1F42"), 90);
+            var band = new Border { Padding = new Thickness(26, 18, 26, 18), Background = Hex("#FF0D1A33"), BorderBrush = Edge, BorderThickness = new Thickness(0, 0, 0, 1) };
             var row = new StackPanel { Orientation = Orientation.Horizontal };
-            var tile = new Grid { Width = 44, Height = 44, Margin = new Thickness(0, 0, 14, 0) };
-            tile.Children.Add(new Border
-            {
-                CornerRadius = new CornerRadius(12),
-                Background = new LinearGradientBrush((Color)ColorConverter.ConvertFromString("#FF00E5FF"), (Color)ColorConverter.ConvertFromString("#FF7C5CFF"), 45),
-                Effect = new DropShadowEffect { Color = (Color)ColorConverter.ConvertFromString("#FF00E5FF"), BlurRadius = 16, ShadowDepth = 0, Opacity = 0.45 }
-            });
-            tile.Children.Add(new Path { Width = 22, Height = 22, Stretch = Stretch.Uniform, Fill = Night, Data = DanCI.BOQ.UI.ViewModels.NavIcons.Levels });
+            var tile = new Grid { Width = 46, Height = 46, Margin = new Thickness(0, 0, 16, 0) };
+            tile.Children.Add(new Border { CornerRadius = new CornerRadius(13), Background = Hex("#FF13254A"), BorderBrush = Hex("#6600E5FF"), BorderThickness = new Thickness(1) });
+            tile.Children.Add(new Path { Width = 22, Height = 22, Stretch = Stretch.Uniform, Fill = Cyan, Data = DanCI.BOQ.UI.ViewModels.NavIcons.Levels });
             row.Children.Add(tile);
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(new TextBlock { Text = "Activer DanCI", FontSize = 24, FontWeight = FontWeights.Light, Foreground = Brushes.White });
-            text.Children.Add(new TextBlock { Text = "MÉTRÉ & BOQ  ·  Dan Consult Intelligence  ·  activation sans Internet", FontSize = 11, Foreground = Label, FontWeight = FontWeights.SemiBold });
+            text.Children.Add(new TextBlock { Text = "Activer DanCI", FontFamily = Display, FontSize = 23, Foreground = TitleInk });
+            text.Children.Add(new TextBlock { Text = "Métré & BOQ · Dan Consult Intelligence · activation sans Internet", FontFamily = TextFont, FontSize = 12, Foreground = Sub, Margin = new Thickness(0, 1, 0, 0) });
             row.Children.Add(text);
             band.Child = row;
             return band;
         }
 
-        private static UIElement Step(string n, string title, string hint)
+        /// <summary>Carte d'une etape : pastille numerotee, titre, explication, puis son contenu (Add).</summary>
+        private sealed class StepBox
         {
-            var p = new StackPanel { Margin = new Thickness(0, 16, 0, 6) };
-            var head = new StackPanel { Orientation = Orientation.Horizontal };
-            var badge = new Border
+            public Border Card;
+            public StackPanel Content;
+            public void Add(UIElement e) => Content.Children.Add(e);
+        }
+
+        private static StepBox Step(string n, string title, string hint)
+        {
+            var content = new StackPanel { Margin = new Thickness(34, 0, 0, 0) };
+            var card = new Border
             {
-                Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Margin = new Thickness(0, 0, 8, 0),
-                Background = new LinearGradientBrush((Color)ColorConverter.ConvertFromString("#FF00E5FF"), (Color)ColorConverter.ConvertFromString("#FF7C5CFF"), 45),
-                Child = new TextBlock { Text = n, Foreground = Night, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+                Background = StepCard, BorderBrush = Edge, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(16, 13, 16, 14), Margin = new Thickness(0, 12, 0, 0)
             };
-            head.Children.Add(badge);
-            head.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.Bold, Foreground = Label, VerticalAlignment = VerticalAlignment.Center });
+            var p = new StackPanel();
+            var head = new StackPanel { Orientation = Orientation.Horizontal };
+            head.Children.Add(new Border
+            {
+                Width = 24, Height = 24, CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 10, 0),
+                Background = Hex("#2200E5FF"), BorderBrush = Cyan, BorderThickness = new Thickness(1.2),
+                Child = new TextBlock { Text = n, Foreground = Cyan, FontFamily = Display, FontSize = 12.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+            });
+            head.Children.Add(new TextBlock { Text = title, FontFamily = Display, FontSize = 14.5, Foreground = TitleInk, VerticalAlignment = VerticalAlignment.Center });
             p.Children.Add(head);
-            p.Children.Add(new TextBlock { Text = hint, Foreground = Sub, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(30, 2, 0, 0) });
-            return p;
+            p.Children.Add(new TextBlock { Text = hint, Foreground = Sub, TextWrapping = TextWrapping.Wrap, FontSize = 12, LineHeight = 17, Margin = new Thickness(34, 3, 0, 8) });
+            p.Children.Add(content);
+            card.Child = p;
+            return new StepBox { Card = card, Content = content };
         }
 
         private static UIElement Field(string label, TextBox box)
         {
             var row = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
-            row.Children.Add(new TextBlock { Text = label, Width = 150, VerticalAlignment = VerticalAlignment.Center, Foreground = Sub });
+            row.Children.Add(new TextBlock { Text = label, Width = 150, VerticalAlignment = VerticalAlignment.Center, Foreground = Sub, FontFamily = TextFont });
             box.FontSize = 14;
             row.Children.Add(box);
             return row;

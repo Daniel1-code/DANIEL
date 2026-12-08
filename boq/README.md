@@ -4098,6 +4098,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.186.0 — Panneau Diagramme plus clair.** Dans Revit, le panneau Diagramme passe au style épuré : en-tête sans halo (titre Bahnschrift, total en dessous), modes « Afficher » et « Hauteur » en pastilles arrondies, chaque ligne du diagramme dans une petite carte (pastille numérotée de couleur, nom, part en %, barre fine sans halo, quantités), boutons d'action arrondis à la couleur de leur rôle. Mêmes commandes : isoler, sélectionner, colorer, barres 3D inchangés. Non vérifié dans Revit.
 
+**0.187.0 — Fenêtre d'activation plus claire.** En-tête sobre (pictogramme cyan, titre Bahnschrift, sans halo), état de la licence dans un encadré coloré (jaune pendant l'essai, rouge si bloqué), chacune des trois étapes dans sa propre carte avec une pastille numérotée et un titre en minuscules, code du PC en cyan, bouton « Activer DanCI » mis en avant. Même fonctionnement : demande, clé, activation hors ligne inchangés. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
