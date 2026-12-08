@@ -1507,6 +1507,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "Version 0.170.0 : nouveaux effets à l'ouverture : rayons de lumière derrière l'emblème, points en orbite, sous-titre écrit lettre par lettre, grue à tour à côté du bâtiment, éclat de lumière à la fin du chargement.");
                 Bullets(col, "Version 0.171.0 : sur le ruban Revit, onglet DanCI, quatre nouveaux panneaux (Maquette, Prix & devis, Planning 4D, Chantier) avec un bouton par onglet principal de la fenêtre et la même icône que dans le menu. Un clic ouvre la fenêtre directement sur l'onglet voulu.");
                 Bullets(col, "Version 0.172.0 : bouton « BOQ descriptif » sur le ruban, dans le panneau « Maquette & métré ».");
+                Bullets(col, "Version 0.173.0 : le grand bouton « Tableau de bord » est le premier du ruban DanCI, avec l'icône du menu de la fenêtre.");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,

@@ -4070,6 +4070,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.172.0 — BOQ descriptif sur le ruban.** Le premier panneau des onglets s'appelle maintenant « Maquette & métré » et reçoit un grand bouton « BOQ descriptif » (même icône et même couleur que dans le menu de la fenêtre), qui ouvre la fenêtre directement sur cet onglet. Lecture seule. Non vérifié dans Revit.
 
+**0.173.0 — Tableau de bord en premier sur le ruban.** Dans le panneau « Métré & BOQ » du ruban, le grand bouton « Tableau de bord » passe en premier et prend la même icône que dans le menu de la fenêtre (quatre tuiles blanches sur pastille cyan). Les autres boutons du panneau ne changent pas. Lecture seule. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

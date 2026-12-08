@@ -215,15 +215,16 @@ namespace DanCI.BOQ.Addin
             };
 
             var existing = panel.GetItems().OfType<PushButton>().Select(b => b.Name).ToList();
+            // 0.173.0 : le tableau de bord en premier, en grand, avec la meme icone et la meme couleur que dans le menu de la fenetre.
+            if (!existing.Contains(dashboardData.Name) && panel.AddItem(dashboardData) is PushButton dashboardButton)
+            {
+                dashboardButton.LargeImage = IconFactory.CreateTabIcon(UiIcons.Dashboard, "#FF00B8D4", 32);
+                dashboardButton.Image = IconFactory.CreateTabIcon(UiIcons.Dashboard, "#FF00B8D4", 16);
+            }
             if (!existing.Contains(boqData.Name) && panel.AddItem(boqData) is PushButton boq)
             {
                 boq.LargeImage = IconFactory.CreateBoqIcon(32);
                 boq.Image = IconFactory.CreateBoqIcon(16);
-            }
-            if (!existing.Contains(dashboardData.Name) && panel.AddItem(dashboardData) is PushButton dashboardButton)
-            {
-                dashboardButton.LargeImage = IconFactory.CreateDashboardIcon(32);
-                dashboardButton.Image = IconFactory.CreateDashboardIcon(16);
             }
             if (!existing.Contains(chartData.Name) && panel.AddItem(chartData) is PushButton chartButton)
             {
