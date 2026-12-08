@@ -120,6 +120,18 @@ namespace DanCI.BOQ.UI.ViewModels
         public event PropertyChangedEventHandler PropertyChanged;
     }
 
+    /// <summary>Etape de la visite guidee (0.190.0) : un niveau, deja vu, en cours ou a venir.</summary>
+    public sealed class TourDot
+    {
+        public string Label { get; set; }
+        public bool IsCurrent { get; set; }
+        public bool IsDone { get; set; }
+        public double Opacity => IsCurrent || IsDone ? 1.0 : 0.0;
+        /// <summary>Non nul seulement pour l'etape en cours pendant la visite : sa barre se remplit en 4,5 s.</summary>
+        public object GrowKey { get; set; }
+        public string Color => IsCurrent ? "#FF22E4FF" : "#998FA6C8";
+    }
+
     /// <summary>Un ouvrage de la fiche du niveau selectionne.</summary>
     public sealed class LevelCardItem
     {
@@ -246,6 +258,9 @@ namespace DanCI.BOQ.UI.ViewModels
                 Raise(nameof(LevelItems));
                 Raise(nameof(HasLevelItems));
                 FocusBars();
+                Raise(nameof(LevelBrief));
+                Raise(nameof(TourDots));
+                Raise(nameof(TourStepText));
                 Raise(nameof(LevelShareText));
                 Raise(nameof(LevelAmountText));
                 Raise(nameof(LevelShareWidth));
@@ -628,6 +643,120 @@ namespace DanCI.BOQ.UI.ViewModels
             player.Start();
             Raise(nameof(IsPlaying));
             Raise(nameof(PlayGlyph));
+        }
+
+        // ---- Visite guidee des niveaux (0.190.0, affichage seulement)
+        // Un clic : le tableau de bord presente chaque niveau a tour de role, du bas vers le haut, comme un
+        // diaporama pour une reunion. Le batiment, la fiche et les 4 graphiques suivent. La phrase de chaque
+        // niveau est ecrite avec les chiffres de l'analyse seulement (rien n'est invente).
+
+        public const double TourSeconds = 4.5;
+        private System.Windows.Threading.DispatcherTimer tour;
+        private int tourIndex = -1;
+
+        public bool HasTour => visuals != null && visuals.Levels.Count > 1;
+        public bool IsTouring => tour != null;
+        public string TourButtonText => IsTouring ? "Arrêter la visite" : "Visite guidée";
+        public string TourGlyph => IsTouring ? "M6,6 H18 V18 H6 Z" : "M7,4 L19,12 L7,20 Z";
+
+        public string TourStepText
+        {
+            get
+            {
+                if (visuals == null || visuals.Levels.Count == 0) return string.Empty;
+                int i = visuals.Levels.FindIndex(l => l.Level == selectedLevel);
+                return IsTouring ? "Niveau " + (i + 1) + " sur " + visuals.Levels.Count : visuals.Levels.Count + " niveau(x) à présenter";
+            }
+        }
+
+        public List<TourDot> TourDots
+        {
+            get
+            {
+                var dots = new List<TourDot>();
+                if (visuals == null) return dots;
+                int cur = visuals.Levels.FindIndex(l => l.Level == selectedLevel);
+                for (int i = 0; i < visuals.Levels.Count; i++)
+                    dots.Add(new TourDot { Label = visuals.Levels[i].Label, IsCurrent = i == cur, IsDone = IsTouring && i < cur, GrowKey = IsTouring && i == cur ? (object)selectedLevel : null });
+                return dots;
+            }
+        }
+
+        /// <summary>Le niveau choisi en une phrase, avec les chiffres de l'analyse seulement.</summary>
+        public string LevelBrief
+        {
+            get
+            {
+                LevelSlab s = Slab;
+                if (s == null) return "Lancez l'analyse : chaque niveau sera résumé ici en une phrase.";
+                var parts = new List<string>();
+                parts.Add(s.Amount > 0m
+                    ? (s.Share * 100m).ToString("0", Fr) + " % du devis, soit " + s.Amount.ToString("N2", Fr) + " " + visuals.Currency
+                    : "pas encore de prix sur ce niveau");
+                if (s.Amount > 0m && s.TopLots.Count > 0)
+                {
+                    var top = s.TopLots[0];
+                    string name = string.IsNullOrWhiteSpace(top.Designation) ? top.Code : top.Designation;
+                    parts.Add("poste principal : " + name + " (" + (top.Amount / s.Amount * 100m).ToString("0", Fr) + " % du niveau)");
+                }
+                if (s.ConcreteM3 > 0m) parts.Add(s.ConcreteM3.ToString("N1", Fr) + " m³ de béton");
+                parts.Add(s.ItemCount + " ouvrage(s)");
+                return string.Join(" · ", parts);
+            }
+        }
+
+        public void ToggleTour()
+        {
+            if (!HasTour) return;
+            if (tour != null)
+            {
+                StopTour();
+                return;
+            }
+            Stop();
+            tourIndex = 0;
+            ChartsFollowLevel = true;
+            tour = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(TourSeconds) };
+            tour.Tick += (s, e) =>
+            {
+                try
+                {
+                    // Repart du niveau affiche : un clic de l'utilisateur pendant la visite est respecte.
+                    tourIndex = visuals == null ? -1 : visuals.Levels.FindIndex(l => l.Level == selectedLevel);
+                    if (visuals == null || tourIndex >= visuals.Levels.Count - 1) StopTour();
+                    else SelectedLevel = visuals.Levels[tourIndex + 1].Level;
+                }
+                catch (Exception ex)
+                {
+                    DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Visite guidée du tableau de bord arrêtée.", ex);
+                    StopTour();
+                }
+            };
+            RaiseTour();
+            if (selectedLevel == visuals.Levels[0].Level)
+            {
+                Raise(nameof(TourDots));
+                Raise(nameof(TourStepText));
+            }
+            else SelectedLevel = visuals.Levels[0].Level;
+            tour.Start();
+        }
+
+        public void StopTour()
+        {
+            if (tour == null) return;
+            tour.Stop();
+            tour = null;
+            RaiseTour();
+            Raise(nameof(TourDots));
+            Raise(nameof(TourStepText));
+        }
+
+        private void RaiseTour()
+        {
+            Raise(nameof(IsTouring));
+            Raise(nameof(TourButtonText));
+            Raise(nameof(TourGlyph));
         }
 
         public void Stop()

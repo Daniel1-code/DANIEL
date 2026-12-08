@@ -82,6 +82,7 @@ namespace DanCI.BOQ.UI.ViewModels
             DashboardNavigateCommand = new RelayCommand(DashboardNavigate);
             DashboardLevelCommand = new RelayCommand(OpenDashboardLevel);
             DashboardPlayCommand = new RelayCommand(_ => Dashboard?.Scene?.TogglePlay());
+            DashboardTourCommand = new RelayCommand(_ => Dashboard?.Scene?.ToggleTour());
             OpenBoqCommand = new RelayCommand(_ => { LotFilter = null; SelectedTab = BoqTab; });
             ChangedLineCommand = new RelayCommand(OpenChangedLine);
             ShowChartCommand = new RelayCommand(_ => host.RequestShowChart());
@@ -428,6 +429,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public ICommand DashboardNavigateCommand { get; }
         public ICommand DashboardLevelCommand { get; }
         public ICommand DashboardPlayCommand { get; }
+        public ICommand DashboardTourCommand { get; }
         public ICommand OpenBoqCommand { get; }
         public ICommand ChangedLineCommand { get; }
         public ICommand DashboardSelectCommand { get; }
@@ -2482,7 +2484,7 @@ namespace DanCI.BOQ.UI.ViewModels
                     dash.Scene = DashboardScene.Empty;
                 }
             }
-            if (Dashboard != null && !ReferenceEquals(Dashboard.Scene, dash.Scene)) Dashboard.Scene?.Stop();
+            if (Dashboard != null && !ReferenceEquals(Dashboard.Scene, dash.Scene)) { Dashboard.Scene?.Stop(); Dashboard.Scene?.StopTour(); }
             Dashboard = dash;
             BuildTicker(result);
             if (result.Failure == null)

@@ -4104,6 +4104,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.189.0 — Touche magique du tableau de bord.** À l'ouverture et à chaque changement de niveau, les chiffres « roulent » en douceur jusqu'à leur valeur (chiffres clés du haut, cartes chiffres, part et montant du niveau choisi) et les jauges se remplissent de gauche à droite. Le chiffre final affiché est exactement celui du calcul. Si Windows demande de réduire les animations, tout s'affiche directement. Affichage seulement : calculs et exports inchangés. Non vérifié dans Revit.
 
+**0.190.0 — Visite guidée du tableau de bord.** Un bandeau au-dessus du bâtiment résume le niveau choisi en une phrase (part du devis, montant, poste principal, béton, nombre d'ouvrages : seulement les chiffres de l'analyse). Le bouton « Visite guidée » présente ensuite chaque niveau à tour de rôle, du bas vers le haut, toutes les 4,5 s, comme un diaporama de réunion : le bâtiment 3D, la fiche du niveau et les 4 graphiques suivent, une barre d'étapes montre l'avancement. « Arrêter la visite » à tout moment ; un clic sur un niveau pendant la visite est respecté. Affichage seulement : calculs et exports inchangés. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

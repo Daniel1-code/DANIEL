@@ -124,6 +124,47 @@ namespace DanCI.BOQ.UI.Views
         public static object GetGrowKey(DependencyObject d) => d.GetValue(GrowKeyProperty);
         public static void SetGrowKey(DependencyObject d, object value) => d.SetValue(GrowKeyProperty, value);
 
+        /// <summary>Duree du remplissage (s). 0.190.0 : la visite guidee remplit son etape en 4,5 s.</summary>
+        public static readonly DependencyProperty GrowSecondsProperty = DependencyProperty.RegisterAttached("GrowSeconds", typeof(double), typeof(Rolling),
+            new PropertyMetadata(0.9));
+
+        public static double GetGrowSeconds(DependencyObject d) => (double)d.GetValue(GrowSecondsProperty);
+        public static void SetGrowSeconds(DependencyObject d, double value) => d.SetValue(GrowSecondsProperty, value);
+
+        // ---- Entree en fondu (0.190.0) : le bloc apparait en glissant un peu vers la gauche quand la cle change.
+
+        public static readonly DependencyProperty FadeKeyProperty = DependencyProperty.RegisterAttached("FadeKey", typeof(object), typeof(Rolling),
+            new PropertyMetadata(null, OnFadeKeyChanged));
+
+        public static object GetFadeKey(DependencyObject d) => d.GetValue(FadeKeyProperty);
+        public static void SetFadeKey(DependencyObject d, object value) => d.SetValue(FadeKeyProperty, value);
+
+        private static void OnFadeKeyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (!(d is FrameworkElement fe)) return;
+            try
+            {
+                if (!(fe.RenderTransform is TranslateTransform tt) || tt.IsFrozen)
+                {
+                    tt = new TranslateTransform();
+                    fe.RenderTransform = tt;
+                }
+                if (!DanciEmblem.AnimationsAllowed)
+                {
+                    fe.BeginAnimation(UIElement.OpacityProperty, null);
+                    tt.BeginAnimation(TranslateTransform.XProperty, null);
+                    return;
+                }
+                var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                fe.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, new Duration(TimeSpan.FromSeconds(0.55))) { EasingFunction = ease });
+                tt.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(14, 0, new Duration(TimeSpan.FromSeconds(0.55))) { EasingFunction = ease });
+            }
+            catch (Exception)
+            {
+                fe.BeginAnimation(UIElement.OpacityProperty, null);
+            }
+        }
+
         private static void OnGrowKeyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
             if (!(d is FrameworkElement fe)) return;
@@ -141,7 +182,7 @@ namespace DanCI.BOQ.UI.Views
                     sc.ScaleX = 1;
                     return;
                 }
-                sc.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0, 1, new Duration(TimeSpan.FromSeconds(0.9)))
+                sc.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0, 1, new Duration(TimeSpan.FromSeconds(Math.Max(0.1, GetGrowSeconds(fe)))))
                 {
                     EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
                 });
