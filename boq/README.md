@@ -4094,6 +4094,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.184.0 — Tous les onglets plus soignés.** Les éléments communs à tous les onglets sont harmonisés avec le tableau de bord : titres de page en Bahnschrift avec un petit filet à la couleur de l'onglet, sous-titres droits, cartes et cadres de chiffres plus arrondis, en-têtes de tableaux plats et lignes plus aérées, cadres de groupe sobres (Paramètres du projet), boutons sans halo lumineux. Les titres de section en capitales passent en minuscules. Affichage seulement : calculs et exports inchangés. Non vérifié dans Revit.
 
+**0.185.0 — Studio 4D plus clair.** Le bandeau du Studio est rangé en deux lignes : en haut la date, le lecteur (boutons ronds et grand bouton Lecture dans une barre arrondie), la frise de dates et les trois indicateurs ; en bas les réglages avec un libellé court devant chaque liste (Vitesse, Pas, Montée, Rotation, Couleurs), les options en pastilles à cocher et les actions à droite. Courbe en S, histogramme et Gantt au style épuré (barres plates, en-têtes en minuscules, curseur de date ambre). Mêmes commandes, planning et vidéo inchangés. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

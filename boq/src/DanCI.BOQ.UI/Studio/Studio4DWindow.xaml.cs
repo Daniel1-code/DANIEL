@@ -51,7 +51,7 @@ namespace DanCI.BOQ.UI.Studio
             };
         }
 
-        private double fullHeight = 340;
+        private double fullHeight = 360;
 
         /// <summary>Gantt masque : la fenetre se reduit au bandeau (en bas de l'ecran) ; affiche : hauteur precedente.</summary>
         private void ToggleGantt_Click(object sender, RoutedEventArgs e)

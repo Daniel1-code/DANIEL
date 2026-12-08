@@ -1519,6 +1519,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "Version 0.182.0 : tous les cadres du tableau de bord prennent le style de la météo (pastilles, cartes, icônes dessinées). Seul l'affichage change.");
                 Bullets(col, "0.183.0 : graphiques en direct au style épuré (valeurs en pastilles, légende Prévu / Réel) et page Réglages › Interface avec aperçu de chaque style et de chaque teinte ; le choix actif est coché.");
                 Bullets(col, "0.184.0 : tous les onglets harmonisés avec le tableau de bord (titres, cartes, tableaux, cadres de groupe, boutons) ; affichage seulement.");
+                Bullets(col, "0.185.0 : Studio 4D réorganisé : lecteur et indicateurs en haut, réglages libellés et options en pastilles en bas ; graphiques et Gantt au style épuré.");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,
