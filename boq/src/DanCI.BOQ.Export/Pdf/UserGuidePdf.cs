@@ -1517,6 +1517,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "Version 0.180.0 : bouton « Guide illustré » sur le ruban (panneau Métré & BOQ). Il crée ce guide, illustré par les captures des onglets, sans modifier le modèle.");
                 Bullets(col, "Version 0.181.0 : cadre Météo du tableau de bord redessiné : icônes dessinées, température en grand, cartes des 7 jours avec barre de température, jauge de pluie et étiquette du conseil travaux.");
                 Bullets(col, "Version 0.182.0 : tous les cadres du tableau de bord prennent le style de la météo (pastilles, cartes, icônes dessinées). Seul l'affichage change.");
+                Bullets(col, "0.183.0 : graphiques en direct au style épuré (valeurs en pastilles, légende Prévu / Réel) et page Réglages › Interface avec aperçu de chaque style et de chaque teinte ; le choix actif est coché.");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,

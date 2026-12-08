@@ -4090,6 +4090,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.182.0 — Tableau de bord : tous les cadres harmonisés.** Dans la suite de la météo, les autres cadres prennent le même style : badge météo sur la 3D avec l'icône dessinée ; cartes chiffres avec pastille de couleur, origine en étiquette et barres par niveau posées sur une ligne ; « Ce qui a changé » avec la flèche dans une pastille ronde ; « Devis illustré » avec des coches dessinées ; « Extrait du BOQ » avec un en-tête souligné et les quantités en police technique ; « Origine des montants » en barre arrondie et légende en pastilles ; « Prix à saisir », « Voyants » en cartes ; codes de lot en pastilles ; rang du Pareto dans une pastille et cumul sur une piste ; « Quantités clés » séparées par des filets. Les fonds suivent le thème (clair ou sombre). Seul l'affichage change : aucun calcul, aucun export. Non vérifié dans Revit.
 
+**0.183.0 — Graphiques en direct et page Interface plus clairs.** Les graphiques du tableau de bord (répartition par corps d'état, courbe d'avancement, santé du modèle, béton par niveau) passent à un style épuré : plus d'effets lumineux ni de balayage, des pastilles de valeurs lisibles, une légende Prévu / Réel. La page Réglages › Interface montre chaque style en petite fenêtre d'aperçu, chaque teinte de fond en miniature, et coche le choix actif. Les calculs et les exports ne changent pas. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

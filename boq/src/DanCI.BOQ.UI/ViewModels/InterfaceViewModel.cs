@@ -9,11 +9,40 @@ using DanCI.BOQ.UI.Themes;
 
 namespace DanCI.BOQ.UI.ViewModels
 {
-    public sealed class BackgroundSwatch
+    public sealed class BackgroundSwatch : ObservableObject
     {
+        private bool isSelected;
         public string Name { get; set; }
         public string Color { get; set; }
         public string Brush => "#FF" + Color.TrimStart('#');
+
+        /// <summary>Teinte des panneaux de l'apercu (0.183.0) : le fond eclairci, comme dans la fenetre.</summary>
+        public string PanelBrush => Shade(0.10);
+
+        /// <summary>Teinte de la barre de titre de l'apercu : le fond assombri.</summary>
+        public string BarBrush => Shade(-0.35);
+
+        /// <summary>Vrai quand cette teinte est la couleur choisie.</summary>
+        public bool IsSelected
+        {
+            get => isSelected;
+            set => Set(ref isSelected, value);
+        }
+
+        private string Shade(double k)
+        {
+            try
+            {
+                string h = Color.TrimStart('#');
+                int r = Convert.ToInt32(h.Substring(0, 2), 16), g = Convert.ToInt32(h.Substring(2, 2), 16), b = Convert.ToInt32(h.Substring(4, 2), 16);
+                int F(int c) => (int)Math.Round(k >= 0 ? c + (255 - c) * k : c * (1 + k));
+                return "#FF" + F(r).ToString("X2") + F(g).ToString("X2") + F(b).ToString("X2");
+            }
+            catch (Exception)
+            {
+                return Brush;
+            }
+        }
     }
 
     /// <summary>
@@ -37,6 +66,7 @@ namespace DanCI.BOQ.UI.ViewModels
                 Save();
             });
             Swatches = BackgroundShades.Presets.Select(p => new BackgroundSwatch { Name = p.Name, Color = p.Color }).ToList();
+            MarkSelected();
             PickCommand = new RelayCommand(p =>
             {
                 if (p is BackgroundSwatch s)
@@ -56,6 +86,15 @@ namespace DanCI.BOQ.UI.ViewModels
         }
 
         public IReadOnlyList<BackgroundSwatch> Swatches { get; }
+
+        /// <summary>Allume la teinte proposee qui correspond a la couleur saisie (aucune si personnalisee).</summary>
+        private void MarkSelected()
+        {
+            if (Swatches == null) return;
+            string n = (BackgroundShades.Normalize(background) ?? background ?? string.Empty).TrimStart('#');
+            foreach (BackgroundSwatch sw in Swatches)
+                sw.IsSelected = string.Equals((sw.Color ?? string.Empty).TrimStart('#'), n, StringComparison.OrdinalIgnoreCase);
+        }
         public ICommand PickCommand { get; }
         public ICommand PreviewCommand { get; }
         public ICommand SaveCommand { get; }
@@ -88,6 +127,7 @@ namespace DanCI.BOQ.UI.ViewModels
                 if (Set(ref background, value))
                 {
                     Raise(nameof(SampleBrush));
+                    MarkSelected();
                 }
             }
         }

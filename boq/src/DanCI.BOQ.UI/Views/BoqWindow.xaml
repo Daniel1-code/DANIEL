@@ -5167,83 +5167,208 @@
                         <TabItem Header="Interface">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel Margin="10" MaxWidth="900" HorizontalAlignment="Left" DataContext="{Binding Interface}">
-                                    <TextBlock Text="Style de l'interface" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" Margin="0,0,0,8"/>
+                                    <!-- 0.183.0 : page Interface redessinee. Chaque style est montre en petite fenetre d'apercu, la teinte
+                                         choisie est cochee, la couleur personnalisee est rangee dans une carte. Memes commandes qu'avant. -->
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                        <Border Width="3" Height="18" CornerRadius="1.5" Background="#FF00E5FF" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Style de l'interface" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock Text="Le choix s'applique tout de suite et reste enregistré sur ce poste." Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5" Margin="13,0,0,12"/>
                                     <WrapPanel Margin="0,0,0,4">
-                                        <Button Style="{StaticResource Hit}" Width="220" Margin="0,0,10,0" Command="{Binding SetStyleCommand}" CommandParameter="futuriste"
+                                        <!-- Futuriste -->
+                                        <Button Style="{StaticResource Hit}" Width="290" Margin="0,0,14,10" Command="{Binding SetStyleCommand}" CommandParameter="futuriste"
                                                 ToolTip="Fond sombre au choix, accents lumineux (style actuel).">
-                                            <Border CornerRadius="6" Padding="10" Background="#FF070D1A" BorderThickness="2">
+                                            <Border CornerRadius="12" Padding="12" Background="{DynamicResource Fx.Chic.Card}" BorderThickness="2">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
-                                                        <Setter Property="BorderBrush" Value="#FF1E3A5F"/>
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsFuturistic}" Value="True"><Setter Property="BorderBrush" Value="#FF00E5FF"/></DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Border.Style>
                                                 <StackPanel>
-                                                    <TextBlock Text="FUTURISTE" Foreground="#FF00E5FF" FontWeight="Bold"/>
-                                                    <TextBlock Text="sombre, couleurs vives" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11"/>
-                                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                                        <Border Width="40" Height="6" CornerRadius="3" Background="#FF00E5FF" Margin="0,0,4,0"/>
-                                                        <Border Width="26" Height="6" CornerRadius="3" Background="#FF21E6A1" Margin="0,0,4,0"/>
-                                                        <Border Width="18" Height="6" CornerRadius="3" Background="#FFFF8A00"/>
-                                                    </StackPanel>
+                                                    <!-- Mini fenetre sombre -->
+                                                    <Border Height="104" CornerRadius="8" Background="#FF070D1A" BorderBrush="#FF1E3A5F" BorderThickness="1" ClipToBounds="True">
+                                                        <DockPanel>
+                                                            <Border DockPanel.Dock="Top" Height="14" Background="#FF04080F" CornerRadius="7,7,0,0">
+                                                                <StackPanel Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                                    <Ellipse Width="4" Height="4" Fill="#FFFF4F6E" Margin="0,0,3,0"/><Ellipse Width="4" Height="4" Fill="#FFFFC233" Margin="0,0,3,0"/><Ellipse Width="4" Height="4" Fill="#FF21E6A1"/>
+                                                                </StackPanel>
+                                                            </Border>
+                                                            <Border DockPanel.Dock="Left" Width="52" Background="#FF0B1730" Padding="6,8">
+                                                                <StackPanel>
+                                                                    <Border Height="5" CornerRadius="2.5" Background="#FF00E5FF" Margin="0,0,0,6"/>
+                                                                    <Border Height="5" CornerRadius="2.5" Background="#FF26395C" Margin="0,0,8,6"/>
+                                                                    <Border Height="5" CornerRadius="2.5" Background="#FF26395C" Margin="0,0,4,6"/>
+                                                                    <Border Height="5" CornerRadius="2.5" Background="#FF26395C" Margin="0,0,10,0"/>
+                                                                </StackPanel>
+                                                            </Border>
+                                                            <UniformGrid Columns="2" Margin="8">
+                                                                <Border CornerRadius="5" Background="#FF14223F" Margin="0,0,4,0" Padding="6">
+                                                                    <StackPanel VerticalAlignment="Bottom">
+                                                                        <Border Height="14" Width="26" CornerRadius="2" Background="#FF00E5FF" HorizontalAlignment="Left" Opacity="0.85"/>
+                                                                        <Border Height="4" CornerRadius="2" Background="#FF21E6A1" Margin="0,6,10,0"/>
+                                                                    </StackPanel>
+                                                                </Border>
+                                                                <Border CornerRadius="5" Background="#FF14223F" Margin="4,0,0,0" Padding="6">
+                                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                                                        <Border Width="7" Height="14" CornerRadius="2,2,0,0" Background="#FF00E5FF" VerticalAlignment="Bottom" Margin="0,0,3,0"/>
+                                                                        <Border Width="7" Height="24" CornerRadius="2,2,0,0" Background="#FF8B6CFF" VerticalAlignment="Bottom" Margin="0,0,3,0"/>
+                                                                        <Border Width="7" Height="18" CornerRadius="2,2,0,0" Background="#FFFF8A00" VerticalAlignment="Bottom"/>
+                                                                    </StackPanel>
+                                                                </Border>
+                                                            </UniformGrid>
+                                                        </DockPanel>
+                                                    </Border>
+                                                    <DockPanel Margin="2,10,0,0">
+                                                        <Border DockPanel.Dock="Right" CornerRadius="9" Padding="7,1,8,1" Background="{DynamicResource Fx.Chic.Good}" VerticalAlignment="Center"
+                                                                Visibility="{Binding IsFuturistic, Converter={StaticResource BoolToVis}}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <Path Data="M4,12.5 L9.5,18 L20,6.5" Stroke="{DynamicResource Fx.Ink.Green}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="8" Height="8" Stretch="Uniform" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="Actif" Foreground="{DynamicResource Fx.Ink.Green}" FontSize="10" FontWeight="SemiBold"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <StackPanel>
+                                                            <TextBlock Text="Futuriste" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="14.5" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                                            <TextBlock Text="Fond sombre au choix, couleurs vives" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11"/>
+                                                        </StackPanel>
+                                                    </DockPanel>
                                                 </StackPanel>
                                             </Border>
                                         </Button>
-                                        <Button Style="{StaticResource Hit}" Width="220" Command="{Binding SetStyleCommand}" CommandParameter="classique"
+                                        <!-- Classique -->
+                                        <Button Style="{StaticResource Hit}" Width="290" Margin="0,0,0,10" Command="{Binding SetStyleCommand}" CommandParameter="classique"
                                                 ToolTip="Fond clair et contrôles Windows standard, comme les premières versions.">
-                                            <Border CornerRadius="6" Padding="10" Background="#FFF3F5F8" BorderThickness="2">
+                                            <Border CornerRadius="12" Padding="12" Background="{DynamicResource Fx.Chic.Card}" BorderThickness="2">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
-                                                        <Setter Property="BorderBrush" Value="#FFC5D0DE"/>
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsClassic}" Value="True"><Setter Property="BorderBrush" Value="#FF1F5FBF"/></DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Border.Style>
                                                 <StackPanel>
-                                                    <TextBlock Text="CLASSIQUE" Foreground="#FF1F5FBF" FontWeight="Bold"/>
-                                                    <TextBlock Text="clair, comme avant" Foreground="#FF56677D" FontSize="11"/>
-                                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                                        <Border Width="40" Height="6" CornerRadius="3" Background="#FF1F5FBF" Margin="0,0,4,0"/>
-                                                        <Border Width="26" Height="6" CornerRadius="3" Background="#FF0B7D55" Margin="0,0,4,0"/>
-                                                        <Border Width="18" Height="6" CornerRadius="3" Background="#FFB85400"/>
-                                                    </StackPanel>
+                                                    <!-- Mini fenetre claire -->
+                                                    <Border Height="104" CornerRadius="8" Background="#FFF3F5F8" BorderBrush="#FFC5D0DE" BorderThickness="1" ClipToBounds="True">
+                                                        <DockPanel>
+                                                            <Border DockPanel.Dock="Top" Height="14" Background="#FFDDE4EE" CornerRadius="7,7,0,0">
+                                                                <StackPanel Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                                    <Ellipse Width="4" Height="4" Fill="#FFE0475F" Margin="0,0,3,0"/><Ellipse Width="4" Height="4" Fill="#FFD9A21B" Margin="0,0,3,0"/><Ellipse Width="4" Height="4" Fill="#FF0B7D55"/>
+                                                                </StackPanel>
+                                                            </Border>
+                                                            <Border DockPanel.Dock="Left" Width="52" Background="#FFE8EDF4" Padding="6,8">
+                                                                <StackPanel>
+                                                                    <Border Height="5" CornerRadius="2.5" Background="#FF1F5FBF" Margin="0,0,0,6"/>
+                                                                    <Border Height="5" CornerRadius="2.5" Background="#FFC5D0DE" Margin="0,0,8,6"/>
+                                                                    <Border Height="5" CornerRadius="2.5" Background="#FFC5D0DE" Margin="0,0,4,6"/>
+                                                                    <Border Height="5" CornerRadius="2.5" Background="#FFC5D0DE" Margin="0,0,10,0"/>
+                                                                </StackPanel>
+                                                            </Border>
+                                                            <UniformGrid Columns="2" Margin="8">
+                                                                <Border CornerRadius="5" Background="#FFFFFFFF" BorderBrush="#FFDDE4EE" BorderThickness="1" Margin="0,0,4,0" Padding="6">
+                                                                    <StackPanel VerticalAlignment="Bottom">
+                                                                        <Border Height="14" Width="26" CornerRadius="2" Background="#FF1F5FBF" HorizontalAlignment="Left" Opacity="0.85"/>
+                                                                        <Border Height="4" CornerRadius="2" Background="#FF0B7D55" Margin="0,6,10,0"/>
+                                                                    </StackPanel>
+                                                                </Border>
+                                                                <Border CornerRadius="5" Background="#FFFFFFFF" BorderBrush="#FFDDE4EE" BorderThickness="1" Margin="4,0,0,0" Padding="6">
+                                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                                                        <Border Width="7" Height="14" CornerRadius="2,2,0,0" Background="#FF1F5FBF" VerticalAlignment="Bottom" Margin="0,0,3,0"/>
+                                                                        <Border Width="7" Height="24" CornerRadius="2,2,0,0" Background="#FF0B7D55" VerticalAlignment="Bottom" Margin="0,0,3,0"/>
+                                                                        <Border Width="7" Height="18" CornerRadius="2,2,0,0" Background="#FFB85400" VerticalAlignment="Bottom"/>
+                                                                    </StackPanel>
+                                                                </Border>
+                                                            </UniformGrid>
+                                                        </DockPanel>
+                                                    </Border>
+                                                    <DockPanel Margin="2,10,0,0">
+                                                        <Border DockPanel.Dock="Right" CornerRadius="9" Padding="7,1,8,1" Background="{DynamicResource Fx.Chic.Good}" VerticalAlignment="Center"
+                                                                Visibility="{Binding IsClassic, Converter={StaticResource BoolToVis}}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <Path Data="M4,12.5 L9.5,18 L20,6.5" Stroke="{DynamicResource Fx.Ink.Green}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="8" Height="8" Stretch="Uniform" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="Actif" Foreground="{DynamicResource Fx.Ink.Green}" FontSize="10" FontWeight="SemiBold"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <StackPanel>
+                                                            <TextBlock Text="Classique" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="14.5" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                                            <TextBlock Text="Fond clair, comme les premières versions" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11"/>
+                                                        </StackPanel>
+                                                    </DockPanel>
                                                 </StackPanel>
                                             </Border>
                                         </Button>
                                     </WrapPanel>
-                                    <TextBlock Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap" Margin="0,4,0,16" FontSize="11"
+                                    <TextBlock Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,0,0,22" FontSize="11"
                                                Text="Classique : fond clair et contrôles Windows standard, comme les premières versions ; textes et montants en couleurs foncées lisibles. Le tableau de bord et le panneau Diagramme restent sombres dans les deux styles."/>
-                                    <TextBlock Text="Couleur de fond (style futuriste)" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" Margin="0,6,0,6"/>
-                                    <TextBlock Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
+
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                        <Border Width="3" Height="18" CornerRadius="1.5" Background="#FF8B6CFF" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Couleur de fond" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>
+                                        <Border CornerRadius="9" Padding="8,1" Margin="10,0,0,0" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" VerticalAlignment="Center">
+                                            <TextBlock Text="style futuriste" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Foreground="{DynamicResource Fx.Chic.Sub}" TextWrapping="Wrap" Margin="13,0,0,12" FontSize="11.5"
                                                Text="S'applique tout de suite à la fenêtre Métré &amp; BOQ, au panneau Diagramme, à l'aperçu et à la barre de progression. C'est une préférence de votre poste, valable pour tous les projets ; le BOQ, le PDF et Excel ne changent pas."/>
-                                    <TextBlock Text="Teintes proposées (cliquez pour essayer) :" Style="{StaticResource Fx.CellLabel}" Margin="0,0,0,6"/>
                                     <ItemsControl ItemsSource="{Binding Swatches}" IsEnabled="{Binding IsFuturistic}">
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Button Style="{StaticResource Hit}" Margin="0,0,8,8" Width="120" ToolTip="{Binding Color}"
+                                                <Button Style="{StaticResource Hit}" Margin="0,0,10,10" Width="128" ToolTip="{Binding Color}"
                                                         Command="{Binding DataContext.PickCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
-                                                    <StackPanel Margin="4">
-                                                        <Border Height="46" CornerRadius="5" Background="{Binding Brush}" BorderBrush="#FF00E5FF" BorderThickness="1">
-                                                            <Border Height="6" VerticalAlignment="Bottom" Margin="8,0,8,8" CornerRadius="3" Background="#FF00E5FF" Opacity="0.8"/>
+                                                    <StackPanel Margin="3">
+                                                        <!-- Apercu de la fenetre dans cette teinte : barre de titre, panneaux, accent -->
+                                                        <Border Height="72" CornerRadius="8" Background="{Binding Brush}" BorderThickness="2" ClipToBounds="True">
+                                                            <Border.Style>
+                                                                <Style TargetType="Border">
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="BorderBrush" Value="#FF00E5FF"/></DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+                                                            <DockPanel>
+                                                                <Border DockPanel.Dock="Top" Height="10" Background="{Binding BarBrush}" CornerRadius="6,6,0,0"/>
+                                                                <Grid Margin="7,6,7,7">
+                                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                                    <Border CornerRadius="3" Background="{Binding PanelBrush}"/>
+                                                                    <Border Grid.Column="2" CornerRadius="4" Background="{Binding PanelBrush}" Padding="5">
+                                                                        <StackPanel VerticalAlignment="Bottom">
+                                                                            <Border Height="4" CornerRadius="2" Background="#FF00E5FF" Margin="0,0,14,4"/>
+                                                                            <Border Height="4" CornerRadius="2" Background="#FF21E6A1" Opacity="0.8" Margin="0,0,26,0"/>
+                                                                        </StackPanel>
+                                                                    </Border>
+                                                                </Grid>
+                                                            </DockPanel>
                                                         </Border>
-                                                        <TextBlock Text="{Binding Name}" HorizontalAlignment="Center" Margin="0,4,0,0" FontSize="11"/>
+                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                                                            <Path Data="M4,12.5 L9.5,18 L20,6.5" Stroke="#FF00E5FF" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                                  Width="9" Height="9" Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center"
+                                                                  Visibility="{Binding IsSelected, Converter={StaticResource BoolToVis}}"/>
+                                                            <TextBlock Text="{Binding Name}" FontSize="11.5" Foreground="{DynamicResource Fx.Chic.Text}"/>
+                                                        </StackPanel>
                                                     </StackPanel>
                                                 </Button>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <WrapPanel Margin="0,10,0,0" IsEnabled="{Binding IsFuturistic}">
-                                        <TextBlock Text="Couleur personnalisée :" VerticalAlignment="Center" Width="160" Style="{StaticResource Fx.CellLabel}"/>
-                                        <TextBox Width="110" Text="{Binding Background, UpdateSourceTrigger=PropertyChanged}" ToolTip="Format #RRGGBB, ex. #0A1F3D. Les teintes trop claires sont refusées (texte illisible)."/>
-                                        <Border Width="46" Height="24" CornerRadius="4" Margin="8,0,8,0" Background="{Binding SampleBrush}" BorderBrush="{DynamicResource Fx.Chic.Sub}" BorderThickness="1"/>
-                                        <Button Content="Essayer" Command="{Binding PreviewCommand}"/>
-                                        <Button Content="Enregistrer" Command="{Binding SaveCommand}" Tag="primary"/>
-                                        <Button Content="Rétablir la nuit (défaut)" Command="{Binding ResetCommand}"/>
-                                    </WrapPanel>
+                                    <!-- Couleur personnalisee, rangee dans une carte -->
+                                    <Border CornerRadius="12" Padding="14,12" Margin="0,8,0,0" Background="{DynamicResource Fx.Chic.Card}" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1"
+                                            IsEnabled="{Binding IsFuturistic}" HorizontalAlignment="Left">
+                                        <StackPanel>
+                                            <TextBlock Text="Couleur personnalisée" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="13" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                            <TextBlock Text="Code couleur au format #RRGGBB. Seules les teintes sombres sont acceptées (texte lisible)." Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5" Margin="0,2,0,10"/>
+                                            <WrapPanel>
+                                                <Border Width="40" Height="30" CornerRadius="6" Margin="0,0,8,0" Background="{Binding SampleBrush}" BorderBrush="{DynamicResource Fx.Chic.Sub}" BorderThickness="1" VerticalAlignment="Center"/>
+                                                <TextBox Width="110" FontFamily="Consolas" FontSize="13" VerticalAlignment="Center" Text="{Binding Background, UpdateSourceTrigger=PropertyChanged}" ToolTip="Format #RRGGBB, ex. #0A1F3D. Les teintes trop claires sont refusées (texte illisible)."/>
+                                                <Button Content="Essayer" Command="{Binding PreviewCommand}" Margin="10,0,0,0"/>
+                                                <Button Content="Enregistrer" Command="{Binding SaveCommand}" Tag="primary"/>
+                                                <Button Content="Rétablir la nuit (défaut)" Command="{Binding ResetCommand}"/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
                                     <TextBlock Text="{Binding Message}" Foreground="{Binding MessageColor, Converter={StaticResource Ink}}" TextWrapping="Wrap" Margin="0,10,0,0"/>
                                     <TextBlock Foreground="{DynamicResource Fx.Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,10,0,0">
                                         <Run Text="Le texte de l'interface est clair : seules les teintes sombres sont acceptées. Les panneaux, les champs et les filets sont nuancés automatiquement à partir du fond choisi. Fichier : "/><Run Text="{Binding FilePath, Mode=OneWay}"/>
