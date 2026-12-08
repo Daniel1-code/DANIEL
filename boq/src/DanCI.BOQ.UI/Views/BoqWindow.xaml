@@ -1760,7 +1760,7 @@
                                                                    TextTrimming="CharacterEllipsis"/>
                                                     </StackPanel>
                                                     <TextBlock Margin="0,7,0,0" TextTrimming="CharacterEllipsis">
-                                                        <Run Text="{Binding ValueMain, Mode=OneWay}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="25" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                                        <Run v:Rolling.Text="{Binding ValueMain, Mode=OneWay}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="25" Foreground="{DynamicResource Fx.Chic.Title}"/>
                                                         <Run Text="{Binding ValueUnit, Mode=OneWay}" FontFamily="Bahnschrift, Segoe UI" FontSize="12" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                                     </TextBlock>
                                                     <!-- Jauge arrondie : piste neutre, part en couleur, pourcentage a droite -->
@@ -1773,7 +1773,7 @@
                                                                     <ColumnDefinition Width="{Binding GaugeStar}"/>
                                                                     <ColumnDefinition Width="{Binding GaugeRestStar}"/>
                                                                 </Grid.ColumnDefinitions>
-                                                                <Border CornerRadius="3" Background="{Binding Color}"/>
+                                                                <Border CornerRadius="3" Background="{Binding Color}" v:Rolling.GrowKey="{Binding Gauge}"/>
                                                             </Grid>
                                                         </Grid>
                                                         <TextBlock Grid.Column="1" Text="{Binding GaugeText}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="11"
@@ -1904,7 +1904,7 @@
                                                             <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                                         </DockPanel>
                                                         <TextBlock Margin="0,5,0,6">
-                                                            <Run Text="{Binding ValueText, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="24"/><Run Text=" "/><Run Text="{Binding Unit, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5"/>
+                                                            <Run v:Rolling.Text="{Binding ValueText, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="24"/><Run Text=" "/><Run Text="{Binding Unit, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5"/>
                                                         </TextBlock>
                                                         <!-- Barres par niveau, posees sur une ligne de sol ; celle du niveau choisi en pleine couleur -->
                                                         <Grid>
@@ -1931,7 +1931,7 @@
                                         <StackPanel>
                                             <DockPanel>
                                                 <StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Top">
-                                                    <TextBlock Text="{Binding Scene.LevelShareText}" Foreground="#FF22E4FF" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="24" HorizontalAlignment="Right"/>
+                                                    <TextBlock v:Rolling.Text="{Binding Scene.LevelShareText}" Foreground="#FF22E4FF" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="24" HorizontalAlignment="Right"/>
                                                     <TextBlock Text="du devis" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="10.5" HorizontalAlignment="Right" Margin="0,-2,0,0"/>
                                                 </StackPanel>
                                                 <StackPanel>
@@ -1940,7 +1940,7 @@
                                                         <TextBlock Text="Niveau choisi" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11" VerticalAlignment="Center"/>
                                                     </StackPanel>
                                                     <TextBlock Text="{Binding Scene.LevelName}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="18" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
-                                                    <TextBlock Text="{Binding Scene.LevelAmountText}" Foreground="{DynamicResource Fx.Chic.Label}" FontFamily="Bahnschrift, Segoe UI" FontSize="12" Margin="0,1,0,0"/>
+                                                    <TextBlock v:Rolling.Text="{Binding Scene.LevelAmountText}" Foreground="{DynamicResource Fx.Chic.Label}" FontFamily="Bahnschrift, Segoe UI" FontSize="12" Margin="0,1,0,0"/>
                                                 </StackPanel>
                                             </DockPanel>
                                             <Grid Height="5" Margin="0,10,0,0">
@@ -1950,7 +1950,7 @@
                                                         <ColumnDefinition Width="{Binding Scene.LevelShareStar}"/>
                                                         <ColumnDefinition Width="{Binding Scene.LevelShareRest}"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <Border CornerRadius="2.5" Background="#FF22E4FF"/>
+                                                    <Border CornerRadius="2.5" Background="#FF22E4FF" v:Rolling.GrowKey="{Binding Scene.SelectedLevel}"/>
                                                 </Grid>
                                             </Grid>
                                             <TextBlock Text="{Binding Scene.LevelSubtitle}" Foreground="{DynamicResource Fx.Muted}" FontSize="10.5" TextWrapping="Wrap" Margin="0,7,0,10"/>
@@ -1968,7 +1968,7 @@
                                                                         <Border CornerRadius="7" Background="{Binding OriginColor}" Opacity="0.16"/>
                                                                         <TextBlock Text="{Binding Origin}" Foreground="{Binding OriginColor}" FontFamily="Bahnschrift, Segoe UI" FontSize="9.5" Margin="6,0,6,1"/>
                                                                     </Grid>
-                                                                    <Border Height="3" Width="{Binding BarWidth}" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="1.5" Background="{Binding OriginColor}"/>
+                                                                    <Border Height="3" Width="{Binding BarWidth}" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="1.5" Background="{Binding OriginColor}" v:Rolling.GrowKey="{Binding}"/>
                                                                 </DockPanel>
                                                             </StackPanel>
                                                         </Border>
@@ -2507,7 +2507,7 @@
                                                     <VisualBrush.Visual><Border Width="360" Height="10" CornerRadius="5" Background="Black"/></VisualBrush.Visual>
                                                 </VisualBrush>
                                             </Border.OpacityMask>
-                                            <Viewbox Stretch="Fill">
+                                            <Viewbox Stretch="Fill" v:Rolling.GrowKey="{Binding Origins}">
                                                 <ItemsControl ItemsSource="{Binding Origins}" Width="360" Height="10">
                                                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                                     <ItemsControl.ItemTemplate>

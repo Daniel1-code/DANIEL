@@ -4102,6 +4102,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.188.0 — Tableau de bord : zones de prix redessinées et graphiques liés au niveau.** Les quatre graphiques en direct suivent maintenant le niveau choisi (dans le bâtiment 3D, la fiche du niveau ou d'un clic sur une barre de béton) : lots du niveau dans les anneaux, courbe d'avancement propre au niveau avec un curseur qui suit la simulation 4D, vignette du niveau sur le radar, barre du niveau mise en avant avec sa part du béton. Un bouton « Tout le bâtiment » revient à la vue d'ensemble. Chiffres clés du haut, cartes chiffres, fiche du niveau, extrait du BOQ et origine des montants ont un style plus net (cartes arrondies, jauges arrondies avec pourcentage, pastilles teintées, montant de chaque origine). Affichage seulement : calculs et exports inchangés. Non vérifié dans Revit.
 
+**0.189.0 — Touche magique du tableau de bord.** À l'ouverture et à chaque changement de niveau, les chiffres « roulent » en douceur jusqu'à leur valeur (chiffres clés du haut, cartes chiffres, part et montant du niveau choisi) et les jauges se remplissent de gauche à droite. Le chiffre final affiché est exactement celui du calcul. Si Windows demande de réduire les animations, tout s'affiche directement. Affichage seulement : calculs et exports inchangés. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
