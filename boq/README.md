@@ -4068,6 +4068,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.171.0 — Les principaux onglets sur le ruban Revit.** L'onglet « DanCI » du ruban garde le panneau « Métré & BOQ » (fenêtre, tableau de bord, diagramme 3D, paramètres, diagnostic, autotest, à propos) et reçoit quatre nouveaux panneaux, rangés par étape du travail : **Maquette** (Audit de la maquette ; Éléments exclus, Matériaux, Métré par niveau), **Prix & devis** (Bordereau des prix, Validation et visas, Appel d'offres ; Sous-détail des prix, Temps unitaires, Forfaits), **Planning 4D** (Planning et 4D) et **Chantier** (Suivi de chantier, Situations de travaux ; Avenants, Trésorerie, Approvisionnements ; Journal de chantier, Réserves, Sous-traitants ; Risques et réunions, Rapport de chantier, Plans et documents). Chaque bouton ouvre la fenêtre directement sur son onglet et porte la même icône et la même couleur que dans le menu de la fenêtre (pictogramme blanc sur pastille de couleur, lisible avec le ruban clair ou sombre). Lecture seule : le modèle n'est pas modifié. Si un panneau ne peut pas être créé, l'erreur est notée dans le journal et Revit démarre quand même. Non vérifié dans Revit.
 
+**0.172.0 — BOQ descriptif sur le ruban.** Le premier panneau des onglets s'appelle maintenant « Maquette & métré » et reçoit un grand bouton « BOQ descriptif » (même icône et même couleur que dans le menu de la fenêtre), qui ouvre la fenêtre directement sur cet onglet. Lecture seule. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

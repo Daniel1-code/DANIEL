@@ -39,6 +39,14 @@ namespace DanCI.BOQ.Addin.Commands
             ShowDashboardCommand.ShowTab(commandData, ref message, 7);
     }
 
+    /// <summary>Ouvre la fenetre sur l'onglet « BOQ descriptif » (0.172.0). Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenDescriptiveCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 13);
+    }
+
     /// <summary>Ouvre la fenetre sur l'onglet « Bordereau des prix ». Lecture seule.</summary>
     [Transaction(TransactionMode.ReadOnly)]
     public sealed class OpenPricesCommand : IExternalCommand

@@ -252,10 +252,11 @@ namespace DanCI.BOQ.Addin
             }
 
             // 0.171.0 : les principaux onglets de la fenetre, ranges par etape du travail, avec leurs icones.
-            AddTabPanel(application, "Maquette", assemblyPath, new[]
+            AddTabPanel(application, "Maquette & métré", assemblyPath, new[]
             {
                 new TabGroup(false, new TabButton(2, "Audit", "Audit de la\nmaquette", UiIcons.Audit, "#FFFFC233", "Erreurs, doublons, éléments génériques et note de la charte de modélisation : à lire avant de chiffrer.", typeof(Commands.OpenAuditCommand))),
                 new TabGroup(true, new TabButton(5, "Excluded", "Éléments exclus", UiIcons.Excluded, "#FFFF5CA8", "Ce qui n'est pas métré, et pourquoi.", typeof(Commands.OpenExcludedCommand)), new TabButton(6, "Materials", "Matériaux", UiIcons.Materials, "#FF2DD4BF", "Inventaire des matériaux et couches des éléments composites.", typeof(Commands.OpenMaterialsCommand)), new TabButton(7, "Levels", "Métré par niveau", UiIcons.Levels, "#FFA3E635", "Chaque niveau avec sa cote, ses lots et ses éléments.", typeof(Commands.OpenLevelsCommand))),
+                new TabGroup(false, new TabButton(13, "Descriptive", "BOQ" + "\n" + "descriptif", UiIcons.Descriptive, "#FF9AD0FF", "Descriptions tirées des types Revit et composition réelle de chaque article.", typeof(Commands.OpenDescriptiveCommand))),
             });
             AddTabPanel(application, "Prix & devis", assemblyPath, new[]
             {
