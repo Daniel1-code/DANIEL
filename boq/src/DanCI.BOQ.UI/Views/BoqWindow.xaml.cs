@@ -244,6 +244,8 @@ namespace DanCI.BOQ.UI.Views
                 shine.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(1.2, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(SplashBarSeconds + 0.95)), inOut));
                 SplashShineX.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, shine);
 
+                StartSplashExtras(outEase, inOut);
+
                 // Balayage de scanner, une fois, du haut vers le bas
                 SplashScan.BeginAnimation(OpacityProperty, Anim(0, 1, 0.2, 0.15));
                 SplashScanY.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(-120, h, 1.7, 0.15, false, inOut));
@@ -402,6 +404,7 @@ namespace DanCI.BOQ.UI.Views
                 slab.BeginAnimation(OpacityProperty, Anim(0, 1, 0.25, begin + 0.2));
                 tag.BeginAnimation(OpacityProperty, Anim(0, 1, 0.3, begin + 0.25));
             }
+            AddSplashCrane(x0, fw, ground, ground - floors * fh, outEase);
             // trait de metre : une ligne lumineuse qui balaie le batiment de bas en haut
             var gauge = new System.Windows.Shapes.Rectangle { Width = fw + 30, Height = 2, Opacity = 0 };
             var gaugeFill = new System.Windows.Media.LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
@@ -501,10 +504,173 @@ namespace DanCI.BOQ.UI.Views
             SplashStatus.BeginAnimation(System.Windows.Controls.TextBlock.TextProperty, text);
         }
 
+        /// <summary>
+        /// 0.170.0 : effets supplementaires de l'ouverture (affichage seulement, tous arretes a la fermeture) :
+        /// rayons de lumiere derriere l'embleme, points en orbite, sous-titre ecrit lettre par lettre,
+        /// eclat de lumiere a la fin du chargement, grue a tour a cote du batiment.
+        /// </summary>
+        private void StartSplashExtras(System.Windows.Media.Animation.IEasingFunction outEase, System.Windows.Media.Animation.IEasingFunction inOut)
+        {
+            try
+            {
+                // ---- Rayons : 14 faisceaux fins partant du centre, degrade qui s'eteint vers l'exterieur
+                var rays = new System.Windows.Media.PathGeometry();
+                const int n = 14; const double c = 300, r = 300;
+                for (int i = 0; i < n; i++)
+                {
+                    double a = 2 * System.Math.PI * i / n, half = 0.045 + (i % 3) * 0.02;
+                    var f = new System.Windows.Media.PathFigure { StartPoint = new Point(c, c), IsClosed = true, IsFilled = true };
+                    f.Segments.Add(new System.Windows.Media.LineSegment(new Point(c + r * System.Math.Cos(a - half), c + r * System.Math.Sin(a - half)), false));
+                    f.Segments.Add(new System.Windows.Media.LineSegment(new Point(c + r * System.Math.Cos(a + half), c + r * System.Math.Sin(a + half)), false));
+                    rays.Figures.Add(f);
+                }
+                SplashRays.Data = rays;
+                var rayFill = new System.Windows.Media.RadialGradientBrush();
+                rayFill.GradientStops.Add(new System.Windows.Media.GradientStop(System.Windows.Media.Color.FromArgb(0x30, 0x22, 0xE4, 0xFF), 0.12));
+                rayFill.GradientStops.Add(new System.Windows.Media.GradientStop(System.Windows.Media.Color.FromArgb(0x16, 0x8B, 0x6C, 0xFF), 0.5));
+                rayFill.GradientStops.Add(new System.Windows.Media.GradientStop(System.Windows.Media.Color.FromArgb(0x00, 0x8B, 0x6C, 0xFF), 1));
+                rayFill.Freeze();
+                SplashRays.Fill = rayFill;
+                SplashRays.BeginAnimation(OpacityProperty, Anim(0, 1, 1.2, 0.4, false, outEase));
+                SplashRaysSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, Anim(0, 360, 40, 0, true));
+
+                // ---- Points en orbite (rayon 103, entre l'anneau gradue et les arcs)
+                SplashOrbit.Children.Clear();
+                string[] oc = { "#FF22E4FF", "#FF8B6CFF", "#FFFF8A00" };
+                for (int i = 0; i < 3; i++)
+                {
+                    double a = 2 * System.Math.PI * i / 3, s = i == 0 ? 7 : 5;
+                    var col = SplashBrush(oc[i]);
+                    var dot = new System.Windows.Shapes.Ellipse { Width = s, Height = s, Fill = col };
+                    dot.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = col.Color, BlurRadius = 12, ShadowDepth = 0, Opacity = 1 };
+                    System.Windows.Controls.Canvas.SetLeft(dot, 103 * System.Math.Cos(a) - s / 2);
+                    System.Windows.Controls.Canvas.SetTop(dot, 103 * System.Math.Sin(a) - s / 2);
+                    SplashOrbit.Children.Add(dot);
+                }
+                SplashOrbit.BeginAnimation(OpacityProperty, Anim(0, 1, 0.6, 0.7, false, outEase));
+                SplashOrbitSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, Anim(0, 360, 4.5, 0, true));
+
+                // ---- Sous-titre ecrit lettre par lettre, avec un curseur, largeur figee (le texte ne bouge pas)
+                string tag = SplashTagline.Tag as string ?? SplashTagline.Text;
+                SplashTagline.Tag = tag;
+                if (double.IsNaN(SplashTagline.Width))
+                {
+                    SplashTagline.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                    SplashTagline.Width = SplashTagline.DesiredSize.Width + 10;
+                    SplashTagline.TextAlignment = TextAlignment.Left;
+                }
+                double t0 = 0.95, step = 0.028;
+                var type = new System.Windows.Media.Animation.ObjectAnimationUsingKeyFrames { FillBehavior = System.Windows.Media.Animation.FillBehavior.HoldEnd };
+                type.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteObjectKeyFrame(string.Empty, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.Zero)));
+                for (int i = 1; i <= tag.Length; i++)
+                    type.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteObjectKeyFrame(tag.Substring(0, i) + "▍", System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(t0 + step * i))));
+                double end = t0 + step * tag.Length;
+                // le curseur clignote deux fois puis disparait
+                for (int k = 0; k < 4; k++)
+                    type.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteObjectKeyFrame(k % 2 == 0 ? tag + " " : tag + "▍", System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(end + 0.22 * (k + 1)))));
+                type.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteObjectKeyFrame(tag, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(end + 1.1))));
+                SplashTagline.BeginAnimation(System.Windows.Controls.TextBlock.TextProperty, type);
+
+                // ---- Eclat de lumiere au centre quand le chargement se termine (avec l'onde de choc)
+                double at = SplashBarSeconds + 0.2;
+                var bloom = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { BeginTime = System.TimeSpan.FromSeconds(at), Duration = new Duration(System.TimeSpan.FromSeconds(0.8)) };
+                bloom.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromPercent(0)));
+                bloom.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(0.9, System.Windows.Media.Animation.KeyTime.FromPercent(0.18), outEase));
+                bloom.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromPercent(1), inOut));
+                SplashBloom.BeginAnimation(OpacityProperty, bloom);
+                SplashBloomScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, Anim(0.5, 1.7, 0.8, at, false, outEase));
+                SplashBloomScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, Anim(0.5, 1.7, 0.8, at, false, outEase));
+            }
+            catch (System.Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Écran d'ouverture, effets supplémentaires : " + ex.Message);
+            }
+        }
+
+        /// <summary>0.170.0 : grue a tour a droite du batiment : le mat se dresse, la fleche apparait, le chariot et le crochet vont et viennent.</summary>
+        private void AddSplashCrane(double x0, double fw, double ground, double topY, System.Windows.Media.Animation.IEasingFunction outEase)
+        {
+            var steel = SplashBrush("#FFFFC233");
+            var dim = SplashBrush("#99FFC233");
+            double mx = x0 + fw + 14, mastTop = topY - 26, jibLeft = x0 + 18, jibRight = mx + 12;
+            var crane = new System.Windows.Controls.Canvas { Opacity = 0 };
+            // mat en treillis (deux montants + diagonales)
+            var mast = new System.Windows.Shapes.Path { Stroke = steel, StrokeThickness = 1.2 };
+            var mg = new System.Windows.Media.PathGeometry();
+            var m1 = new System.Windows.Media.PathFigure { StartPoint = new Point(mx - 4, ground) };
+            m1.Segments.Add(new System.Windows.Media.LineSegment(new Point(mx - 4, mastTop), true));
+            var m2 = new System.Windows.Media.PathFigure { StartPoint = new Point(mx + 4, ground) };
+            m2.Segments.Add(new System.Windows.Media.LineSegment(new Point(mx + 4, mastTop), true));
+            mg.Figures.Add(m1); mg.Figures.Add(m2);
+            for (double y = ground; y > mastTop + 8; y -= 12)
+            {
+                var d = new System.Windows.Media.PathFigure { StartPoint = new Point(mx - 4, y) };
+                d.Segments.Add(new System.Windows.Media.LineSegment(new Point(mx + 4, y - 12), true));
+                mg.Figures.Add(d);
+            }
+            mast.Data = mg;
+            var grow = new System.Windows.Media.ScaleTransform(1, 0) { CenterY = ground };
+            mast.RenderTransform = grow;
+            crane.Children.Add(mast);
+            // fleche et contre-fleche
+            var jib = new System.Windows.Shapes.Path { Stroke = steel, StrokeThickness = 1.4, Opacity = 0 };
+            var jg = new System.Windows.Media.PathGeometry();
+            var j1 = new System.Windows.Media.PathFigure { StartPoint = new Point(jibLeft, mastTop) };
+            j1.Segments.Add(new System.Windows.Media.LineSegment(new Point(jibRight, mastTop), true));
+            var j2 = new System.Windows.Media.PathFigure { StartPoint = new Point(jibLeft, mastTop) };
+            j2.Segments.Add(new System.Windows.Media.LineSegment(new Point(mx, mastTop - 14), true));
+            j2.Segments.Add(new System.Windows.Media.LineSegment(new Point(jibRight, mastTop), true));
+            jg.Figures.Add(j1); jg.Figures.Add(j2);
+            jib.Data = jg;
+            crane.Children.Add(jib);
+            var counter = new System.Windows.Shapes.Rectangle { Width = 8, Height = 6, Fill = dim, Opacity = 0 };
+            System.Windows.Controls.Canvas.SetLeft(counter, jibRight - 9); System.Windows.Controls.Canvas.SetTop(counter, mastTop + 1);
+            crane.Children.Add(counter);
+            // chariot + cable + crochet, qui vont et viennent le long de la fleche
+            var hook = new System.Windows.Controls.Canvas { Opacity = 0 };
+            hook.Children.Add(new System.Windows.Shapes.Rectangle { Width = 6, Height = 3, Fill = steel });
+            var cable = new System.Windows.Shapes.Rectangle { Width = 0.8, Height = 34, Fill = dim };
+            System.Windows.Controls.Canvas.SetLeft(cable, 2.6); System.Windows.Controls.Canvas.SetTop(cable, 3);
+            hook.Children.Add(cable);
+            var hk = new System.Windows.Shapes.Rectangle { Width = 5, Height = 4, Fill = steel, RadiusX = 1, RadiusY = 1 };
+            System.Windows.Controls.Canvas.SetLeft(hk, 0.5); System.Windows.Controls.Canvas.SetTop(hk, 37);
+            hook.Children.Add(hk);
+            System.Windows.Controls.Canvas.SetTop(hook, mastTop + 1);
+            crane.Children.Add(hook);
+            SplashBuild.Children.Add(crane);
+
+            crane.BeginAnimation(OpacityProperty, Anim(0, 1, 0.3, 0.4));
+            grow.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, Anim(0, 1, 0.8, 0.4, false, outEase));
+            jib.BeginAnimation(OpacityProperty, Anim(0, 1, 0.35, 1.15));
+            counter.BeginAnimation(OpacityProperty, Anim(0, 1, 0.35, 1.2));
+            hook.BeginAnimation(OpacityProperty, Anim(0, 1, 0.3, 1.35));
+            var travel = Anim(mx - 14, jibLeft + 8, 1.3, 1.35, true, new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut });
+            travel.AutoReverse = true;
+            hook.BeginAnimation(System.Windows.Controls.Canvas.LeftProperty, travel);
+            var lift = Anim(28, 40, 0.65, 1.35, true, new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut });
+            lift.AutoReverse = true;
+            cable.BeginAnimation(HeightProperty, lift);
+            var hookY = Anim(31, 43, 0.65, 1.35, true, new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut });
+            hookY.AutoReverse = true;
+            hk.BeginAnimation(System.Windows.Controls.Canvas.TopProperty, hookY);
+            splashForever.Add((hook, System.Windows.Controls.Canvas.LeftProperty));
+            splashForever.Add((cable, HeightProperty));
+            splashForever.Add((hk, System.Windows.Controls.Canvas.TopProperty));
+        }
+
+        /// <summary>Animations sans fin de l'ouverture, arretees a sa fermeture.</summary>
+        private readonly System.Collections.Generic.List<(UIElement Element, DependencyProperty Property)> splashForever =
+            new System.Collections.Generic.List<(UIElement, DependencyProperty)>();
+
         private void StopSplashEffects()
         {
             try
             {
+                foreach (var (el, prop) in splashForever) el.BeginAnimation(prop, null);
+                splashForever.Clear();
+                SplashRaysSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
+                SplashOrbitSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
+                if (SplashTagline.Tag is string tagline) { SplashTagline.BeginAnimation(System.Windows.Controls.TextBlock.TextProperty, null); SplashTagline.Text = tagline; }
                 splashDecode?.Stop();
                 splashDecode = null;
                 foreach (var child in SplashLetters.Children)

@@ -7421,6 +7421,23 @@
         <StackPanel x:Name="SplashCenter" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.45">
             <StackPanel.RenderTransform><ScaleTransform x:Name="SplashCenterScale"/></StackPanel.RenderTransform>
             <Grid Width="240" Height="240" HorizontalAlignment="Center">
+                <!-- 0.170.0 : rayons de lumiere qui tournent lentement derriere l'embleme (remplis par le code) -->
+                <Canvas Width="0" Height="0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                    <Path x:Name="SplashRays" Canvas.Left="-300" Canvas.Top="-300" Width="600" Height="600" Opacity="0">
+                        <Path.RenderTransform><RotateTransform x:Name="SplashRaysSpin" CenterX="300" CenterY="300"/></Path.RenderTransform>
+                    </Path>
+                </Canvas>
+                <!-- 0.170.0 : eclat de lumiere a la fin du chargement -->
+                <Ellipse x:Name="SplashBloom" Width="240" Height="240" Opacity="0" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Color="#CCFFFFFF" Offset="0"/>
+                            <GradientStop Color="#5522E4FF" Offset="0.35"/>
+                            <GradientStop Color="#0022E4FF" Offset="1"/>
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                    <Ellipse.RenderTransform><ScaleTransform x:Name="SplashBloomScale"/></Ellipse.RenderTransform>
+                </Ellipse>
                 <!-- Onde de choc a la fin du chargement -->
                 <Ellipse x:Name="SplashShock" Width="150" Height="150" Stroke="#FF22E4FF" StrokeThickness="2" Opacity="0" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
                     <Ellipse.RenderTransform><ScaleTransform x:Name="SplashShockScale"/></Ellipse.RenderTransform>
@@ -7447,6 +7464,10 @@
                     <Ellipse.Effect><DropShadowEffect Color="#FF8B6CFF" BlurRadius="10" ShadowDepth="0" Opacity="0.7"/></Ellipse.Effect>
                 </Ellipse>
                 <v:DanciEmblem x:Name="SplashEmblem" Width="140" Height="140"/>
+                <!-- 0.170.0 : trois points lumineux en orbite autour de l'embleme (remplis par le code) -->
+                <Canvas x:Name="SplashOrbit" Width="0" Height="0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Opacity="0">
+                    <Canvas.RenderTransform><RotateTransform x:Name="SplashOrbitSpin"/></Canvas.RenderTransform>
+                </Canvas>
             </Grid>
             <Grid HorizontalAlignment="Center" Margin="0,4,0,0">
             <StackPanel x:Name="SplashLetters" Orientation="Horizontal" HorizontalAlignment="Center" TextElement.FontSize="64" TextElement.FontWeight="SemiBold">
@@ -7471,7 +7492,7 @@
                 </Rectangle.OpacityMask>
             </Rectangle>
             </Grid>
-            <TextBlock Text="Métré &amp; BOQ depuis votre maquette Revit" FontSize="16" Foreground="#FFB9CBE6" HorizontalAlignment="Center" Margin="0,6,0,12"/>
+            <TextBlock x:Name="SplashTagline" Text="Métré &amp; BOQ depuis votre maquette Revit" FontSize="16" Foreground="#FFB9CBE6" HorizontalAlignment="Center" Margin="0,6,0,12"/>
             <!-- 0.166.0 : les etapes de DanCI qui s'allument une a une pendant le chargement -->
             <WrapPanel x:Name="SplashSteps" HorizontalAlignment="Center" Margin="0,0,0,16" MaxWidth="560" IsHitTestVisible="False"/>
             <Grid Width="240" Height="10" HorizontalAlignment="Center">

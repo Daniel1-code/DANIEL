@@ -4064,6 +4064,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.169.0 — Écran d'ouverture affiné.** L'animation d'ouverture est plus douce et plus soignée, toujours en 4 secondes environ (un clic la passe) : une aurore lumineuse cyan et violette dérive lentement au fond, les bords sont assombris pour garder le regard au centre, le centre entre avec un léger zoom, les lettres de « DanCI » arrivent écartées et se rassemblent avec un petit rebond, puis un reflet de lumière passe sur le mot (et repasse à la fin du chargement). Côté bâtiment, le tracé du plan en pointillés se dessine d'abord, puis les étages se posent avec un léger rebond. À la sortie, le centre avance vers vous et les côtés s'écartent pendant le fondu : on « entre » dans l'application. Aucun calcul ni export n'est modifié. Non vérifié dans Revit.
 
+**0.170.0 — Encore des effets à l'ouverture.** Des rayons de lumière tournent lentement derrière l'emblème ; trois points lumineux (cyan, violet, orange) tournent en orbite autour ; le sous-titre « Métré & BOQ depuis votre maquette Revit » s'écrit lettre par lettre avec un curseur qui clignote ; à côté du bâtiment, une grue à tour se dresse, sa flèche apparaît, puis le chariot et le crochet vont et viennent pendant la construction ; à la fin du chargement, un éclat de lumière part du centre avec l'onde de choc. Même durée (environ 4 s), un clic passe toujours l'écran, toutes les animations s'arrêtent à sa fermeture. Affichage seulement. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
