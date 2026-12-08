@@ -242,4 +242,15 @@ namespace DanCI.BOQ.Addin.Commands
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
             ShowDashboardCommand.ShowTabAndRun(commandData, ref message, 8, vm => vm.ExportMsProjectCommand, "Export MS Project / P6");
     }
+
+    /// <summary>
+    /// 0.178.0 : nomenclatures Revit « DanCI — BOQ » et « DanCI — BOQ par niveau ». MODIFIE le modele (deux vues) :
+    /// la confirmation est demandee comme depuis la fenetre ; annulable (Ctrl+Z). La transaction se fait dans l'evenement externe.
+    /// </summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class RunSchedulesCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTabAndRun(commandData, ref message, 1, vm => vm.SchedulesCommand, "Nomenclatures BOQ");
+    }
 }

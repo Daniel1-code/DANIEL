@@ -4080,6 +4080,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.177.0 — Exports et Studio 4D sur le ruban.** Nouveau panneau « Exports » : Exporter Excel / PDF (en grand, comme le bouton vert de la fenêtre), Devis Word, Devis illustré et Aperçu. Le panneau « Planning 4D » gagne Studio 4D et MS Project / P6. Chaque bouton ouvre la fenêtre sur le bon onglet et lance l'action ; si le BOQ n'est pas encore calculé, l'analyse du modèle entier est faite d'abord, puis l'action suit toute seule. Si l'analyse échoue, ou si le planning est vide, un message l'explique et rien n'est exporté. Le modèle Revit n'est pas modifié (le Studio 4D crée seulement sa vue 3D dédiée, comme avant). Les exports eux-mêmes ne changent pas. Non vérifié dans Revit.
 
+**0.178.0 — Nomenclatures Revit sur le ruban.** Le panneau « Exports » gagne un grand bouton « Nomenclatures BOQ » (tableau, violet). Il fait la même chose que le bouton de la fenêtre : il crée ou met à jour les nomenclatures « DanCI — BOQ » et « DanCI — BOQ par niveau » (Navigateur de projet > Nomenclatures/Quantités). Attention : cela MODIFIE le modèle (deux vues de nomenclature, aucun élément touché). Revit demande d'abord confirmation, et une seule annulation (Ctrl+Z) défait l'ensemble. Si le BOQ n'est pas encore calculé, l'analyse est faite d'abord. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
