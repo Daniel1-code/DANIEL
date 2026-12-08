@@ -1525,6 +1525,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "0.188.0 : les graphiques du tableau de bord suivent le niveau choisi (clic sur une barre de béton pour changer de niveau, bouton « Tout le bâtiment » pour revenir) ; zones de prix redessinées ; calculs inchangés.");
                 Bullets(col, "0.189.0 : dans le tableau de bord, les chiffres roulent jusqu'à leur valeur et les jauges se remplissent à l'ouverture et à chaque changement de niveau ; calculs inchangés.");
                 Bullets(col, "0.190.0 : bouton « Visite guidée » dans le tableau de bord : chaque niveau est présenté à tour de rôle avec sa phrase résumé, le bâtiment et les graphiques suivent ; calculs inchangés.");
+                Bullets(col, "0.191.0 : tableau de bord au style futuriste « cockpit » (cadres à coins coupés, équerres lumineuses, halo néon des graphiques) ; calculs inchangés.");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,

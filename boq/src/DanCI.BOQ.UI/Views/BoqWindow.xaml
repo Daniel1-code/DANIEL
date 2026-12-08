@@ -1710,8 +1710,7 @@
                             -->
                             <!-- 0.188.0 : cartouche refait. Chaque case : libelle et pastille de couleur, chiffre en Bahnschrift SemiBold,
                                  jauge arrondie avec son pourcentage, filet de couleur qui apparait au survol. Memes donnees, meme clic. -->
-                            <Border CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}"
-                                    Margin="0,0,0,10" SnapsToDevicePixels="True" ClipToBounds="True">
+                            <v:HudFrame Margin="0,0,0,10" Padding="0" Cut="14" Sweep="True" ClipChild="True" Accent="#FF22E4FF" Accent2="#FF8B6CFF">
                             <ItemsControl ItemsSource="{Binding Tiles}" AlternationCount="100" Focusable="False">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><v:BalancedPanel MinItemWidth="190" MaxColumns="8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
@@ -1787,20 +1786,13 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            </Border>
+                            </v:HudFrame>
 
                             <!-- VISITE GUIDEE (0.190.0) : un clic, et le tableau de bord presente chaque niveau a tour de role, du bas
                                  vers le haut, comme un diaporama de reunion. Le batiment 3D, la fiche et les 4 graphiques suivent.
                                  La phrase du niveau n'utilise que les chiffres de l'analyse. Affichage seulement. -->
-                            <Border CornerRadius="14" Padding="16,12,18,12" Margin="0,0,0,10" BorderThickness="1" BorderBrush="#5522E4FF"
-                                    Visibility="{Binding Scene.HasData, Converter={StaticResource BoolToVis}}">
-                                <Border.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                        <GradientStop Color="#2622E4FF" Offset="0"/>
-                                        <GradientStop Color="#0A8B6CFF" Offset="0.55"/>
-                                        <GradientStop Color="#00000000" Offset="1"/>
-                                    </LinearGradientBrush>
-                                </Border.Background>
+                            <v:HudFrame Padding="18,13,20,13" Margin="0,0,0,10" Cut="16" Sweep="True" Accent="#FF22E4FF" Accent2="#FF8B6CFF" Visibility="{Binding Scene.HasData, Converter={StaticResource BoolToVis}}">
+                                
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -1816,7 +1808,8 @@
                                         <StackPanel Orientation="Horizontal">
                                             <Grid Width="44" Height="44">
                                                 <Ellipse Fill="#FF22E4FF"/>
-                                                <Ellipse Stroke="#8022E4FF" StrokeThickness="1" Margin="-5"/>
+                                                <Ellipse Stroke="#8022E4FF" StrokeThickness="1.5" StrokeDashArray="6 4" Margin="-6" v:Rolling.SpinSeconds="12"/>
+                                                <Ellipse Stroke="#4022E4FF" StrokeThickness="1" StrokeDashArray="1 6" Margin="-11" v:Rolling.SpinSeconds="-20"/>
                                                 <Path Data="{Binding Scene.TourGlyph}" Fill="#FF06131F" Width="16" Height="16" Stretch="Uniform" Margin="2,0,0,0"/>
                                             </Grid>
                                             <StackPanel VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="150">
@@ -1844,7 +1837,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </Grid>
-                            </Border>
+                            </v:HudFrame>
 
                             <!-- LE BATIMENT (0.123.0, comme la maquette validee) : batiment par niveau + simulation 4D a gauche ;
                                  cartes chiffres et fiche du niveau survole a droite. Tout vient de l'analyse ; rien n'est invente. -->
@@ -1949,8 +1942,7 @@
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border Margin="0,0,8,8" Padding="14,11,14,10" CornerRadius="12" BorderThickness="1"
-                                                        BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
+                                                <v:HudFrame Margin="0,0,8,8" Padding="14,11,14,10" Cut="9" Ticks="False" Accent="{Binding Color}" Accent2="#FF4F6BB0">
                                                     <StackPanel>
                                                         <DockPanel>
                                                             <Grid DockPanel.Dock="Right" VerticalAlignment="Center" Visibility="{Binding HasOrigin, Converter={StaticResource BoolToVis}}">
@@ -1977,14 +1969,13 @@
                                                             <Rectangle Height="1" VerticalAlignment="Bottom" Fill="{DynamicResource Fx.Chic.Edge}"/>
                                                         </Grid>
                                                     </StackPanel>
-                                                </Border>
+                                                </v:HudFrame>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <!-- Fiche du niveau choisi : remplit la hauteur restante (0.129.0).
                                          0.188.0 : en-tete avec la part du devis en grand et sa jauge, ouvrages en lignes nettes. -->
-                                    <Border Grid.Row="1" Margin="0,0,8,0" Padding="16,14" CornerRadius="12" BorderThickness="1"
-                                            BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
+                                    <v:HudFrame Grid.Row="1" Margin="0,0,8,0" Padding="16,14" Cut="14" Accent="#FF22E4FF" Accent2="#FF8B6CFF">
                                         <StackPanel>
                                             <DockPanel>
                                                 <StackPanel DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Top">
@@ -2037,7 +2028,7 @@
                                                 <TextBlock Text="Ouvrir ce niveau dans l'onglet Niveaux ›" Foreground="#FF22E4FF" FontFamily="Bahnschrift, Segoe UI" FontSize="11"/>
                                             </Button>
                                         </StackPanel>
-                                    </Border>
+                                    </v:HudFrame>
                                 </Grid>
                             </Grid>
 
@@ -2443,30 +2434,30 @@
                                             <RowDefinition Height="10"/>
                                             <RowDefinition Height="Auto"/>
                                         </Grid.RowDefinitions>
-                                        <Border CornerRadius="10" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
+                                        <v:HudFrame Padding="12" Accent="#FFFF8A00" Accent2="#FF8B6CFF">
                                             <StackPanel>
                                                 <v:SectionTitle Title="Corps d'état et lots" Subtitle="Un anneau par lot : part du montant du niveau suivi" Accent="#FFFF8A00" Icon="{x:Static vm:NavIcons.Dashboard}"/>
                                                 <ch:TradeRingsChart Height="200" Visuals="{Binding Visuals}" Level="{Binding Scene.ChartLevel, Mode=TwoWay}"/>
                                             </StackPanel>
-                                        </Border>
-                                        <Border Grid.Column="2" CornerRadius="10" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
+                                        </v:HudFrame>
+                                        <v:HudFrame Grid.Column="2" Padding="12" Accent="#FF22E4FF" Accent2="#FF8B6CFF">
                                             <StackPanel>
                                                 <v:SectionTitle Title="Avancement du chantier" Subtitle="Prévu, réel et courbe du niveau suivi, en % cumulé" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Planning}"/>
                                                 <ch:SCurveChart Height="200" Visuals="{Binding Visuals}" Level="{Binding Scene.ChartLevel, Mode=TwoWay}" Week="{Binding Scene.Week}"/>
                                             </StackPanel>
-                                        </Border>
-                                        <Border Grid.Row="2" CornerRadius="10" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
+                                        </v:HudFrame>
+                                        <v:HudFrame Grid.Row="2" Padding="12" Accent="#FF38E0A0" Accent2="#FF22E4FF">
                                             <StackPanel>
                                                 <v:SectionTitle Title="Santé du devis et de la maquette" Subtitle="Tout le devis · vignette du niveau suivi" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Validation}"/>
                                                 <ch:HealthRadarChart Height="200" Visuals="{Binding Visuals}" Level="{Binding Scene.ChartLevel, Mode=TwoWay}"/>
                                             </StackPanel>
-                                        </Border>
-                                        <Border Grid.Row="2" Grid.Column="2" CornerRadius="10" Padding="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}">
+                                        </v:HudFrame>
+                                        <v:HudFrame Grid.Row="2" Grid.Column="2" Padding="12" Accent="#FF8B6CFF" Accent2="#FFFF8A00">
                                             <StackPanel>
                                                 <v:SectionTitle Title="Béton par niveau" Subtitle="m³ nets (lots 02 et 03) · clic = suivre ce niveau" Accent="#FF8B6CFF" Icon="{x:Static vm:NavIcons.Materials}"/>
                                                 <ch:ConcreteBarsChart Height="200" Visuals="{Binding Visuals}" Level="{Binding Scene.ChartLevel, Mode=TwoWay}"/>
                                             </StackPanel>
-                                        </Border>
+                                        </v:HudFrame>
                                     </Grid>
                                 </StackPanel>
                             </Border>
@@ -2482,9 +2473,9 @@
                                     </DockPanel>
                                     <!-- 0.188.0 : tableau net dans un cadre arrondi — en-tete sur fond de piste, lignes separees par des filets,
                                          code en pastille, origine en pastille teintee, quantite en Bahnschrift a droite. Memes donnees. -->
-                                    <Border CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}" ClipToBounds="True">
+                                    <v:HudFrame Padding="0" Cut="14" ClipChild="True" Accent="#FF38E0A0" Accent2="#FF22E4FF">
                                     <StackPanel>
-                                    <Border Background="{DynamicResource Fx.Chic.Track}" Padding="14,7,16,7" CornerRadius="11,11,0,0">
+                                    <Border Background="{DynamicResource Fx.Chic.Track}" Padding="18,8,16,8">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="96"/>
@@ -2538,7 +2529,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     </StackPanel>
-                                    </Border>
+                                    </v:HudFrame>
                                 </StackPanel>
                             </Border>
 

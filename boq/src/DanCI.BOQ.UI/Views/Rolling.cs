@@ -192,5 +192,29 @@ namespace DanCI.BOQ.UI.Views
                 fe.RenderTransform = Transform.Identity;
             }
         }
+
+        // ---- Anneau qui tourne (0.191.0) : rotation lente et continue, arretee si Windows reduit les animations.
+
+        public static readonly DependencyProperty SpinSecondsProperty = DependencyProperty.RegisterAttached("SpinSeconds", typeof(double), typeof(Rolling),
+            new PropertyMetadata(0.0, OnSpinChanged));
+
+        public static double GetSpinSeconds(DependencyObject d) => (double)d.GetValue(SpinSecondsProperty);
+        public static void SetSpinSeconds(DependencyObject d, double value) => d.SetValue(SpinSecondsProperty, value);
+
+        private static void OnSpinChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (!(d is FrameworkElement fe)) return;
+            try
+            {
+                var rt = new RotateTransform();
+                fe.RenderTransform = rt;
+                fe.RenderTransformOrigin = new Point(0.5, 0.5);
+                double sec = (double)e.NewValue;
+                if (Math.Abs(sec) < 0.1 || !DanciEmblem.AnimationsAllowed) return;
+                // Valeur negative : sens inverse.
+                rt.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, sec > 0 ? 360 : -360, new Duration(TimeSpan.FromSeconds(Math.Abs(sec)))) { RepeatBehavior = RepeatBehavior.Forever });
+            }
+            catch (Exception) { }
+        }
     }
 }

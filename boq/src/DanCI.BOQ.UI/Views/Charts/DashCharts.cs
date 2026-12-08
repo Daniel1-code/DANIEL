@@ -740,6 +740,14 @@ namespace DanCI.BOQ.UI.Views.Charts
             return g;
         }
 
+        /// <summary>0.191.0 : halo neon sous un trace (style futuriste seulement ; rien en style clair).</summary>
+        protected static void Glow(DrawingContext dc, Geometry g, Color c, double width)
+        {
+            if (Light || g == null) return;
+            dc.DrawGeometry(null, new Pen(Brush(c, 28), width * 3.2) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, g);
+            dc.DrawGeometry(null, new Pen(Brush(c, 60), width * 1.9) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, g);
+        }
+
         /// <summary>Petit point vivant : pastille pleine, liseré du fond, onde douce.</summary>
         protected static void Dot(DrawingContext dc, Point p, Color c, double r, double pulseOffset = 0, bool pulse = true)
         {
@@ -829,6 +837,7 @@ namespace DanCI.BOQ.UI.Views.Charts
                 double sweep = Clamp01(rings[i].Share) * 359.9 * Stagger(i);
                 if (sweep <= 0.5) continue;
                 Geometry arc = ArcGeo(center, r, 0, sweep);
+                Glow(dc, arc, c, ringW * 0.55);
                 dc.DrawGeometry(null, new Pen(Freeze(new LinearGradientBrush(Mix(c, Colors.White, 0.25), c, 45)), ringW) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, arc);
                 if (Progress >= 1) Dot(dc, OnCircle(center, r, sweep), c, ringW * 0.32, i * 0.35, i == 0);
             }
@@ -974,6 +983,7 @@ namespace DanCI.BOQ.UI.Views.Charts
             for (int i = 0; i < n; i++) pts.Add(new Point(L + pw * (i + 1) / n, T + ph * (1 - Clamp01((double)v.SCurve[i].CumulativeShare))));
             dc.PushClip(new RectangleGeometry(new Rect(0, 0, L + pw * Progress + 1, H)));
             dc.DrawGeometry(Freeze(new LinearGradientBrush(Color.FromArgb(70, Cyan.R, Cyan.G, Cyan.B), Color.FromArgb(0, Cyan.R, Cyan.G, Cyan.B), 90)), null, Area(pts, T + ph, L + pw));
+            Glow(dc, Line(pts), Cyan, 2.2);
             dc.DrawGeometry(null, new Pen(Brush(Cyan), 2.2) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, Line(pts));
             if (Progress >= 1) Traveller(dc, pts, Cyan);
             dc.Pop();
@@ -1034,10 +1044,12 @@ namespace DanCI.BOQ.UI.Views.Charts
 
             dc.PushClip(new RectangleGeometry(new Rect(0, 0, L + pw * Progress + 1, H)));
             dc.DrawGeometry(Freeze(new LinearGradientBrush(Color.FromArgb((byte)(levelLine ? 34 : 70), Cyan.R, Cyan.G, Cyan.B), Color.FromArgb(0, Cyan.R, Cyan.G, Cyan.B), 90)), null, Area(pts, T + ph, L + pw));
+            if (!levelLine) Glow(dc, Line(pts), Cyan, 2.2);
             dc.DrawGeometry(null, new Pen(Brush(Cyan, (byte)(levelLine ? 150 : 255)), levelLine ? 1.6 : 2.2) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, Line(pts));
             if (lpts != null)
             {
                 dc.DrawGeometry(Freeze(new LinearGradientBrush(Color.FromArgb(60, lc.R, lc.G, lc.B), Color.FromArgb(0, lc.R, lc.G, lc.B), 90)), null, Area(lpts, T + ph, L + pw));
+                Glow(dc, Line(lpts), lc, 2.6);
                 dc.DrawGeometry(null, new Pen(Brush(lc), 2.6) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, Line(lpts));
             }
             if (Progress >= 1) Traveller(dc, lpts ?? pts, lpts != null ? lc : Cyan);
@@ -1137,6 +1149,7 @@ namespace DanCI.BOQ.UI.Views.Charts
                 ctx.PolyLineTo(Enumerable.Range(1, n - 1).Select(i => At(i, R * Clamp01(v.Health[i].Value ?? 0) * Progress)).ToList(), true, true);
             }
             poly.Freeze();
+            Glow(dc, poly, Col("#FF22E4FF"), 2);
             dc.DrawGeometry(Brush(Col("#FF22E4FF"), 52), new Pen(Brush(Col("#FF22E4FF")), 2) { LineJoin = PenLineJoin.Round }, poly);
 
             for (int i = 0; i < n; i++)
@@ -1292,6 +1305,12 @@ namespace DanCI.BOQ.UI.Views.Charts
                     Geometry bar = TopRounded(r, Math.Min(6, bw / 3));
                     dc.PushOpacity(dim ? 0.45 : 1);
                     dc.DrawGeometry(Freeze(new LinearGradientBrush(Mix(c, Colors.White, 0.15), Color.FromArgb(150, c.R, c.G, c.B), 90)), null, bar);
+                    if (!Light && !dim)
+                    {
+                        // 0.191.0 : chapeau lumineux en haut de la barre.
+                        dc.DrawRectangle(Brush(c, 70), null, new Rect(x - 2, r.Y - 1, bw + 4, 4));
+                        dc.DrawRectangle(Brush(Mix(c, Colors.White, 0.5)), null, new Rect(x + 2, r.Y, bw - 4, 1.5));
+                    }
                     if (DanciEmblem.AnimationsAllowed && Progress >= 1)
                     {
                         // Reflet discret qui monte dans la barre (toutes les 4 s).
