@@ -7337,8 +7337,40 @@
           onde de choc a la fin du chargement, reperes d'angle. Tout est arrete a la fermeture de l'ecran.
         -->
         <!-- 0.165.0 : la grille de plan derriere l'animation est retiree (demande de l'utilisateur). -->
+        <!-- 0.169.0 : aurore lumineuse qui derive lentement derriere tout (profondeur) -->
+        <Grid IsHitTestVisible="False">
+            <Ellipse Width="980" Height="620" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="-420,-260,0,0" Opacity="0" x:Name="SplashAuroraA">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#3322E4FF" Offset="0"/>
+                        <GradientStop Color="#1022E4FF" Offset="0.45"/>
+                        <GradientStop Color="#0022E4FF" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+                <Ellipse.RenderTransform><TranslateTransform x:Name="SplashAuroraAMove"/></Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse Width="900" Height="560" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="460,300,0,0" Opacity="0" x:Name="SplashAuroraB">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#2E8B6CFF" Offset="0"/>
+                        <GradientStop Color="#0E8B6CFF" Offset="0.5"/>
+                        <GradientStop Color="#008B6CFF" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+                <Ellipse.RenderTransform><TranslateTransform x:Name="SplashAuroraBMove"/></Ellipse.RenderTransform>
+            </Ellipse>
+        </Grid>
         <!-- Particules (remplies par le code) -->
         <Canvas x:Name="SplashParticles" IsHitTestVisible="False"/>
+        <!-- 0.169.0 : bords assombris (vignette) pour concentrer le regard au centre -->
+        <Rectangle IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <RadialGradientBrush Center="0.5,0.47" GradientOrigin="0.5,0.47" RadiusX="0.72" RadiusY="0.78">
+                    <GradientStop Color="#00000000" Offset="0.55"/>
+                    <GradientStop Color="#99000208" Offset="1"/>
+                </RadialGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
         <!-- Balayage de scanner : un trait lumineux et sa trainee, du haut vers le bas -->
         <Grid x:Name="SplashScan" VerticalAlignment="Top" Height="120" IsHitTestVisible="False" Opacity="0">
             <Grid.RenderTransform><TranslateTransform x:Name="SplashScanY" Y="-120"/></Grid.RenderTransform>
@@ -7374,7 +7406,8 @@
           a gauche un batiment qui se construit niveau par niveau (la maquette lue par niveau), a droite un
           bordereau dont les lots se remplissent (le BOQ), sous le titre les etapes qui s'allument une a une.
         -->
-        <Grid IsHitTestVisible="False">
+        <Grid x:Name="SplashSides" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+            <Grid.RenderTransform><ScaleTransform x:Name="SplashSidesScale"/></Grid.RenderTransform>
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="560"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <Viewbox Grid.Column="0" MaxWidth="300" MaxHeight="330" Margin="24,0,8,0" Stretch="Uniform">
                 <Canvas x:Name="SplashBuild" Width="240" Height="300"/>
@@ -7385,7 +7418,8 @@
                 </Border>
             </Viewbox>
         </Grid>
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel x:Name="SplashCenter" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.45">
+            <StackPanel.RenderTransform><ScaleTransform x:Name="SplashCenterScale"/></StackPanel.RenderTransform>
             <Grid Width="240" Height="240" HorizontalAlignment="Center">
                 <!-- Onde de choc a la fin du chargement -->
                 <Ellipse x:Name="SplashShock" Width="150" Height="150" Stroke="#FF22E4FF" StrokeThickness="2" Opacity="0" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
@@ -7414,13 +7448,29 @@
                 </Ellipse>
                 <v:DanciEmblem x:Name="SplashEmblem" Width="140" Height="140"/>
             </Grid>
-            <StackPanel x:Name="SplashLetters" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0" TextElement.FontSize="64" TextElement.FontWeight="SemiBold">
+            <Grid HorizontalAlignment="Center" Margin="0,4,0,0">
+            <StackPanel x:Name="SplashLetters" Orientation="Horizontal" HorizontalAlignment="Center" TextElement.FontSize="64" TextElement.FontWeight="SemiBold">
                 <TextBlock Text="D" Foreground="White"/>
                 <TextBlock Text="a" Foreground="White"/>
                 <TextBlock Text="n" Foreground="White"/>
                 <TextBlock Text="C" Foreground="#FF22E4FF"><TextBlock.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="24" ShadowDepth="0" Opacity="0.7"/></TextBlock.Effect></TextBlock>
                 <TextBlock Text="I" Foreground="#FF22E4FF"><TextBlock.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="24" ShadowDepth="0" Opacity="0.7"/></TextBlock.Effect></TextBlock>
             </StackPanel>
+            <!-- 0.169.0 : reflet de lumiere qui passe sur le mot (masque = les lettres elles-memes) -->
+            <Rectangle x:Name="SplashShine" IsHitTestVisible="False" Opacity="0">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.35">
+                        <LinearGradientBrush.RelativeTransform><TranslateTransform x:Name="SplashShineX" X="-1.2"/></LinearGradientBrush.RelativeTransform>
+                        <GradientStop Color="#00FFFFFF" Offset="0.36"/>
+                        <GradientStop Color="#E6FFFFFF" Offset="0.5"/>
+                        <GradientStop Color="#00FFFFFF" Offset="0.64"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+                <Rectangle.OpacityMask>
+                    <VisualBrush Visual="{Binding ElementName=SplashLetters}" Stretch="None" AlignmentX="Center" AlignmentY="Center"/>
+                </Rectangle.OpacityMask>
+            </Rectangle>
+            </Grid>
             <TextBlock Text="Métré &amp; BOQ depuis votre maquette Revit" FontSize="16" Foreground="#FFB9CBE6" HorizontalAlignment="Center" Margin="0,6,0,12"/>
             <!-- 0.166.0 : les etapes de DanCI qui s'allument une a une pendant le chargement -->
             <WrapPanel x:Name="SplashSteps" HorizontalAlignment="Center" Margin="0,0,0,16" MaxWidth="560" IsHitTestVisible="False"/>

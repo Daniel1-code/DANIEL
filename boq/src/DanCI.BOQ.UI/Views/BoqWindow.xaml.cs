@@ -88,6 +88,8 @@ namespace DanCI.BOQ.UI.Views
                     if (child is System.Windows.Controls.TextBlock letter) letter.Opacity = 0;
                 }
                 SplashBar.Width = 0;
+                SplashCenter.Opacity = 0;   // 0.169.0 : le centre et les cotes entrent en douceur au lancement
+                SplashSides.Opacity = 0;
                 SplashVersion.Text = "Version " + DanCI.BOQ.Core.ProductInfo.ApplicationVersion;
                 // Filet de securite : jamais d'ecran d'ouverture bloque devant la fenetre.
                 var fallback = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromSeconds(8) };
@@ -115,6 +117,8 @@ namespace DanCI.BOQ.UI.Views
             Splash.BeginAnimation(OpacityProperty, null);
             Splash.Visibility = Visibility.Collapsed;
             StopSplashEffects();
+            SplashCenter.Opacity = 1;
+            SplashSides.Opacity = 1;
         }
 
         private void ShowSplash()
@@ -133,12 +137,17 @@ namespace DanCI.BOQ.UI.Views
                 foreach (var child in SplashLetters.Children)
                 {
                     if (!(child is System.Windows.Controls.TextBlock letter)) continue;
-                    var t = new System.Windows.Media.TranslateTransform(0, 30);
+                    // 0.169.0 : les lettres arrivent ecartees et se rassemblent en montant, avec un leger depassement
+                    double spread = (i - 2) * 22;
+                    var t = new System.Windows.Media.TranslateTransform(spread, 30);
                     letter.RenderTransform = t;
                     letter.Opacity = 0;
                     var begin = System.TimeSpan.FromSeconds(0.45 + 0.09 * i++);
+                    var settle = new System.Windows.Media.Animation.BackEase { Amplitude = 0.35, EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
                     t.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty,
-                        new System.Windows.Media.Animation.DoubleAnimation(30, 0, new Duration(System.TimeSpan.FromSeconds(0.6))) { BeginTime = begin, EasingFunction = ease });
+                        new System.Windows.Media.Animation.DoubleAnimation(30, 0, new Duration(System.TimeSpan.FromSeconds(0.7))) { BeginTime = begin, EasingFunction = settle });
+                    t.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty,
+                        new System.Windows.Media.Animation.DoubleAnimation(spread, 0, new Duration(System.TimeSpan.FromSeconds(0.9))) { BeginTime = begin, EasingFunction = ease });
                     letter.BeginAnimation(OpacityProperty,
                         new System.Windows.Media.Animation.DoubleAnimation(0, 1, new Duration(System.TimeSpan.FromSeconds(0.5))) { BeginTime = begin });
                 }
@@ -165,7 +174,19 @@ namespace DanCI.BOQ.UI.Views
             splashTimer?.Stop();
             splashTimer = null;
             if (Splash.Visibility != Visibility.Visible) return;
-            var fade = new System.Windows.Media.Animation.DoubleAnimation(0, new Duration(System.TimeSpan.FromSeconds(0.6)));
+            var fade = new System.Windows.Media.Animation.DoubleAnimation(0, new Duration(System.TimeSpan.FromSeconds(0.6)))
+            { EasingFunction = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseIn } };
+            // 0.169.0 : sortie « on entre dans l'application » : le centre avance vers vous, les cotes s'ecartent
+            try
+            {
+                var zoomIn = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseIn };
+                double cs = SplashCenterScale.ScaleX;
+                SplashCenterScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, Anim(cs, 1.08, 0.6, 0, false, zoomIn));
+                SplashCenterScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, Anim(cs, 1.08, 0.6, 0, false, zoomIn));
+                SplashSidesScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, Anim(1, 1.14, 0.6, 0, false, zoomIn));
+                SplashSidesScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, Anim(1, 1.14, 0.6, 0, false, zoomIn));
+            }
+            catch (System.Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Écran d'ouverture, sortie : " + ex.Message); }
             fade.Completed += (s, e) =>
             {
                 Splash.Visibility = Visibility.Collapsed;
@@ -196,6 +217,32 @@ namespace DanCI.BOQ.UI.Views
                 double h = Splash.ActualHeight > 0 ? Splash.ActualHeight : ActualHeight;
                 var outEase = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
                 var inOut = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut };
+
+                // 0.169.0 : entree douce du centre (leger zoom arriere) et des cotes
+                SplashCenter.BeginAnimation(OpacityProperty, Anim(0, 1, 0.5, 0, false, outEase));
+                SplashCenterScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, Anim(0.94, 1, 1.1, 0, false, outEase));
+                SplashCenterScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, Anim(0.94, 1, 1.1, 0, false, outEase));
+                SplashSides.BeginAnimation(OpacityProperty, Anim(0, 1, 0.8, 0.2, false, outEase));
+
+                // 0.169.0 : aurore qui apparait puis derive lentement (aller-retour)
+                SplashAuroraA.BeginAnimation(OpacityProperty, Anim(0, 1, 1.2, 0, false, outEase));
+                SplashAuroraB.BeginAnimation(OpacityProperty, Anim(0, 1, 1.2, 0.3, false, outEase));
+                var driftA = Anim(-40, 70, 5.5, 0, true, inOut); driftA.AutoReverse = true;
+                var driftB = Anim(30, -60, 6.5, 0, true, inOut); driftB.AutoReverse = true;
+                SplashAuroraAMove.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, driftA);
+                SplashAuroraBMove.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, driftB);
+                var driftAy = Anim(-20, 30, 7, 0, true, inOut); driftAy.AutoReverse = true;
+                SplashAuroraAMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, driftAy);
+
+                // 0.169.0 : reflet de lumiere sur « DanCI » une fois le mot decode, puis a la fin du chargement
+                SplashShine.Opacity = 1;
+                var shine = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { Duration = new Duration(System.TimeSpan.FromSeconds(SplashBarSeconds + 1.0)) };
+                shine.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteDoubleKeyFrame(-1.2, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.Zero)));
+                shine.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteDoubleKeyFrame(-1.2, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(1.8))));
+                shine.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(1.2, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(2.65)), inOut));
+                shine.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteDoubleKeyFrame(-1.2, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(SplashBarSeconds + 0.2))));
+                shine.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(1.2, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(SplashBarSeconds + 0.95)), inOut));
+                SplashShineX.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, shine);
 
                 // Balayage de scanner, une fois, du haut vers le bas
                 SplashScan.BeginAnimation(OpacityProperty, Anim(0, 1, 0.2, 0.15));
@@ -311,6 +358,22 @@ namespace DanCI.BOQ.UI.Views
             System.Windows.Controls.Canvas.SetLeft(groundLine, 10); System.Windows.Controls.Canvas.SetTop(groundLine, ground);
             SplashBuild.Children.Add(groundLine);
             groundLine.BeginAnimation(OpacityProperty, Anim(0, 1, 0.4, 0.3));
+            // 0.169.0 : le trace du plan (contour en pointilles) se dessine avant que les etages ne tombent
+            var plan = new System.Windows.Shapes.Rectangle
+            {
+                Width = fw, Height = floors * fh - 4, Stroke = SplashBrush("#8822E4FF"), StrokeThickness = 1, StrokeDashArray = new System.Windows.Media.DoubleCollection { 4, 3 },
+                RadiusX = 2, RadiusY = 2, Opacity = 0
+            };
+            System.Windows.Controls.Canvas.SetLeft(plan, x0); System.Windows.Controls.Canvas.SetTop(plan, ground - floors * fh + 4);
+            SplashBuild.Children.Add(plan);
+            var planFade = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { BeginTime = System.TimeSpan.FromSeconds(0.25), Duration = new Duration(System.TimeSpan.FromSeconds(2.6)) };
+            planFade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromPercent(0)));
+            planFade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromPercent(0.12)));
+            planFade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0.7, System.Windows.Media.Animation.KeyTime.FromPercent(0.7)));
+            planFade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromPercent(1)));
+            plan.BeginAnimation(OpacityProperty, planFade);
+            plan.BeginAnimation(System.Windows.Shapes.Shape.StrokeDashOffsetProperty, Anim(40, 0, 2.6, 0.25));
+            var land = new System.Windows.Media.Animation.BackEase { Amplitude = 0.4, EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
             for (int i = 0; i < floors; i++)
             {
                 double top = ground - (i + 1) * fh;
@@ -334,7 +397,7 @@ namespace DanCI.BOQ.UI.Views
                 SplashBuild.Children.Add(floor); SplashBuild.Children.Add(slab); SplashBuild.Children.Add(tag);
                 var drop = new System.Windows.Media.TranslateTransform(0, -36);
                 floor.RenderTransform = drop;
-                drop.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(-36, 0, 0.45, begin, false, outEase));
+                drop.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(-36, 0, 0.55, begin, false, land));
                 floor.BeginAnimation(OpacityProperty, Anim(0, 1, 0.3, begin));
                 slab.BeginAnimation(OpacityProperty, Anim(0, 1, 0.25, begin + 0.2));
                 tag.BeginAnimation(OpacityProperty, Anim(0, 1, 0.3, begin + 0.25));
@@ -449,6 +512,10 @@ namespace DanCI.BOQ.UI.Views
                     if (child is System.Windows.Controls.TextBlock b && b.Tag is string final) b.Text = final;
                 }
                 SplashTicksSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
+                SplashAuroraAMove.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
+                SplashAuroraAMove.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);
+                SplashAuroraBMove.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
+                SplashShineX.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
                 SplashArcsSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
                 foreach (var child in SplashParticles.Children)
                 {
