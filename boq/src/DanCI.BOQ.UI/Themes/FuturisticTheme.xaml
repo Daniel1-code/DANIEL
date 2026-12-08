@@ -34,24 +34,17 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" SnapsToDevicePixels="True" RenderTransformOrigin="0.5,0.5">
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" SnapsToDevicePixels="True" RenderTransformOrigin="0.5,0.5">
                         <Grid>
-                            <!-- reflet discret : bouton « verre » -->
-                            <Border CornerRadius="6,6,0,0" VerticalAlignment="Top" Height="12" IsHitTestVisible="False">
-                                <Border.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                        <GradientStop Color="#22FFFFFF" Offset="0"/>
-                                        <GradientStop Color="#00FFFFFF" Offset="1"/>
-                                    </LinearGradientBrush>
-                                </Border.Background>
-                            </Border>
+                            <!-- 0.184.0 : voile clair au survol (remplace le reflet « verre » et le halo lumineux). -->
+                            <Border x:Name="veil" CornerRadius="7" Background="#14FFFFFF" Opacity="0" IsHitTestVisible="False"/>
                             <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Fx.Cyan}"/>
-                            <Setter TargetName="b" Property="Effect" Value="{StaticResource Fx.Glow}"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="#AA00E5FF"/>
+                            <Setter TargetName="veil" Property="Opacity" Value="1"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="b" Property="Background" Value="{DynamicResource Fx.Select}"/>
@@ -92,15 +85,15 @@
             <Trigger Property="Tag" Value="primary">
                 <Setter Property="Background">
                     <Setter.Value>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#FF3DF0FF" Offset="0"/>
-                            <GradientStop Color="#FF00B8D4" Offset="1"/>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#FF2EE6F7" Offset="0"/>
+                            <GradientStop Color="#FF00C2DC" Offset="1"/>
                         </LinearGradientBrush>
                     </Setter.Value>
                 </Setter>
                 <Setter Property="BorderBrush" Value="{StaticResource Fx.Cyan}"/>
                 <Setter Property="Foreground" Value="{DynamicResource Fx.Night}"/>
-                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -393,23 +386,20 @@
         </Setter>
     </Style>
 
+    <!-- 0.184.0 : cadre de groupe sobre (fond des cartes de la page, titre Bahnschrift, petit filet cyan). -->
     <Style TargetType="GroupBox">
         <Setter Property="Foreground" Value="{StaticResource Fx.Text}"/>
+        <Setter Property="Padding" Value="10,2,10,10"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="GroupBox">
-                    <Border BorderBrush="#2A00E5FF" BorderThickness="1" CornerRadius="10">
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                <GradientStop Color="#FF132745" Offset="0"/>
-                                <GradientStop Color="#FF0E1C34" Offset="1"/>
-                            </LinearGradientBrush>
-                        </Border.Background>
-                        <Border.Effect><DropShadowEffect Color="#FF000814" BlurRadius="10" ShadowDepth="1.5" Opacity="0.35"/></Border.Effect>
+                    <Border BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1" CornerRadius="12" Background="{DynamicResource Fx.Chic.Card}">
+                        <Border.Effect><DropShadowEffect Color="#FF000814" BlurRadius="14" ShadowDepth="1" Opacity="0.22"/></Border.Effect>
                         <DockPanel>
-                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,8,8,4">
-                                <Border Width="3" CornerRadius="1.5" Background="{StaticResource Fx.Cyan}" Margin="0,1,7,1"/>
-                                <ContentPresenter ContentSource="Header" TextElement.Foreground="{StaticResource Fx.Cyan}" TextElement.FontWeight="SemiBold"/>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="12,10,12,6">
+                                <Border Width="3" Height="14" CornerRadius="1.5" Background="{StaticResource Fx.Cyan}" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                                <ContentPresenter ContentSource="Header" VerticalAlignment="Center" TextElement.Foreground="{DynamicResource Fx.Chic.Title}"
+                                                  TextElement.FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" TextElement.FontSize="13"/>
                             </StackPanel>
                             <ContentPresenter Margin="{TemplateBinding Padding}"/>
                         </DockPanel>
@@ -425,20 +415,20 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Fx.Line}"/>
         <Setter Property="RowBackground" Value="{DynamicResource Fx.Panel}"/>
         <Setter Property="AlternatingRowBackground" Value="{DynamicResource Fx.Alt}"/>
-        <Setter Property="HorizontalGridLinesBrush" Value="#FF14253F"/>
+        <Setter Property="HorizontalGridLinesBrush" Value="#1F8FA6C8"/>
         <Setter Property="VerticalGridLinesBrush" Value="#FF16294A"/>
         <!-- Lignes horizontales seules : tableau plus aere, plus « rapport professionnel ». -->
         <Setter Property="GridLinesVisibility" Value="Horizontal"/>
         <Setter Property="RowHeaderWidth" Value="0"/>
-        <Setter Property="MinRowHeight" Value="27"/>
-        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="MinRowHeight" Value="30"/>
+        <Setter Property="BorderThickness" Value="0"/>
     </Style>
 
     <!-- Ligne survolee : legere surbrillance, on suit la ligne a l'oeil. -->
     <Style TargetType="DataGridRow">
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="#FF16304F"/>
+                <Setter Property="Background" Value="#1A00E5FF"/>
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
                 <Setter Property="Background" Value="{DynamicResource Fx.Select}"/>
@@ -446,39 +436,31 @@
         </Style.Triggers>
     </Style>
 
+    <!-- 0.184.0 : en-tete de colonne plat (fond de bande, texte gris-bleu), un seul filet fin dessous. -->
     <Style TargetType="DataGridColumnHeader">
-        <Setter Property="Foreground" Value="#FF9FB6D6"/>
-        <Setter Property="Background">
-            <Setter.Value>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                    <GradientStop Color="#FF1A2E50" Offset="0"/>
-                    <GradientStop Color="#FF102039" Offset="1"/>
-                </LinearGradientBrush>
-            </Setter.Value>
-        </Setter>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="FontSize" Value="10.5"/>
+        <Setter Property="Foreground" Value="#FF9FB3D1"/>
+        <Setter Property="Background" Value="{DynamicResource Fx.Strip}"/>
+        <Setter Property="FontFamily" Value="Bahnschrift SemiBold, Bahnschrift, Segoe UI"/>
+        <Setter Property="FontSize" Value="11.5"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="DataGridColumnHeader">
                     <Grid>
-                        <Border Background="{TemplateBinding Background}" BorderBrush="#FF16294A" BorderThickness="0,0,1,0" Padding="8,7">
-                            <ContentPresenter VerticalAlignment="Center"/>
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="0,0,0,1" Padding="9,8">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
                         </Border>
-                        <Border VerticalAlignment="Bottom" Height="1.5" Opacity="0.8">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#FF00E5FF" Offset="0"/>
-                                    <GradientStop Color="#559A7BFF" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
-                        </Border>
+                        <Border x:Name="hover" VerticalAlignment="Bottom" Height="2" Background="{StaticResource Fx.Cyan}" Opacity="0"/>
                         <Thumb x:Name="PART_RightHeaderGripper" HorizontalAlignment="Right" Width="6" Cursor="SizeWE">
                             <Thumb.Template>
                                 <ControlTemplate TargetType="Thumb"><Border Background="Transparent"/></ControlTemplate>
                             </Thumb.Template>
                         </Thumb>
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="hover" Property="Opacity" Value="0.7"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -491,7 +473,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="DataGridCell">
                     <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                            Padding="6,3" SnapsToDevicePixels="True">
+                            Padding="8,4" SnapsToDevicePixels="True">
                         <ContentPresenter VerticalAlignment="Center" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
                     </Border>
                 </ControlTemplate>
