@@ -254,6 +254,12 @@ namespace DanCI.BOQ.Addin
                 about.Image = IconFactory.CreateTabIcon(UiIcons.Info, "#FF7A8AA6", 16);
             }
 
+            // 0.180.0 : guide illustre, a cote de « À propos ».
+            AddTabPanel(application, PanelName, assemblyPath, new[]
+            {
+                new TabGroup(false, new TabButton(-1, "UserGuide", "Guide\nillustré", UiIcons.UserGuide, "#FF3AA0A8", "Guide utilisateur en PDF, en français, illustré par les captures des onglets de la fenêtre.", typeof(Commands.RunUserGuideCommand), "Ouvre la fenêtre Métré & BOQ, fait défiler ses onglets pour les photographier, puis crée le guide PDF et l'ouvre. Le modèle Revit n'est pas modifié : seul un PDF est écrit.")),
+            });
+
             // 0.171.0 : les principaux onglets de la fenetre, ranges par etape du travail, avec leurs icones.
             AddTabPanel(application, "Maquette & métré", assemblyPath, new[]
             {

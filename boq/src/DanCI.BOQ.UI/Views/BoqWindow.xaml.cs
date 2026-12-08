@@ -1066,6 +1066,31 @@ namespace DanCI.BOQ.UI.Views
             (0, "fenetre"), (1, "boq"), (2, "audit"), (3, "forfaits"), (12, "bpu"), (13, "descriptif"), (14, "temps"), (15, "sousdetail"), (8, "planning"), (11, "parametres")
         };
 
+        /// <summary>
+        /// 0.180.0 : guide illustre lance depuis le ruban. Attend que la fenetre soit dessinee, passe l'ecran
+        /// d'ouverture (sinon il apparaitrait sur les captures), puis fait comme le bouton « Guide illustré ».
+        /// </summary>
+        public void StartUserGuide()
+        {
+            if (splashPlayed)
+            {
+                SkipSplash();
+                UserGuide_Click(this, null);
+                return;
+            }
+            System.EventHandler handler = null;
+            handler = (s, e) =>
+            {
+                ContentRendered -= handler;
+                Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, new System.Action(() =>
+                {
+                    SkipSplash();
+                    UserGuide_Click(this, null);
+                }));
+            };
+            ContentRendered += handler;
+        }
+
         private async void UserGuide_Click(object sender, RoutedEventArgs e)
         {
             var vm = ViewModel;

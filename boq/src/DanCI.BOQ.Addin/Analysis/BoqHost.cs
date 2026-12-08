@@ -61,6 +61,13 @@ namespace DanCI.BOQ.Addin.Analysis
             if (vm != null) vm.RunWhenReady(pick(vm), label);
         }
 
+        /// <summary>0.180.0 : bouton du ruban « Guide illustré » : ouvre la fenetre puis cree le guide (captures des onglets).</summary>
+        public static void ShowWindowAndUserGuide(UIApplication app)
+        {
+            ShowWindow(app);
+            instance?.window?.StartUserGuide();
+        }
+
         /// <summary>Instance unique ; branche aussi le panneau « Diagramme ». Contexte API Revit.</summary>
         public static BoqHost Ensure()
         {

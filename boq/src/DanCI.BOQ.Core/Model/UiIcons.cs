@@ -62,6 +62,8 @@ namespace DanCI.BOQ.Core.Model
         public const string Schedule = "M3,3 H21 V21 H3 Z M5,9 V11.5 H9 V9 Z M10.5,9 V11.5 H19 V9 Z M5,13 V15.5 H9 V13 Z M10.5,13 V15.5 H19 V13 Z M5,17 V19.5 H9 V17 Z M10.5,17 V19.5 H19 V17 Z";
         /// <summary>Crayon qui ecrit une ligne (ecrire les codes dans le modele, 0.179.0).</summary>
         public const string WriteCodes = "M15,3 L21,9 L10,20 L4,14 Z M3,15 L9,21 L2,22 Z M13,19.5 H21.5 V21.5 H13 Z";
+        /// <summary>Livre ouvert avec des lignes (guide illustre, 0.180.0).</summary>
+        public const string UserGuide = "M2,5 C5,4 8.5,4.3 11,6 V20 C8.5,18.5 5,18.2 2,19 Z M4,8.5 V9.7 C6,9.3 7.8,9.5 9,10.2 V9 C7.8,8.3 6,8.1 4,8.5 Z M4,11.8 V13 C6,12.6 7.8,12.8 9,13.5 V12.3 C7.8,11.6 6,11.4 4,11.8 Z M13,6 C15.5,4.3 19,4 22,5 V19 C19,18.2 15.5,18.5 13,20 Z M15,9 V10.2 C16.2,9.5 18,9.3 20,9.7 V8.5 C18,8.1 16.2,8.3 15,9 Z M15,12.3 V13.5 C16.2,12.8 18,12.6 20,13 V11.8 C18,11.4 16.2,11.6 15,12.3 Z";
         public const string MsProject = "M3,5 H11 V8 H3 Z M6,10.5 H15 V13.5 H6 Z M3,16 H10 V19 H3 Z M13,16.5 H18 V14 L22,17.5 L18,21 V18.5 H13 Z";
     }
 }

@@ -264,4 +264,24 @@ namespace DanCI.BOQ.Addin.Commands
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
             ShowDashboardCommand.ShowTabAndRun(commandData, ref message, 1, vm => vm.WriteParametersCommand, "Écrire les codes dans le modèle");
     }
+
+    /// <summary>0.180.0 : guide utilisateur PDF illustre par les captures des onglets. Lecture seule (seul un PDF est ecrit).</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class RunUserGuideCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        {
+            try
+            {
+                Analysis.BoqHost.ShowWindowAndUserGuide(commandData.Application);
+                return Result.Succeeded;
+            }
+            catch (System.Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Guide illustré depuis le ruban en échec.", ex);
+                message = ex.Message;
+                return Result.Failed;
+            }
+        }
+    }
 }

@@ -1514,6 +1514,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "Version 0.177.0 : les exports (Excel / PDF, Devis Word, Devis illustré, Aperçu), le Studio 4D et l'export MS Project / P6 se lancent directement depuis le ruban. Si le BOQ n'est pas encore calculé, l'analyse est faite d'abord, puis l'action suit.");
                 Bullets(col, "Version 0.178.0 : bouton « Nomenclatures BOQ » sur le ruban (panneau Exports). Il crée ou met à jour les deux nomenclatures DanCI dans le projet : cela modifie le modèle, Revit demande confirmation, annulable par Ctrl+Z.");
                 Bullets(col, "Version 0.179.0 : bouton « Écrire les codes » sur le ruban (panneau Exports). Il écrit DanCI_BOQ_Code et DanCI_BOQ_Lot sur les éléments métrés : cela modifie le modèle, Revit demande confirmation, annulable par Ctrl+Z.");
+                Bullets(col, "Version 0.180.0 : bouton « Guide illustré » sur le ruban (panneau Métré & BOQ). Il crée ce guide, illustré par les captures des onglets, sans modifier le modèle.");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,
