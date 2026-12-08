@@ -1511,6 +1511,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "Version 0.174.0 : le grand bouton « Métré & BOQ » du ruban prend l'icône du BOQ du menu de la fenêtre (pastille verte).");
                 Bullets(col, "Version 0.175.0 : nouvelle icône du bouton « Diagramme 3D » du ruban (barres en relief, pastille violette).");
                 Bullets(col, "Version 0.176.0 : tous les boutons DanCI du ruban ont le même style d'icône (pictogramme blanc sur pastille de couleur), y compris Paramètres projet, Diagnostic métré, Autotest et À propos.");
+                Bullets(col, "Version 0.177.0 : les exports (Excel / PDF, Devis Word, Devis illustré, Aperçu), le Studio 4D et l'export MS Project / P6 se lancent directement depuis le ruban. Si le BOQ n'est pas encore calculé, l'analyse est faite d'abord, puis l'action suit.");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,

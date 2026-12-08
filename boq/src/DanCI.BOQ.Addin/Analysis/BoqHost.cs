@@ -53,6 +53,14 @@ namespace DanCI.BOQ.Addin.Analysis
             }
         }
 
+        /// <summary>0.177.0 : bouton du ruban « export » ou « Studio 4D » : fenetre ouverte sur l'onglet, puis action des que le BOQ est pret.</summary>
+        public static void ShowWindowAndRun(UIApplication app, int tab, Func<BoqWindowViewModel, System.Windows.Input.ICommand> pick, string label)
+        {
+            ShowWindow(app, tab);
+            BoqWindowViewModel vm = instance?.window?.ViewModel;
+            if (vm != null) vm.RunWhenReady(pick(vm), label);
+        }
+
         /// <summary>Instance unique ; branche aussi le panneau « Diagramme ». Contexte API Revit.</summary>
         public static BoqHost Ensure()
         {

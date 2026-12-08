@@ -51,6 +51,23 @@ namespace DanCI.BOQ.Addin.Commands
                 return Result.Failed;
             }
         }
+
+        /// <summary>0.177.0 : ouvre la fenetre sur un onglet puis lance une action (export, Studio 4D) des que le BOQ est pret.</summary>
+        internal static Result ShowTabAndRun(ExternalCommandData commandData, ref string message, int tab,
+                                             Func<UI.ViewModels.BoqWindowViewModel, System.Windows.Input.ICommand> pick, string label)
+        {
+            try
+            {
+                BoqHost.ShowWindowAndRun(commandData.Application, tab, pick, label);
+                return Result.Succeeded;
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("« " + label + " » depuis le ruban en échec.", ex);
+                message = ex.Message;
+                return Result.Failed;
+            }
+        }
     }
 
     /// <summary>Ouvre la fenetre sur l'onglet « Paramètres du projet ». Aucune modification du modele.</summary>

@@ -268,9 +268,18 @@ namespace DanCI.BOQ.Addin
                 new TabGroup(false, new TabButton(25, "Tender", "Appel\nd'offres", UiIcons.Tender, "#FFE0B04D", "Marché public ou réglementé : dossier DAO à prix vides ou offre chiffrée aux prix du BOQ.", typeof(Commands.OpenTenderCommand))),
                 new TabGroup(true, new TabButton(15, "SubDetail", "Sous-détail des prix", UiIcons.SubDetail, "#FF8BE28B", "Déboursé sec, coefficient K et comparaison avec le prix unitaire.", typeof(Commands.OpenSubDetailCommand)), new TabButton(14, "Times", "Temps unitaires", UiIcons.Times, "#FFFFB86B", "Heures-homme par unité : la base des durées du planning.", typeof(Commands.OpenTimesCommand)), new TabButton(3, "Lumpsum", "Forfaits", UiIcons.Lumpsum, "#FFB388FF", "Ouvrages non modélisés ajoutés au devis, avec leur justification.", typeof(Commands.OpenLumpsumCommand))),
             });
+            // 0.177.0 : exports du devis directement depuis le ruban.
+            const string runText = "Ouvre la fenêtre Métré & BOQ et lance l'action. Si le BOQ n'est pas encore calculé, l'analyse du modèle est faite d'abord. Le modèle Revit n'est pas modifié : seuls des fichiers sont écrits.";
+            AddTabPanel(application, "Exports", assemblyPath, new[]
+            {
+                new TabGroup(false, new TabButton(1, "ExportAll", "Exporter\nExcel / PDF", UiIcons.Download, "#FF1E9E52", "Classeur Excel, PDF prêt à signer, devis Word, planning MS Project et CSV : comme le bouton vert de la fenêtre.", typeof(Commands.RunExportAllCommand), runText)),
+                new TabGroup(true, new TabButton(1, "ExportWord", "Devis Word", UiIcons.WordDoc, "#FF2B79D8", "Seulement le devis Word (.docx), modifiable, ouvert aussitôt dans Word.", typeof(Commands.RunExportWordCommand), runText), new TabButton(1, "ExportIllustrated", "Devis illustré", UiIcons.Illustrated, "#FF9B6CFF", "PDF court pour le client : page de garde, bâtiment étage par étage, résumé et détail.", typeof(Commands.RunExportIllustratedCommand), runText), new TabButton(1, "Preview", "Aperçu", UiIcons.Eye, "#FF00A3C4", "Voir le PDF et le classeur Excel avant d'écrire les fichiers. Rien n'est écrit sur le disque.", typeof(Commands.RunPreviewCommand), "Ouvre la fenêtre Métré & BOQ et affiche l'aperçu. Si le BOQ n'est pas encore calculé, l'analyse du modèle est faite d'abord. Rien n'est écrit : ni dans le modèle, ni sur le disque.")),
+            });
             AddTabPanel(application, "Planning 4D", assemblyPath, new[]
             {
                 new TabGroup(false, new TabButton(8, "Planning", "Planning\net 4D", UiIcons.Planning, "#FFFF7A59", "Gantt, chemin critique, Studio 4D et export MS Project / Primavera P6.", typeof(Commands.OpenPlanningCommand))),
+                new TabGroup(false, new TabButton(8, "Studio4D", "Studio\n4D", UiIcons.Studio4D, "#FFFF4F7B", "Lecture du planning en 3D dans une vue Revit dédiée « DanCI — Planning 4D », courbe en S et vidéo.", typeof(Commands.RunStudio4DCommand), "Ouvre la fenêtre Métré & BOQ puis le Studio 4D. Si le BOQ n'est pas encore calculé, l'analyse du modèle est faite d'abord. Le Studio crée seulement sa vue 3D dédiée, comme depuis la fenêtre.")),
+                new TabGroup(false, new TabButton(8, "MsProject", "MS Project\n/ P6", UiIcons.MsProject, "#FF2E8B8B", "Exporter le planning au format XML de MS Project / Primavera P6 (vous choisissez où l'enregistrer).", typeof(Commands.RunExportMsProjectCommand), runText)),
             });
             AddTabPanel(application, "Chantier", assemblyPath, new[]
             {
@@ -285,8 +294,10 @@ namespace DanCI.BOQ.Addin
         /// <summary>Bouton du ruban qui ouvre un onglet de la fenetre (meme icone et meme couleur que le menu de la fenetre).</summary>
         private sealed class TabButton
         {
-            public TabButton(int tab, string key, string text, string icon, string color, string tip, Type command)
-            { Tab = tab; Key = key; Text = text; Icon = icon; Color = color; Tip = tip; Command = command; }
+            public TabButton(int tab, string key, string text, string icon, string color, string tip, Type command, string description = null)
+            { Tab = tab; Key = key; Text = text; Icon = icon; Color = color; Tip = tip; Command = command; Description = description; }
+            /// <summary>Texte long de l'infobulle ; vide = « ouvre la fenetre sur cet onglet ».</summary>
+            public string Description { get; }
             public int Tab { get; }
             public string Key { get; }
             public string Text { get; }
@@ -322,7 +333,7 @@ namespace DanCI.BOQ.Addin
                         .Select(b => new PushButtonData("DanCI_BOQ_Tab_" + b.Key, b.Text, assemblyPath, b.Command.FullName)
                         {
                             ToolTip = b.Tip,
-                            LongDescription = "Ouvre la fenêtre Métré & BOQ sur cet onglet. Lecture seule : le modèle Revit n'est pas modifié.",
+                            LongDescription = b.Description ?? "Ouvre la fenêtre Métré & BOQ sur cet onglet. Lecture seule : le modèle Revit n'est pas modifié.",
                             AvailabilityClassName = typeof(Commands.ProjectAvailability).FullName,
                             LargeImage = IconFactory.CreateTabIcon(b.Icon, b.Color, 32),
                             Image = IconFactory.CreateTabIcon(b.Icon, b.Color, 16)

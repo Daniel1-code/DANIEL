@@ -190,4 +190,56 @@ namespace DanCI.BOQ.Addin.Commands
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
             ShowDashboardCommand.ShowTab(commandData, ref message, 24);
     }
+
+    // 0.177.0 : exports et Studio 4D directement depuis le ruban. La fenetre s'ouvre sur le bon onglet ;
+    // si le BOQ n'est pas encore calcule, l'analyse est lancee d'abord (modele entier), puis l'action suit.
+    // Aucune ne modifie le modele : les exports ecrivent seulement des fichiers.
+
+    /// <summary>Exporte Excel + PDF + Word (comme le bouton vert de la fenetre).</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class RunExportAllCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTabAndRun(commandData, ref message, 1, vm => vm.ExportCommand, "Exporter Excel / PDF / Word");
+    }
+
+    /// <summary>Devis Word seul (.docx).</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class RunExportWordCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTabAndRun(commandData, ref message, 1, vm => vm.ExportWordCommand, "Devis Word");
+    }
+
+    /// <summary>Devis illustre (PDF client court).</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class RunExportIllustratedCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTabAndRun(commandData, ref message, 1, vm => vm.ExportIllustratedCommand, "Devis illustré");
+    }
+
+    /// <summary>Apercu du PDF et du classeur Excel, sans rien ecrire.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class RunPreviewCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTabAndRun(commandData, ref message, 1, vm => vm.PreviewCommand, "Aperçu");
+    }
+
+    /// <summary>Studio 4D (fenetre de lecture + vue 3D dediee).</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class RunStudio4DCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTabAndRun(commandData, ref message, 8, vm => vm.OpenStudio4DCommand, "Studio 4D");
+    }
+
+    /// <summary>Planning au format XML de MS Project / Primavera P6.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class RunExportMsProjectCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTabAndRun(commandData, ref message, 8, vm => vm.ExportMsProjectCommand, "Export MS Project / P6");
+    }
 }

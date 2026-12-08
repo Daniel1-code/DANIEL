@@ -2400,6 +2400,7 @@ namespace DanCI.BOQ.UI.ViewModels
                 Status = result.Failure;
                 if (result.Boq == null)
                 {
+                    pendingRibbonAction = null;   // 0.177.0 : pas de BOQ, l'action du ruban est abandonnee (le message d'echec reste affiche)
                     return;
                 }
             }
@@ -2496,6 +2497,47 @@ namespace DanCI.BOQ.UI.ViewModels
                 Raise(p);
             }
             CommandManager.InvalidateRequerySuggested();
+            RunPendingRibbonAction();
+        }
+
+        /// <summary>Action demandee depuis le ruban, en attente de la fin de l'analyse (0.177.0).</summary>
+        private (ICommand Command, string Label)? pendingRibbonAction;
+
+        /// <summary>
+        /// 0.177.0 : lance une commande de la fenetre (export, Studio 4D) demandee depuis le ruban. Si le BOQ
+        /// n'est pas encore calcule, l'analyse est lancee d'abord, puis la commande suit automatiquement.
+        /// </summary>
+        public void RunWhenReady(ICommand command, string label)
+        {
+            if (command == null) return;
+            if (!IsBusy && command.CanExecute(null))
+            {
+                pendingRibbonAction = null;
+                command.Execute(null);
+                return;
+            }
+            pendingRibbonAction = (command, label);
+            if (IsBusy)
+            {
+                Status = "« " + label + " » suivra la fin de l'analyse en cours…";
+                return;
+            }
+            Analyze();
+            Status = "Analyse du modèle avant « " + label + " »…";
+        }
+
+        /// <summary>Apres une analyse : execute l'action du ruban en attente, ou dit pourquoi elle ne peut pas l'etre.</summary>
+        private void RunPendingRibbonAction()
+        {
+            if (pendingRibbonAction == null) return;
+            var (command, label) = pendingRibbonAction.Value;
+            pendingRibbonAction = null;
+            System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, new Action(() =>
+            {
+                if (command.CanExecute(null)) command.Execute(null);
+                else Status = "« " + label + " » impossible pour l'instant : " +
+                              (outcome?.Boq == null ? "le BOQ n'a pas été calculé (voir l'onglet Audit)." : "le planning est vide (aucune tâche).");
+            }));
         }
 
         private void Analyze()

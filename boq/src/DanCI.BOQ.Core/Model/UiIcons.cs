@@ -49,5 +49,15 @@ namespace DanCI.BOQ.Core.Model
         public const string Download = "M11,3 H13 V13.2 L16.6,9.6 L18,11 L12,17 L6,11 L7.4,9.6 L11,13.2 Z M4,19 H20 V21 H4 Z";
         public const string Cube = "M12,2 L21,7 V17 L12,22 L3,17 V7 Z M12,4.6 L5.8,8 L12,11.4 L18.2,8 Z";
         public const string Play = "M7,4 L20,12 L7,20 Z";
+
+        // 0.177.0 : boutons du ruban pour les exports et le Studio 4D.
+        /// <summary>Page avec un « W » (devis Word).</summary>
+        public const string WordDoc = "M5,2 H14 L19,7 V22 H5 Z M7,4 V20 H17 V8 H13 V4 Z M8,10 H9.5 L10.5,14.5 L11.4,11 H12.6 L13.5,14.5 L14.5,10 H16 L14.3,17 H12.9 L12,13.6 L11.1,17 H9.7 Z";
+        /// <summary>Cadre avec une montagne et un soleil (devis illustré).</summary>
+        public const string Illustrated = "M2,4 H22 V20 H2 Z M4,6 V18 H20 V6 Z M5,17 L10,10 L13.5,14 L15.5,12 L19,17 Z M14.2,9 A1.8,1.8 0 0 1 17.8,9 A1.8,1.8 0 0 1 14.2,9 Z";
+        /// <summary>Clap de cinéma avec un bouton lecture (Studio 4D).</summary>
+        public const string Studio4D = "M3,10 H21 V21 H3 Z M10,12.5 V18.5 L15,15.5 Z M2.6,7.6 L19.4,3.2 L20,5.6 L3.2,10 Z";
+        /// <summary>Barres de planning avec une flèche de sortie (MS Project / P6).</summary>
+        public const string MsProject = "M3,5 H11 V8 H3 Z M6,10.5 H15 V13.5 H6 Z M3,16 H10 V19 H3 Z M13,16.5 H18 V14 L22,17.5 L18,21 V18.5 H13 Z";
     }
 }
