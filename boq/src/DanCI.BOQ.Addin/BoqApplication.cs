@@ -223,8 +223,9 @@ namespace DanCI.BOQ.Addin
             }
             if (!existing.Contains(boqData.Name) && panel.AddItem(boqData) is PushButton boq)
             {
-                boq.LargeImage = IconFactory.CreateBoqIcon(32);
-                boq.Image = IconFactory.CreateBoqIcon(16);
+                // 0.174.0 : icone du BOQ du menu de la fenetre, sur pastille verte (couleur de l'onglet BOQ)
+                boq.LargeImage = IconFactory.CreateTabIcon(UiIcons.Boq, "#FF12B886", 32);
+                boq.Image = IconFactory.CreateTabIcon(UiIcons.Boq, "#FF12B886", 16);
             }
             if (!existing.Contains(chartData.Name) && panel.AddItem(chartData) is PushButton chartButton)
             {
