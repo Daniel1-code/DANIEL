@@ -1510,6 +1510,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "Version 0.173.0 : le grand bouton « Tableau de bord » est le premier du ruban DanCI, avec l'icône du menu de la fenêtre.");
                 Bullets(col, "Version 0.174.0 : le grand bouton « Métré & BOQ » du ruban prend l'icône du BOQ du menu de la fenêtre (pastille verte).");
                 Bullets(col, "Version 0.175.0 : nouvelle icône du bouton « Diagramme 3D » du ruban (barres en relief, pastille violette).");
+                Bullets(col, "Version 0.176.0 : tous les boutons DanCI du ruban ont le même style d'icône (pictogramme blanc sur pastille de couleur), y compris Paramètres projet, Diagnostic métré, Autotest et À propos.");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,

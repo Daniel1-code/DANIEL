@@ -235,23 +235,23 @@ namespace DanCI.BOQ.Addin
             }
             if (!existing.Contains(settingsData.Name) && panel.AddItem(settingsData) is PushButton settingsButton)
             {
-                settingsButton.LargeImage = IconFactory.CreateSettingsIcon(32);
-                settingsButton.Image = IconFactory.CreateSettingsIcon(16);
+                settingsButton.LargeImage = IconFactory.CreateTabIcon(UiIcons.Settings, "#FFFF8A00", 32);   // 0.176.0 : nouveau style
+                settingsButton.Image = IconFactory.CreateTabIcon(UiIcons.Settings, "#FFFF8A00", 16);
             }
             if (!existing.Contains(diagnosticData.Name) && panel.AddItem(diagnosticData) is PushButton diagnostic)
             {
-                diagnostic.LargeImage = IconFactory.CreateDiagnosticIcon(32);
-                diagnostic.Image = IconFactory.CreateDiagnosticIcon(16);
+                diagnostic.LargeImage = IconFactory.CreateTabIcon(UiIcons.Diagnostic, "#FF4DA3FF", 32);   // 0.176.0 : nouveau style
+                diagnostic.Image = IconFactory.CreateTabIcon(UiIcons.Diagnostic, "#FF4DA3FF", 16);
             }
             if (!existing.Contains(autotestData.Name) && panel.AddItem(autotestData) is PushButton autotest)
             {
-                autotest.LargeImage = IconFactory.CreateDiagnosticIcon(32);
-                autotest.Image = IconFactory.CreateDiagnosticIcon(16);
+                autotest.LargeImage = IconFactory.CreateTabIcon(UiIcons.Autotest, "#FF5C7CFA", 32);   // 0.176.0 : nouveau style
+                autotest.Image = IconFactory.CreateTabIcon(UiIcons.Autotest, "#FF5C7CFA", 16);
             }
             if (!existing.Contains(aboutData.Name) && panel.AddItem(aboutData) is PushButton about)
             {
-                about.LargeImage = IconFactory.CreateInfoIcon(32);
-                about.Image = IconFactory.CreateInfoIcon(16);
+                about.LargeImage = IconFactory.CreateTabIcon(UiIcons.Info, "#FF7A8AA6", 32);   // 0.176.0 : nouveau style
+                about.Image = IconFactory.CreateTabIcon(UiIcons.Info, "#FF7A8AA6", 16);
             }
 
             // 0.171.0 : les principaux onglets de la fenetre, ranges par etape du travail, avec leurs icones.

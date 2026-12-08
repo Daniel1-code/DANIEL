@@ -4076,6 +4076,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.175.0 — Nouvelle icône du Diagramme 3D sur le ruban.** Le grand bouton « Diagramme 3D » (après le tableau de bord et le BOQ) prend une icône dans le même style que les autres : trois barres en relief blanches sur pastille violette. Le bouton fait toujours la même chose (panneau du diagramme à côté de la vue). Non vérifié dans Revit.
 
+**0.176.0 — Tout le ruban au même style.** Les quatre derniers boutons du panneau « Métré & BOQ » prennent eux aussi une icône blanche sur pastille de couleur : Paramètres projet (curseurs de réglage, orange, comme dans le menu de la fenêtre), Diagnostic métré (loupe sur des lignes, bleu), Autotest (porte-documents coché, indigo) et À propos (« i » dans un cercle, gris bleuté). Tous les boutons DanCI du ruban ont maintenant le même style. Les boutons font toujours la même chose. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
