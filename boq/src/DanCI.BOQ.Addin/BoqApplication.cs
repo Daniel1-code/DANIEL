@@ -5,6 +5,7 @@ using Autodesk.Revit.UI;
 using DanCI.BOQ.Addin.Resources;
 using DanCI.BOQ.Core;
 using DanCI.BOQ.Core.Diagnostics;
+using DanCI.BOQ.Core.Model;
 using DanCI.BOQ.RevitAdapter;
 
 namespace DanCI.BOQ.Addin
@@ -248,6 +249,90 @@ namespace DanCI.BOQ.Addin
             {
                 about.LargeImage = IconFactory.CreateInfoIcon(32);
                 about.Image = IconFactory.CreateInfoIcon(16);
+            }
+
+            // 0.171.0 : les principaux onglets de la fenetre, ranges par etape du travail, avec leurs icones.
+            AddTabPanel(application, "Maquette", assemblyPath, new[]
+            {
+                new TabGroup(false, new TabButton(2, "Audit", "Audit de la\nmaquette", UiIcons.Audit, "#FFFFC233", "Erreurs, doublons, éléments génériques et note de la charte de modélisation : à lire avant de chiffrer.", typeof(Commands.OpenAuditCommand))),
+                new TabGroup(true, new TabButton(5, "Excluded", "Éléments exclus", UiIcons.Excluded, "#FFFF5CA8", "Ce qui n'est pas métré, et pourquoi.", typeof(Commands.OpenExcludedCommand)), new TabButton(6, "Materials", "Matériaux", UiIcons.Materials, "#FF2DD4BF", "Inventaire des matériaux et couches des éléments composites.", typeof(Commands.OpenMaterialsCommand)), new TabButton(7, "Levels", "Métré par niveau", UiIcons.Levels, "#FFA3E635", "Chaque niveau avec sa cote, ses lots et ses éléments.", typeof(Commands.OpenLevelsCommand))),
+            });
+            AddTabPanel(application, "Prix & devis", assemblyPath, new[]
+            {
+                new TabGroup(false, new TabButton(12, "Prices", "Bordereau\ndes prix", UiIcons.Prices, "#FFFFD54F", "Bordereau des prix unitaires (BPU), en chiffres et en lettres ; « À CHIFFRER » s'il manque.", typeof(Commands.OpenPricesCommand))),
+                new TabGroup(false, new TabButton(4, "Validation", "Validation\net visas", UiIcons.Validation, "#FF4DA3FF", "Circuit de visas (métré, prix, validation) avant d'envoyer le devis.", typeof(Commands.OpenValidationCommand))),
+                new TabGroup(false, new TabButton(25, "Tender", "Appel\nd'offres", UiIcons.Tender, "#FFE0B04D", "Marché public ou réglementé : dossier DAO à prix vides ou offre chiffrée aux prix du BOQ.", typeof(Commands.OpenTenderCommand))),
+                new TabGroup(true, new TabButton(15, "SubDetail", "Sous-détail des prix", UiIcons.SubDetail, "#FF8BE28B", "Déboursé sec, coefficient K et comparaison avec le prix unitaire.", typeof(Commands.OpenSubDetailCommand)), new TabButton(14, "Times", "Temps unitaires", UiIcons.Times, "#FFFFB86B", "Heures-homme par unité : la base des durées du planning.", typeof(Commands.OpenTimesCommand)), new TabButton(3, "Lumpsum", "Forfaits", UiIcons.Lumpsum, "#FFB388FF", "Ouvrages non modélisés ajoutés au devis, avec leur justification.", typeof(Commands.OpenLumpsumCommand))),
+            });
+            AddTabPanel(application, "Planning 4D", assemblyPath, new[]
+            {
+                new TabGroup(false, new TabButton(8, "Planning", "Planning\net 4D", UiIcons.Planning, "#FFFF7A59", "Gantt, chemin critique, Studio 4D et export MS Project / Primavera P6.", typeof(Commands.OpenPlanningCommand))),
+            });
+            AddTabPanel(application, "Chantier", assemblyPath, new[]
+            {
+                new TabGroup(false, new TabButton(9, "Tracking", "Suivi de\nchantier", UiIcons.Tracking, "#FF3DDC84", "Avancement réel élément par élément, retards et valeur acquise.", typeof(Commands.OpenTrackingCommand))),
+                new TabGroup(false, new TabButton(10, "Situations", "Situations\nde travaux", UiIcons.Situations, "#FF5CC8FF", "Montant à facturer, retenues et avances, historique des situations.", typeof(Commands.OpenSituationsCommand))),
+                new TabGroup(true, new TabButton(16, "Amendments", "Avenants", UiIcons.Amendments, "#FFFF6B9A", "Écarts entre la maquette et le marché signé, chiffrés aux prix du marché.", typeof(Commands.OpenAmendmentsCommand)), new TabButton(17, "Cashflow", "Trésorerie", UiIcons.Cashflow, "#FF2DD4BF", "Encaissements et dépenses du chantier mois par mois.", typeof(Commands.OpenCashflowCommand)), new TabButton(18, "Supply", "Approvisionnements", UiIcons.Supply, "#FFB388FF", "Quoi commander, combien et quand.", typeof(Commands.OpenSupplyCommand))),
+                new TabGroup(true, new TabButton(19, "Diary", "Journal de chantier", UiIcons.Diary, "#FFFFD54F", "Une page par jour : météo, effectifs, travaux, livraisons, visites.", typeof(Commands.OpenDiaryCommand)), new TabButton(20, "Reserves", "Réserves", UiIcons.Reserves, "#FFFF5CA8", "Défauts à corriger avant la réception, levée et acceptation.", typeof(Commands.OpenReservesCommand)), new TabButton(21, "Subcontracts", "Sous-traitants", UiIcons.Subcontracts, "#FF7C9CFF", "Contrats, décomptes, paiements et retenues des sous-traitants.", typeof(Commands.OpenSubcontractsCommand))),
+                new TabGroup(true, new TabButton(22, "Meetings", "Risques et réunions", UiIcons.Meetings, "#FFFF9F43", "Comptes rendus, actions à suivre et registre des risques.", typeof(Commands.OpenMeetingsCommand)), new TabButton(23, "SiteReport", "Rapport de chantier", UiIcons.SiteReport, "#FF5CC8FF", "Le point d'une période en un PDF.", typeof(Commands.OpenSiteReportCommand)), new TabButton(24, "Documents", "Plans et documents", UiIcons.Documents, "#FF7CE0C3", "Registre des plans, indices et visas (VSO, VAO, refus).", typeof(Commands.OpenDocumentsCommand))),
+            });
+        }
+
+        /// <summary>Bouton du ruban qui ouvre un onglet de la fenetre (meme icone et meme couleur que le menu de la fenetre).</summary>
+        private sealed class TabButton
+        {
+            public TabButton(int tab, string key, string text, string icon, string color, string tip, Type command)
+            { Tab = tab; Key = key; Text = text; Icon = icon; Color = color; Tip = tip; Command = command; }
+            public int Tab { get; }
+            public string Key { get; }
+            public string Text { get; }
+            public string Icon { get; }
+            public string Color { get; }
+            public string Tip { get; }
+            public Type Command { get; }
+        }
+
+        /// <summary>Un grand bouton, ou une pile de 2 a 3 petits boutons.</summary>
+        private sealed class TabGroup
+        {
+            public TabGroup(bool stacked, params TabButton[] buttons) { Stacked = stacked; Buttons = buttons; }
+            public bool Stacked { get; }
+            public TabButton[] Buttons { get; }
+        }
+
+        /// <summary>
+        /// Ajoute un panneau de boutons d'onglets a l'onglet DanCI. Un echec est journalise et n'empeche ni
+        /// les autres panneaux ni Revit de demarrer. Un bouton deja present (rechargement) n'est pas recree.
+        /// </summary>
+        private static void AddTabPanel(UIControlledApplication application, string panelName, string assemblyPath, TabGroup[] groups)
+        {
+            try
+            {
+                RibbonPanel panel = application.GetRibbonPanels(TabName).FirstOrDefault(p => p.Name == panelName)
+                    ?? application.CreateRibbonPanel(TabName, panelName);
+                var existing = panel.GetItems().Select(i => i.Name).ToList();
+                foreach (TabGroup g in groups)
+                {
+                    PushButtonData[] data = g.Buttons
+                        .Where(b => !existing.Contains("DanCI_BOQ_Tab_" + b.Key))
+                        .Select(b => new PushButtonData("DanCI_BOQ_Tab_" + b.Key, b.Text, assemblyPath, b.Command.FullName)
+                        {
+                            ToolTip = b.Tip,
+                            LongDescription = "Ouvre la fenêtre Métré & BOQ sur cet onglet. Lecture seule : le modèle Revit n'est pas modifié.",
+                            AvailabilityClassName = typeof(Commands.ProjectAvailability).FullName,
+                            LargeImage = IconFactory.CreateTabIcon(b.Icon, b.Color, 32),
+                            Image = IconFactory.CreateTabIcon(b.Icon, b.Color, 16)
+                        })
+                        .ToArray();
+                    if (data.Length == 0) continue;
+                    if (!g.Stacked || data.Length == 1) { foreach (PushButtonData d in data) panel.AddItem(d); }
+                    else if (data.Length == 2) panel.AddStackedItems(data[0], data[1]);
+                    else panel.AddStackedItems(data[0], data[1], data[2]);
+                }
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Warn("Panneau « " + panelName + " » du ruban non créé : " + ex.Message);
             }
         }
     }

@@ -1,0 +1,185 @@
+using Autodesk.Revit.Attributes;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.UI;
+
+namespace DanCI.BOQ.Addin.Commands
+{
+    // 0.171.0 : un bouton du ruban par onglet principal de la fenetre (memes numeros d'onglet que BoqWindowViewModel.Pages).
+    // Chaque commande ouvre la fenetre Métré & BOQ sur son onglet ; aucune ne modifie le modele.
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Audit de la maquette ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenAuditCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 2);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Éléments exclus ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenExcludedCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 5);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Matériaux ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenMaterialsCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 6);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Métré par niveau ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenLevelsCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 7);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Bordereau des prix ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenPricesCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 12);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Validation et visas ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenValidationCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 4);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Appel d'offres ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenTenderCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 25);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Sous-détail des prix ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenSubDetailCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 15);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Temps unitaires ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenTimesCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 14);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Forfaits ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenLumpsumCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 3);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Planning et 4D ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenPlanningCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 8);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Suivi de chantier ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenTrackingCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 9);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Situations de travaux ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenSituationsCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 10);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Avenants ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenAmendmentsCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 16);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Trésorerie ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenCashflowCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 17);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Approvisionnements ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenSupplyCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 18);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Journal de chantier ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenDiaryCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 19);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Réserves ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenReservesCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 20);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Sous-traitants ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenSubcontractsCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 21);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Risques et réunions ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenMeetingsCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 22);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Rapport de chantier ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenSiteReportCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 23);
+    }
+
+    /// <summary>Ouvre la fenetre sur l'onglet « Plans et documents ». Lecture seule.</summary>
+    [Transaction(TransactionMode.ReadOnly)]
+    public sealed class OpenDocumentsCommand : IExternalCommand
+    {
+        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) =>
+            ShowDashboardCommand.ShowTab(commandData, ref message, 24);
+    }
+}

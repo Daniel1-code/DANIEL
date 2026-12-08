@@ -40,6 +40,43 @@ namespace DanCI.BOQ.Addin.Resources
             return bitmap;
         }
 
+        /// <summary>
+        /// 0.171.0 : icone d'un onglet de la fenetre : la meme forme que dans le menu de la fenetre (UiIcons, grille 24 x 24),
+        /// en blanc sur une pastille arrondie de la couleur de l'onglet. Lisible sur le ruban clair comme sombre.
+        /// </summary>
+        public static BitmapSource CreateTabIcon(string pathData, string color, int size)
+        {
+            double s = size;
+            var visual = new DrawingVisual();
+            using (DrawingContext dc = visual.RenderOpen())
+            {
+                var accent = (Color)ColorConverter.ConvertFromString(color);
+                var dark = Color.FromRgb((byte)(accent.R * 0.62), (byte)(accent.G * 0.62), (byte)(accent.B * 0.62));
+                var tile = new LinearGradientBrush(accent, dark, new Point(0, 0), new Point(1, 1));
+                double pad = s >= 32 ? 1 : 0.5, radius = s * 0.22;
+                dc.DrawRoundedRectangle(tile, new Pen(new SolidColorBrush(Color.FromArgb(0x55, 0, 0, 0)), s >= 32 ? 1 : 0.6),
+                    new Rect(pad, pad, s - 2 * pad, s - 2 * pad), radius, radius);
+                Geometry glyph = Geometry.Parse("F1 " + pathData).Clone();
+                double inner = s * (s >= 32 ? 0.66 : 0.74), k = inner / 24.0, off = (s - inner) / 2;
+                var tg = new TransformGroup();
+                tg.Children.Add(new ScaleTransform(k, k));
+                tg.Children.Add(new TranslateTransform(off, off));
+                glyph.Transform = tg;
+                // petite ombre sous le pictogramme pour le detacher de la pastille
+                var shadow = glyph.Clone();
+                var sg = new TransformGroup();
+                sg.Children.Add(new ScaleTransform(k, k));
+                sg.Children.Add(new TranslateTransform(off, off + s / 32.0));
+                shadow.Transform = sg;
+                dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(0x50, 0, 0, 0)), null, shadow);
+                dc.DrawGeometry(Brushes.White, null, glyph);
+            }
+            var bitmap = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(visual);
+            bitmap.Freeze();
+            return bitmap;
+        }
+
         /// <summary>Cercle « i » : informations.</summary>
         public static BitmapSource CreateInfoIcon(int size)
         {
