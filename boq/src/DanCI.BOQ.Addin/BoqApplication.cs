@@ -229,8 +229,9 @@ namespace DanCI.BOQ.Addin
             }
             if (!existing.Contains(chartData.Name) && panel.AddItem(chartData) is PushButton chartButton)
             {
-                chartButton.LargeImage = IconFactory.CreateChartIcon(32);
-                chartButton.Image = IconFactory.CreateChartIcon(16);
+                // 0.175.0 : nouvelle icone (barres en relief, pastille violette), meme style que les autres boutons
+                chartButton.LargeImage = IconFactory.CreateTabIcon(UiIcons.Chart3D, "#FF8B6CFF", 32);
+                chartButton.Image = IconFactory.CreateTabIcon(UiIcons.Chart3D, "#FF8B6CFF", 16);
             }
             if (!existing.Contains(settingsData.Name) && panel.AddItem(settingsData) is PushButton settingsButton)
             {

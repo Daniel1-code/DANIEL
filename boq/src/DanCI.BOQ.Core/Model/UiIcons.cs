@@ -28,6 +28,8 @@ namespace DanCI.BOQ.Core.Model
         public const string Meetings = "M6,3 H9 V2 H15 V3 H18 A1,1 0 0 1 19,4 V21 A1,1 0 0 1 18,22 H6 A1,1 0 0 1 5,21 V4 A1,1 0 0 1 6,3 Z M7,5 V20 H17 V5 Z M9,8 H15 V9.5 H9 Z M9,11.5 H15 V13 H9 Z M9,15 H13 V16.5 H9 Z";
         /// <summary>Appel d'offres (0.168.0) : enveloppe scellée.</summary>
         public const string Tender = "M2,5 H22 V19 H2 Z M4,7.2 V17 H20 V7.2 L12,13 Z M5.6,7 L12,11.6 L18.4,7 Z";
+        /// <summary>Diagramme 3D (0.175.0) : trois barres en relief sur une ligne de sol.</summary>
+        public const string Chart3D = "M2.5,21 H21.5 V22.5 H2.5 Z M3.5,14 H7.5 V20 H3.5 Z M4.6,12.9 L6.1,11.4 H10.1 L8.6,12.9 Z M8.6,14 L10.1,12.5 V18.5 L8.6,20 Z M10,9 H14 V20 H10 Z M11.1,7.9 L12.6,6.4 H16.6 L15.1,7.9 Z M15.1,9 L16.6,7.5 V18.5 L15.1,20 Z M16.5,4 H20.5 V20 H16.5 Z M17.6,2.9 L19.1,1.4 H23.1 L21.6,2.9 Z M21.6,4 L23.1,2.5 V18.5 L21.6,20 Z";
         public const string Documents = "M3,5 L9,3 L15,5 L21,3 V19 L15,21 L9,19 L3,21 Z M5,6.4 V18.2 L8,17.2 V5.4 Z M10,5.4 V17.2 L14,18.6 V6.8 Z M16,6.8 V18.6 L19,17.6 V5.8 Z";
         public const string SiteReport = "M5,2 H15 L20,7 V21 A1,1 0 0 1 19,22 H5 A1,1 0 0 1 4,21 V3 A1,1 0 0 1 5,2 Z M6,4 V20 H18 V8 H14 V4 Z M8,17 V13 H10 V17 Z M11,17 V10 H13 V17 Z M14,17 V12 H16 V17 Z";
         /// <summary>Sous-traitants (0.138.0) : deux personnes.</summary>
