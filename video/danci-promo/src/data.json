@@ -1,0 +1,352 @@
+{
+ "total": 172.0,
+ "segs": [
+  {
+   "id": "s01",
+   "start": 1.6,
+   "dur": 11.674
+  },
+  {
+   "id": "s02",
+   "start": 14.074,
+   "dur": 10.896
+  },
+  {
+   "id": "s03",
+   "start": 26.57,
+   "dur": 7.01
+  },
+  {
+   "id": "s04",
+   "start": 34.58,
+   "dur": 8.948
+  },
+  {
+   "id": "s05",
+   "start": 44.428,
+   "dur": 11.459
+  },
+  {
+   "id": "s06",
+   "start": 56.587,
+   "dur": 10.548
+  },
+  {
+   "id": "s07",
+   "start": 67.835,
+   "dur": 9.041
+  },
+  {
+   "id": "s08",
+   "start": 77.577,
+   "dur": 11.932
+  },
+  {
+   "id": "s09",
+   "start": 90.209,
+   "dur": 12.095
+  },
+  {
+   "id": "s10",
+   "start": 103.004,
+   "dur": 7.581
+  },
+  {
+   "id": "s11",
+   "start": 111.285,
+   "dur": 7.938
+  },
+  {
+   "id": "s12",
+   "start": 120.423,
+   "dur": 13.299
+  },
+  {
+   "id": "s13",
+   "start": 134.723,
+   "dur": 13.076
+  },
+  {
+   "id": "s14",
+   "start": 148.999,
+   "dur": 13.015
+  },
+  {
+   "id": "s15",
+   "start": 163.414,
+   "dur": 4.084
+  }
+ ],
+ "caps": [
+  {
+   "t": 1.6,
+   "e": 4.27,
+   "text": "Vous concevez vos projets sur Revit."
+  },
+  {
+   "t": 4.37,
+   "e": 7.59,
+   "text": "Entreprise, bureau d'études, freelance ou consultant :"
+  },
+  {
+   "t": 7.69,
+   "e": 10.24,
+   "text": "la même question revient toujours."
+  },
+  {
+   "t": 10.34,
+   "e": 13.17,
+   "text": "Combien va coûter ce projet, vraiment ?"
+  },
+  {
+   "t": 14.07,
+   "e": 17.23,
+   "text": "Aujourd'hui encore, le métré se fait à la main."
+  },
+  {
+   "t": 17.33,
+   "e": 21.72,
+   "text": "Des jours à mesurer, à ressaisir dans des tableaux, à tout revérifier."
+  },
+  {
+   "t": 21.82,
+   "e": 24.87,
+   "text": "Et la moindre erreur se paie sur votre marge."
+  },
+  {
+   "t": 26.57,
+   "e": 28.0,
+   "text": "Voici DanCI."
+  },
+  {
+   "t": 28.1,
+   "e": 30.3,
+   "text": "Le métré et le devis quantitatif,"
+  },
+  {
+   "t": 30.4,
+   "e": 33.48,
+   "text": "directement depuis votre maquette Revit."
+  },
+  {
+   "t": 34.58,
+   "e": 37.09,
+   "text": "Un seul flux, en six étapes."
+  },
+  {
+   "t": 37.19,
+   "e": 41.07,
+   "text": "La maquette, le métré, les prix, le devis, le planning 4D,"
+  },
+  {
+   "t": 41.17,
+   "e": 43.43,
+   "text": "et le suivi de chantier."
+  },
+  {
+   "t": 44.43,
+   "e": 47.9,
+   "text": "Le tableau de bord vous montre l'essentiel, d'un coup d'œil :"
+  },
+  {
+   "t": 48.0,
+   "e": 50.67,
+   "text": "le total hors taxes et toutes taxes comprises,"
+  },
+  {
+   "t": 50.77,
+   "e": 53.12,
+   "text": "le ratio d'acier, la fiabilité du métré,"
+  },
+  {
+   "t": 53.22,
+   "e": 55.79,
+   "text": "et une note de santé de votre devis."
+  },
+  {
+   "t": 56.59,
+   "e": 60.24,
+   "text": "Votre bâtiment s'affiche en 3D, niveau par niveau."
+  },
+  {
+   "t": 60.34,
+   "e": 62.23,
+   "text": "Béton, coffrage, armatures :"
+  },
+  {
+   "t": 62.33,
+   "e": 65.45,
+   "text": "chaque quantité est lue dans la maquette."
+  },
+  {
+   "t": 65.55,
+   "e": 67.04,
+   "text": "Pas recopiée."
+  },
+  {
+   "t": 67.83,
+   "e": 70.73,
+   "text": "L'onglet Métré produit le quantitatif complet :"
+  },
+  {
+   "t": 70.83,
+   "e": 74.74,
+   "text": "par niveau, par lot, avec son descriptif et ses forfaits."
+  },
+  {
+   "t": 74.84,
+   "e": 76.78,
+   "text": "Sans aucune ressaisie."
+  },
+  {
+   "t": 77.58,
+   "e": 79.85,
+   "text": "Avec le bordereau des prix unitaires,"
+  },
+  {
+   "t": 79.95,
+   "e": 82.39,
+   "text": "les sous-détails et les temps unitaires,"
+  },
+  {
+   "t": 82.49,
+   "e": 84.77,
+   "text": "vous chiffrez chaque ouvrage."
+  },
+  {
+   "t": 84.87,
+   "e": 89.41,
+   "text": "Puis la validation et les visas sécurisent votre devis, avant l'envoi."
+  },
+  {
+   "t": 90.21,
+   "e": 93.58,
+   "text": "Le planning 4D relie le temps à la maquette."
+  },
+  {
+   "t": 93.68,
+   "e": 96.88,
+   "text": "Et sur le chantier, DanCI suit l'avancement réel,"
+  },
+  {
+   "t": 96.98,
+   "e": 99.57,
+   "text": "les retards, les situations de travaux,"
+  },
+  {
+   "t": 99.67,
+   "e": 102.2,
+   "text": "les avenants et la trésorerie."
+  },
+  {
+   "t": 103.0,
+   "e": 106.17,
+   "text": "Sous-traitants, plans et documents, journal de chantier,"
+  },
+  {
+   "t": 106.27,
+   "e": 107.75,
+   "text": "analyses en temps réel :"
+  },
+  {
+   "t": 107.85,
+   "e": 110.49,
+   "text": "tout votre projet vit au même endroit."
+  },
+  {
+   "t": 111.28,
+   "e": 115.91,
+   "text": "Un clic, et votre devis part en Excel, en PDF, ou en Word."
+  },
+  {
+   "t": 116.01,
+   "e": 119.12,
+   "text": "En thème sombre, ou en thème clair."
+  },
+  {
+   "t": 120.42,
+   "e": 121.3,
+   "text": "Entreprise :"
+  },
+  {
+   "t": 121.4,
+   "e": 124.47,
+   "text": "vous répondez plus vite aux appels d'offres."
+  },
+  {
+   "t": 124.57,
+   "e": 125.72,
+   "text": "Bureau d'études :"
+  },
+  {
+   "t": 125.82,
+   "e": 128.5,
+   "text": "vos estimations deviennent traçables."
+  },
+  {
+   "t": 128.6,
+   "e": 130.19,
+   "text": "Freelance ou consultant :"
+  },
+  {
+   "t": 130.29,
+   "e": 133.62,
+   "text": "vous livrez, seul, le travail d'un grand cabinet."
+  },
+  {
+   "t": 134.72,
+   "e": 138.49,
+   "text": "Le vrai prix d'un métré, c'est le temps qu'il vous coûte."
+  },
+  {
+   "t": 138.59,
+   "e": 140.4,
+   "text": "À la main, des jours."
+  },
+  {
+   "t": 140.5,
+   "e": 144.27,
+   "text": "Avec DanCI, 210 quantités lues en moins de deux secondes."
+  },
+  {
+   "t": 144.37,
+   "e": 147.7,
+   "text": "Chaque heure gagnée, c'est de la marge retrouvée."
+  },
+  {
+   "t": 149.0,
+   "e": 151.76,
+   "text": "Pour obtenir DanCI, c'est simple."
+  },
+  {
+   "t": 151.86,
+   "e": 154.01,
+   "text": "Demandez votre licence."
+  },
+  {
+   "t": 154.11,
+   "e": 156.08,
+   "text": "Installez le module."
+  },
+  {
+   "t": 156.18,
+   "e": 159.12,
+   "text": "Et ouvrez l'onglet DanCI dans Revit."
+  },
+  {
+   "t": 159.22,
+   "e": 161.91,
+   "text": "Compatible de Revit 2025 à 2027."
+  },
+  {
+   "t": 163.41,
+   "e": 164.26,
+   "text": "DanCI."
+  },
+  {
+   "t": 164.36,
+   "e": 167.4,
+   "text": "Votre maquette connaît déjà le prix de votre projet."
+  }
+ ]
+}
