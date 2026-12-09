@@ -4112,6 +4112,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.193.0 — Tableau de bord encore plus futuriste, sans quadrillage.** Les quadrillages derrière (grille de points du fond, sol en perspective, grille fine dans les cadres) sont retirés. À la place : deux aurores lumineuses floues (cyan et violette) qui ondulent lentement, une quarantaine de particules de lumière qui montent en scintillant, et l'« allumage » des cadres : à l'ouverture de l'onglet, le contour de chaque cadre se dessine de gauche à droite derrière un trait de lumière, en cascade. Style classique : rien de cela. Si Windows réduit les animations, rien ne bouge. Affichage seulement : aucun calcul ni export ne change. Non vérifié dans Revit.
 
+**0.194.0 — Écran d'ouverture réorganisé, futuriste et élégant.** Une seule séquence, dans l'ordre, sur un seul axe : une ligne d'horizon lumineuse s'étire depuis le centre, le cadre « cockpit » (le même que le tableau de bord) s'ouvre à partir d'elle et son contour s'allume, l'emblème se construit, les lettres DanCI se décodent de gauche à droite, la phrase apparaît, puis les six étapes (Maquette, Métré, Prix, Devis, Planning 4D, Suivi) s'allument l'une après l'autre avec chacune son segment de barre et le pourcentage qui avance ; un reflet passe sur le nom et tout s'efface (environ 4,6 s, un clic passe toujours). Retirés car ils se superposaient : rayons, points en orbite, onde de choc, éclat, arcs, balayage, bâtiment avec grue et bordereau sur les côtés. Affichage seulement. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

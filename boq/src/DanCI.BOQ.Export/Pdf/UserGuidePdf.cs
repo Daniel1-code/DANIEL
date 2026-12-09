@@ -1528,6 +1528,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "0.191.0 : tableau de bord au style futuriste « cockpit » (cadres à coins coupés, équerres lumineuses, halo néon des graphiques) ; calculs inchangés.");
                 Bullets(col, "0.192.0 : tableau de bord encore plus futuriste (tous les panneaux en cadres cockpit, fond salle de contrôle, chiffres holographiques, faisceau de balayage des graphiques) ; calculs inchangés.");
                 Bullets(col, "0.193.0 : tableau de bord sans quadrillage, avec aurores lumineuses, particules de lumière qui montent et allumage des cadres à l'ouverture de l'onglet (style futuriste seulement ; affichage seulement).");
+                Bullets(col, "0.194.0 : écran d'ouverture réorganisé en une seule séquence : ligne d'horizon, cadre cockpit qui s'ouvre, emblème et nom DanCI, puis les six étapes qui s'allument dans l'ordre (un clic passe l'écran).");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,

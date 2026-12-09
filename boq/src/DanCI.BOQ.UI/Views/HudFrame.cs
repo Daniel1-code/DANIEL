@@ -34,6 +34,14 @@ namespace DanCI.BOQ.UI.Views
         public static readonly DependencyProperty TicksProperty = DependencyProperty.Register(nameof(Ticks), typeof(bool), typeof(HudFrame),
             new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsRender));
 
+        public static readonly DependencyProperty AlwaysDarkProperty = DependencyProperty.Register(nameof(AlwaysDark), typeof(bool), typeof(HudFrame),
+            new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+        /// <summary>0.194.0 : vrai = toujours la version sombre (ecran d'ouverture), quel que soit le style choisi.</summary>
+        public bool AlwaysDark { get => (bool)GetValue(AlwaysDarkProperty); set => SetValue(AlwaysDarkProperty, value); }
+
+        /// <summary>0.194.0 : rejoue l'allumage du contour (ecran d'ouverture).</summary>
+        public void Replay() => Boot(0);
+
         public Color Accent { get => (Color)GetValue(AccentProperty); set => SetValue(AccentProperty, value); }
         public Color Accent2 { get => (Color)GetValue(Accent2Property); set => SetValue(Accent2Property, value); }
         public Thickness Padding { get => (Thickness)GetValue(PaddingProperty); set => SetValue(PaddingProperty, value); }
@@ -46,7 +54,7 @@ namespace DanCI.BOQ.UI.Views
         /// <summary>Petits reperes sur le bord haut, a droite.</summary>
         public bool Ticks { get => (bool)GetValue(TicksProperty); set => SetValue(TicksProperty, value); }
 
-        private static bool Light => DanCI.BOQ.UI.Themes.ThemeColors.IsClassic;
+        private bool Light => !AlwaysDark && DanCI.BOQ.UI.Themes.ThemeColors.IsClassic;
 
         public HudFrame()
         {
@@ -303,14 +311,14 @@ namespace DanCI.BOQ.UI.Views
         private double bootAt;
         private const double BootSeconds = 0.75;
 
-        private void Boot()
+        private void Boot(double? fixedDelay = null)
         {
             try
             {
                 if (Light || !DanciEmblem.AnimationsAllowed || !IsVisible) { booting = false; return; }
                 // Cascade : chaque cadre demarre un peu apres l'autre selon sa position verticale.
-                double delay = 0;
-                try
+                double delay = fixedDelay ?? 0;
+                if (fixedDelay == null) try
                 {
                     var top = TransformToAncestor(Window.GetWindow(this) ?? (Visual)Parent).Transform(new Point(0, 0));
                     delay = Math.Max(0, Math.Min(0.6, top.Y / 2000.0));
