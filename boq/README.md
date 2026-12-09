@@ -4132,6 +4132,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.203.0 — Le style futuriste dans tous les onglets et sous-onglets.** Chaque onglet (Audit, Forfaits, Validation, Matériaux, Niveaux, Planning, Suivi, Situations, Paramètres, BPU, BOQ descriptif, Temps unitaires, Sous-détail, Avenants, Trésorerie, Approvisionnements, Journal, Réserves, Sous-traitants, Risques, Rapport, Plans, Appel d'offres) reçoit le même habillage que le tableau de bord. L'en-tête devient un cadre lumineux à la couleur de l'onglet, avec un titre holographique. Les cartes deviennent des cadres aux coins coupés. Le fond animé « salle de contrôle » est visible derrière chaque onglet, toujours sans quadrillage. Tous les tableaux ont l'en-tête néon et le survol en dégradé de l'onglet BOQ. En style classique, l'affichage reste sobre. Affichage seulement : quantités et exports inchangés.
 
+**0.204.0 — Ouverture de la fenêtre plus sûre.** Si la fenêtre DanCI ne peut pas s'ouvrir, Revit n'affiche plus l'erreur brute « Exception has been thrown by the target of an invocation ». DanCI montre la vraie cause en clair et écrit le détail complet dans le journal (%APPDATA%\DanCI\BOQ\logs). Les cartes matériaux ignorent une valeur illisible de la maquette (non numérique ou démesurée) au lieu de bloquer le tableau de bord. Quantités et exports inchangés.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

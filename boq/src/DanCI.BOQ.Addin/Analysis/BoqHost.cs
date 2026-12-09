@@ -46,7 +46,26 @@ namespace DanCI.BOQ.Addin.Analysis
             // Licence : sans activation (essai termine, licence expiree...), DanCI ne s'ouvre pas.
             if (instance?.window == null && !AddinLicense.EnsureCanOpen()) return;
             Ensure();
-            instance.Show(app);
+            try
+            {
+                instance.Show(app);
+            }
+            catch (Exception ex)
+            {
+                // 0.204.0 : jamais d'erreur brute de Revit (« Exception has been thrown by the target of an invocation ») :
+                // la vraie cause (la plus interne) est ecrite dans le journal et montree en clair.
+                Exception root = ex;
+                while ((root is System.Reflection.TargetInvocationException || root is System.Windows.Markup.XamlParseException || root is TypeInitializationException)
+                       && root.InnerException != null) root = root.InnerException;
+                BoqLog.Error("Ouverture de la fenêtre DanCI impossible. Cause : " + root.GetType().Name + " — " + root.Message, ex);
+                try { instance.window?.Close(); } catch (Exception) { }
+                instance.window = null;
+                Autodesk.Revit.UI.TaskDialog.Show("DanCI — Métré & BOQ",
+                    "La fenêtre DanCI n'a pas pu s'ouvrir. La maquette n'est pas modifiée.\n\nCause : " + root.Message +
+                    "\n\nDétail complet dans le journal :\n" + BoqLog.CurrentFile +
+                    "\n\nEnvoyez ce fichier à l'éditeur pour la correction.");
+                return;
+            }
             if (tab.HasValue && instance.window != null)
             {
                 instance.window.ViewModel.SelectedTab = tab.Value;

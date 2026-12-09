@@ -306,6 +306,7 @@ namespace DanCI.BOQ.Core.Dashboard
         private static List<ElementQuantity> KindOn(LevelBlock b, string kind, string[] categories) =>
             b.Lots.SelectMany(l => l.Articles).SelectMany(a => a.Elements)
                   .Where(q => q != null && q.Kind == kind && !q.ExcludedByUser &&
+                              !double.IsNaN(q.Value) && !double.IsInfinity(q.Value) && Math.Abs(q.Value) < 1e15 &&   // 0.204.0 : valeur illisible ignoree
                               (categories == null || categories.Contains(q.Category ?? string.Empty, StringComparer.Ordinal)))
                   .Distinct().ToList();
 
@@ -328,6 +329,8 @@ namespace DanCI.BOQ.Core.Dashboard
         {
             foreach ((string discipline, string kind, string[] categories, string label, string color) in MaterialFamilies)
             {
+              try
+              {
                 var perLevelAll = ordered.Select(b => KindOn(b, kind, categories)).ToList();
                 var present = perLevelAll.SelectMany(x => x).Where(q => q.Value > 0).ToList();
                 // Chiffre cle du devis : seulement pour une nature entiere (pas pour une partie des categories).
@@ -365,6 +368,12 @@ namespace DanCI.BOQ.Core.Dashboard
                     foreach (var l in perLevel) tile.PerLevel.Add(l.Sum(q => (decimal)q.Value));
                 }
                 v.Kpis.Add(tile);
+              }
+              catch (Exception ex)
+              {
+                  // 0.204.0 : une famille illisible ne doit jamais empecher le tableau de bord de s'ouvrir.
+                  DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Carte matériau « " + label + " » ignorée.", ex);
+              }
             }
             if (dashboard != null || ordered.Count > 0)
             {
