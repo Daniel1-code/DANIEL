@@ -60,7 +60,7 @@ namespace DanCI.BOQ.Tests
                 Assert.Equal(2, ws.Pictures.Count);
                 Assert.Contains(ws.CellsUsed(), c => c.GetString() == "Plan — RDC");
                 // Sans image de projet choisie, la vue 3D illustre la page de garde.
-                Assert.Equal(1, wb.Worksheet("Page de garde").Pictures.Count);
+                Assert.Equal(1, wb.Worksheet("Page de garde").Pictures.Count(pi => pi.Name != "Bandeau_DanCI"));
             }
         }
 

@@ -257,21 +257,10 @@ namespace DanCI.BOQ.Export.Pdf
 
         // ------------------------------------------------------------ couverture et sommaire
         /// <summary>Fond de couverture : degrade nuit, halo cyan, filets de construction (SVG pleine page A4).</summary>
+        /// <summary>Fond de couverture (0.195.0 : habillage « cockpit » commun, sans quadrillage).</summary>
         internal static string CoverBackground(bool forQuote = false) =>
-            "<svg xmlns='http://www.w3.org/2000/svg' width='595' height='842' viewBox='0 0 595 842' preserveAspectRatio='none'><defs>" +
-            "<linearGradient id='bg' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#0B1730'/><stop offset='0.55' stop-color='#102446'/><stop offset='1' stop-color='#070D1A'/></linearGradient>" +
-            "<radialGradient id='halo' cx='0.18' cy='0.12' r='0.75'><stop offset='0' stop-color='#00E5FF' stop-opacity='0.22'/><stop offset='1' stop-color='#00E5FF' stop-opacity='0'/></radialGradient>" +
-            "<linearGradient id='ln' x1='0' x2='1'><stop offset='0' stop-color='#00E5FF'/><stop offset='0.6' stop-color='#9A7BFF'/><stop offset='1' stop-color='#9A7BFF' stop-opacity='0'/></linearGradient></defs>" +
-            "<rect width='595' height='842' fill='url(#bg)'/><rect width='595' height='842' fill='url(#halo)'/>" +
-            // trame de « plan » tres discrete
-            string.Concat(Enumerable.Range(1, 14).Select(i => "<line x1='" + (i * 42) + "' y1='0' x2='" + (i * 42) + "' y2='842' stroke='#FFFFFF' stroke-opacity='0.035'/>")) +
-            string.Concat(Enumerable.Range(1, 20).Select(i => "<line x1='0' y1='" + (i * 42) + "' x2='595' y2='" + (i * 42) + "' stroke='#FFFFFF' stroke-opacity='0.035'/>")) +
-            // silhouette d'immeuble en filets
-            "<g transform='translate(0," + (forQuote ? 80 : 0) + ")' fill='none' stroke='#00E5FF' stroke-opacity='" + (forQuote ? "0.16" : "0.28") + "' stroke-width='1'><rect x='360' y='430' width='150' height='250'/><line x1='360' y1='492' x2='510' y2='492'/>" +
-            "<line x1='360' y1='555' x2='510' y2='555'/><line x1='360' y1='617' x2='510' y2='617'/><line x1='410' y1='430' x2='410' y2='680'/><line x1='460' y1='430' x2='460' y2='680'/>" +
-            "<rect x='300' y='520' width='60' height='160'/><line x1='300' y1='600' x2='360' y2='600'/></g>" +
-            "<line x1='60' y1='" + (forQuote ? 760 : 680) + "' x2='560' y2='" + (forQuote ? 760 : 680) + "' stroke='#9A7BFF' stroke-opacity='0.4' stroke-width='1'/>" +
-            (forQuote ? string.Empty : "<rect x='56' y='300' width='230' height='2.5' rx='1.2' fill='url(#ln)'/>") + "</svg>";
+            forQuote ? PdfChrome.CoverArt()
+                     : PdfChrome.CoverArt().Replace("</svg>", "<rect x='56' y='300' width='230' height='2.5' rx='1.2' fill='url(#hz)'/></svg>");
 
         /// <summary>Quatrieme de couverture : promesse du logiciel, auteur et lien LinkedIn.</summary>
         private static void BackCover(IContainer container)
@@ -1529,6 +1518,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "0.192.0 : tableau de bord encore plus futuriste (tous les panneaux en cadres cockpit, fond salle de contrôle, chiffres holographiques, faisceau de balayage des graphiques) ; calculs inchangés.");
                 Bullets(col, "0.193.0 : tableau de bord sans quadrillage, avec aurores lumineuses, particules de lumière qui montent et allumage des cadres à l'ouverture de l'onglet (style futuriste seulement ; affichage seulement).");
                 Bullets(col, "0.194.0 : écran d'ouverture réorganisé en une seule séquence : ligne d'horizon, cadre cockpit qui s'ouvre, emblème et nom DanCI, puis les six étapes qui s'allument dans l'ordre (un clic passe l'écran).");
+                Bullets(col, "0.195.0 : PDF, Word et Excel au style futuriste : page de garde lumineuse sans quadrillage, bandeau sombre en tête des pages du devis, tableaux soulignés de cyan (habillage seulement, aucun montant ne change).");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,

@@ -270,7 +270,7 @@ namespace DanCI.BOQ.Tests
                 Assert.Equal(1, wb.Worksheet(2).Pictures.Count);
                 Assert.Equal(BoqWorkbookWriter.InteractiveSheetName, wb.Worksheet(3).Name);
                 Assert.Equal(BoqWorkbookWriter.DashboardSheetName, wb.Worksheet(4).Name);
-                Assert.Equal(importedPage ? 2 : 1, wb.Worksheet(1).Pictures.Count);
+                Assert.Equal(importedPage ? 2 : 1, wb.Worksheet(1).Pictures.Count(pi => pi.Name != "Bandeau_DanCI")); // 0.195.0 : bandeau decoratif a part
             }
         }
     }
@@ -479,7 +479,7 @@ namespace DanCI.BOQ.Tests
             using (var wb = new XLWorkbook(xlsx))
             {
                 IXLWorksheet cover = wb.Worksheet("Page de garde");
-                Assert.Equal(2, cover.Pictures.Count);
+                Assert.Equal(2, cover.Pictures.Count(pi => pi.Name != "Bandeau_DanCI"));
                 Assert.Contains(cover.CellsUsed(), c => c.GetString() == "DanCI");
                 Assert.Contains(cover.CellsUsed(), c => c.GetString() == "Société Cliente SARL");
                 Assert.Contains(cover.CellsUsed(), c => c.GetString().Contains("RCCM CD/KIN/RCCM/00-B-0000"));

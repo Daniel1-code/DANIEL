@@ -29,6 +29,8 @@ namespace DanCI.BOQ.Export.Word
         private const string Muted = "6B7A90";
         private const string Red = "C00000";
         private const string Zebra = "F5F8FC";
+        private const string Cyan = "00C8E6";
+        private const string Violet = "7B5CF0";
         private const string Font = "Calibri";
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
 
@@ -97,9 +99,21 @@ namespace DanCI.BOQ.Export.Word
                 string companyLine = PartyInfo.JoinPublic(" · ", ctx.Company.Address, ctx.Company.City, ctx.Company.Country, ctx.Company.Phone, ctx.Company.Email);
                 if (!string.IsNullOrWhiteSpace(companyLine)) body.Append(Para(Clean(companyLine), color: Muted, size: 9));
                 body.Append(Para(string.Empty, spaceAfter: 600));
-                body.Append(Para("BORDEREAU DES QUANTITÉS & DEVIS ESTIMATIF", bold: true, color: "2A8FB0", size: 11, spaceAfter: 120));
-                body.Append(Para(Clean(ctx.ProjectTitle), color: Blue, size: 28, spaceAfter: 120));
-                if (!string.IsNullOrWhiteSpace(ctx.Project?.Number)) body.Append(Para("Projet n° " + Clean(ctx.Project.Number), size: 12, color: Muted));
+                // 0.195.0 : bloc titre « cockpit » : nuit, trait lumineux a gauche, filet violet dessous.
+                var hero = NewTable(new[] { 17.0 }, border: false);
+                var heroCell = new TableCell(new TableCellProperties(
+                    new TableCellBorders(
+                        new LeftBorder { Val = BorderValues.Single, Size = 36, Color = Cyan },
+                        new BottomBorder { Val = BorderValues.Single, Size = 12, Color = Violet }),
+                    new Shading { Val = ShadingPatternValues.Clear, Fill = Night, Color = "auto" },
+                    new TableCellMargin(new TopMargin { Width = "340", Type = TableWidthUnitValues.Dxa }, new LeftMargin { Width = "340", Type = TableWidthUnitValues.Dxa },
+                        new BottomMargin { Width = "300", Type = TableWidthUnitValues.Dxa }, new RightMargin { Width = "300", Type = TableWidthUnitValues.Dxa })));
+                heroCell.Append(Para("BORDEREAU DES QUANTITÉS & DEVIS ESTIMATIF", bold: true, color: "7FE9FF", size: 10, spaceAfter: 120));
+                heroCell.Append(Para(Clean(ctx.ProjectTitle), color: "FFFFFF", size: 28, spaceAfter: 80));
+                if (!string.IsNullOrWhiteSpace(ctx.Project?.Number)) heroCell.Append(Para("Projet n° " + Clean(ctx.Project.Number), size: 12, color: "9FB4D4", spaceAfter: 0));
+                else heroCell.Append(Para(string.Empty, size: 4, spaceAfter: 0));
+                hero.Append(new TableRow(heroCell));
+                body.Append(hero);
 
                 string image = ctx.EffectiveProjectImage;
                 if (image != null) body.Append(new Paragraph(new ParagraphProperties(new SpacingBetweenLines { Before = "240", After = "240" },
@@ -119,8 +133,9 @@ namespace DanCI.BOQ.Export.Word
                 foreach (var (k, v) in rows)
                 {
                     var tr = new TableRow();
-                    tr.Append(Cell(k, fill: LightBlue, bold: true, color: Blue));
-                    tr.Append(Cell(v, bold: k.StartsWith("Montant", StringComparison.Ordinal)));
+                    bool money = k.StartsWith("Montant", StringComparison.Ordinal);
+                    tr.Append(Underline(Cell(k, fill: Night, bold: true, color: "7FE9FF", size: 9), Cyan));
+                    tr.Append(Underline(money ? Cell(v, fill: Night, bold: true, color: "FFFFFF", size: 13) : Cell(v), money ? Violet : "BFE3EE"));
                     t.Append(tr);
                 }
                 body.Append(t);
@@ -425,19 +440,21 @@ namespace DanCI.BOQ.Export.Word
             private void Section()
             {
                 HeaderPart hp = main.AddNewPart<HeaderPart>();
-                hp.Header = new Header(
-                    Para("Bordereau des quantités et devis estimatif — " + Clean(ctx.ProjectTitle) +
+                // 0.195.0 : en-tete en bandeau nuit, texte clair, filet cyan dessous.
+                var head = Para("  Bordereau des quantités et devis estimatif — " + Clean(ctx.ProjectTitle) +
                          (string.IsNullOrWhiteSpace(ctx.Project?.Number) ? string.Empty : " — n° " + ctx.Project.Number) +
-                         "   ·   Indice " + Or(ctx.Project?.Revision, "—"), size: 8, color: Muted, bottomBorder: true));
+                         "   ·   Indice " + Or(ctx.Project?.Revision, "—"), size: 8, color: "E6F1FF", fill: Night, bottomBorder: true, spaceAfter: 0);
+                hp.Header = new Header(head);
                 FooterPart fp = main.AddNewPart<FooterPart>();
                 var footer = new Footer();
                 if (!string.IsNullOrWhiteSpace(ctx.LicenseNotice)) footer.Append(Para(ctx.LicenseNotice, bold: true, size: 7, color: "B4233F"));
                 var p = Para(ProductInfo.Name + " " + ProductInfo.ApplicationVersion + " — généré le " + ctx.GeneratedAt.ToString("dd/MM/yyyy HH:mm", Fr) +
                              " — empreinte " + DanCI.BOQ.Core.Validation.QuantityFingerprint.Short(ctx.Fingerprint) +
                              (string.IsNullOrWhiteSpace(ctx.LicensedTo) ? string.Empty : " — licence : " + ctx.LicensedTo) + "      Page ", size: 7, color: Muted);
-                p.Append(new SimpleField(TextRun("1", 7, Muted)) { Instruction = " PAGE " });
-                p.Append(TextRun(" / ", 7, Muted));
-                p.Append(new SimpleField(TextRun("1", 7, Muted)) { Instruction = " NUMPAGES " });
+                p.ParagraphProperties.PrependChild(new ParagraphBorders(new TopBorder { Val = BorderValues.Single, Size = 6, Color = Cyan, Space = 4 }));
+                p.Append(new SimpleField(TextRun("1", 7.5, "0097B2", bold: true)) { Instruction = " PAGE " });
+                p.Append(TextRun(" / ", 7.5, "0097B2", bold: true));
+                p.Append(new SimpleField(TextRun("1", 7.5, "0097B2", bold: true)) { Instruction = " NUMPAGES " });
                 footer.Append(p);
                 fp.Footer = footer;
 
@@ -495,7 +512,7 @@ namespace DanCI.BOQ.Export.Word
             int spaceBefore = 0, int spaceAfter = 80, JustificationValues? align = null, bool bottomBorder = false)
         {
             var pp = new ParagraphProperties(); // ordre du schema : pBdr, shd, spacing, jc
-            if (bottomBorder) pp.Append(new ParagraphBorders(new BottomBorder { Val = BorderValues.Single, Size = 6, Color = "2A8FB0", Space = 2 }));
+            if (bottomBorder) pp.Append(new ParagraphBorders(new BottomBorder { Val = BorderValues.Single, Size = fill != null ? 12u : 6u, Color = fill != null ? Cyan : "2A8FB0", Space = 2 }));
             if (fill != null) pp.Append(new Shading { Val = ShadingPatternValues.Clear, Fill = fill, Color = "auto" });
             pp.Append(new SpacingBetweenLines { Before = spaceBefore.ToString(CultureInfo.InvariantCulture), After = spaceAfter.ToString(CultureInfo.InvariantCulture) });
             if (align.HasValue) pp.Append(new Justification { Val = align.Value });
@@ -531,7 +548,7 @@ namespace DanCI.BOQ.Export.Word
         private static TableRow HeaderRow(params string[] titles)
         {
             var tr = new TableRow(new TableRowProperties(new TableHeader(), new CantSplit()));
-            foreach (string t in titles) tr.Append(Cell(t, fill: Blue, color: "FFFFFF", bold: true, size: 8));
+            foreach (string t in titles) tr.Append(Underline(Cell(t, fill: Blue, color: "FFFFFF", bold: true, size: 8), Cyan, 12));
             return tr;
         }
 
@@ -540,6 +557,10 @@ namespace DanCI.BOQ.Export.Word
         {
             var tr = new TableRow(new TableRowProperties(new CantSplit()));
             var c = Cell(text, fill: fill, color: color, bold: !italic, italic: italic, size: italic ? 8 : 9);
+            if (fill == Night) // 0.195.0 : bandeau de niveau « cockpit » : trait cyan a gauche, filet violet dessous
+                c.TableCellProperties.GetFirstChild<Shading>().InsertBeforeSelf(new TableCellBorders(
+                    new LeftBorder { Val = BorderValues.Single, Size = 24, Color = Cyan },
+                    new BottomBorder { Val = BorderValues.Single, Size = 8, Color = Violet }));
             c.TableCellProperties.PrependChild(new GridSpan { Val = span });
             tr.Append(c);
             return tr;
@@ -553,6 +574,17 @@ namespace DanCI.BOQ.Export.Word
             tr.Append(c);
             tr.Append(Cell(Number(amount, decimals < 0 ? amountDecimals : decimals), bold: true, fill: fill ?? (strong ? LightBlue : null), color: color ?? Blue, size: 8, align: JustificationValues.Right));
             return tr;
+        }
+
+        /// <summary>Filet colore sous une cellule (0.195.0).</summary>
+        private static TableCell Underline(TableCell c, string color, uint size = 8)
+        {
+            var tcp = c.TableCellProperties;
+            var borders = new TableCellBorders(new BottomBorder { Val = BorderValues.Single, Size = size, Color = color });
+            // ordre du schema : tcW, gridSpan, ..., tcBorders, shd
+            var shd = tcp.GetFirstChild<Shading>();
+            if (shd != null) shd.InsertBeforeSelf(borders); else tcp.Append(borders);
+            return c;
         }
 
         private static TableCell Cell(string text, string fill = null, string color = null, bool bold = false, bool italic = false, double size = 9,
@@ -578,7 +610,8 @@ namespace DanCI.BOQ.Export.Word
                 new Style(
                     new StyleName { Val = "heading 1" }, new BasedOn { Val = "Normal" }, new NextParagraphStyle { Val = "Normal" }, new PrimaryStyle(),
                     new StyleParagraphProperties(new KeepNext(),
-                        new ParagraphBorders(new BottomBorder { Val = BorderValues.Single, Size = 8, Color = "2A8FB0", Space = 3 }),
+                        new ParagraphBorders(new LeftBorder { Val = BorderValues.Single, Size = 36, Color = Cyan, Space = 8 },
+                            new BottomBorder { Val = BorderValues.Single, Size = 6, Color = Violet, Space = 3 }),
                         new SpacingBetweenLines { Before = "120", After = "120" }, new OutlineLevel { Val = 0 }),
                     new StyleRunProperties(new Color { Val = Blue }, new FontSize { Val = "30" }))
                 { Type = StyleValues.Paragraph, StyleId = "Heading1" });

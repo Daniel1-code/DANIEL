@@ -188,6 +188,7 @@ namespace DanCI.BOQ.Export.Pdf
             {
                 page.Size(PageSizes.A4);
                 page.Margin(14, Unit.Millimetre);
+                page.Background().Svg(size => PdfChrome.LightPage(size.Width, size.Height)); // 0.195.0 : habillage cockpit
                 page.DefaultTextStyle(t => t.FontSize(8.5f).FontColor(Ink));
                 page.Content().Column(col => CheckSection(col, check, ctx.ProjectTitle));
                 page.Footer().AlignRight().Text(t =>

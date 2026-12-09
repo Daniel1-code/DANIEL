@@ -86,7 +86,22 @@ namespace DanCI.BOQ.Export.Excel
             ws.Cell(r, 2).Style.Font.SetFontSize(8).Font.SetFontColor(t.Muted);
             ws.Range(r, 6, r, 7).Merge().Value = "INDICE " + (string.IsNullOrWhiteSpace(p.Revision) ? "—" : p.Revision);
             ws.Cell(r, 6).Style.Font.SetBold().Font.SetFontSize(12).Font.SetFontColor(t.Accent2).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
-            r += 4;
+            r += 2;
+            if (t.Dark)
+            {
+                // 0.195.0 : bandeau lumineux (aurores, horizon, cadre a coins coupes), meme motif que le PDF.
+                try
+                {
+                    byte[] banner = DanCI.BOQ.Export.Pdf.ChromeImages.Banner(520, 96);
+                    ws.AddPicture(new MemoryStream(banner), ClosedXML.Excel.Drawings.XLPictureFormat.Png, "Bandeau_DanCI").MoveTo(ws.Cell(r, 2)).WithSize(700, 129);
+                    r += 8;
+                }
+                catch (Exception)
+                {
+                    r += 2; // decor seulement
+                }
+            }
+            else r += 2;
 
             ws.Range(r, 2, r, 7).Merge().Value = "BORDEREAU DES QUANTITÉS  &  DEVIS ESTIMATIF";
             ws.Cell(r, 2).Style.Font.SetFontSize(11).Font.SetFontColor(t.Muted)

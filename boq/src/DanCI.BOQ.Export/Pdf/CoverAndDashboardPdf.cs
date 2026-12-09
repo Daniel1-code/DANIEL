@@ -44,8 +44,8 @@ namespace DanCI.BOQ.Export.Pdf
                 page.DefaultTextStyle(s => s.FontColor(t.Text).FontSize(9));
                 if (t.Dark)
                 {
-                    // Meme fond que le guide : degrade nuit, halo cyan, trame de plan, silhouette d'immeuble en filets.
-                    page.Background().Svg(UserGuidePdf.CoverBackground(forQuote: true));
+                    // 0.195.0 : fond « cockpit » sans quadrillage : aurores, particules, horizon, cadre a coins coupes.
+                    page.Background().Svg(PdfChrome.CoverArt());
                 }
 
                 page.Content().PaddingHorizontal(48).PaddingTop(40).Column(col =>
@@ -136,7 +136,7 @@ namespace DanCI.BOQ.Export.Pdf
                     }
 
                     // Montant : le chiffre qui compte, en grand.
-                    col.Item().PaddingTop(18).Border(0.8f).BorderColor(t.Dark ? "#5500E5FF" : t.Accent).Background(t.Panel).CornerRadius(10).PaddingVertical(12).PaddingHorizontal(16).Row(row =>
+                    col.Item().PaddingTop(18).Border(1f).BorderColor(t.Dark ? "#9922E4FF" : t.Accent).Background(t.Panel).PaddingVertical(12).PaddingHorizontal(16).Row(row =>
                     {
                         row.RelativeItem().Column(c =>
                         {
@@ -224,6 +224,7 @@ namespace DanCI.BOQ.Export.Pdf
             {
                 page.Size(PageSizes.A4);
                 page.Margin(12, Unit.Millimetre);
+                page.Background().Svg(size => PdfChrome.LightPage(size.Width, size.Height)); // 0.195.0 : habillage cockpit
                 page.PageColor(t.Page);
                 page.DefaultTextStyle(s => s.FontColor(t.Text).FontSize(8));
 
@@ -396,6 +397,7 @@ namespace DanCI.BOQ.Export.Pdf
             {
                 page.Size(PageSizes.A4.Landscape());
                 page.Margin(12, Unit.Millimetre);
+                page.Background().Svg(size => PdfChrome.LightPage(size.Width, size.Height)); // 0.195.0 : habillage cockpit
                 page.DefaultTextStyle(x => x.FontSize(7.5f));
                 page.Header().PaddingBottom(6).Column(h =>
                 {
@@ -494,6 +496,7 @@ namespace DanCI.BOQ.Export.Pdf
             {
                 page.Size(PageSizes.A4);
                 page.Margin(14, Unit.Millimetre);
+                page.Background().Svg(size => PdfChrome.LightPage(size.Width, size.Height)); // 0.195.0 : habillage cockpit
                 page.DefaultTextStyle(x => x.FontSize(8));
                 page.Header().PaddingBottom(6).Column(h =>
                 {
@@ -556,11 +559,16 @@ namespace DanCI.BOQ.Export.Pdf
             }
         }
 
+        /// <summary>Carte d'identite (0.195.0 : style « cockpit » : angles nets, trait lumineux a gauche).</summary>
         private static void Card(IContainer c, PdfTheme t, string label, string value) =>
-            c.Background(t.Panel).CornerRadius(8).Border(0.6f).BorderColor(t.PanelBorder).PaddingVertical(7).PaddingHorizontal(10).Column(x =>
+            c.Background(t.Panel).Border(0.6f).BorderColor(t.Dark ? "#2A4A78" : t.PanelBorder).Row(r =>
             {
-                x.Item().Text(label).FontSize(6.5f).SemiBold().FontColor(t.Dark ? "#6FD3E6" : t.Muted).LetterSpacing(0.18f);
-                x.Item().PaddingTop(1).Text(Clean(value)).FontSize(9.5f).FontColor(t.Dark ? "#F2F6FF" : t.Text);
+                r.ConstantItem(2.5f).Background(t.Dark ? "#22E4FF" : t.Accent);
+                r.RelativeItem().PaddingVertical(7).PaddingHorizontal(10).Column(x =>
+                {
+                    x.Item().Text(label).FontSize(6.5f).SemiBold().FontColor(t.Dark ? "#6FD3E6" : t.Muted).LetterSpacing(0.18f);
+                    x.Item().PaddingTop(1).Text(Clean(value)).FontSize(9.5f).FontColor(t.Dark ? "#F2F6FF" : t.Text);
+                });
             });
 
         private static void Kpi(IContainer c, PdfTheme t, string label, string value, string sub, string color = null, decimal? gauge = null, string accent = null) =>
