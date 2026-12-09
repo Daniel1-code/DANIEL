@@ -98,8 +98,10 @@ namespace DanCI.BOQ.UI.Views
 
         public OrbitRing()
         {
-            IsHitTestVisible = false;
+            // 0.206.0 : la liste des calques AVANT tout reglage : changer IsHitTestVisible parcourt les enfants
+            // visuels ; avec une liste encore vide, la fenetre ne s'ouvrait pas (NullReferenceException).
             kids = new VisualCollection(this) { ticks, outer, inner };
+            IsHitTestVisible = false;
             outer.Transform = spinA;
             inner.Transform = spinB;
             EventHandler restyle = (s, e) => { Redraw(); Spin(); };
@@ -119,8 +121,8 @@ namespace DanCI.BOQ.UI.Views
             SizeChanged += (s, e) => { Redraw(); Spin(); };
         }
 
-        protected override int VisualChildrenCount => kids.Count;
-        protected override Visual GetVisualChild(int index) => kids[index];
+        protected override int VisualChildrenCount => kids?.Count ?? 0;
+        protected override Visual GetVisualChild(int index) => kids?[index];
 
         private static Pen Pen(Color c, byte a, double w)
         {

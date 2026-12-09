@@ -4136,6 +4136,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.205.0 — Message d'erreur en clair sur tous les boutons du ruban.** Si un bouton du ruban échoue (Tableau de bord, BOQ, Paramètres, exports), Revit affiche maintenant la vraie cause, par exemple « DanCI : XamlParseException — … », avec le chemin du journal, au lieu de « Exception has been thrown by the target of an invocation ». La vérification de licence et le changement d'onglet à l'ouverture sont aussi protégés.
 
+**0.206.0 — Correction : la fenêtre DanCI s'ouvre de nouveau.** Depuis 0.202.0, l'anneau d'orbite autour de la note de santé faisait échouer l'ouverture de la fenêtre (autotest : « Fenêtre Métré & BOQ — NullReferenceException »). L'anneau préparait ses calques trop tard. C'est corrigé ; le reste est inchangé.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
