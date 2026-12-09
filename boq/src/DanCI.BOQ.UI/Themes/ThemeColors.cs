@@ -51,14 +51,28 @@ namespace DanCI.BOQ.UI.Themes
 
         public static InkSet Ink => IsClassic ? InkSet.Light : InkSet.Dark;
 
-        /// <summary>Applique sans enregistrer.</summary>
-        public static void Preview(string background, string style)
+        /// <summary>Accent choisi (0.207.0) ; l'accent par defaut redonne les couleurs d'origine.</summary>
+        public static AccentShades Accent => AccentShades.Derive(Settings.Accent);
+
+        /// <summary>Polices choisies (0.207.0).</summary>
+        public static FontSet Fonts => FontSet.For(Settings.Font);
+
+        /// <summary>Police du texte courant (graphiques dessines en code).</summary>
+        public static FontFamily BodyFont => new FontFamily(Fonts.Body);
+
+        /// <summary>Applique sans enregistrer (accent et police inchanges).</summary>
+        public static void Preview(string background, string style) => Preview(background, style, Settings.Accent, Settings.Font);
+
+        /// <summary>Applique sans enregistrer : fond, style, accent, police.</summary>
+        public static void Preview(string background, string style, string accent, string font)
         {
             bool wasClassic = IsClassic;
             settings = new InterfaceSettings
             {
                 Background = BackgroundShades.Normalize(background) ?? InterfaceSettings.DefaultBackground,
-                Style = string.Equals(style, InterfaceSettings.Classic, StringComparison.OrdinalIgnoreCase) ? InterfaceSettings.Classic : InterfaceSettings.Futuristic
+                Style = string.Equals(style, InterfaceSettings.Classic, StringComparison.OrdinalIgnoreCase) ? InterfaceSettings.Classic : InterfaceSettings.Futuristic,
+                Accent = AccentShades.Validate(accent) == null ? BackgroundShades.Normalize(accent) : InterfaceSettings.DefaultAccent,
+                Font = FontSet.Clean(font) ?? InterfaceSettings.DefaultFont
             };
             lock (targets)
             {
@@ -73,9 +87,12 @@ namespace DanCI.BOQ.UI.Themes
         }
 
         /// <summary>Enregistre (interface.json) et applique partout.</summary>
-        public static void Save(string background, string style)
+        public static void Save(string background, string style) => Save(background, style, Settings.Accent, Settings.Font);
+
+        /// <summary>Enregistre (interface.json) et applique partout : fond, style, accent, police.</summary>
+        public static void Save(string background, string style, string accent, string font)
         {
-            Preview(background, style);
+            Preview(background, style, accent, font);
             InterfaceSettingsStore.Save(InterfaceSettingsStore.DefaultPath, settings);
         }
 
@@ -110,6 +127,8 @@ namespace DanCI.BOQ.UI.Themes
         {
             BackgroundShades s = darkOnly ? DarkShades : Shades;
             InkSet ink = darkOnly ? InkSet.Dark : Ink;
+            AccentShades accent = Accent;
+            bool lightInk = !darkOnly && IsClassic;
             rd["Fx.Night"] = Brush(s.Night);
             rd["Fx.Strip"] = Brush(s.Strip);
             rd["Fx.Field"] = Brush(s.Field);
@@ -123,7 +142,15 @@ namespace DanCI.BOQ.UI.Themes
             rd["Fx.Text"] = Brush(ink.Text);
             rd["Fx.Muted"] = Brush(ink.Muted);
             rd["Fx.Ink.Strong"] = Brush(ink.Strong);
-            rd["Fx.Ink.Cyan"] = Brush(ink.Cyan);
+            // 0.207.0 : le cyan suit la couleur d'accent choisie (assombrie en style classique pour rester lisible).
+            rd["Fx.Ink.Cyan"] = Brush(accent.IsDefault ? ink.Cyan : lightInk ? InkSet.Darken(accent.Main) : accent.Main);
+            rd["Fx.Accent"] = Brush(accent.Main);
+            rd["Fx.AccentColor"] = Color(accent.Main);
+            FontSet fonts = Fonts;
+            rd["Fx.Font.Title"] = new FontFamily(fonts.Title);
+            rd["Fx.Font.Light"] = new FontFamily(fonts.Light);
+            rd["Fx.Font.Body"] = new FontFamily(fonts.Body);
+            rd["Fx.Font.Base"] = fonts.Base == null ? SystemFonts.MessageFontFamily : new FontFamily(fonts.Base);
             rd["Fx.Ink.Green"] = Brush(ink.Green);
             rd["Fx.Ink.Orange"] = Brush(ink.Orange);
             rd["Fx.Ink.Amber"] = Brush(ink.Amber);
@@ -132,15 +159,16 @@ namespace DanCI.BOQ.UI.Themes
             rd["Fx.Ink.Blue"] = Brush(ink.Blue);
             rd["Fx.Unclassified"] = Brush(ink.Unclassified);
             rd["Fx.Border"] = Brush(s.Line);
-            WriteChic(rd, light: !darkOnly && IsClassic);
+            WriteChic(rd, light: lightInk, accent);
         }
 
         /// <summary>
         /// Habillage « chic » des onglets (bandeaux, cartes, en-tetes de niveau, textes) : nuit en style
         /// futuriste, clair (blanc, bleu tres pale, texte fonce) en style classique.
         /// </summary>
-        private static void WriteChic(ResourceDictionary rd, bool light)
+        private static void WriteChic(ResourceDictionary rd, bool light, AccentShades accent)
         {
+            string A(string hex) => hex.TrimStart('#');
             rd["Fx.Chic.Hero"] = light ? Gradient(new Point(0, 0), new Point(1, 1), "#FFFFFFFF", "#FFDCEBFB", "#FFF3F8FE")
                                        : Gradient(new Point(0, 0), new Point(1, 1), "#FF0B1730", "#FF102446", "#FF0B1730");
             rd["Fx.Chic.Panel"] = light ? Gradient(new Point(0, 0), new Point(0, 1), "#FFFFFFFF", "#FFF1F6FB")
@@ -155,8 +183,8 @@ namespace DanCI.BOQ.UI.Themes
             rd["Fx.Chic.Text"] = Brush(light ? "#1B2633" : "#E6EDF8");
             rd["Fx.Chic.Sub"] = Brush(light ? "#465870" : "#8FA6C8");
             rd["Fx.Chic.Note"] = Brush(light ? "#66778C" : "#6F82A6");
-            rd["Fx.Chic.Label"] = Brush(light ? "#007FA3" : "#6FD3E6");
-            rd["Fx.Chic.Accent"] = Brush(light ? "#0B5F8A" : "#BFEFFF");
+            rd["Fx.Chic.Label"] = Brush(accent.IsDefault ? (light ? "#007FA3" : "#6FD3E6") : light ? InkSet.Darken(accent.Main) : accent.Label);
+            rd["Fx.Chic.Accent"] = Brush(accent.IsDefault ? (light ? "#0B5F8A" : "#BFEFFF") : light ? InkSet.Darken(accent.Main) : accent.Soft);
             rd["Fx.Chic.LevelText"] = Brush(light ? "#0D2A52" : "#EAF6FF");
             rd["Fx.Chic.Track"] = Brush(light ? "#D2DCE8" : "#1E2B45");
             rd["Fx.Chic.Overlay"] = Brush(light ? "#FFFFFF" : "#0F1C35");
@@ -166,7 +194,8 @@ namespace DanCI.BOQ.UI.Themes
             rd["Fx.Chic.ChipOn"] = Brush(light ? "#C9E2FA" : "#1F4170");
             // 0.192.0 : chiffres « holographiques » du tableau de bord (degrade blanc -> cyan) ; encre simple en clair.
             rd["Fx.Holo"] = light ? (System.Windows.Media.Brush)Brush("#0E2A55")
-                                  : Gradient(new Point(0, 0), new Point(0, 1), "#FFFFFFFF", "#FFBDF6FF", "#FF22E4FF");
+                                  : accent.IsDefault ? Gradient(new Point(0, 0), new Point(0, 1), "#FFFFFFFF", "#FFBDF6FF", "#FF22E4FF")
+                                                     : Gradient(new Point(0, 0), new Point(0, 1), "#FFFFFFFF", "#FF" + A(accent.HoloMid), "#FF" + A(accent.Main));
             // Bandeau d'information du tableau de bord (0.131.0) : fond, cote des commandes, fondus aux bords.
             rd["Fx.Chic.Band"] = light ? Gradient(new Point(0, 0), new Point(0, 1), "#FFFFFFFF", "#FFEAF2FB", "#FFFFFFFF")
                                        : Gradient(new Point(0, 0), new Point(0, 1), "#FF0A1A3A", "#FF071229", "#FF0A1A3A");
@@ -174,7 +203,8 @@ namespace DanCI.BOQ.UI.Themes
             rd["Fx.Chic.BandSide"] = Brush("#FF" + side);
             rd["Fx.Chic.BandFadeL"] = Gradient(new Point(0, 0), new Point(1, 0), "#FF" + side, "#00" + side);
             rd["Fx.Chic.BandFadeR"] = Gradient(new Point(0, 0), new Point(1, 0), "#00" + side, "#FF" + side);
-            var edge = new SolidColorBrush(light ? System.Windows.Media.Color.FromArgb(0x6E, 0x2A, 0x5C, 0x8A) : System.Windows.Media.Color.FromArgb(0x2A, 0x00, 0xE5, 0xFF));
+            Color ac = Color(accent.Main);
+            var edge = new SolidColorBrush(light ? System.Windows.Media.Color.FromArgb(0x6E, 0x2A, 0x5C, 0x8A) : System.Windows.Media.Color.FromArgb(0x2A, ac.R, ac.G, ac.B));
             edge.Freeze();
             rd["Fx.Chic.Edge"] = edge;
         }

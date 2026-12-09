@@ -406,7 +406,8 @@ namespace DanCI.BOQ.Export.Pdf
                 Arc(sb, cx, cy, r, 0, 2 * Math.PI - 0.001, 30, Dim);
             }
             sb.AppendFormat(Inv, "<circle cx='{0}' cy='{1}' r='32' fill='url(#coin)' stroke='#5A6688' stroke-width='2'/>", cx, cy - 14);
-            Text(sb, cx, cy - 3, d.Currency == "CDF" ? "FC" : "$", 30, "#C9D2E6", bold: true, anchor: "middle");
+            string coin = DanCI.BOQ.Core.Pricing.CurrencyCatalog.Symbol(d.Currency);
+            Text(sb, cx, coin.Length > 2 ? cy - 6 : cy - 3, coin, coin.Length > 2 ? 18 : 30, "#C9D2E6", bold: true, anchor: "middle");
             Text(sb, cx, cy + 46, Compact(d.TotalIncludingVat), 19, TextColor, bold: true, anchor: "middle");
             Text(sb, 1352, 384, byAmount ? "part du montant des travaux" : "aucun montant : part des lignes", 12, Muted, anchor: "middle");
             double lx = 1160;

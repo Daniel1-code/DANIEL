@@ -6,15 +6,33 @@ using DanCI.BOQ.Core.Model;
 namespace DanCI.BOQ.Core.Pricing
 {
     /// <summary>
-    /// Taux de change USD/CDF saisi a la main et date. Jamais recupere automatiquement : le
-    /// taux d'un devis est celui qu'on peut justifier a la date du devis.
+    /// Taux de change saisi a la main et date : 1 [devise de base] = [taux] [devise cotee]. Jamais
+    /// recupere automatiquement : le taux d'un devis est celui qu'on peut justifier a la date du devis.
+    /// Sans devises precisees (fichiers d'avant 0.207.0) : 1 USD = [taux] CDF, comme avant.
     /// </summary>
     public sealed class ExchangeRate
     {
-        /// <summary>Nombre de CDF pour 1 USD.</summary>
+        /// <summary>Nombre d'unites de la devise cotee pour 1 unite de la devise de base (nom historique : CDF pour 1 USD).</summary>
         [JsonPropertyName("cdfParUsd")] public decimal CdfPerUsd { get; set; }
         [JsonPropertyName("date")] public DateTime? Date { get; set; }
         [JsonPropertyName("source")] public string Source { get; set; }
+
+        /// <summary>Devise de base (absente : USD). Ecrite seulement si elle differe de USD.</summary>
+        [JsonPropertyName("deviseDeBase")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Currency? From { get; set; }
+
+        /// <summary>Devise cotee (absente : CDF). Ecrite seulement si elle differe de CDF.</summary>
+        [JsonPropertyName("deviseCotee")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Currency? To { get; set; }
+
+        [JsonIgnore] public Currency Base => From ?? Currency.USD;
+        [JsonIgnore] public Currency Quote => To ?? Currency.CDF;
+
+        /// <summary>« 1 USD = 2 850 CDF » : vrai si ce taux relie ces deux devises (dans un sens ou l'autre).</summary>
+        public bool CanConvert(Currency from, Currency to) =>
+            from == to || (CdfPerUsd > 0m && ((from == Base && to == Quote) || (from == Quote && to == Base)));
 
         public decimal Convert(decimal amount, Currency from, Currency to)
         {
@@ -24,10 +42,17 @@ namespace DanCI.BOQ.Core.Pricing
             }
             if (CdfPerUsd <= 0)
             {
-                throw new InvalidOperationException("Taux de change USD/CDF non renseigné.");
+                throw new InvalidOperationException("Taux de change " + Base + "/" + Quote + " non renseigné.");
             }
-            return from == Currency.USD ? amount * CdfPerUsd : amount / CdfPerUsd;
+            if (from == Base && to == Quote) return amount * CdfPerUsd;
+            if (from == Quote && to == Base) return amount / CdfPerUsd;
+            throw new InvalidOperationException("Le taux saisi (1 " + Base + " = … " + Quote + ") ne permet pas de convertir " + from + " en " + to + ".");
         }
+
+        /// <summary>« 1 USD = 2 850,0000 CDF ».</summary>
+        public string Describe(IFormatProvider culture) => "1 " + Base + " = " + CdfPerUsd.ToString("N4", culture) + " " + Quote;
+
+        public ExchangeRate Clone() => new ExchangeRate { CdfPerUsd = CdfPerUsd, Date = Date, Source = Source, From = From, To = To };
     }
 
     /// <summary>Base de calcul d'une majoration de pied de devis.</summary>

@@ -399,7 +399,7 @@
                             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="12,10,12,6">
                                 <Border Width="3" Height="14" CornerRadius="1.5" Background="{StaticResource Fx.Cyan}" Margin="0,0,9,0" VerticalAlignment="Center"/>
                                 <ContentPresenter ContentSource="Header" VerticalAlignment="Center" TextElement.Foreground="{DynamicResource Fx.Chic.Title}"
-                                                  TextElement.FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" TextElement.FontSize="13"/>
+                                                  TextElement.FontFamily="{DynamicResource Fx.Font.Title}" TextElement.FontSize="13"/>
                             </StackPanel>
                             <ContentPresenter Margin="{TemplateBinding Padding}"/>
                         </DockPanel>
@@ -449,7 +449,7 @@
     <Style TargetType="DataGridColumnHeader">
         <Setter Property="Foreground" Value="#FF9FF4FF"/>
         <Setter Property="Background" Value="{DynamicResource Fx.Strip}"/>
-        <Setter Property="FontFamily" Value="Bahnschrift SemiBold, Bahnschrift, Segoe UI"/>
+        <Setter Property="FontFamily" Value="{DynamicResource Fx.Font.Title}"/>
         <Setter Property="FontSize" Value="11.5"/>
         <Setter Property="Template">
             <Setter.Value>

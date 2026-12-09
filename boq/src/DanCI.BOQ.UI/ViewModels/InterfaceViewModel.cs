@@ -45,6 +45,40 @@ namespace DanCI.BOQ.UI.ViewModels
         }
     }
 
+    /// <summary>Couleur d'accent proposee (0.207.0).</summary>
+    public sealed class AccentSwatch : ObservableObject
+    {
+        private bool isSelected;
+        public string Name { get; set; }
+        public string Color { get; set; }
+        public string Brush => "#FF" + Color.TrimStart('#');
+
+        public bool IsSelected
+        {
+            get => isSelected;
+            set => Set(ref isSelected, value);
+        }
+    }
+
+    /// <summary>Theme complet (fond + accent) en une carte (0.207.0).</summary>
+    public sealed class ThemeCard : ObservableObject
+    {
+        private bool isSelected;
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public string Background { get; set; }
+        public string Accent { get; set; }
+        public string BackgroundBrush => "#FF" + Background.TrimStart('#');
+        public string PanelBrush => "#FF" + BackgroundShades.Derive(Background).Panel2.TrimStart('#');
+        public string AccentBrush => "#FF" + Accent.TrimStart('#');
+
+        public bool IsSelected
+        {
+            get => isSelected;
+            set => Set(ref isSelected, value);
+        }
+    }
+
     /// <summary>
     /// Parametres > Interface : couleur de fond du logiciel (preference de l'utilisateur, tous projets).
     /// Changement visible tout de suite ; « Enregistrer » le garde pour les prochaines ouvertures.
@@ -53,12 +87,38 @@ namespace DanCI.BOQ.UI.ViewModels
     {
         private string background;
         private string style;
+        private string accent;
+        private string font;
         private string message = string.Empty;
         private bool isError;
 
         public InterfaceViewModel()
         {
             background = ThemeColors.Settings.Background;
+            accent = ThemeColors.Settings.Accent ?? InterfaceSettings.DefaultAccent;
+            font = ThemeColors.Settings.Font ?? InterfaceSettings.DefaultFont;
+            AccentSwatches = AccentShades.Presets.Select(p => new AccentSwatch { Name = p.Name, Color = p.Color }).ToList();
+            ThemeCards = AccentShades.Themes.Select(t => new ThemeCard { Name = t.Name, Description = t.Description, Background = t.Background, Accent = t.Accent }).ToList();
+            FontChoices = BuildFontChoices();
+            PickAccentCommand = new RelayCommand(p =>
+            {
+                if (p is AccentSwatch a)
+                {
+                    Accent = a.Color;
+                    Save();
+                }
+            });
+            PickThemeCommand = new RelayCommand(p =>
+            {
+                if (p is ThemeCard t)
+                {
+                    Background = t.Background;
+                    Accent = t.Accent;
+                    Style = InterfaceSettings.Futuristic;
+                    Save();
+                }
+            });
+            ResetFontCommand = new RelayCommand(_ => Font = InterfaceSettings.DefaultFont);
             style = ThemeColors.Settings.IsClassic ? InterfaceSettings.Classic : InterfaceSettings.Futuristic;
             SetStyleCommand = new RelayCommand(p =>
             {
@@ -80,12 +140,92 @@ namespace DanCI.BOQ.UI.ViewModels
             ResetCommand = new RelayCommand(_ =>
             {
                 Background = InterfaceSettings.DefaultBackground;
+                Accent = InterfaceSettings.DefaultAccent;
                 Style = InterfaceSettings.Futuristic;
                 Save();
             });
         }
 
         public IReadOnlyList<BackgroundSwatch> Swatches { get; }
+        public IReadOnlyList<AccentSwatch> AccentSwatches { get; }
+        public IReadOnlyList<ThemeCard> ThemeCards { get; }
+
+        /// <summary>Polices recommandees puis toutes les polices installees sur ce PC.</summary>
+        public IReadOnlyList<string> FontChoices { get; }
+
+        public ICommand PickAccentCommand { get; }
+        public ICommand PickThemeCommand { get; }
+        public ICommand ResetFontCommand { get; }
+
+        /// <summary>Couleur d'accent saisie (#RRGGBB).</summary>
+        public string Accent
+        {
+            get => accent;
+            set
+            {
+                if (Set(ref accent, value))
+                {
+                    Raise(nameof(AccentSampleBrush));
+                    MarkSelected();
+                }
+            }
+        }
+
+        public string AccentSampleBrush
+        {
+            get
+            {
+                string n = BackgroundShades.Normalize(accent);
+                return n == null ? "#FF3A3A3A" : "#FF" + n.TrimStart('#');
+            }
+        }
+
+        /// <summary>Police choisie : appliquee et enregistree des le choix dans la liste.</summary>
+        public string Font
+        {
+            get => font;
+            set
+            {
+                // Liste vide ou police absente : la liste peut renvoyer null, on garde le choix.
+                string f = FontSet.Clean(value);
+                if (f == null) return;
+                if (Set(ref font, f))
+                {
+                    Raise(nameof(FontPreview));
+                    Save();
+                }
+            }
+        }
+
+        /// <summary>Famille d'apercu de la police choisie.</summary>
+        public System.Windows.Media.FontFamily FontPreview => new System.Windows.Media.FontFamily(FontSet.For(font).Body);
+
+        private static IReadOnlyList<string> BuildFontChoices()
+        {
+            var list = new List<string>();
+            var installed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                foreach (System.Windows.Media.FontFamily f in System.Windows.Media.Fonts.SystemFontFamilies)
+                {
+                    string n = f.Source;
+                    if (!string.IsNullOrWhiteSpace(n) && !n.Contains("#")) installed.Add(n);
+                }
+            }
+            catch (Exception)
+            {
+                // Liste des polices illisible : on garde les recommandees.
+            }
+            foreach (string r in FontSet.Recommended)
+            {
+                if (installed.Count == 0 || installed.Contains(r) || r == InterfaceSettings.DefaultFont || r == "Bahnschrift Condensed") list.Add(r);
+            }
+            foreach (string n in installed.OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase))
+            {
+                if (!list.Contains(n, StringComparer.OrdinalIgnoreCase)) list.Add(n);
+            }
+            return list;
+        }
 
         /// <summary>Allume la teinte proposee qui correspond a la couleur saisie (aucune si personnalisee).</summary>
         private void MarkSelected()
@@ -94,6 +234,14 @@ namespace DanCI.BOQ.UI.ViewModels
             string n = (BackgroundShades.Normalize(background) ?? background ?? string.Empty).TrimStart('#');
             foreach (BackgroundSwatch sw in Swatches)
                 sw.IsSelected = string.Equals((sw.Color ?? string.Empty).TrimStart('#'), n, StringComparison.OrdinalIgnoreCase);
+            string a = (BackgroundShades.Normalize(accent) ?? accent ?? string.Empty).TrimStart('#');
+            if (AccentSwatches != null)
+                foreach (AccentSwatch sw in AccentSwatches)
+                    sw.IsSelected = string.Equals(sw.Color.TrimStart('#'), a, StringComparison.OrdinalIgnoreCase);
+            if (ThemeCards != null)
+                foreach (ThemeCard t in ThemeCards)
+                    t.IsSelected = string.Equals(t.Background.TrimStart('#'), n, StringComparison.OrdinalIgnoreCase) &&
+                                   string.Equals(t.Accent.TrimStart('#'), a, StringComparison.OrdinalIgnoreCase);
         }
         public ICommand PickCommand { get; }
         public ICommand PreviewCommand { get; }
@@ -160,8 +308,15 @@ namespace DanCI.BOQ.UI.ViewModels
                 Report(problem, true);
                 return false;
             }
+            string accentProblem = AccentShades.Validate(accent);
+            if (accentProblem != null)
+            {
+                Report(accentProblem, true);
+                return false;
+            }
             Background = BackgroundShades.Normalize(background);
-            ThemeColors.Preview(background, style);
+            Accent = BackgroundShades.Normalize(accent);
+            ThemeColors.Preview(background, style, accent, font);
             Report(IsClassic
                 ? "Style classique appliqué (fond clair, contrôles Windows). Le tableau de bord et le panneau Diagramme restent sombres."
                 : "Aperçu appliqué. Cliquez « Enregistrer » pour garder ce fond aux prochaines ouvertures.", false);
@@ -173,10 +328,10 @@ namespace DanCI.BOQ.UI.ViewModels
             if (!Preview()) return;
             try
             {
-                ThemeColors.Save(background, style);
+                ThemeColors.Save(background, style, accent, font);
                 Report(IsClassic
                     ? "Style classique enregistré (fond clair, comme les premières versions) : toutes les fenêtres DanCI BOQ, tous vos projets. Le tableau de bord et le panneau Diagramme restent sombres. Les couleurs des statuts et des lots déjà affichés s'ajustent à la prochaine ouverture de la fenêtre."
-                    : "Style futuriste enregistré, fond " + background + " : toutes les fenêtres DanCI BOQ, tous vos projets.", false);
+                    : "Style futuriste enregistré : fond " + background + ", accent " + accent + ", police " + font + ". Toutes les fenêtres DanCI BOQ, tous vos projets.", false);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {

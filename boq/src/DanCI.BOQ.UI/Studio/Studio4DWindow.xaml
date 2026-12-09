@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:DanCI.BOQ.UI.ViewModels"
         Title="DanCI — Studio 4D" Width="1240" Height="360" MinWidth="820" MinHeight="150"
-        WindowStartupLocation="Manual" ShowInTaskbar="False" FontSize="12"
+        WindowStartupLocation="Manual" ShowInTaskbar="False" FontSize="12" FontFamily="{DynamicResource Fx.Font.Base}"
         Background="#FF070D1A" Foreground="#FFE6EDF8">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
@@ -18,21 +18,21 @@
             <Setter Property="MinWidth" Value="92"/>
         </Style>
         <Style x:Key="CardCaption" TargetType="TextBlock">
-            <Setter Property="FontFamily" Value="Bahnschrift, Segoe UI"/>
+            <Setter Property="FontFamily" Value="{DynamicResource Fx.Font.Body}"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="Foreground" Value="#FF8FA6C8"/>
         </Style>
         <Style x:Key="CardValue" TargetType="TextBlock">
-            <Setter Property="FontFamily" Value="Bahnschrift SemiBold, Bahnschrift, Segoe UI"/>
+            <Setter Property="FontFamily" Value="{DynamicResource Fx.Font.Title}"/>
             <Setter Property="FontSize" Value="21"/>
         </Style>
         <Style x:Key="PanelTitle" TargetType="TextBlock">
-            <Setter Property="FontFamily" Value="Bahnschrift SemiBold, Bahnschrift, Segoe UI"/>
+            <Setter Property="FontFamily" Value="{DynamicResource Fx.Font.Title}"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Foreground" Value="#FFF2F6FF"/>
         </Style>
         <Style x:Key="SetLabel" TargetType="TextBlock">
-            <Setter Property="FontFamily" Value="Bahnschrift, Segoe UI"/>
+            <Setter Property="FontFamily" Value="{DynamicResource Fx.Font.Body}"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="Foreground" Value="#FF8FA6C8"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
@@ -137,10 +137,10 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center" MinWidth="190">
                     <StackPanel Orientation="Horizontal">
-                        <Border Width="3" Height="12" CornerRadius="1.5" Background="#FF00E5FF" Margin="0,0,7,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="Studio 4D · construction du bâtiment" FontFamily="Bahnschrift, Segoe UI" FontSize="12" Foreground="#FF8FA6C8"/>
+                        <Border Width="3" Height="12" CornerRadius="1.5" Background="{DynamicResource Fx.Accent}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Studio 4D · construction du bâtiment" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="12" Foreground="#FF8FA6C8"/>
                     </StackPanel>
-                    <TextBlock Text="{Binding DateText}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="25" Foreground="#FFF2F6FF" Margin="0,1,0,0"/>
+                    <TextBlock Text="{Binding DateText}" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="25" Foreground="#FFF2F6FF" Margin="0,1,0,0"/>
                     <TextBlock Text="{Binding DayText}" Foreground="#FF8FA6C8" FontSize="11"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="22,0" VerticalAlignment="Center">
@@ -180,15 +180,15 @@
                                 <TextBlock Text="{Binding RunningText}" Style="{StaticResource CardValue}" Foreground="#FFFFC24D"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Card}" BorderBrush="#FF00E5FF" MinWidth="120" Margin="0">
+                        <Border Style="{StaticResource Card}" BorderBrush="{DynamicResource Fx.Accent}" MinWidth="120" Margin="0">
                             <StackPanel>
                                 <TextBlock Text="Avancement (montant)" Style="{StaticResource CardCaption}"/>
-                                <TextBlock Text="{Binding PercentText}" Style="{StaticResource CardValue}" Foreground="#FF00E5FF"/>
+                                <TextBlock Text="{Binding PercentText}" Style="{StaticResource CardValue}" Foreground="{DynamicResource Fx.Accent}"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
                     <Border Height="4" Background="#FF1E2B45" HorizontalAlignment="Stretch" Margin="0,8,0,0" CornerRadius="2">
-                        <Border Width="{Binding PercentWidth}" HorizontalAlignment="Left" CornerRadius="2" Background="#FF00E5FF"/>
+                        <Border Width="{Binding PercentWidth}" HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource Fx.Accent}"/>
                     </Border>
                 </StackPanel>
             </Grid>
@@ -257,7 +257,7 @@
                     <Rectangle Width="300" Height="56" Fill="#FF0A1428" RadiusX="8" RadiusY="8" Stroke="#FF1A2A47" StrokeThickness="1"/>
                     <Line X1="0" Y1="19" X2="300" Y2="19" Stroke="#FF1E3A5F" StrokeThickness="0.6" StrokeDashArray="2 4"/><Line X1="0" Y1="37" X2="300" Y2="37" Stroke="#FF1E3A5F" StrokeThickness="0.6" StrokeDashArray="2 4"/>
                     <Polyline Points="{Binding SCurvePoints}" Stroke="#FF5F7AA0" StrokeThickness="1.5"/>
-                    <Polyline Points="{Binding SCurveDonePoints}" Stroke="#FF00E5FF" StrokeThickness="2.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    <Polyline Points="{Binding SCurveDonePoints}" Stroke="{DynamicResource Fx.Accent}" StrokeThickness="2.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                     <Line X1="{Binding ChartCursorX}" X2="{Binding ChartCursorX}" Y1="0" Y2="56" Stroke="#FFFFC24D" StrokeThickness="1.2" StrokeDashArray="3 2"/>
                     <Ellipse Width="9" Height="9" Fill="#FFFFC24D" Stroke="#FF0D1830" StrokeThickness="2" Canvas.Left="{Binding ChartCursorX}" Canvas.Top="{Binding ChartCursorY}" Margin="-3.5,-3.5,0,0"/>
                 </Canvas>
@@ -312,7 +312,7 @@
             <StackPanel>
                 <StackPanel Orientation="Horizontal">
                     <Border Width="440" BorderBrush="#FF22355A" BorderThickness="0,0,0,1" Background="#FF0D1830">
-                        <Grid Margin="6,0" TextElement.Foreground="#FF8FA6C8" TextElement.FontSize="11" TextElement.FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI">
+                        <Grid Margin="6,0" TextElement.Foreground="#FF8FA6C8" TextElement.FontSize="11" TextElement.FontFamily="{DynamicResource Fx.Font.Title}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="64"/><ColumnDefinition Width="64"/>
                             </Grid.ColumnDefinitions>
@@ -331,7 +331,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Width="{Binding Width}" Height="22" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1,0,0,1">
-                                        <TextBlock Text="{Binding Label}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="11.5" Foreground="#FFDCE8F8" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Label}" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="11.5" Foreground="#FFDCE8F8" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -356,8 +356,8 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Grid Height="26" x:Name="RowRoot" Background="Transparent">
-                                    <Border Visibility="{Binding IsHeader, Converter={StaticResource BoolToVis}}" BorderBrush="#FF00E5FF" BorderThickness="3,0,0,0" Margin="0,3,0,1" CornerRadius="2,6,6,2" Background="#FF13254A">
-                                        <TextBlock Text="{Binding Title}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12" Foreground="#FFEAF6FF" VerticalAlignment="Center" Margin="10,0" TextTrimming="CharacterEllipsis"/>
+                                    <Border Visibility="{Binding IsHeader, Converter={StaticResource BoolToVis}}" BorderBrush="{DynamicResource Fx.Accent}" BorderThickness="3,0,0,0" Margin="0,3,0,1" CornerRadius="2,6,6,2" Background="#FF13254A">
+                                        <TextBlock Text="{Binding Title}" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12" Foreground="#FFEAF6FF" VerticalAlignment="Center" Margin="10,0" TextTrimming="CharacterEllipsis"/>
                                     </Border>
                                     <StackPanel Orientation="Horizontal" Visibility="{Binding IsSubTask, Converter={StaticResource BoolToVis}}" ToolTip="{Binding Tooltip}">
                                         <TextBlock Width="434" Margin="30,0,0,0" Text="{Binding Title}" FontSize="11" Foreground="{DynamicResource Fx.Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>

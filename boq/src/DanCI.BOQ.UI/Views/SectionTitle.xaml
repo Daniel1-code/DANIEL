@@ -23,8 +23,8 @@
                       Data="M0,7 L0,0 L7,0 M29,0 L36,0 L36,7 M36,29 L36,36 L29,36 M7,36 L0,36 L0,29"/>
             </Grid>
             <StackPanel VerticalAlignment="Center">
-                <TextBlock x:Name="TitleText" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
-                <TextBlock x:Name="SubtitleText" FontFamily="Bahnschrift, Segoe UI" FontSize="11" Foreground="{DynamicResource Fx.Muted}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="TitleText" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                <TextBlock x:Name="SubtitleText" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="11" Foreground="{DynamicResource Fx.Muted}" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
         </DockPanel>
         <Grid Height="3" Margin="0,7,0,0" ClipToBounds="True">

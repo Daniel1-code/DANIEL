@@ -335,9 +335,10 @@ namespace DanCI.BOQ.Export.Excel
 
             if (boq.SecondaryCurrency.HasValue && boq.TotalIncludingVatSecondary.HasValue && settings.ExchangeRate != null)
             {
-                bool toCdf = boq.Currency == Currency.USD;
+                // Multiplier si le devis est dans la devise de base du taux (1 USD = … CDF), diviser sinon.
+                bool toCdf = boq.Currency == settings.ExchangeRate.Base;
                 ws.Cell(r, 2).Value = "Soit TOTAL TTC en " + boq.SecondaryCurrency + " (taux " +
-                                      (settings.ExchangeRate.Date?.ToString("dd/MM/yyyy", Fr) ?? "non daté") + " : 1 USD = … CDF)";
+                                      (settings.ExchangeRate.Date?.ToString("dd/MM/yyyy", Fr) ?? "non daté") + " : 1 " + settings.ExchangeRate.Base + " = … " + settings.ExchangeRate.Quote + ")";
                 ws.Cell(r, 5).Value = settings.ExchangeRate.CdfPerUsd;
                 ws.Cell(r, 5).Style.NumberFormat.Format = "#,##0.####";
                 ws.Cell(r, 6).FormulaA1 = "ROUND(" + map.TotalIncludingVat + (toCdf ? "*" : "/") + "E" + r + "," + settings.AmountDecimals + ")";
@@ -1532,7 +1533,7 @@ namespace DanCI.BOQ.Export.Excel
                 Pair(ws, ref r, m.Designation, m.Percent.ToString("0.##", Fr) + " % sur " + (m.Base == MarkupBase.Travaux ? "le total des travaux" : "le cumul"));
             }
             Pair(ws, ref r, "Taux de change", s.ExchangeRate == null ? "Aucun" :
-                "1 USD = " + s.ExchangeRate.CdfPerUsd.ToString("N4", Fr) + " CDF, au " + (s.ExchangeRate.Date?.ToString("dd/MM/yyyy", Fr) ?? "(non daté)") +
+                s.ExchangeRate.Describe(Fr) + ", au " + (s.ExchangeRate.Date?.ToString("dd/MM/yyyy", Fr) ?? "(non daté)") +
                 " — " + s.ExchangeRate.Source + " (saisi manuellement)");
             if (cfg?.Prices != null)
             {

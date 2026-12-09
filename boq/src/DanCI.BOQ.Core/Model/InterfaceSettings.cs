@@ -27,6 +27,15 @@ namespace DanCI.BOQ.Core.Model
 
         public bool IsClassic => string.Equals(Style, Classic, StringComparison.OrdinalIgnoreCase);
 
+        public const string DefaultAccent = "#00E5FF";
+        public const string DefaultFont = "Bahnschrift";
+
+        /// <summary>0.207.0 : couleur d'accent #RRGGBB (titres, libelles, chiffres lumineux). Defaut : cyan neon.</summary>
+        public string Accent { get; set; } = DefaultAccent;
+
+        /// <summary>0.207.0 : police de l'interface (nom d'une police installee). Defaut : Bahnschrift.</summary>
+        public string Font { get; set; } = DefaultFont;
+
         public static InterfaceSettings Default() => new InterfaceSettings();
     }
 
@@ -81,6 +90,15 @@ namespace DanCI.BOQ.Core.Model
             new BackgroundPreset("Violet nuit", "#160C2A"),
             new BackgroundPreset("Vert forêt", "#0A2018"),
             new BackgroundPreset("Bordeaux", "#260B14"),
+            // 0.207.0 : nouvelles teintes.
+            new BackgroundPreset("Bleu pétrole", "#06202A"),
+            new BackgroundPreset("Sarcelle", "#062421"),
+            new BackgroundPreset("Indigo", "#0E0F33"),
+            new BackgroundPreset("Prune", "#200A22"),
+            new BackgroundPreset("Graphite", "#121417"),
+            new BackgroundPreset("Bleu acier", "#0F1C2B"),
+            new BackgroundPreset("Olive nuit", "#151A0B"),
+            new BackgroundPreset("Chocolat", "#1F130B"),
         };
 
         public static BackgroundShades Default { get; } = Derive(InterfaceSettings.DefaultBackground);
@@ -202,6 +220,189 @@ namespace DanCI.BOQ.Core.Model
         }
     }
 
+    /// <summary>Couleur d'accent proposee (toujours vive : lisible sur fond sombre).</summary>
+    public sealed class AccentPreset
+    {
+        public AccentPreset(string name, string color)
+        {
+            Name = name;
+            Color = color;
+        }
+
+        public string Name { get; }
+        public string Color { get; }
+    }
+
+    /// <summary>Theme complet en un clic : fond + accent.</summary>
+    public sealed class ThemePreset
+    {
+        public ThemePreset(string name, string description, string background, string accent)
+        {
+            Name = name;
+            Description = description;
+            Background = background;
+            Accent = accent;
+        }
+
+        public string Name { get; }
+        public string Description { get; }
+        public string Background { get; }
+        public string Accent { get; }
+    }
+
+    /// <summary>
+    /// Nuances d'une couleur d'accent (0.207.0) : couleur vive, libelles, texte doux, degrade des chiffres
+    /// lumineux. L'accent par defaut redonne exactement les couleurs d'origine.
+    /// </summary>
+    public sealed class AccentShades
+    {
+        /// <summary>Luminance minimale : en dessous, l'accent ne se lit plus sur fond sombre.</summary>
+        public const double MinLuminance = 0.12;
+
+        public string Main { get; private set; }
+        public string Label { get; private set; }
+        public string Soft { get; private set; }
+        public string HoloMid { get; private set; }
+        public bool IsDefault { get; private set; }
+
+        public static IReadOnlyList<AccentPreset> Presets { get; } = new[]
+        {
+            new AccentPreset("Cyan néon (défaut)", InterfaceSettings.DefaultAccent),
+            new AccentPreset("Bleu électrique", "#4DA3FF"),
+            new AccentPreset("Bleu glacier", "#BFE3FF"),
+            new AccentPreset("Turquoise", "#2DD4BF"),
+            new AccentPreset("Vert émeraude", "#21E6A1"),
+            new AccentPreset("Vert lime", "#A6FF3D"),
+            new AccentPreset("Or", "#FFC233"),
+            new AccentPreset("Orange", "#FF8A00"),
+            new AccentPreset("Corail", "#FF6B8B"),
+            new AccentPreset("Magenta", "#FF4FD8"),
+            new AccentPreset("Violet", "#B388FF"),
+            new AccentPreset("Argent", "#D6DEE8"),
+        };
+
+        public static IReadOnlyList<ThemePreset> Themes { get; } = new[]
+        {
+            new ThemePreset("Nuit néon", "Le thème d'origine", InterfaceSettings.DefaultBackground, InterfaceSettings.DefaultAccent),
+            new ThemePreset("Cyberpunk", "Indigo et magenta", "#0E0F33", "#FF4FD8"),
+            new ThemePreset("Matrice", "Noir et vert lime", "#000000", "#A6FF3D"),
+            new ThemePreset("Océan", "Bleu pétrole et turquoise", "#06202A", "#2DD4BF"),
+            new ThemePreset("Ébène et or", "Anthracite et or", "#16181D", "#FFC233"),
+            new ThemePreset("Braise", "Bordeaux et orange", "#260B14", "#FF8A00"),
+            new ThemePreset("Glacier", "Bleu marine et bleu glacier", "#0A1F3D", "#BFE3FF"),
+            new ThemePreset("Améthyste", "Violet nuit et violet", "#160C2A", "#B388FF"),
+            new ThemePreset("Forêt", "Vert forêt et émeraude", "#0A2018", "#21E6A1"),
+            new ThemePreset("Acier", "Graphite et argent", "#121417", "#D6DEE8"),
+            new ThemePreset("Rose nuit", "Prune et corail", "#200A22", "#FF6B8B"),
+            new ThemePreset("Électrique", "Ardoise et bleu électrique", "#1A2430", "#4DA3FF"),
+        };
+
+        public static AccentShades Default { get; } = Derive(InterfaceSettings.DefaultAccent);
+
+        public static AccentShades Derive(string accent)
+        {
+            string n = BackgroundShades.Normalize(accent);
+            if (n == null || Validate(n) != null || n == InterfaceSettings.DefaultAccent)
+            {
+                return new AccentShades { Main = "#00E5FF", Label = "#6FD3E6", Soft = "#BFEFFF", HoloMid = "#BDF6FF", IsDefault = true };
+            }
+            BackgroundShades.TryParse(n, out byte r, out byte g, out byte b);
+            return new AccentShades
+            {
+                Main = n,
+                Label = Mix(r, g, b, 0.30),
+                Soft = Mix(r, g, b, 0.72),
+                HoloMid = Mix(r, g, b, 0.70)
+            };
+        }
+
+        /// <summary>Null si l'accent convient ; sinon la raison, en francais.</summary>
+        public static string Validate(string accent)
+        {
+            if (!BackgroundShades.TryParse(accent, out byte r, out byte g, out byte b))
+            {
+                return "Couleur d'accent non reconnue : saisissez-la au format #RRGGBB (exemple : #FFC233).";
+            }
+            if (BackgroundShades.Luminance(r, g, b) < MinLuminance)
+            {
+                return "Couleur d'accent trop sombre : elle ne se lirait pas sur le fond. Choisissez une teinte plus vive.";
+            }
+            return null;
+        }
+
+        private static string Mix(byte r, byte g, byte b, double f) =>
+            "#" + ((byte)Math.Round(r + (255 - r) * f)).ToString("X2") + ((byte)Math.Round(g + (255 - g) * f)).ToString("X2") +
+            ((byte)Math.Round(b + (255 - b) * f)).ToString("X2");
+    }
+
+    /// <summary>
+    /// Familles de polices de l'interface (0.207.0) : titres, textes legers, texte courant, texte de base.
+    /// Chaque famille finit par « Segoe UI » : une police absente ne casse rien.
+    /// </summary>
+    public sealed class FontSet
+    {
+        public string Title { get; private set; }
+        public string Light { get; private set; }
+        public string Body { get; private set; }
+
+        /// <summary>Texte non style (champs, listes) ; null = police de Windows, comme avant.</summary>
+        public string Base { get; private set; }
+
+        /// <summary>Polices proposees en premier (presentes sur Windows 10/11 ou avec Office).</summary>
+        public static IReadOnlyList<string> Recommended { get; } = new[]
+        {
+            "Bahnschrift", "Bahnschrift Condensed", "Segoe UI", "Segoe UI Variable Display", "Calibri", "Candara", "Corbel",
+            "Century Gothic", "Franklin Gothic Medium", "Trebuchet MS", "Verdana", "Tahoma", "Arial", "Arial Nova",
+            "Georgia", "Cambria", "Constantia", "Palatino Linotype", "Consolas", "Cascadia Code", "Agency FB", "OCR A Extended"
+        };
+
+        public static FontSet For(string font)
+        {
+            string f = Clean(font);
+            if (f == null || string.Equals(f, InterfaceSettings.DefaultFont, StringComparison.OrdinalIgnoreCase))
+            {
+                return new FontSet
+                {
+                    Title = "Bahnschrift SemiBold, Bahnschrift, Segoe UI",
+                    Light = "Bahnschrift Light, Bahnschrift, Segoe UI Light",
+                    Body = "Bahnschrift, Segoe UI",
+                    Base = null
+                };
+            }
+            if (string.Equals(f, "Bahnschrift Condensed", StringComparison.OrdinalIgnoreCase))
+            {
+                return new FontSet
+                {
+                    Title = "Bahnschrift SemiBold Condensed, Bahnschrift Condensed, Segoe UI",
+                    Light = "Bahnschrift Light Condensed, Bahnschrift Condensed, Segoe UI Light",
+                    Body = "Bahnschrift Condensed, Segoe UI",
+                    Base = "Bahnschrift Condensed, Segoe UI"
+                };
+            }
+            return new FontSet
+            {
+                Title = f + " SemiBold, " + f + " Semibold, " + f + ", Segoe UI",
+                Light = f + " Light, " + f + ", Segoe UI Light",
+                Body = f + ", Segoe UI",
+                Base = f + ", Segoe UI"
+            };
+        }
+
+        /// <summary>Nom de police sans virgule ni caractere de controle ; null si vide.</summary>
+        public static string Clean(string font)
+        {
+            if (string.IsNullOrWhiteSpace(font)) return null;
+            var sb = new StringBuilder();
+            foreach (char ch in font.Trim())
+            {
+                if (ch == ',' || ch == ';' || char.IsControl(ch)) continue;
+                sb.Append(ch);
+            }
+            string t = sb.ToString().Trim();
+            return t.Length == 0 || t.Length > 80 ? null : t;
+        }
+    }
+
     public static class InterfaceSettingsStore
     {
         public const string FileName = "interface.json";
@@ -226,6 +427,8 @@ namespace DanCI.BOQ.Core.Model
             if (BackgroundShades.Validate(s.Background) != null) s.Background = InterfaceSettings.DefaultBackground;
             s.Style = s.IsClassic ? InterfaceSettings.Classic : InterfaceSettings.Futuristic;
             s.Background = BackgroundShades.Normalize(s.Background);
+            s.Accent = AccentShades.Validate(s.Accent) == null ? BackgroundShades.Normalize(s.Accent) : InterfaceSettings.DefaultAccent;
+            s.Font = FontSet.Clean(s.Font) ?? InterfaceSettings.DefaultFont;
             return s;
         }
 

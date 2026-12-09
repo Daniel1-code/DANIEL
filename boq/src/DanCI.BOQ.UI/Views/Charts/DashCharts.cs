@@ -701,7 +701,7 @@ namespace DanCI.BOQ.UI.Views.Charts
         protected FormattedText Num(string s, double size, Brush brush, bool bold = false, double maxWidth = 0)
         {
             var t = new FormattedText(s ?? string.Empty, Fr, FlowDirection.LeftToRight,
-                new Typeface(new FontFamily("Bahnschrift, Segoe UI"), FontStyles.Normal, bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal),
+                new Typeface(DanCI.BOQ.UI.Themes.ThemeColors.BodyFont, FontStyles.Normal, bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal),
                 size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
             if (maxWidth > 0)
             {

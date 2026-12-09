@@ -33,7 +33,10 @@ namespace DanCI.BOQ.Core.Pricing
             string link = whole > 0 && (main.EndsWith("million", StringComparison.Ordinal) || main.EndsWith("millions", StringComparison.Ordinal) ||
                                         main.EndsWith("milliard", StringComparison.Ordinal) || main.EndsWith("milliards", StringComparison.Ordinal))
                 ? " de " : " ";
-            string text = main + link + (whole > 1 ? many : one);
+            string unit = whole > 1 ? many : one;
+            // « un million d'euros » (elision devant une voyelle).
+            if (link == " de " && unit.Length > 0 && "aeiouyéèêàâîôûœAEIOUYÉ".IndexOf(unit[0]) >= 0) link = " d'";
+            string text = main + (link == " d'" ? " d'" : link) + unit;
             if (cents > 0)
             {
                 text += " et " + Number(cents) + " " + (cents > 1 ? subMany : subOne);
@@ -45,9 +48,11 @@ namespace DanCI.BOQ.Core.Pricing
         public static string Sentence(decimal amount, Currency currency) =>
             "Arrêté le présent devis à la somme de : " + Capitalize(Format(amount, currency)) + " toutes taxes comprises.";
 
-        private static (string, string, string, string) Names(Currency c) => c == Currency.CDF
-            ? ("franc congolais", "francs congolais", "centime", "centimes")
-            : ("dollar américain", "dollars américains", "cent", "cents");
+        private static (string, string, string, string) Names(Currency c)
+        {
+            CurrencyInfo i = CurrencyCatalog.Get(c);
+            return (i.Name, i.Plural, i.Sub, i.SubPlural);
+        }
 
         /// <summary>Entier positif en lettres.</summary>
         public static string Number(long n)

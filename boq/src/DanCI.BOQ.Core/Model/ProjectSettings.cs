@@ -96,7 +96,7 @@ namespace DanCI.BOQ.Core.Model
                 VatPercent = s.VatPercent,
                 Markups = (s.Markups ?? new List<Markup>()).Select(m => new Markup { Code = m.Code, Designation = m.Designation, Percent = m.Percent, Base = m.Base }).ToList(),
                 SecondaryCurrency = s.SecondaryCurrency,
-                ExchangeRate = s.ExchangeRate == null ? null : new ExchangeRate { CdfPerUsd = s.ExchangeRate.CdfPerUsd, Date = s.ExchangeRate.Date, Source = s.ExchangeRate.Source },
+                ExchangeRate = s.ExchangeRate?.Clone(),
                 Presentation = s.Presentation
             };
         }

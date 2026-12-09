@@ -80,12 +80,12 @@
         <StackPanel DockPanel.Dock="Top">
             <!-- 0.186.0 : en-tete sobre (filet cyan, titre Bahnschrift sans halo), modes en pastilles, lignes en cartes. -->
             <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
-                <Border Width="3" Height="12" CornerRadius="1.5" Background="#FF00E5FF" Margin="0,0,7,0" VerticalAlignment="Center"/>
-                <TextBlock Text="Diagramme DanCI" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" Foreground="#FF8FA6C8"/>
+                <Border Width="3" Height="12" CornerRadius="1.5" Background="{DynamicResource Fx.Accent}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                <TextBlock Text="Diagramme DanCI" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="11.5" Foreground="#FF8FA6C8"/>
             </StackPanel>
-            <TextBlock Text="{Binding Title}" Foreground="#FFF2F6FF" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="16" TextWrapping="Wrap"/>
+            <TextBlock Text="{Binding Title}" Foreground="#FFF2F6FF" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="16" TextWrapping="Wrap"/>
             <TextBlock Text="{Binding TotalText}" Foreground="#FF8FA6C8" FontSize="11.5" Margin="0,2,0,10"/>
-            <TextBlock Text="Afficher" FontFamily="Bahnschrift, Segoe UI" FontSize="11" Foreground="#FF8FA6C8" Margin="1,0,0,4"/>
+            <TextBlock Text="Afficher" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="11" Foreground="#FF8FA6C8" Margin="1,0,0,4"/>
             <WrapPanel Margin="0,0,0,0">
                 <Button Style="{StaticResource Seg}" Content="Par lot" Tag="{Binding IsLotMode}" Command="{Binding SetModeCommand}" CommandParameter="lot"/>
                 <Button Style="{StaticResource Seg}" Content="Par statut" Tag="{Binding IsStatusMode}" Command="{Binding SetModeCommand}" CommandParameter="statut"/>
@@ -105,7 +105,7 @@
                       Visibility="{Binding IsMaterialMode, Converter={StaticResource BoolToVis}}"
                       ToolTip="Matériaux d'un seul niveau, ou de tous les niveaux (une rangée 3D par niveau)."/>
             <StackPanel Margin="0,0,0,8" Visibility="{Binding IsPlanningMode, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="{Binding DateText}" Foreground="#FFF2F6FF" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="15" Margin="0,0,0,4"/>
+                <TextBlock Text="{Binding DateText}" Foreground="#FFF2F6FF" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="15" Margin="0,0,0,4"/>
                 <Slider Minimum="0" Maximum="{Binding MaxDay}" Value="{Binding Day, Mode=TwoWay}" IsSnapToTickEnabled="True" TickFrequency="1"
                         SmallChange="1" LargeChange="6" Margin="0,0,0,6"
                         ToolTip="Date de la simulation : la vue 3D isole ce qui est construit à cette date."/>
@@ -113,7 +113,7 @@
                     <Button Style="{StaticResource Act}" BorderBrush="#FF21E6A1" Content="◀◀ semaine" Command="{Binding StepCommand}" CommandParameter="-"/>
                     <Button Style="{StaticResource Act}" BorderBrush="#FF21E6A1" Content="{Binding PlayLabel}" Command="{Binding PlayCommand}"/>
                     <Button Style="{StaticResource Act}" BorderBrush="#FF21E6A1" Content="semaine ▶▶" Command="{Binding StepCommand}" CommandParameter="+"/>
-                    <Button Style="{StaticResource Act}" BorderBrush="#FF00E5FF" Content="Voir à cette date" Command="{Binding ShowDateCommand}"/>
+                    <Button Style="{StaticResource Act}" BorderBrush="{DynamicResource Fx.Accent}" Content="Voir à cette date" Command="{Binding ShowDateCommand}"/>
                 </WrapPanel>
                 <TextBlock Text="Lancez l'analyse dans Métré &amp; BOQ : le planning est calculé à partir du BOQ par niveau." Foreground="#FFFFC233" TextWrapping="Wrap">
                     <TextBlock.Style>
@@ -126,7 +126,7 @@
                 </TextBlock>
             </StackPanel>
             <WrapPanel Margin="0,0,0,8" Visibility="{Binding HasMetrics, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="Hauteur" FontFamily="Bahnschrift, Segoe UI" FontSize="11" Foreground="#FF8FA6C8" VerticalAlignment="Center" Margin="1,0,8,5"/>
+                <TextBlock Text="Hauteur" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="11" Foreground="#FF8FA6C8" VerticalAlignment="Center" Margin="1,0,8,5"/>
                 <Button Style="{StaticResource Seg}" Content="Montant" Tag="{Binding IsAmountMetric}" Command="{Binding SetMetricCommand}" CommandParameter="montant"
                         Visibility="{Binding HasAmountMetric, Converter={StaticResource BoolToVis}}"/>
                 <Button Style="{StaticResource Seg}" Content="Éléments" Tag="{Binding IsElementsMetric}" Command="{Binding SetMetricCommand}" CommandParameter="elements"/>
@@ -144,7 +144,7 @@
                 <TextBlock Text="Barres 3D dans la vue (temporaire)" Foreground="#FF21E6A1"/>
             </CheckBox>
             <WrapPanel>
-                <Button Style="{StaticResource Act}" BorderBrush="#FF00E5FF" Content="Afficher tout" Command="{Binding ResetCommand}"
+                <Button Style="{StaticResource Act}" BorderBrush="{DynamicResource Fx.Accent}" Content="Afficher tout" Command="{Binding ResetCommand}"
                         ToolTip="Annule l'isolement temporaire de la vue active."/>
                 <Button Style="{StaticResource Act}" BorderBrush="#FFFF8A00" Content="Colorer la vue 3D…" Command="{Binding ColorizeCommand}"
                         ToolTip="Crée ou met à jour la vue « DanCI — BOQ par … » aux couleurs du diagramme. Modifie le modèle (une vue) : confirmation demandée."/>
@@ -185,13 +185,13 @@
                                             <Border DockPanel.Dock="Left" Width="20" Height="20" CornerRadius="10" Background="{Binding Color}" Margin="0,0,8,0" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Position}" Foreground="#FF070D1A" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding ShareText}" Foreground="{Binding Color}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="14" Margin="8,0,0,0" VerticalAlignment="Center"/>
-                                            <TextBlock Text="{Binding Label}" Foreground="#FFF2F6FF" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding ShareText}" Foreground="{Binding Color}" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="14" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding Label}" Foreground="#FFF2F6FF" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                         </DockPanel>
                                         <TextBlock Text="{Binding Designation}" Foreground="#FFB9C8DE" FontSize="11" TextTrimming="CharacterEllipsis" Margin="28,1,0,0"/>
                                         <!-- Mini-Gantt de la simulation 4D : barre de la tache sur toute la duree du chantier, part realisee, ligne de date. -->
                                         <DockPanel Margin="28,5,0,0" Visibility="{Binding IsTimeline, Converter={StaticResource BoolToVis}}">
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding ValueText}" Foreground="#FFE6EDF8" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding ValueText}" Foreground="#FFE6EDF8" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="11.5" Margin="8,0,0,0" VerticalAlignment="Center"/>
                                             <Canvas Width="200" Height="12" HorizontalAlignment="Left" Background="#FF14223F" ClipToBounds="True">
                                                 <Border Canvas.Left="{Binding TimelineLeft}" Canvas.Top="2" Width="{Binding TimelineWidth}" Height="8" CornerRadius="3"
                                                         Background="{Binding Color}" Opacity="0.45"/>
@@ -201,7 +201,7 @@
                                             </Canvas>
                                         </DockPanel>
                                         <DockPanel Margin="28,5,0,0" Visibility="{Binding IsBarChart, Converter={StaticResource BoolToVis}}">
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding ValueText}" Foreground="#FFE6EDF8" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding ValueText}" Foreground="#FFE6EDF8" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="11.5" Margin="8,0,0,0" VerticalAlignment="Center"/>
                                             <Border Height="6" Background="#FF1E2B45" CornerRadius="3" HorizontalAlignment="Left" Width="200" VerticalAlignment="Center">
                                                 <Border Height="6" Width="{Binding BarWidth}" Background="{Binding Color}" CornerRadius="3" HorizontalAlignment="Left"/>
                                             </Border>

@@ -556,7 +556,7 @@ namespace DanCI.BOQ.UI.ViewModels
     public sealed class ManualLineRow : Mvvm.ObservableObject
     {
         public static readonly string[] UnitChoices = { "Ff", "U", "ml", "m²", "m³", "kg", "t" };
-        public static readonly string[] CurrencyChoices = { "USD", "CDF" };
+        public static readonly string[] CurrencyChoices = DanCI.BOQ.Core.Pricing.CurrencyCatalog.All.Select(c => c.Code.ToString()).ToArray();
 
         public string Lot { get; set; } = "00";
         public string Code { get; set; }
@@ -587,7 +587,7 @@ namespace DanCI.BOQ.UI.ViewModels
             Unit = BoqUnits.TryParse(Unit, out BoqUnit u) ? u : BoqUnit.LumpSum,
             Quantity = Quantity,
             UnitPrice = UnitPrice,
-            Currency = Currency == "CDF" ? DanCI.BOQ.Core.Pricing.Currency.CDF : DanCI.BOQ.Core.Pricing.Currency.USD,
+            Currency = DanCI.BOQ.Core.Pricing.CurrencyCatalog.TryParse(Currency, out DanCI.BOQ.Core.Pricing.Currency cur) ? cur : DanCI.BOQ.Core.Pricing.Currency.USD,
             Justification = Justification
         };
     }

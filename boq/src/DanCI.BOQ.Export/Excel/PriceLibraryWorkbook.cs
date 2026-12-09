@@ -130,9 +130,9 @@ namespace DanCI.BOQ.Export.Excel
                         continue;
                     }
                     string currency = row.Cell(7).GetString().Trim().ToUpperInvariant();
-                    if (currency != "USD" && currency != "CDF")
+                    if (!CurrencyCatalog.TryParse(currency, out Currency cur) || currency.Length != 3)
                     {
-                        issues.Add(new BoqIssue(IssueSeverity.Error, "PRIX_DEVISE", where + " : devise « " + currency + " » (USD ou CDF attendu).") { File = path });
+                        issues.Add(new BoqIssue(IssueSeverity.Error, "PRIX_DEVISE", where + " : devise « " + currency + " » inconnue (code ISO à 3 lettres attendu : USD, CDF, EUR, XAF…).") { File = path });
                         continue;
                     }
                     var entry = new PriceEntry
@@ -141,7 +141,7 @@ namespace DanCI.BOQ.Export.Excel
                         Designation = row.Cell(2).GetString(),
                         Unit = unit,
                         UnitPrice = pu,
-                        Currency = currency == "CDF" ? Currency.CDF : Currency.USD,
+                        Currency = cur,
                         Date = ReadDate(row.Cell(8)),
                         Source = NullIfEmpty(row.Cell(9).GetString()),
                         TypeName = Patterns(row.Cell(4).GetString()),

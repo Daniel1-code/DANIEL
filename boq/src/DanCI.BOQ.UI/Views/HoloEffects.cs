@@ -55,7 +55,7 @@ namespace DanCI.BOQ.UI.Views
                         new GradientStop(Color.FromRgb(0xE6, 0xF6, 0xFF), 0.0),
                         new GradientStop(Color.FromRgb(0xE6, 0xF6, 0xFF), 0.38),
                         new GradientStop(Color.FromRgb(0xFF, 0xFF, 0xFF), 0.47),
-                        new GradientStop(Color.FromRgb(0x7F, 0xF3, 0xFF), 0.5),
+                        new GradientStop(DanCI.BOQ.UI.Themes.ThemeColors.Accent.IsDefault ? Color.FromRgb(0x7F, 0xF3, 0xFF) : DanCI.BOQ.UI.Themes.ThemeColors.Color(DanCI.BOQ.UI.Themes.ThemeColors.Accent.Label), 0.5),
                         new GradientStop(Color.FromRgb(0xB9, 0xA6, 0xFF), 0.54),
                         new GradientStop(Color.FromRgb(0xE6, 0xF6, 0xFF), 0.63),
                         new GradientStop(Color.FromRgb(0xE6, 0xF6, 0xFF), 1.0)

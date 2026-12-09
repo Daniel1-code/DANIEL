@@ -273,11 +273,10 @@ namespace DanCI.BOQ.UI.ViewModels
         public ProjectInfo Revit => revit;
 
         // ------------------------------------------------------------ devis
-        public IReadOnlyList<Choice<Currency>> Currencies { get; } = new[] { new Choice<Currency>(Currency.USD, "USD"), new Choice<Currency>(Currency.CDF, "CDF") };
-        public IReadOnlyList<Choice<Currency?>> SecondaryCurrencies { get; } = new[]
-        {
-            new Choice<Currency?>(null, "(aucune)"), new Choice<Currency?>(Currency.USD, "USD"), new Choice<Currency?>(Currency.CDF, "CDF")
-        };
+        /// <summary>0.207.0 : toutes les devises du monde (USD et CDF en tete), « EUR — euro ».</summary>
+        public IReadOnlyList<Choice<Currency>> Currencies { get; } = CurrencyCatalog.All.Select(c => new Choice<Currency>(c.Code, c.Label)).ToList();
+        public IReadOnlyList<Choice<Currency?>> SecondaryCurrencies { get; } =
+            new[] { new Choice<Currency?>(null, "(aucune)") }.Concat(CurrencyCatalog.All.Select(c => new Choice<Currency?>(c.Code, c.Label))).ToList();
         public IReadOnlyList<Choice<MarkupBase>> MarkupBases => MarkupBaseChoices;
 
         /// <summary>Statiques : les colonnes de DataGrid ne voient pas le DataContext de la fenetre.</summary>
@@ -285,7 +284,7 @@ namespace DanCI.BOQ.UI.ViewModels
         {
             new Choice<MarkupBase>(MarkupBase.Travaux, "sur les travaux"), new Choice<MarkupBase>(MarkupBase.Cumul, "en cascade (cumul)")
         };
-        public static IReadOnlyList<Currency> PriceCurrencies { get; } = new[] { Currency.USD, Currency.CDF };
+        public static IReadOnlyList<Currency> PriceCurrencies { get; } = CurrencyCatalog.All.Select(c => c.Code).ToList();
         public IReadOnlyList<Choice<CoverTheme>> Themes { get; } = new[]
         {
             new Choice<CoverTheme>(CoverTheme.Futuriste, "Futuriste (fond nuit, cyan et orange)"),
@@ -299,7 +298,26 @@ namespace DanCI.BOQ.UI.ViewModels
         private string estimateOrigin;
 
         public Currency Currency { get => currency; set => Set(ref currency, value); }
-        public Currency? SecondaryCurrency { get => secondaryCurrency; set => Set(ref secondaryCurrency, value); }
+        public Currency? SecondaryCurrency
+        {
+            get => secondaryCurrency;
+            set
+            {
+                if (Set(ref secondaryCurrency, value) && value.HasValue && value != Currency && string.IsNullOrWhiteSpace(rate))
+                {
+                    // Aucun taux saisi : on propose « 1 [devise du devis] = … [devise secondaire] ».
+                    RateBase = Currency;
+                    RateQuote = value.Value;
+                }
+            }
+        }
+
+        private Currency rateBase = Currency.USD;
+        private Currency rateQuote = Currency.CDF;
+
+        /// <summary>Taux : « 1 [RateBase] = [Rate] [RateQuote] » (USD et CDF par defaut, comme avant).</summary>
+        public Currency RateBase { get => rateBase; set => Set(ref rateBase, value); }
+        public Currency RateQuote { get => rateQuote; set => Set(ref rateQuote, value); }
         public string VatPercent { get => vatPercent; set => Set(ref vatPercent, value); }
         public string Rate { get => rate; set => Set(ref rate, value); }
         public DateTime? RateDate { get => rateDate; set => Set(ref rateDate, value); }
@@ -842,6 +860,8 @@ namespace DanCI.BOQ.UI.ViewModels
             SecondaryCurrency = e.SecondaryCurrency;
             VatPercent = NumberInput.Format(e.VatPercent);
             Rate = NumberInput.Format(e.ExchangeRate?.CdfPerUsd);
+            RateBase = e.ExchangeRate?.Base ?? Currency.USD;
+            RateQuote = e.ExchangeRate?.Quote ?? Currency.CDF;
             RateDate = e.ExchangeRate?.Date;
             RateSource = e.ExchangeRate?.Source;
             Markups.Clear();
@@ -907,11 +927,17 @@ namespace DanCI.BOQ.UI.ViewModels
             }
             if (!NumberInput.TryParse(Rate, out decimal? r))
             {
-                errors.Add("Taux de change « " + Rate + " » : nombre attendu (CDF pour 1 USD).");
+                errors.Add("Taux de change « " + Rate + " » : nombre attendu (" + RateQuote + " pour 1 " + RateBase + ").");
             }
             else if (r.HasValue)
             {
-                e.ExchangeRate = new ExchangeRate { CdfPerUsd = r.Value, Date = RateDate, Source = Clean(RateSource) };
+                // USD et CDF ne sont pas ecrits (fichier identique a celui des versions precedentes).
+                e.ExchangeRate = new ExchangeRate
+                {
+                    CdfPerUsd = r.Value, Date = RateDate, Source = Clean(RateSource),
+                    From = RateBase == Currency.USD ? (Currency?)null : RateBase,
+                    To = RateQuote == Currency.CDF ? (Currency?)null : RateQuote
+                };
             }
             foreach (MarkupRow m in Markups)
             {

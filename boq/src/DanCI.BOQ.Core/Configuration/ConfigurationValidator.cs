@@ -264,7 +264,7 @@ namespace DanCI.BOQ.Core.Configuration
             {
                 if (s.ExchangeRate.CdfPerUsd <= 0m)
                 {
-                    issues.Add(Error(file, "TAUX_INVALIDE", "Taux de change USD/CDF nul ou négatif."));
+                    issues.Add(Error(file, "TAUX_INVALIDE", "Taux de change " + s.ExchangeRate.Base + "/" + s.ExchangeRate.Quote + " nul ou négatif."));
                 }
                 if (s.ExchangeRate.Date == null)
                 {
@@ -274,6 +274,16 @@ namespace DanCI.BOQ.Core.Configuration
             if (s.SecondaryCurrency.HasValue && s.SecondaryCurrency != s.Currency && s.ExchangeRate == null)
             {
                 issues.Add(Error(file, "TAUX_ABSENT", "Devise secondaire demandée sans taux de change."));
+            }
+            else if (s.SecondaryCurrency.HasValue && s.SecondaryCurrency != s.Currency && s.ExchangeRate.CdfPerUsd > 0m &&
+                     !s.ExchangeRate.CanConvert(s.Currency, s.SecondaryCurrency.Value))
+            {
+                issues.Add(Error(file, "TAUX_DEVISES", "Devise secondaire " + s.SecondaryCurrency + " : le taux saisi (1 " + s.ExchangeRate.Base + " = … " +
+                                                       s.ExchangeRate.Quote + ") ne relie pas " + s.Currency + " et " + s.SecondaryCurrency + "."));
+            }
+            if (s.ExchangeRate != null && s.ExchangeRate.Base == s.ExchangeRate.Quote)
+            {
+                issues.Add(Error(file, "TAUX_DEVISES", "Taux de change : la devise de base et la devise cotée sont identiques."));
             }
             if (s.QuantityDecimals < 0 || s.QuantityDecimals > 6 || s.AmountDecimals < 0 || s.AmountDecimals > 4)
             {

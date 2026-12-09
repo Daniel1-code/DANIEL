@@ -1527,6 +1527,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "Onglet BOQ : glissez la barre entre « Bordereau » et « Détail du métré » pour agrandir l'un ou l'autre ; les bords des colonnes se glissent aussi pour les élargir.");
                 Bullets(col, "Style futuriste : le tableau de bord a un en-tête holographique et des titres de section animés. Paramètres › Interface › style classique pour un affichage sobre.");
                 Bullets(col, "Style futuriste : tous les onglets ont le même habillage (cadres lumineux à la couleur de l'onglet, titres holographiques, tableaux néon).");
+                Bullets(col, "Paramètres › Interface : thèmes complets en un clic, couleur d'accent, police de l'interface (aperçu immédiat, enregistré sur ce PC). Paramètres › Devis : toutes les devises du monde et un taux « 1 [devise] = [taux] [devise] » daté.");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,

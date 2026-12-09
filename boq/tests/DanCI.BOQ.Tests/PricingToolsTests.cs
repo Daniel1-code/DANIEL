@@ -97,7 +97,7 @@ namespace DanCI.BOQ.Tests
             using (var wb = new XLWorkbook(path))
             {
                 IXLRow row = wb.Worksheet(PriceLibraryWorkbook.Sheet).Row(8);
-                row.Cell(6).Value = 10; row.Cell(7).Value = "EUR";
+                row.Cell(6).Value = 10; row.Cell(7).Value = "XYZ";   // 0.207.0 : EUR est maintenant accepté ; XYZ n'existe pas.
                 wb.Save();
             }
             var issues = new List<BoqIssue>();

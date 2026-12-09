@@ -4138,6 +4138,13 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.206.0 — Correction : la fenêtre DanCI s'ouvre de nouveau.** Depuis 0.202.0, l'anneau d'orbite autour de la note de santé faisait échouer l'ouverture de la fenêtre (autotest : « Fenêtre Métré & BOQ — NullReferenceException »). L'anneau préparait ses calques trop tard. C'est corrigé ; le reste est inchangé.
 
+**Version 0.207.0 — toutes les devises, thèmes de couleurs, choix de la police.**
+- **Devises** : le devis, la devise secondaire, les prix de la bibliothèque et les forfaits acceptent maintenant toutes les devises du monde (156 codes ISO : USD, CDF, EUR, XAF, XOF, ZAR, GBP…). Les listes affichent « EUR — euro » ; tapez les premières lettres du code pour aller vite. Le montant en lettres suit la devise (« un million d'euros », « mille francs CFA (BCEAO) »).
+- **Taux de change** : « 1 [devise] = [taux] [devise] », daté, saisi à la main, pour n'importe quelle paire. Les projets existants gardent « 1 USD = … CDF » et leur fichier ne change pas.
+- **Thèmes complets** (Paramètres › Interface) : 12 thèmes en un clic (Cyberpunk, Matrice, Océan, Ébène et or, Braise, Glacier…), 8 nouveaux fonds et 12 couleurs d'accent, ou un accent personnalisé (#RRGGBB, les teintes trop sombres sont refusées).
+- **Police de l'interface** : choisie parmi les polices recommandées ou toutes celles installées sur le PC, avec aperçu ; s'applique tout de suite à la fenêtre, au tableau de bord et au Studio 4D. Le PDF, Word et Excel gardent leurs polices.
+- Par défaut (cyan néon, Bahnschrift, USD/CDF), l'affichage et les calculs sont identiques à la version précédente. **Non vérifié dans Revit.**
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

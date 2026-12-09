@@ -612,7 +612,7 @@ namespace DanCI.BOQ.Core.Engine
                 if (e != null)
                 {
                     if (e.Currency == settings.Currency) part.UnitPrice = e.UnitPrice;
-                    else if (settings.ExchangeRate != null && settings.ExchangeRate.CdfPerUsd > 0m) part.UnitPrice = settings.ExchangeRate.Convert(e.UnitPrice, e.Currency, settings.Currency);
+                    else if (settings.ExchangeRate != null && settings.ExchangeRate.CanConvert(e.Currency, settings.Currency)) part.UnitPrice = settings.ExchangeRate.Convert(e.UnitPrice, e.Currency, settings.Currency);
                 }
                 if (!part.UnitPrice.HasValue) missing.Add(part.Label);
                 parts.Add(part);
@@ -740,10 +740,10 @@ namespace DanCI.BOQ.Core.Engine
             decimal pu = unitPrice;
             if (currency != settings.Currency)
             {
-                if (settings.ExchangeRate == null || settings.ExchangeRate.CdfPerUsd <= 0m)
+                if (settings.ExchangeRate == null || !settings.ExchangeRate.CanConvert(currency, settings.Currency))
                 {
                     result.Issues.Add(new BoqIssue(IssueSeverity.Error, "TAUX_ABSENT",
-                        "Prix de " + line.Code + " en " + currency + ", devis en " + settings.Currency + ", sans taux de change : montant laissé vide.")
+                        "Prix de " + line.Code + " en " + currency + ", devis en " + settings.Currency + ", sans taux de change " + currency + "/" + settings.Currency + " : montant laissé vide.")
                     { ArticleCode = line.Code });
                     return;
                 }
@@ -779,7 +779,8 @@ namespace DanCI.BOQ.Core.Engine
             result.Vat = Round(running * settings.VatPercent / 100m, d);
             result.TotalIncludingVat = result.TotalExcludingVat + result.Vat;
 
-            if (settings.SecondaryCurrency.HasValue && settings.SecondaryCurrency != settings.Currency && settings.ExchangeRate != null)
+            if (settings.SecondaryCurrency.HasValue && settings.SecondaryCurrency != settings.Currency && settings.ExchangeRate != null &&
+                settings.ExchangeRate.CanConvert(settings.Currency, settings.SecondaryCurrency.Value))
             {
                 result.TotalIncludingVatSecondary = Round(
                     settings.ExchangeRate.Convert(result.TotalIncludingVat, settings.Currency, settings.SecondaryCurrency.Value), d);
@@ -816,15 +817,16 @@ namespace DanCI.BOQ.Core.Engine
         private static void CheckCurrencies(BoqConfiguration configuration, List<BoqIssue> issues)
         {
             EstimateSettings s = configuration.Settings ?? new EstimateSettings();
-            if (s.ExchangeRate != null || configuration.Prices == null)
+            if (configuration.Prices == null)
             {
                 return;
             }
-            foreach (PriceEntry p in configuration.Prices.Prices.Where(p => p.Currency != s.Currency))
+            foreach (PriceEntry p in configuration.Prices.Prices.Where(p => p.Currency != s.Currency &&
+                                                                           (s.ExchangeRate == null || (s.ExchangeRate.CdfPerUsd > 0m && !s.ExchangeRate.CanConvert(p.Currency, s.Currency)))))
             {
                 issues.Add(new BoqIssue(IssueSeverity.Error, "TAUX_ABSENT",
                     "Prix " + p.Code + " en " + p.Currency + " alors que le devis est en " + s.Currency +
-                    " et qu'aucun taux de change n'est saisi.")
+                    (s.ExchangeRate == null ? " et qu'aucun taux de change n'est saisi." : " et que le taux saisi (1 " + s.ExchangeRate.Base + " = … " + s.ExchangeRate.Quote + ") ne relie pas ces deux devises."))
                 { File = BoqConfiguration.PricesFileName, ArticleCode = p.Code });
             }
         }
