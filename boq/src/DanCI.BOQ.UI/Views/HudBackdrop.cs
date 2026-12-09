@@ -24,6 +24,13 @@ namespace DanCI.BOQ.UI.Views
         private readonly System.Windows.Shapes.Path aurora1, aurora2;
         private readonly TranslateTransform drift1 = new TranslateTransform(), drift2 = new TranslateTransform();
         private const int MoteCount = 42;
+        // 0.196.0 : projecteur doux qui suit la souris derriere les panneaux.
+        private readonly Ellipse spot;
+        private readonly TranslateTransform spotAt = new TranslateTransform();
+        private Window host;
+        private Point lastSpot = new Point(-1000, -1000);
+        private bool spotOn;
+        private const double SpotSize = 760;
 
         private static bool Light => DanCI.BOQ.UI.Themes.ThemeColors.IsClassic;
 
@@ -56,7 +63,36 @@ namespace DanCI.BOQ.UI.Views
             Children.Add(aurora1);
             Children.Add(aurora2);
             Children.Add(motes);
+            spot = new Ellipse
+            {
+                Width = SpotSize, Height = SpotSize, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+                IsHitTestVisible = false, Opacity = 0, RenderTransform = spotAt,
+                Fill = new RadialGradientBrush
+                {
+                    GradientStops =
+                    {
+                        new GradientStop(Color.FromArgb(46, 0x22, 0xE4, 0xFF), 0),
+                        new GradientStop(Color.FromArgb(18, 0x8B, 0x6C, 0xFF), 0.45),
+                        new GradientStop(Color.FromArgb(0, 0x8B, 0x6C, 0xFF), 1)
+                    }
+                }
+            };
+            Children.Add(spot);
             Children.Add(band);
+            Loaded += (s, e) =>
+            {
+                try
+                {
+                    host = Window.GetWindow(this);
+                    if (host != null) { host.PreviewMouseMove += OnPointer; host.MouseLeave += OnPointerLeave; }
+                }
+                catch (Exception) { }
+            };
+            Unloaded += (s, e) =>
+            {
+                if (host != null) { host.PreviewMouseMove -= OnPointer; host.MouseLeave -= OnPointerLeave; }
+                host = null;
+            };
             Loaded += (s, e) => { Restart(); DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged += OnStyle; };
             Unloaded += (s, e) =>
             {
@@ -125,6 +161,51 @@ namespace DanCI.BOQ.UI.Views
             }
         }
 
+        private void OnPointer(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            try
+            {
+                if (Light || !IsVisible || !DanciEmblem.AnimationsAllowed) return;
+                Point p = e.GetPosition(this);
+                bool inside = p.X >= 0 && p.Y >= 0 && p.X <= ActualWidth && p.Y <= ActualHeight;
+                if (!inside) { OnPointerLeave(sender, e); return; }
+                if (spotOn && (p - lastSpot).Length < 6) return;
+                bool first = !spotOn && spot.Opacity < 0.01;
+                lastSpot = p;
+                double x = p.X - SpotSize / 2, y = p.Y - SpotSize / 2;
+                if (first)
+                {
+                    spotAt.BeginAnimation(TranslateTransform.XProperty, null);
+                    spotAt.BeginAnimation(TranslateTransform.YProperty, null);
+                    spotAt.X = x;
+                    spotAt.Y = y;
+                }
+                else
+                {
+                    var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                    spotAt.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(x, new Duration(TimeSpan.FromSeconds(0.45))) { EasingFunction = ease });
+                    spotAt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(y, new Duration(TimeSpan.FromSeconds(0.45))) { EasingFunction = ease });
+                }
+                if (!spotOn)
+                {
+                    spotOn = true;
+                    spot.BeginAnimation(OpacityProperty, new DoubleAnimation(1, new Duration(TimeSpan.FromSeconds(0.4))));
+                }
+            }
+            catch (Exception) { }
+        }
+
+        private void OnPointerLeave(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            try
+            {
+                if (!spotOn) return;
+                spotOn = false;
+                spot.BeginAnimation(OpacityProperty, new DoubleAnimation(0, new Duration(TimeSpan.FromSeconds(0.6))));
+            }
+            catch (Exception) { }
+        }
+
         private void OnStyle(object sender, EventArgs e)
         {
             try { Restart(); InvalidateVisual(); } catch (Exception) { }
@@ -137,7 +218,7 @@ namespace DanCI.BOQ.UI.Views
                 bool dark = !Light && ActualHeight > 0;
                 bool on = dark && IsVisible && DanciEmblem.AnimationsAllowed;
                 Visibility show = dark ? Visibility.Visible : Visibility.Collapsed;
-                aurora1.Visibility = aurora2.Visibility = motes.Visibility = show;
+                aurora1.Visibility = aurora2.Visibility = motes.Visibility = spot.Visibility = show;
                 aurora1.Margin = new Thickness(-ActualWidth * 0.1, ActualHeight * 0.08, -ActualWidth * 0.1, 0);
                 aurora2.Margin = new Thickness(-ActualWidth * 0.1, ActualHeight * 0.58, -ActualWidth * 0.1, 0);
                 BuildMotes(on);

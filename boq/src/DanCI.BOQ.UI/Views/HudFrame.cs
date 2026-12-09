@@ -11,7 +11,7 @@ namespace DanCI.BOQ.UI.Views
     /// <summary>
     /// 0.191.0 — Cadre « tableau de bord de cockpit » (HUD) : coins coupes, filet en degrade de la couleur
     /// d'accent, equerres lumineuses aux angles (sans quadrillage depuis 0.193.0), petits reperes sur le bord haut et une
-    /// lueur qui parcourt le bord (toutes les 6 s). Style futuriste : nuit profonde ; style classique : version
+    /// comete de lumiere qui fait le tour du bord (toutes les 8 s, 0.196.0). Style futuriste : nuit profonde ; style classique : version
     /// claire et discrete. Habillage seulement : il entoure un contenu sans rien changer a ses donnees.
     /// 0.193.0 — Allumage : quand le cadre apparait (ouverture de l'onglet), son contour se dessine de gauche a
     /// droite derriere un trait de lumiere, en cascade d'un cadre a l'autre (~1 s).
@@ -267,28 +267,55 @@ namespace DanCI.BOQ.UI.Views
                     dc.Pop();
                 }
 
-                // Lueur qui parcourt le bord haut puis le bord bas (toutes les 6 s).
+                // 0.196.0 : comete de lumiere qui fait le tour complet du cadre (toutes les 8 s), avec sa trainee.
                 if (Sweep && live && boot >= 1 && DanciEmblem.AnimationsAllowed)
                 {
-                    double t = (Clock.Elapsed.TotalSeconds % 6.0) / 6.0;
-                    double seg = Math.Min(140, W / 3);
-                    bool top = t < 0.5;
-                    double f = top ? t * 2 : (t - 0.5) * 2;
-                    double x = top ? -seg + f * (W + seg) : W - f * (W + seg);
-                    double y = top ? 0.5 : H - 0.5;
-                    var sweep = new LinearGradientBrush
+                    Point[] ring = Perimeter(r, cut);
+                    double len = 0;
+                    for (int k = 0; k < ring.Length; k++) len += (ring[(k + 1) % ring.Length] - ring[k]).Length;
+                    double head = (Clock.Elapsed.TotalSeconds % 8.0) / 8.0 * len;
+                    const int trail = 14;
+                    double step = Math.Min(9, len / 60);
+                    for (int k = trail; k >= 0; k--)
                     {
-                        StartPoint = new Point(x, y), EndPoint = new Point(x + seg, y), MappingMode = BrushMappingMode.Absolute,
+                        Point pt = PointAt(ring, len, head - k * step);
+                        double f = 1 - k / (double)(trail + 1);
+                        double rad = 0.6 + 1.6 * f;
+                        dc.DrawEllipse(B(light ? a : Colors.White, (byte)(light ? 160 * f : 235 * f)), null, pt, rad, rad);
+                    }
+                    if (!light)
+                    {
+                        Point hp = PointAt(ring, len, head);
+                        var cometGlow = new RadialGradientBrush(Color.FromArgb(150, a.R, a.G, a.B), Color.FromArgb(0, a.R, a.G, a.B));
+                        cometGlow.Freeze();
+                        dc.DrawEllipse(cometGlow, null, hp, 12, 12);
+                    }
+                }
+
+                // 0.196.0 : le bord s'eclaire pres du curseur (et un halo tres doux suit la souris dans le cadre).
+                if (pointer.HasValue && !light)
+                {
+                    Point m = pointer.Value;
+                    var edgeGlow = new RadialGradientBrush
+                    {
+                        MappingMode = BrushMappingMode.Absolute, Center = m, GradientOrigin = m, RadiusX = 150, RadiusY = 150,
                         GradientStops =
                         {
-                            new GradientStop(Color.FromArgb(0, 255, 255, 255), 0),
-                            new GradientStop(light ? Color.FromArgb(200, a.R, a.G, a.B) : Color.FromArgb(230, 255, 255, 255), 0.55),
+                            new GradientStop(Color.FromArgb(255, 255, 255, 255), 0),
+                            new GradientStop(Color.FromArgb(220, a.R, a.G, a.B), 0.3),
                             new GradientStop(Color.FromArgb(0, a.R, a.G, a.B), 1)
                         }
                     };
-                    sweep.Freeze();
-                    dc.PushClip(new RectangleGeometry(new Rect(0, top ? -2 : H - 3, W, 5)));
-                    dc.DrawGeometry(null, P(sweep, 1.6), shape);
+                    edgeGlow.Freeze();
+                    dc.DrawGeometry(null, P(edgeGlow, 1.6), shape);
+                    var spot = new RadialGradientBrush
+                    {
+                        MappingMode = BrushMappingMode.Absolute, Center = m, GradientOrigin = m, RadiusX = 190, RadiusY = 190,
+                        GradientStops = { new GradientStop(Color.FromArgb(26, a.R, a.G, a.B), 0), new GradientStop(Color.FromArgb(0, a.R, a.G, a.B), 1) }
+                    };
+                    spot.Freeze();
+                    dc.PushClip(shape);
+                    dc.DrawRectangle(spot, null, new Rect(0, 0, W, H));
                     dc.Pop();
                 }
             }
@@ -296,6 +323,53 @@ namespace DanCI.BOQ.UI.Views
             {
                 // Habillage seulement : en cas d'erreur, le contenu reste affiche sans cadre.
             }
+        }
+
+        private static Point[] Perimeter(Rect r, double cut)
+        {
+            cut = Math.Max(0, Math.Min(cut, Math.Min(r.Width, r.Height) / 3));
+            return new[]
+            {
+                new Point(r.Left + cut, r.Top), new Point(r.Right - 3, r.Top), new Point(r.Right, r.Top + 3), new Point(r.Right, r.Bottom - cut),
+                new Point(r.Right - cut, r.Bottom), new Point(r.Left + 3, r.Bottom), new Point(r.Left, r.Bottom - 3), new Point(r.Left, r.Top + cut)
+            };
+        }
+
+        private static Point PointAt(Point[] ring, double len, double d)
+        {
+            d %= len;
+            if (d < 0) d += len;
+            for (int k = 0; k < ring.Length; k++)
+            {
+                Point p0 = ring[k], p1 = ring[(k + 1) % ring.Length];
+                double l = (p1 - p0).Length;
+                if (d <= l) return l < 1e-6 ? p0 : p0 + (p1 - p0) * (d / l);
+                d -= l;
+            }
+            return ring[0];
+        }
+
+        // ---- 0.196.0 : suivi du curseur (eclairage du bord)
+        private Point? pointer;
+
+        protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            try
+            {
+                if (Light || !DanciEmblem.AnimationsAllowed) return;
+                pointer = e.GetPosition(this);
+                InvalidateVisual();
+            }
+            catch (Exception) { }
+        }
+
+        protected override void OnMouseLeave(System.Windows.Input.MouseEventArgs e)
+        {
+            base.OnMouseLeave(e);
+            if (pointer == null) return;
+            pointer = null;
+            InvalidateVisual();
         }
 
         private static Color Mix(Color x, Color y, double t) =>

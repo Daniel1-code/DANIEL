@@ -1519,6 +1519,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "0.193.0 : tableau de bord sans quadrillage, avec aurores lumineuses, particules de lumière qui montent et allumage des cadres à l'ouverture de l'onglet (style futuriste seulement ; affichage seulement).");
                 Bullets(col, "0.194.0 : écran d'ouverture réorganisé en une seule séquence : ligne d'horizon, cadre cockpit qui s'ouvre, emblème et nom DanCI, puis les six étapes qui s'allument dans l'ordre (un clic passe l'écran).");
                 Bullets(col, "0.195.0 : PDF, Word et Excel au style futuriste : page de garde lumineuse sans quadrillage, bandeau sombre en tête des pages du devis, tableaux soulignés de cyan (habillage seulement, aucun montant ne change).");
+                Bullets(col, "Version 0.196.0 : dans le tableau de bord, une lumière suit la souris, le bord des cadres s'éclaire près de la souris et une comète de lumière fait le tour des cadres. À l'ouverture, quatre équerres se verrouillent autour du cadre, un faisceau le balaie et les lettres clignotent en couleurs pendant le décodage. Affichage seulement : les calculs ne changent pas.");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,

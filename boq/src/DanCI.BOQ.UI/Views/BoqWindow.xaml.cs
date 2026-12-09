@@ -234,6 +234,32 @@ namespace DanCI.BOQ.UI.Views
                 replay.Start();
 
                 // 3. Embleme, anneau gradue, lettres, phrase
+                // 0.196.0 : equerres de visee : elles arrivent des coins de l'ecran et se verrouillent autour du cadre
+                var lockEase = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut };
+                var brackets = new (System.Windows.Shapes.Path P, double Dx, double Dy)[]
+                {
+                    (SplashLockTL, -1, -1), (SplashLockTR, 1, -1), (SplashLockBL, -1, 1), (SplashLockBR, 1, 1)
+                };
+                foreach (var (bp, dx, dy) in brackets)
+                {
+                    if (!(bp.RenderTransform is System.Windows.Media.TranslateTransform tt)) continue;
+                    tt.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, Anim(dx * w * 0.32, 0, 0.75, SplashHorizonAt + 0.1, false, lockEase));
+                    tt.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(dy * h * 0.3, 0, 0.75, SplashHorizonAt + 0.1, false, lockEase));
+                    var blink = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { BeginTime = System.TimeSpan.FromSeconds(SplashHorizonAt + 0.1), Duration = new Duration(System.TimeSpan.FromSeconds(1.2)) };
+                    blink.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromPercent(0)));
+                    blink.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0.9, System.Windows.Media.Animation.KeyTime.FromPercent(0.3)));
+                    blink.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromPercent(0.62)));
+                    blink.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteDoubleKeyFrame(0.3, System.Windows.Media.Animation.KeyTime.FromPercent(0.68)));
+                    blink.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromPercent(0.74)));
+                    blink.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0.55, System.Windows.Media.Animation.KeyTime.FromPercent(1)));
+                    bp.BeginAnimation(OpacityProperty, blink);
+                }
+
+                // 0.196.0 : faisceau qui balaie le cadre une fois, juste apres son ouverture
+                double frameH = SplashFrame.ActualHeight > 0 ? SplashFrame.ActualHeight : 330;
+                SplashSweep.BeginAnimation(OpacityProperty, Anim(0, 1, 0.15, SplashFrameAt + 0.5));
+                SplashSweepY.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(-70, frameH, 0.75, SplashFrameAt + 0.5, false, inOut));
+
                 // les dalles de l'embleme tombent entre 0,35 s et 1,45 s (pendant que le cadre s'ouvre)
                 try { SplashEmblem.PlayBuild(force: true); } catch (System.Exception) { }
                 SplashTicks.BeginAnimation(OpacityProperty, Anim(0, 1, 0.6, SplashFrameAt + 0.3, false, outEase));
@@ -280,7 +306,7 @@ namespace DanCI.BOQ.UI.Views
         /// hasard puis la vraie lettre). Le meme minuteur fait avancer le pourcentage.</summary>
         private void StartSplashLetters()
         {
-            var letters = new System.Collections.Generic.List<(System.Windows.Controls.TextBlock Block, string Final, double Lock)>();
+            var letters = new System.Collections.Generic.List<(System.Windows.Controls.TextBlock Block, string Final, double Lock, System.Windows.Media.Brush Ink)>();
             int k = 0;
             foreach (var child in SplashLetters.Children)
             {
@@ -297,7 +323,8 @@ namespace DanCI.BOQ.UI.Views
                 }
                 double appear = SplashLettersAt + 0.07 * k;
                 b.BeginAnimation(OpacityProperty, Anim(0, 1, 0.3, appear));
-                letters.Add((b, final, appear + 0.3 + 0.05 * k));
+                if (!splashInk.TryGetValue(b, out System.Windows.Media.Brush ink)) { ink = b.Foreground; splashInk[b] = ink; }
+                letters.Add((b, final, appear + 0.3 + 0.05 * k, ink));
                 k++;
             }
             var started = System.DateTime.Now;
@@ -310,8 +337,12 @@ namespace DanCI.BOQ.UI.Views
                     double el = (System.DateTime.Now - started).TotalSeconds;
                     foreach (var l in letters)
                     {
-                        string t = el >= l.Lock ? l.Final : TitleGlyphs[TitleRandom.Next(TitleGlyphs.Length)].ToString();
+                        bool locked = el >= l.Lock;
+                        string t = locked ? l.Final : TitleGlyphs[TitleRandom.Next(TitleGlyphs.Length)].ToString();
                         if (l.Block.Text != t) l.Block.Text = t;
+                        // 0.196.0 : couleurs qui scintillent pendant le decodage, vraie couleur a la fin
+                        System.Windows.Media.Brush want = locked ? l.Ink : SplashGlitch[TitleRandom.Next(SplashGlitch.Length)];
+                        if (!ReferenceEquals(l.Block.Foreground, want)) l.Block.Foreground = want;
                     }
                     double p = System.Math.Max(0, System.Math.Min(1, (el - SplashStepsAt) / SplashBarSeconds));
                     SplashPercent.Text = ((int)System.Math.Round(p * 100)).ToString(System.Globalization.CultureInfo.InvariantCulture) + " %";
@@ -381,10 +412,18 @@ namespace DanCI.BOQ.UI.Views
             SplashStatus.BeginAnimation(System.Windows.Controls.TextBlock.TextProperty, text);
         }
 
+        private readonly System.Collections.Generic.Dictionary<System.Windows.Controls.TextBlock, System.Windows.Media.Brush> splashInk =
+            new System.Collections.Generic.Dictionary<System.Windows.Controls.TextBlock, System.Windows.Media.Brush>();
+        private static readonly System.Windows.Media.Brush[] SplashGlitch =
+        {
+            SplashBrush("#FF22E4FF"), SplashBrush("#FF8B6CFF"), SplashBrush("#FFFF4DF0"), SplashBrush("#FFE6FDFF")
+        };
+
         private void StopSplashEffects()
         {
             try
             {
+                foreach (var kv in splashInk) kv.Key.Foreground = kv.Value;
                 splashDecode?.Stop();
                 splashDecode = null;
                 foreach (var child in SplashLetters.Children)

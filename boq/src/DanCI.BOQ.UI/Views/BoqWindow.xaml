@@ -7828,6 +7828,8 @@
         4. les six etapes de DanCI s'allument l'une apres l'autre, chacune avec son segment de barre ;
            le pourcentage avance en meme temps ;
         5. un reflet passe sur le nom, puis tout s'efface en douceur.
+      0.196.0 : quatre equerres de visee se verrouillent autour du cadre pendant qu'il s'ouvre, un faisceau
+      balaie le cadre une fois, les lettres changent de couleur (cyan, violet, magenta) pendant leur decodage.
       Un clic le passe. Affichage seulement : aucun chiffre du projet n'y figure.
     -->
     <Grid x:Name="Splash" Visibility="Collapsed" Cursor="Hand" MouseLeftButtonDown="Splash_Click" ToolTip="Cliquez pour entrer" ClipToBounds="True">
@@ -7957,6 +7959,49 @@
                     </Grid>
                 </StackPanel>
             </v:HudFrame>
+            <!-- 0.196.0 : faisceau qui balaie le cadre une fois, de haut en bas, juste apres son ouverture -->
+            <Grid ClipToBounds="True" IsHitTestVisible="False">
+                <Grid x:Name="SplashSweep" VerticalAlignment="Top" Height="70" Opacity="0">
+                    <Grid.RenderTransform><TranslateTransform x:Name="SplashSweepY" Y="-70"/></Grid.RenderTransform>
+                    <Rectangle>
+                        <Rectangle.Fill>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#0022E4FF" Offset="0"/>
+                                <GradientStop Color="#2222E4FF" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
+                    <Rectangle Height="1.5" VerticalAlignment="Bottom">
+                        <Rectangle.Fill>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#0022E4FF" Offset="0"/>
+                                <GradientStop Color="#FFE6FDFF" Offset="0.5"/>
+                                <GradientStop Color="#0022E4FF" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Rectangle.Fill>
+                        <Rectangle.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="12" ShadowDepth="0" Opacity="1"/></Rectangle.Effect>
+                    </Rectangle>
+                </Grid>
+            </Grid>
+        </Grid>
+        <!-- 0.196.0 : quatre equerres de visee qui arrivent des coins de l'ecran et se verrouillent autour du cadre -->
+        <Grid x:Name="SplashLock" Width="600" Height="{Binding ActualHeight, ElementName=SplashFrame}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+            <Path x:Name="SplashLockTL" Data="M0,26 L0,0 L26,0" Stroke="#FF7FF3FF" StrokeThickness="2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-16" Opacity="0">
+                <Path.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="12" ShadowDepth="0" Opacity="1"/></Path.Effect>
+                <Path.RenderTransform><TranslateTransform/></Path.RenderTransform>
+            </Path>
+            <Path x:Name="SplashLockTR" Data="M0,0 L26,0 L26,26" Stroke="#FF7FF3FF" StrokeThickness="2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="-16" Opacity="0">
+                <Path.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="12" ShadowDepth="0" Opacity="1"/></Path.Effect>
+                <Path.RenderTransform><TranslateTransform/></Path.RenderTransform>
+            </Path>
+            <Path x:Name="SplashLockBL" Data="M0,0 L0,26 L26,26" Stroke="#FF7FF3FF" StrokeThickness="2" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-16" Opacity="0">
+                <Path.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="12" ShadowDepth="0" Opacity="1"/></Path.Effect>
+                <Path.RenderTransform><TranslateTransform/></Path.RenderTransform>
+            </Path>
+            <Path x:Name="SplashLockBR" Data="M26,0 L26,26 L0,26" Stroke="#FF7FF3FF" StrokeThickness="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="-16" Opacity="0">
+                <Path.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="12" ShadowDepth="0" Opacity="1"/></Path.Effect>
+                <Path.RenderTransform><TranslateTransform/></Path.RenderTransform>
+            </Path>
         </Grid>
     </Grid>
     </Grid>
