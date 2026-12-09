@@ -2808,56 +2808,231 @@
 
             <!-- BOQ -->
             <TabItem Header="BOQ" Tag="#FF21E6A1">
+                <!-- 0.198.0 : onglet BOQ « salle de controle » : fond anime, cadres HUD, tableau neon. Affichage seulement. -->
+                <TabItem.Resources>
+                    <Style TargetType="DataGrid">
+                        <Setter Property="Foreground" Value="{DynamicResource Fx.Text}"/>
+                        <Setter Property="BorderThickness" Value="0"/>
+                        <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+                        <Setter Property="RowHeaderWidth" Value="0"/>
+                        <Setter Property="MinRowHeight" Value="30"/>
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="RowBackground" Value="Transparent"/>
+                        <Setter Property="AlternatingRowBackground" Value="#0C22E4FF"/>
+                        <Setter Property="HorizontalGridLinesBrush" Value="#1A22E4FF"/>
+                    </Style>
+                    <Style x:Key="Neo.Row" TargetType="DataGridRow">
+                        <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background">
+                                    <Setter.Value>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="#5022E4FF" Offset="0"/>
+                                            <GradientStop Color="#1E8B6CFF" Offset="0.45"/>
+                                            <GradientStop Color="#0022E4FF" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource Fx.Select}"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                    <Style TargetType="DataGridRow" BasedOn="{StaticResource Neo.Row}"/>
+                    <Style TargetType="DataGridColumnHeader">
+                        <Setter Property="Foreground" Value="{DynamicResource Fx.Holo}"/>
+                        <Setter Property="FontFamily" Value="Bahnschrift SemiBold, Bahnschrift, Segoe UI"/>
+                        <Setter Property="FontSize" Value="11.5"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="DataGridColumnHeader">
+                                    <Grid>
+                                        <Border Padding="9,9,9,8">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                    <GradientStop Color="#2622E4FF" Offset="0"/>
+                                                    <GradientStop Color="#0822E4FF" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+                                        </Border>
+                                        <Rectangle VerticalAlignment="Bottom" Height="1.5">
+                                            <Rectangle.Fill>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                    <GradientStop Color="#FF22E4FF" Offset="0"/>
+                                                    <GradientStop Color="#AA8B6CFF" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Rectangle.Fill>
+                                        </Rectangle>
+                                        <Border x:Name="hover" VerticalAlignment="Bottom" Height="3" Background="#FF22E4FF" Opacity="0">
+                                            <Border.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="10" ShadowDepth="0" Opacity="0.9"/></Border.Effect>
+                                        </Border>
+                                        <Thumb x:Name="PART_RightHeaderGripper" HorizontalAlignment="Right" Width="6" Cursor="SizeWE">
+                                            <Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="Transparent"/></ControlTemplate></Thumb.Template>
+                                        </Thumb>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hover" Property="Opacity" Value="1"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                    <!-- Bandeau de NIVEAU : coin coupe, degrade cyan, barre lumineuse, pastille du nombre de lignes -->
+                    <Style x:Key="LevelGroupHeader" TargetType="{x:Type GroupItem}">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="{x:Type GroupItem}">
+                                    <Grid Margin="0,10,0,0">
+                                        <Border>
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                    <GradientStop Color="#3A22E4FF" Offset="0"/>
+                                                    <GradientStop Color="#188B6CFF" Offset="0.5"/>
+                                                    <GradientStop Color="#0022E4FF" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                        <Rectangle Width="3" HorizontalAlignment="Left" Fill="#FF22E4FF">
+                                            <Rectangle.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="12" ShadowDepth="0" Opacity="1"/></Rectangle.Effect>
+                                        </Rectangle>
+                                        <Expander IsExpanded="True" BorderThickness="0" Background="Transparent" Margin="3,0,0,0">
+                                            <Expander.Header>
+                                                <StackPanel Orientation="Horizontal" Margin="2,6">
+                                                    <TextBlock FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="15" Foreground="{DynamicResource Fx.Holo}" VerticalAlignment="Center">
+                                                        <Run Text="▣  " Foreground="#FF22E4FF"/><Run Text="{Binding Name, Mode=OneWay}"/>
+                                                        <TextBlock.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="14" ShadowDepth="0" Opacity="0.45"/></TextBlock.Effect>
+                                                    </TextBlock>
+                                                    <Border Margin="14,0,0,0" Padding="9,1,9,2" CornerRadius="9" BorderThickness="1" BorderBrush="#6622E4FF" Background="#1A22E4FF" VerticalAlignment="Center">
+                                                        <TextBlock FontFamily="Bahnschrift, Segoe UI" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Sub}"><Run Text="{Binding ItemCount, Mode=OneWay}"/><Run Text=" ligne(s)"/></TextBlock>
+                                                    </Border>
+                                                </StackPanel>
+                                            </Expander.Header>
+                                            <ItemsPresenter/>
+                                        </Expander>
+                                    </Grid>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                    <!-- Bandeau de LOT : barre lumineuse a la couleur du lot -->
+                    <Style x:Key="GroupHeader" TargetType="{x:Type GroupItem}">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="{x:Type GroupItem}">
+                                    <Grid Margin="0,4,0,0">
+                                        <Border>
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                    <GradientStop Color="#1C8B6CFF" Offset="0"/>
+                                                    <GradientStop Color="#008B6CFF" Offset="0.8"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                        <Rectangle Width="3" HorizontalAlignment="Left" Fill="{Binding Name, Converter={StaticResource LotColor}}">
+                                            <Rectangle.Effect><DropShadowEffect Color="#FF8B6CFF" BlurRadius="8" ShadowDepth="0" Opacity="0.8"/></Rectangle.Effect>
+                                        </Rectangle>
+                                        <Expander IsExpanded="True" BorderThickness="0" Background="Transparent" Margin="3,0,0,0">
+                                            <Expander.Header>
+                                                <TextBlock FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="13" Foreground="{Binding Name, Converter={StaticResource LotColor}}" Margin="2,4">
+                                                    <Run Text="{Binding Name, Mode=OneWay}"/><Run Text="     "/><Run Text="{Binding ItemCount, Mode=OneWay}" FontFamily="Bahnschrift, Segoe UI" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}"/><Run Text=" ligne(s)" FontFamily="Bahnschrift, Segoe UI" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                                </TextBlock>
+                                            </Expander.Header>
+                                            <ItemsPresenter/>
+                                        </Expander>
+                                    </Grid>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                    <!-- Intertitre categorie : fleche cyan et filet degrade -->
+                    <Style x:Key="SubGroupHeader" TargetType="{x:Type GroupItem}">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="{x:Type GroupItem}">
+                                    <StackPanel Margin="14,0,0,0">
+                                        <Grid Margin="0,2,0,0">
+                                            <TextBlock FontFamily="Bahnschrift, Segoe UI" FontSize="12" Foreground="{DynamicResource Fx.Text}" Margin="4,4,4,4">
+                                                <Run Text="▸ " Foreground="#FF22E4FF"/><Run Text="{Binding Name, Mode=OneWay}"/><Run Text="   ("/><Run Text="{Binding ItemCount, Mode=OneWay}"/><Run Text=" ligne(s))"/>
+                                            </TextBlock>
+                                            <Rectangle VerticalAlignment="Bottom" Height="1">
+                                                <Rectangle.Fill>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                        <GradientStop Color="#8822E4FF" Offset="0"/>
+                                                        <GradientStop Color="#008B6CFF" Offset="0.7"/>
+                                                    </LinearGradientBrush>
+                                                </Rectangle.Fill>
+                                            </Rectangle>
+                                        </Grid>
+                                        <ItemsPresenter/>
+                                    </StackPanel>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </TabItem.Resources>
+                <Border Padding="10,6,10,6">
+                    <Border.Background>
+                        <RadialGradientBrush Center="0.15,0" GradientOrigin="0.15,0" RadiusX="1.1" RadiusY="0.9">
+                            <GradientStop Color="{DynamicResource Fx.GlowColor}" Offset="0"/>
+                            <GradientStop Color="{DynamicResource Fx.NightColor}" Offset="1"/>
+                        </RadialGradientBrush>
+                    </Border.Background>
+                <Grid>
+                <v:HudBackdrop Margin="-10,-6"/>
                 <DockPanel>
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,10" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FF21E6A1" Accent2="#FF22E4FF">
                     <StackPanel>
-                        <TextBlock Text="Bordereau des quantités" Style="{StaticResource Chic.Title}"/>
+                        <TextBlock Text="Bordereau des quantités" Style="{StaticResource Chic.Title}" FontSize="28">
+                            <TextBlock.Effect><DropShadowEffect Color="#FF21E6A1" BlurRadius="18" ShadowDepth="0" Opacity="0.4"/></TextBlock.Effect>
+                        </TextBlock>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Corps d'état › lot › catégorie Revit › type Revit — niveau par niveau ou par lot. Double-clic sur une ligne : ses éléments dans Revit." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <DockPanel Margin="4,0,4,4">
                 <!-- 0.147.0 : chiffres du bordereau en un coup d'oeil -->
-                <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,2"><WrapPanel Margin="-1,0,0,0">
+                <v:HudFrame DockPanel.Dock="Top" Margin="0,0,0,4" Padding="0" Cut="14" ClipChild="True" HorizontalAlignment="Left" Accent="#FF22E4FF" Accent2="#FF8B6CFF"><WrapPanel Margin="-1,0,0,0">
                     <Border Style="{StaticResource Fx.Cell}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF21E6A1"/><TextBlock Text="Total des travaux" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
-                            <TextBlock Text="{Binding WorksTotal}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
+                            <TextBlock Text="{Binding WorksTotal}" Foreground="{DynamicResource Fx.Holo}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="22" Margin="0,3,0,0"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Fx.Cell}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF4DA3FF"/><TextBlock Text="Total HT" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
-                            <TextBlock Text="{Binding TotalExcludingVat}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
+                            <TextBlock Text="{Binding TotalExcludingVat}" Foreground="{DynamicResource Fx.Holo}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="22" Margin="0,3,0,0"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Fx.Cell}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF8A00"/><TextBlock Text="Total TTC" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
-                            <TextBlock Text="{Binding TotalIncludingVat}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
+                            <TextBlock Text="{Binding TotalIncludingVat}" Foreground="{DynamicResource Fx.Holo}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="22" Margin="0,3,0,0"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Fx.Cell}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFB388FF"/><TextBlock Text="Articles" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
-                            <TextBlock Text="{Binding BoqArticleCount}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
+                            <TextBlock Text="{Binding BoqArticleCount}" Foreground="{DynamicResource Fx.Holo}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="22" Margin="0,3,0,0"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Fx.Cell}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF5CC8FF"/><TextBlock Text="Lots" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
-                            <TextBlock Text="{Binding BoqLotCount}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
+                            <TextBlock Text="{Binding BoqLotCount}" Foreground="{DynamicResource Fx.Holo}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="22" Margin="0,3,0,0"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Fx.Cell}" ToolTip="Lignes dont le prix unitaire n'est pas saisi : leur montant n'est pas compté dans les totaux.">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFFC233"/><TextBlock Text="Lignes sans prix" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
-                            <TextBlock Text="{Binding BoqUnpricedCount}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21"/>
+                            <TextBlock Text="{Binding BoqUnpricedCount}" Foreground="{DynamicResource Fx.Holo}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="22" Margin="0,3,0,0"/>
                         </StackPanel>
                     </Border>
-                </WrapPanel></Border>
+                </WrapPanel></v:HudFrame>
                 <!-- 0.157.0 : barre de presentation en carte, libelle en minuscules comme les autres onglets -->
-                <Border DockPanel.Dock="Top" Style="{StaticResource Fx.Card}" Padding="12,7" Margin="0,6,0,8">
+                <v:HudFrame DockPanel.Dock="Top" Padding="14,8" Margin="0,6,0,8" Cut="10" Ticks="False" Accent="#FF8B6CFF" Accent2="#FF22E4FF">
                     <DockPanel>
                         <TextBlock Text="Présentation" Style="{StaticResource Fx.BarLabel}" Margin="0,0,10,0"/>
                         <Border Style="{StaticResource Fx.SegmentBar}" Margin="0,0,14,0">
@@ -2871,7 +3046,7 @@
                         <TextBlock Text="Double-clic sur une ligne : ses éléments dans Revit. Le PDF et l'Excel suivent « Présentation du BOQ » de Paramètres du projet › Devis."
                                    Foreground="{DynamicResource Fx.Muted}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
                     </DockPanel>
-                </Border>
+                </v:HudFrame>
                 <!-- Filtre de lot actif : encadre cyan doux, comme une alerte d'information -->
                 <Border DockPanel.Dock="Top" CornerRadius="10" BorderThickness="1" BorderBrush="#6600E5FF" Background="#1400E5FF" Padding="12,6" Margin="0,0,0,8"
                         Visibility="{Binding HasLotFilter, Converter={StaticResource BoolToVis}}">
@@ -2890,9 +3065,9 @@
                         <RowDefinition Height="2*"/>
                     </Grid.RowDefinitions>
                     <!-- 0.157.0 : le bordereau dans une carte avec un titre -->
-                    <Border Grid.Row="0" Style="{StaticResource Fx.Card}">
+                    <v:HudFrame Grid.Row="0" Padding="10,10,10,10" Cut="14" Accent="#FF21E6A1" Accent2="#FF8B6CFF">
                     <DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF21E6A1" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Bordereau" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic sur une ligne : ses éléments dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF21E6A1" Margin="0,0,8,0" VerticalAlignment="Center"><Border.Effect><DropShadowEffect Color="#FF21E6A1" BlurRadius="10" ShadowDepth="0" Opacity="1"/></Border.Effect></Border><TextBlock Text="Bordereau" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic sur une ligne : ses éléments dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                     <Grid>
                     <!-- BOQ par NIVEAU (chapitres = niveaux avec leur cote, puis sous-lots) -->
                     <DataGrid x:Name="LevelBoqGrid" ItemsSource="{Binding LevelBoqView}" SelectedItem="{Binding SelectedLevelBoqRow}"
@@ -2934,7 +3109,7 @@
                             <GroupStyle ContainerStyle="{StaticResource SubGroupHeader}"/>
                         </DataGrid.GroupStyle>
                         <DataGrid.RowStyle>
-                            <Style TargetType="DataGridRow">
+                            <Style TargetType="DataGridRow" BasedOn="{StaticResource Neo.Row}">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsUnclassified}" Value="True">
                                         <Setter Property="Background" Value="{DynamicResource Fx.Unclassified}"/>
@@ -2957,11 +3132,11 @@
                     </DataGrid>
                     </Grid>
                     </DockPanel>
-                    </Border>
+                    </v:HudFrame>
                     <GridSplitter Grid.Row="1" Style="{StaticResource Fx.Splitter}" ToolTip="Glisser pour agrandir le bordereau ou le détail"/>
-                    <Border Grid.Row="2" Style="{StaticResource Fx.Card}">
+                    <v:HudFrame Grid.Row="2" Padding="10,10,10,10" Cut="14" Accent="#FF22E4FF" Accent2="#FF8B6CFF">
                     <DockPanel>
-                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,2"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF21E6A1" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Détail du métré de l'article choisi" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic : l’élément dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,2"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF21E6A1" Margin="0,0,8,0" VerticalAlignment="Center"><Border.Effect><DropShadowEffect Color="#FF21E6A1" BlurRadius="10" ShadowDepth="0" Opacity="1"/></Border.Effect></Border><TextBlock Text="Détail du métré de l'article choisi" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic : l’élément dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                         <TextBlock DockPanel.Dock="Top" Text="{Binding SelectedLineInfo}" TextWrapping="Wrap" Margin="11,2,2,6" Foreground="{DynamicResource Fx.Muted}"/>
                         <DataGrid x:Name="DetailGrid" ItemsSource="{Binding Contributions}" AutoGenerateColumns="False" IsReadOnly="True"
                                   HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single"
@@ -2984,10 +3159,12 @@
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
-                    </Border>
+                    </v:HudFrame>
                 </Grid>
                 </DockPanel>
                 </DockPanel>
+                </Grid>
+                </Border>
             </TabItem>
 
             <!-- Audit -->

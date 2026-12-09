@@ -4120,6 +4120,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.197.0 — export HTML (maquette 3D) futuriste avec tableau de bord (affichage seulement).** La page HTML de la maquette 3D prend le style du tableau de bord : fond en aurores qui bougent doucement, sol en anneaux lumineux (plus de quadrillage), équerres lumineuses aux coins, faisceau qui balaie la vue, boutons et cartes aux coins coupés. Un nouvel onglet « Tableau de bord » à droite montre, d'après le BOQ exporté : totaux HT et TTC, nombre d'articles et d'éléments 3D, part des prix saisis, part mesurée sur la maquette, anneau de répartition du montant par lot, éléments dessinés par niveau et articles les plus importants. Un clic sur un lot, un niveau ou un article le montre dans la 3D. L'onglet « Articles du BOQ » garde la liste et la recherche. Les quantités et les montants ne changent pas.
 
+**0.198.0 — onglet BOQ hyper futuriste (affichage seulement).** L'onglet BOQ prend le style du tableau de bord : fond « salle de contrôle » animé (aurores, particules, balayage), titre lumineux dans un cadre à coins coupés avec balayage, chiffres en lettres hologramme dans un cadre lumineux, barre de présentation et cartes « Bordereau » et « Détail » en cadres lumineux (bords qui s'éclairent près de la souris, comète qui fait le tour). Dans le tableau : en-têtes avec filet cyan-violet qui brille au survol, ligne survolée en dégradé néon, bandeau de niveau avec barre lumineuse et pastille du nombre de lignes, bandeau de lot avec barre à la couleur du lot. Les quantités, les prix et les exports ne changent pas.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
