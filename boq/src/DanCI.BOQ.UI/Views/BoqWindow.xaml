@@ -1941,6 +1941,34 @@
                                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                                     <!-- Cartes chiffres : beton, armatures, coffrage, elements lus (une barre par niveau).
                                          0.188.0 : cartes arrondies, origine en pastille teintee, la barre du niveau choisi ressort. -->
+                                    <StackPanel>
+                                    <!-- 0.200.0 : filtre des cartes par discipline (seulement les disciplines presentes dans la maquette) -->
+                                    <ItemsControl ItemsSource="{Binding Scene.Disciplines}" Margin="0,0,0,8" Focusable="False"
+                                                  Visibility="{Binding Scene.HasDisciplines, Converter={StaticResource BoolToVis}}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Command="{Binding DataContext.Scene.DisciplineCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding Name}"
+                                                        Margin="0,0,6,4" Cursor="Hand" ToolTip="Afficher les cartes de cette discipline">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border x:Name="chip" CornerRadius="11" Padding="11,3,11,4" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="Transparent">
+                                                                <TextBlock x:Name="txt" Text="{Binding Text}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" Foreground="{DynamicResource Fx.Chic.Sub}"/>
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="chip" Property="BorderBrush" Value="#FF22E4FF"/></Trigger>
+                                                                <DataTrigger Binding="{Binding IsOn}" Value="True">
+                                                                    <Setter TargetName="chip" Property="BorderBrush" Value="#FF22E4FF"/>
+                                                                    <Setter TargetName="chip" Property="Background" Value="#3322E4FF"/>
+                                                                    <Setter TargetName="txt" Property="Foreground" Value="{DynamicResource Fx.Holo}"/>
+                                                                </DataTrigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                     <ItemsControl ItemsSource="{Binding Scene.Kpis}">
                                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
@@ -1979,6 +2007,7 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                    </StackPanel>
                                     <!-- Fiche du niveau choisi : remplit la hauteur restante (0.129.0).
                                          0.188.0 : en-tete avec la part du devis en grand et sa jauge, ouvrages en lignes nettes. -->
                                     <v:HudFrame Grid.Row="1" Margin="0,0,8,0" Padding="16,14" Cut="14" Accent="#FF22E4FF" Accent2="#FF8B6CFF">

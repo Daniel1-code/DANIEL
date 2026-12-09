@@ -96,9 +96,31 @@ namespace DanCI.BOQ.UI.ViewModels
         public string Color { get; set; }
         /// <summary>Materiaux Revit de la maquette pour cette carte (vide pour un comptage).</summary>
         public string Materials { get; set; }
+        /// <summary>Discipline (Structure, Architecture, Plomberie, Électricité, CVC) ; vide : toujours affichee.</summary>
+        public string Discipline { get; set; }
         public bool HasMaterials => !string.IsNullOrEmpty(Materials);
         /// <summary>Une barre par niveau (hauteur en pixels, 2..34).</summary>
         public List<KpiBar> Bars { get; } = new List<KpiBar>();
+    }
+
+    /// <summary>Bouton du filtre des cartes par discipline (0.200.0).</summary>
+    public sealed class DisciplineChip : INotifyPropertyChanged
+    {
+        private bool isOn;
+        public string Name { get; set; }
+        public int Count { get; set; }
+        public string Text => Name + "  " + Count;
+        public bool IsOn
+        {
+            get => isOn;
+            set
+            {
+                if (isOn == value) return;
+                isOn = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsOn)));
+            }
+        }
+        public event PropertyChangedEventHandler PropertyChanged;
     }
 
     public sealed class KpiBar : INotifyPropertyChanged
@@ -192,7 +214,8 @@ namespace DanCI.BOQ.UI.ViewModels
                     Origin = t.Origin,
                     OriginColor = OriginColorOf(t.Origin),
                     Color = string.IsNullOrEmpty(t.Color) ? KpiColors[k % KpiColors.Length] : t.Color,
-                    Materials = t.Materials ?? string.Empty
+                    Materials = t.Materials ?? string.Empty,
+                    Discipline = t.Discipline ?? string.Empty
                 };
                 decimal max = t.PerLevel.Count == 0 ? 0m : t.PerLevel.Max();
                 for (int i = 0; i < t.PerLevel.Count; i++)
@@ -205,8 +228,17 @@ namespace DanCI.BOQ.UI.ViewModels
                         Level = i < v.Levels.Count ? v.Levels[i].Level : null
                     });
                 }
-                Kpis.Add(card);
+                AllKpis.Add(card);
             }
+            // Filtre par discipline (0.200.0) : seulement les disciplines presentes dans la maquette.
+            var present = DanCI.BOQ.Core.Dashboard.DashboardVisuals.Disciplines
+                .Where(d => AllKpis.Any(c => c.Discipline == d)).ToList();
+            int materialCards = AllKpis.Count(c => !string.IsNullOrEmpty(c.Discipline));
+            if (present.Count > 1) Disciplines.Add(new DisciplineChip { Name = AllDisciplines, Count = materialCards });
+            foreach (string d in present) Disciplines.Add(new DisciplineChip { Name = d, Count = AllKpis.Count(c => c.Discipline == d) });
+            // Peu de cartes : tout montrer ; beaucoup : la premiere discipline presente (le filtre montre les autres).
+            discipline = present.Count <= 1 || materialCards <= MaxCardsAtOnce ? AllDisciplines : present[0];
+            ApplyDiscipline();
             foreach (ExtractLine e in v.Extract)
             {
                 Extract.Add(new ExtractRow
@@ -226,8 +258,35 @@ namespace DanCI.BOQ.UI.ViewModels
         }
 
         public bool HasData => visuals != null;
-        public List<KpiCard> Kpis { get; } = new List<KpiCard>();
-        public bool HasKpis => Kpis.Count > 0;
+        /// <summary>Toutes les cartes de la maquette (toutes disciplines).</summary>
+        public List<KpiCard> AllKpis { get; } = new List<KpiCard>();
+        /// <summary>Cartes affichees : celles de la discipline choisie, puis les elements lus.</summary>
+        public List<KpiCard> Kpis { get; private set; } = new List<KpiCard>();
+        public bool HasKpis => AllKpis.Count > 0;
+        public const string AllDisciplines = "Tout";
+        /// <summary>Au-dela de ce nombre de cartes materiaux, le tableau de bord s'ouvre sur une seule discipline.</summary>
+        public const int MaxCardsAtOnce = 6;
+        private string discipline = AllDisciplines;
+        /// <summary>Boutons du filtre : « Tout » puis chaque discipline presente, avec son nombre de cartes.</summary>
+        public List<DisciplineChip> Disciplines { get; } = new List<DisciplineChip>();
+        public bool HasDisciplines => Disciplines.Count > 1;
+        public string Discipline => discipline;
+        private RelayCommand disciplineCommand;
+        public ICommand DisciplineCommand => disciplineCommand ?? (disciplineCommand = new RelayCommand(p =>
+        {
+            string d = p as string;
+            if (string.IsNullOrEmpty(d) || d == discipline) return;
+            discipline = d;
+            ApplyDiscipline();
+        }));
+
+        private void ApplyDiscipline()
+        {
+            Kpis = AllKpis.Where(c => string.IsNullOrEmpty(c.Discipline) || discipline == AllDisciplines || c.Discipline == discipline).ToList();
+            foreach (DisciplineChip c in Disciplines) c.IsOn = c.Name == discipline;
+            Raise(nameof(Kpis));
+            Raise(nameof(Discipline));
+        }
         public List<ExtractRow> Extract { get; } = new List<ExtractRow>();
         public bool HasExtract => Extract.Count > 0;
         public bool NoExtract => Extract.Count == 0;
@@ -281,7 +340,7 @@ namespace DanCI.BOQ.UI.ViewModels
 
         private void FocusBars()
         {
-            foreach (KpiCard c in Kpis)
+            foreach (KpiCard c in AllKpis)
                 foreach (KpiBar b in c.Bars) b.IsFocus = selectedLevel == null || string.Equals(b.Level, selectedLevel, StringComparison.Ordinal);
         }
 

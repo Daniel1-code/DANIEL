@@ -79,6 +79,8 @@ namespace DanCI.BOQ.Core.Dashboard
         public string Color { get; set; }
         /// <summary>Nature des quantites (VolumeBeton, BoisCharpente...) ; vide pour le comptage des elements.</summary>
         public string Kind { get; set; }
+        /// <summary>Discipline de la carte : Structure, Architecture, Plomberie, Électricité, CVC ; vide pour les elements lus.</summary>
+        public string Discipline { get; set; }
         /// <summary>Materiaux Revit de la maquette pour cette carte (les plus gros d'abord), ex. « Béton C25/30 · Béton C30/37 +1 ».</summary>
         public string Materials { get; set; }
     }
@@ -135,8 +137,8 @@ namespace DanCI.BOQ.Core.Dashboard
 
         /// <summary>
         /// Cartes chiffres (0.199.0 : dynamiques) : une carte par famille de materiau REELLEMENT trouvee dans la maquette
-        /// analysee (beton, armatures, coffrage, acier, assemblages, bois, maconnerie, couverture, etancheite, isolation),
-        /// puis les elements lus. Une famille absente n'a pas de carte : rien n'est invente.
+        /// analysee, toutes disciplines (0.200.0) : structure, architecture, plomberie, electricite, CVC (voir
+        /// <see cref="MaterialFamilies"/>), puis les elements lus. Une famille absente n'a pas de carte : rien n'est invente.
         /// </summary>
         public List<KpiTile> Kpis { get; } = new List<KpiTile>();
         /// <summary>Premieres lignes du BOQ (ordre des codes).</summary>
@@ -253,32 +255,69 @@ namespace DanCI.BOQ.Core.Dashboard
             try { return u.Symbol(); } catch (ArgumentOutOfRangeException) { return string.Empty; }
         }
 
-        /// <summary>Familles de materiaux possibles des cartes, dans l'ordre d'affichage (structure d'abord).</summary>
-        public static readonly (string Kind, string Label, string Color)[] MaterialFamilies =
+        public const string Structure = "Structure";
+        public const string Architecture = "Architecture";
+        public const string Plumbing = "Plomberie";
+        public const string Electrical = "Électricité";
+        public const string Hvac = "CVC";
+        /// <summary>Ordre des disciplines dans le filtre des cartes.</summary>
+        public static readonly string[] Disciplines = { Structure, Architecture, Plumbing, Electrical, Hvac };
+
+        /// <summary>
+        /// Familles possibles des cartes, toutes disciplines (0.200.0), dans l'ordre d'affichage. Une famille = une nature de
+        /// quantite, et pour les ouvrages comptes ou en longueur, les categories Revit concernees (null = toutes).
+        /// Seules les familles REELLEMENT presentes dans la maquette analysee ont une carte.
+        /// </summary>
+        public static readonly (string Discipline, string Kind, string[] Categories, string Label, string Color)[] MaterialFamilies =
         {
-            (QuantityKinds.ConcreteVolume, "Béton", "#FF22E4FF"),
-            (QuantityKinds.Reinforcement, "Armatures", "#FFFF8A00"),
-            (QuantityKinds.Formwork, "Coffrage", "#FFFFC233"),
-            (QuantityKinds.StructuralSteel, "Acier de charpente", "#FF4DA3FF"),
-            (QuantityKinds.SteelConnections, "Assemblages acier", "#FFB8C7DD"),
-            (QuantityKinds.Timber, "Bois", "#FFD99A5B"),
-            (QuantityKinds.Masonry, "Maçonnerie", "#FFFF6B5C"),
-            (QuantityKinds.Roofing, "Couverture", "#FF21E6A1"),
-            (QuantityKinds.Waterproofing, "Étanchéité", "#FF5CC8FF"),
-            (QuantityKinds.Insulation, "Isolation", "#FFF06BD8")
+            (Structure, QuantityKinds.ConcreteVolume, null, "Béton", "#FF22E4FF"),
+            (Structure, QuantityKinds.Reinforcement, null, "Armatures", "#FFFF8A00"),
+            (Structure, QuantityKinds.Formwork, null, "Coffrage", "#FFFFC233"),
+            (Structure, QuantityKinds.StructuralSteel, null, "Acier de charpente", "#FF4DA3FF"),
+            (Structure, QuantityKinds.SteelConnections, null, "Assemblages acier", "#FFB8C7DD"),
+            (Structure, QuantityKinds.Timber, null, "Bois", "#FFD99A5B"),
+            (Architecture, QuantityKinds.Masonry, null, "Maçonnerie", "#FFFF6B5C"),
+            (Architecture, QuantityKinds.Roofing, null, "Couverture", "#FF21E6A1"),
+            (Architecture, QuantityKinds.Waterproofing, null, "Étanchéité", "#FF5CC8FF"),
+            (Architecture, QuantityKinds.Insulation, null, "Isolation", "#FFF06BD8"),
+            (Architecture, QuantityKinds.Plaster, null, "Enduits", "#FFE8D5B0"),
+            (Architecture, QuantityKinds.Paint, null, "Peinture", "#FFB388FF"),
+            (Architecture, QuantityKinds.FloorFinish, null, "Revêtements de sol", "#FF7FD6C2"),
+            (Architecture, QuantityKinds.Area, new[] { "OST_Ceilings" }, "Faux-plafonds", "#FFA8C4E6"),
+            (Architecture, QuantityKinds.Count, new[] { "OST_Doors" }, "Portes", "#FFFFB35C"),
+            (Architecture, QuantityKinds.Count, new[] { "OST_Windows" }, "Fenêtres", "#FF6FC3FF"),
+            (Plumbing, QuantityKinds.Length, new[] { "OST_PipeCurves", "OST_FlexPipeCurves" }, "Canalisations", "#FF3D8BFF"),
+            (Plumbing, QuantityKinds.Length, new[] { "OST_PipeInsulations" }, "Calorifuge", "#FF9AA8C2"),
+            (Plumbing, QuantityKinds.Count, new[] { "OST_PlumbingFixtures" }, "Appareils sanitaires", "#FF5CE1E6"),
+            (Plumbing, QuantityKinds.Count, new[] { "OST_PipeFitting", "OST_PipeAccessory" }, "Raccords et vannes", "#FF4F8BC9"),
+            (Plumbing, QuantityKinds.Count, new[] { "OST_Sprinklers" }, "Sprinklers", "#FFFF5C7A"),
+            (Electrical, QuantityKinds.Length, new[] { "OST_Conduit", "OST_CableTray" }, "Conduits et chemins de câbles", "#FFFFD84D"),
+            (Electrical, QuantityKinds.Count, new[] { "OST_LightingFixtures" }, "Luminaires", "#FFFFF08A"),
+            (Electrical, QuantityKinds.Count, new[] { "OST_ElectricalFixtures", "OST_ElectricalEquipment" }, "Appareillage et tableaux", "#FFFFB000"),
+            (Electrical, QuantityKinds.Count, new[] { "OST_LightingDevices", "OST_FireAlarmDevices", "OST_CommunicationDevices" }, "Commandes, courants faibles, sécurité", "#FFE0A030"),
+            (Electrical, QuantityKinds.Count, new[] { "OST_ConduitFitting", "OST_CableTrayFitting" }, "Raccords électriques", "#FFC9A64D"),
+            (Hvac, QuantityKinds.Length, new[] { "OST_DuctCurves" }, "Gaines de ventilation", "#FF8BE0FF"),
+            (Hvac, QuantityKinds.Count, new[] { "OST_DuctTerminal" }, "Bouches et grilles", "#FF6BD9B8"),
+            (Hvac, QuantityKinds.Count, new[] { "OST_DuctFitting", "OST_DuctAccessory" }, "Raccords et accessoires de gaines", "#FF5FA8C8"),
+            (Hvac, QuantityKinds.Count, new[] { "OST_MechanicalEquipment" }, "Équipements CVC", "#FF9DF29D")
         };
 
-        /// <summary>Quantites d'une nature sur un niveau, toutes unites.</summary>
-        private static List<ElementQuantity> KindOn(LevelBlock b, string kind) =>
+        /// <summary>Quantites d'une nature (et de ses categories Revit) sur un niveau, toutes unites.</summary>
+        private static List<ElementQuantity> KindOn(LevelBlock b, string kind, string[] categories) =>
             b.Lots.SelectMany(l => l.Articles).SelectMany(a => a.Elements)
-                  .Where(q => q != null && q.Kind == kind && !q.ExcludedByUser).Distinct().ToList();
+                  .Where(q => q != null && q.Kind == kind && !q.ExcludedByUser &&
+                              (categories == null || categories.Contains(q.Category ?? string.Empty, StringComparer.Ordinal)))
+                  .Distinct().ToList();
 
         /// <summary>Materiaux Revit d'une famille, les plus gros d'abord : « A · B +2 ».</summary>
         private static string MaterialNames(IEnumerable<ElementQuantity> qs)
         {
-            var names = qs.Where(q => !string.IsNullOrWhiteSpace(q.Material))
-                .GroupBy(q => q.Material.Trim(), StringComparer.OrdinalIgnoreCase)
-                .OrderByDescending(g => g.Sum(q => q.Value)).ThenBy(g => g.Key, StringComparer.Ordinal)
+            // Materiau Revit ; a defaut (appareils, equipements) : le type de la famille.
+            var names = qs.Select(q => new { q, n = !string.IsNullOrWhiteSpace(q.Material) ? q.Material : q.TypeName })
+                .Where(x => !string.IsNullOrWhiteSpace(x.n))
+                .GroupBy(x => x.n.Trim(), StringComparer.OrdinalIgnoreCase)
+                .Select(g => new { Key = g.Key, Value = g.Sum(x => x.q.Value) })
+                .OrderByDescending(g => g.Value).ThenBy(g => g.Key, StringComparer.Ordinal)
                 .Select(g => g.Key).ToList();
             if (names.Count == 0) return string.Empty;
             string text = string.Join(" · ", names.Take(2));
@@ -287,11 +326,12 @@ namespace DanCI.BOQ.Core.Dashboard
 
         private static void BuildKpis(DashboardVisuals v, List<LevelBlock> ordered, BoqDashboard dashboard)
         {
-            foreach ((string kind, string label, string color) in MaterialFamilies)
+            foreach ((string discipline, string kind, string[] categories, string label, string color) in MaterialFamilies)
             {
-                var perLevelAll = ordered.Select(b => KindOn(b, kind)).ToList();
+                var perLevelAll = ordered.Select(b => KindOn(b, kind, categories)).ToList();
                 var present = perLevelAll.SelectMany(x => x).Where(q => q.Value > 0).ToList();
-                KeyQuantity key0 = dashboard?.KeyQuantities.FirstOrDefault(k => k.Kind == kind);
+                // Chiffre cle du devis : seulement pour une nature entiere (pas pour une partie des categories).
+                KeyQuantity key0 = categories == null ? dashboard?.KeyQuantities.FirstOrDefault(k => k.Kind == kind) : null;
                 // Unite de la carte : la plus frequente dans la maquette, sinon celle du chiffre cle du devis.
                 BoqUnit unit;
                 if (present.Count > 0) unit = present.GroupBy(q => q.Unit).OrderByDescending(g => g.Count()).ThenBy(g => (int)g.Key).First().Key;
@@ -300,13 +340,14 @@ namespace DanCI.BOQ.Core.Dashboard
                 var perLevel = perLevelAll.Select(l => l.Where(q => q.Unit == unit).ToList()).ToList();
                 var all = perLevel.SelectMany(x => x).ToList();
                 decimal total = all.Sum(q => (decimal)q.Value);
-                KeyQuantity key = dashboard?.KeyQuantities.FirstOrDefault(k => k.Kind == kind && k.Unit == unit);
+                KeyQuantity key = categories == null ? dashboard?.KeyQuantities.FirstOrDefault(k => k.Kind == kind && k.Unit == unit) : null;
                 if (total <= 0m && (key == null || key.Value <= 0m)) continue;
                 decimal measured = all.Where(q => q.Reliability == Reliability.Measured).Sum(q => (decimal)q.Value);
                 var tile = new KpiTile
                 {
                     Label = label,
                     Kind = kind,
+                    Discipline = discipline,
                     Color = color,
                     Value = key?.Value ?? total,
                     Unit = Sym(unit),

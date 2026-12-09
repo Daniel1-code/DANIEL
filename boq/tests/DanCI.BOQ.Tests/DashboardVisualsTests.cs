@@ -119,6 +119,45 @@ namespace DanCI.BOQ.Tests
             Assert.Equal(3, v.Kpis.Count);
         }
 
+        [Fact]
+        public void Cartes_MEP_plomberie_et_electricite_suivent_la_maquette()
+        {
+            // 0.200.0 : canalisations (longueur), appareils sanitaires (nombre, noms des types), luminaires ;
+            // chaque carte porte sa discipline. Pas de beton : pas de carte beton.
+            ElementQuantity Q(long id, string kind, string cat, double value, BoqUnit unit, string material, string type) => new ElementQuantity
+            { ElementId = id, Kind = kind, Category = cat, Value = value, Unit = unit, Material = material, TypeName = type, Level = "RDC", Reliability = Reliability.Measured };
+            var block = new LevelBlock { Level = "RDC" };
+            var plb = new LevelLot { Code = "09", Designation = "Plomberie" };
+            var pipes = new LevelArticle { Code = "09.01", Unit = BoqUnit.LinearMeter, NetQuantity = 42m };
+            pipes.Elements.Add(Q(1, QuantityKinds.Length, "OST_PipeCurves", 30, BoqUnit.LinearMeter, "PVC", "Eaux usées"));
+            pipes.Elements.Add(Q(2, QuantityKinds.Length, "OST_PipeCurves", 12, BoqUnit.LinearMeter, "Cuivre", "Eau froide"));
+            plb.Articles.Add(pipes);
+            var wc = new LevelArticle { Code = "09.02", Unit = BoqUnit.Each, NetQuantity = 3m };
+            for (int i = 0; i < 2; i++) wc.Elements.Add(Q(10 + i, QuantityKinds.Count, "OST_PlumbingFixtures", 1, BoqUnit.Each, null, "WC suspendu"));
+            wc.Elements.Add(Q(12, QuantityKinds.Count, "OST_PlumbingFixtures", 1, BoqUnit.Each, null, "Lavabo"));
+            plb.Articles.Add(wc);
+            var ele = new LevelLot { Code = "10", Designation = "Électricité" };
+            var lum = new LevelArticle { Code = "10.02", Unit = BoqUnit.Each, NetQuantity = 4m };
+            for (int i = 0; i < 4; i++) lum.Elements.Add(Q(20 + i, QuantityKinds.Count, "OST_LightingFixtures", 1, BoqUnit.Each, null, "Plafonnier LED"));
+            ele.Articles.Add(lum);
+            block.Lots.Add(plb);
+            block.Lots.Add(ele);
+            DashboardVisuals v = DashboardVisuals.Build(new List<LevelBlock> { block }, null, null, null, null, "USD");
+            Assert.DoesNotContain(v.Kpis, k => k.Label == "Béton");
+            KpiTile can = Assert.Single(v.Kpis, k => k.Label == "Canalisations");
+            Assert.Equal(42m, can.Value);
+            Assert.Equal(DashboardVisuals.Plumbing, can.Discipline);
+            Assert.Equal("PVC · Cuivre", can.Materials);
+            KpiTile san = Assert.Single(v.Kpis, k => k.Label == "Appareils sanitaires");
+            Assert.Equal(3m, san.Value);
+            Assert.Equal("WC suspendu · Lavabo", san.Materials);
+            KpiTile lux = Assert.Single(v.Kpis, k => k.Label == "Luminaires");
+            Assert.Equal(4m, lux.Value);
+            Assert.Equal(DashboardVisuals.Electrical, lux.Discipline);
+            Assert.DoesNotContain(v.Kpis, k => k.Label == "Appareillage et tableaux");
+            Assert.Equal("Éléments lus dans la maquette", v.Kpis.Last().Label);
+        }
+
             [Fact]
         public void Cartes_chiffres_et_fiche_des_niveaux_viennent_du_metre()
         {
