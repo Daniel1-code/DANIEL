@@ -10,9 +10,11 @@ namespace DanCI.BOQ.UI.Views
 {
     /// <summary>
     /// 0.191.0 — Cadre « tableau de bord de cockpit » (HUD) : coins coupes, filet en degrade de la couleur
-    /// d'accent, equerres lumineuses aux angles, grille fine en fond, petits reperes sur le bord haut et une
+    /// d'accent, equerres lumineuses aux angles (sans quadrillage depuis 0.193.0), petits reperes sur le bord haut et une
     /// lueur qui parcourt le bord (toutes les 6 s). Style futuriste : nuit profonde ; style classique : version
     /// claire et discrete. Habillage seulement : il entoure un contenu sans rien changer a ses donnees.
+    /// 0.193.0 — Allumage : quand le cadre apparait (ouverture de l'onglet), son contour se dessine de gauche a
+    /// droite derriere un trait de lumiere, en cascade d'un cadre a l'autre (~1 s).
     /// Si Windows demande de reduire les animations, la lueur ne bouge pas. Toute erreur de dessin est ignoree.
     /// </summary>
     public class HudFrame : Decorator
@@ -49,9 +51,9 @@ namespace DanCI.BOQ.UI.Views
         public HudFrame()
         {
             SnapsToDevicePixels = true;
-            Loaded += (s, e) => { UpdateLive(); DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged += OnStyle; };
+            Loaded += (s, e) => { Boot(); UpdateLive(); DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged += OnStyle; };
             Unloaded += (s, e) => { Leave(this); DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= OnStyle; };
-            IsVisibleChanged += (s, e) => UpdateLive();
+            IsVisibleChanged += (s, e) => { if (IsVisible) Boot(); UpdateLive(); };
         }
 
         private void OnStyle(object sender, EventArgs e)
@@ -138,6 +140,26 @@ namespace DanCI.BOQ.UI.Views
                 double cut = Cut;
                 Geometry shape = Shape(r, cut);
 
+                // Allumage : progression 0 -> 1 (1 = cadre complet).
+                double boot = 1;
+                if (booting && !light)
+                {
+                    double t = (Clock.Elapsed.TotalSeconds - bootAt) / BootSeconds;
+                    if (t >= 1)
+                    {
+                        booting = false;
+                        if (!Sweep) Dispatcher.BeginInvoke(new Action(UpdateLive), DispatcherPriority.Background);
+                    }
+                    else boot = Math.Max(0, t);
+                    boot = 1 - Math.Pow(1 - boot, 3);
+                }
+                int pushes = 0;
+                if (boot < 1)
+                {
+                    dc.PushOpacity(0.25 + 0.75 * boot);
+                    pushes++;
+                }
+
                 // Fond : nuit profonde teintee de l'accent (ou blanc bleute en style clair).
                 var fill = new LinearGradientBrush
                 {
@@ -154,11 +176,7 @@ namespace DanCI.BOQ.UI.Views
                 fill.Freeze();
                 dc.DrawGeometry(fill, null, shape);
 
-                // Grille fine (papier millimetre de bureau d'etudes), coupee a la forme.
                 dc.PushClip(shape);
-                Pen grid = P(B(light ? Color.FromRgb(0x0A, 0x2A, 0x52) : a, (byte)(light ? 9 : 10)), 1);
-                for (double x = 16.5; x < W; x += 16) dc.DrawLine(grid, new Point(x, 0), new Point(x, H));
-                for (double y = 16.5; y < H; y += 16) dc.DrawLine(grid, new Point(0, y), new Point(W, y));
                 // Halo doux de l'accent en haut a gauche.
                 var halo = new RadialGradientBrush(Color.FromArgb((byte)(light ? 18 : 34), a.R, a.G, a.B), Color.FromArgb(0, a.R, a.G, a.B))
                 {
@@ -167,6 +185,12 @@ namespace DanCI.BOQ.UI.Views
                 halo.Freeze();
                 dc.DrawRectangle(halo, null, new Rect(0, 0, W, H));
                 dc.Pop();
+
+                if (boot < 1)
+                {
+                    dc.PushClip(new RectangleGeometry(new Rect(-4, -4, W * boot + 4, H + 8)));
+                    pushes++;
+                }
 
                 // Filet en degrade : accent -> accent 2 -> accent.
                 var edge = new LinearGradientBrush
@@ -212,8 +236,31 @@ namespace DanCI.BOQ.UI.Views
                     }
                 }
 
+                for (; pushes > 0; pushes--) dc.Pop();
+
+                // Trait de lumiere a l'avant de l'allumage.
+                if (boot < 1 && boot > 0)
+                {
+                    double x = W * boot;
+                    var beam = new LinearGradientBrush
+                    {
+                        StartPoint = new Point(0, 0), EndPoint = new Point(0, 1),
+                        GradientStops =
+                        {
+                            new GradientStop(Color.FromArgb(0, a.R, a.G, a.B), 0),
+                            new GradientStop(Color.FromArgb(240, 255, 255, 255), 0.5),
+                            new GradientStop(Color.FromArgb(0, a.R, a.G, a.B), 1)
+                        }
+                    };
+                    beam.Freeze();
+                    dc.PushClip(shape);
+                    dc.DrawRectangle(B(a, 50), null, new Rect(x - 18, 0, 18, H));
+                    dc.DrawRectangle(beam, null, new Rect(x - 1, 0, 2, H));
+                    dc.Pop();
+                }
+
                 // Lueur qui parcourt le bord haut puis le bord bas (toutes les 6 s).
-                if (Sweep && live && DanciEmblem.AnimationsAllowed)
+                if (Sweep && live && boot >= 1 && DanciEmblem.AnimationsAllowed)
                 {
                     double t = (Clock.Elapsed.TotalSeconds % 6.0) / 6.0;
                     double seg = Math.Min(140, W / 3);
@@ -252,12 +299,35 @@ namespace DanCI.BOQ.UI.Views
         private static readonly List<WeakReference<HudFrame>> Frames = new List<WeakReference<HudFrame>>();
         private static DispatcherTimer timer;
         private bool live;
+        private bool booting;
+        private double bootAt;
+        private const double BootSeconds = 0.75;
+
+        private void Boot()
+        {
+            try
+            {
+                if (Light || !DanciEmblem.AnimationsAllowed || !IsVisible) { booting = false; return; }
+                // Cascade : chaque cadre demarre un peu apres l'autre selon sa position verticale.
+                double delay = 0;
+                try
+                {
+                    var top = TransformToAncestor(Window.GetWindow(this) ?? (Visual)Parent).Transform(new Point(0, 0));
+                    delay = Math.Max(0, Math.Min(0.6, top.Y / 2000.0));
+                }
+                catch (Exception) { }
+                bootAt = Clock.Elapsed.TotalSeconds + delay;
+                booting = true;
+                UpdateLive();
+            }
+            catch (Exception) { booting = false; }
+        }
 
         private void UpdateLive()
         {
             try
             {
-                if (Sweep && IsVisible && IsLoaded && DanciEmblem.AnimationsAllowed) Join(this);
+                if ((Sweep || booting) && IsVisible && IsLoaded && DanciEmblem.AnimationsAllowed) Join(this);
                 else Leave(this);
             }
             catch (Exception) { Leave(this); }

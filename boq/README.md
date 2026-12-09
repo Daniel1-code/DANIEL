@@ -4110,6 +4110,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.192.0 — Tableau de bord encore plus futuriste.** Tous les panneaux du tableau de bord (bâtiment, météo, graphiques, extrait du BOQ, origine des montants, prix à saisir, répartition par lot, voyants, Pareto, quantités clés…) passent dans les cadres « cockpit ». Fond « salle de contrôle » : grille de points, sol en perspective qui fuit vers l'horizon, halos cyan et violet, bande de balayage qui descend lentement. Les grands chiffres sont « holographiques » (dégradé blanc vers cyan) et un faisceau lumineux balaie chaque graphique en direct. Style classique : fond et chiffres restent simples. Si Windows réduit les animations, rien ne bouge. Affichage seulement : calculs et exports inchangés. Non vérifié dans Revit.
 
+**0.193.0 — Tableau de bord encore plus futuriste, sans quadrillage.** Les quadrillages derrière (grille de points du fond, sol en perspective, grille fine dans les cadres) sont retirés. À la place : deux aurores lumineuses floues (cyan et violette) qui ondulent lentement, une quarantaine de particules de lumière qui montent en scintillant, et l'« allumage » des cadres : à l'ouverture de l'onglet, le contour de chaque cadre se dessine de gauche à droite derrière un trait de lumière, en cascade. Style classique : rien de cela. Si Windows réduit les animations, rien ne bouge. Affichage seulement : aucun calcul ni export ne change. Non vérifié dans Revit.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

@@ -8,8 +8,9 @@ using System.Windows.Shapes;
 namespace DanCI.BOQ.UI.Views
 {
     /// <summary>
-    /// 0.192.0 — Fond « salle de controle » du tableau de bord (style futuriste seulement) : grille de points,
-    /// sol en perspective qui fuit vers l'horizon en bas, deux halos (cyan en haut a gauche, violet en bas
+    /// 0.192.0 / 0.193.0 — Fond « salle de controle » du tableau de bord (style futuriste seulement) : sans
+    /// quadrillage (0.193.0), deux aurores lumineuses floues qui ondulent lentement, des particules de lumiere
+    /// qui montent et scintillent, une ligne d'horizon, deux halos (cyan en haut a gauche, violet en bas
     /// a droite) et une bande de balayage qui descend lentement (toutes les 14 s). Decor fixe derriere le
     /// contenu, jamais cliquable. Style classique : rien n'est dessine. Si Windows reduit les animations,
     /// la bande ne bouge pas (elle est masquee). Toute erreur de dessin est ignoree.
@@ -19,6 +20,10 @@ namespace DanCI.BOQ.UI.Views
         private readonly Rectangle band;
         private readonly TranslateTransform shift = new TranslateTransform();
         private const double BandHeight = 140;
+        private readonly Canvas motes = new Canvas { IsHitTestVisible = false };
+        private readonly System.Windows.Shapes.Path aurora1, aurora2;
+        private readonly TranslateTransform drift1 = new TranslateTransform(), drift2 = new TranslateTransform();
+        private const int MoteCount = 42;
 
         private static bool Light => DanCI.BOQ.UI.Themes.ThemeColors.IsClassic;
 
@@ -44,11 +49,80 @@ namespace DanCI.BOQ.UI.Views
                     }
                 }
             };
+            aurora1 = Aurora("M0,150 C200,60 350,220 520,120 S850,40 1000,130 L1000,190 C820,110 660,250 500,180 S180,140 0,210Z",
+                Color.FromArgb(70, 0x22, 0xE4, 0xFF), drift1);
+            aurora2 = Aurora("M0,120 C180,200 380,40 560,140 S860,210 1000,100 L1000,160 C840,260 640,90 470,200 S150,230 0,180Z",
+                Color.FromArgb(60, 0x8B, 0x6C, 0xFF), drift2);
+            Children.Add(aurora1);
+            Children.Add(aurora2);
+            Children.Add(motes);
             Children.Add(band);
             Loaded += (s, e) => { Restart(); DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged += OnStyle; };
-            Unloaded += (s, e) => { shift.BeginAnimation(TranslateTransform.YProperty, null); DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= OnStyle; };
-            SizeChanged += (s, e) => { if (Math.Abs(e.PreviousSize.Height - e.NewSize.Height) > 1) Restart(); };
+            Unloaded += (s, e) =>
+            {
+                shift.BeginAnimation(TranslateTransform.YProperty, null);
+                drift1.BeginAnimation(TranslateTransform.XProperty, null);
+                drift2.BeginAnimation(TranslateTransform.XProperty, null);
+                motes.Children.Clear();
+                DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= OnStyle; };
+            SizeChanged += (s, e) => { if (Math.Abs(e.PreviousSize.Height - e.NewSize.Height) > 1 || Math.Abs(e.PreviousSize.Width - e.NewSize.Width) > 40) Restart(); };
             IsVisibleChanged += (s, e) => Restart();
+        }
+
+        private static System.Windows.Shapes.Path Aurora(string data, Color c, TranslateTransform t)
+        {
+            var b = new SolidColorBrush(c);
+            b.Freeze();
+            return new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse(data),
+                Fill = b,
+                Stretch = Stretch.Fill,
+                Height = 240,
+                VerticalAlignment = VerticalAlignment.Top,
+                IsHitTestVisible = false,
+                RenderTransform = t,
+                Effect = new System.Windows.Media.Effects.BlurEffect { Radius = 46, RenderingBias = System.Windows.Media.Effects.RenderingBias.Performance }
+            };
+        }
+
+        /// <summary>Particules de lumiere : positions fixes (tirage repetable), chacune monte de ~90 px en
+        /// s'allumant puis s'eteignant, a son propre rythme.</summary>
+        private void BuildMotes(bool animate)
+        {
+            motes.Children.Clear();
+            double W = ActualWidth, H = ActualHeight;
+            if (W < 10 || H < 10) return;
+            var rnd = new Random(7);
+            for (int i = 0; i < MoteCount; i++)
+            {
+                double d = new[] { 1.6, 2.0, 2.4, 3.0 }[rnd.Next(4)];
+                double peak = 0.35 + rnd.NextDouble() * 0.55;
+                var dot = new Ellipse
+                {
+                    Width = d, Height = d,
+                    Fill = new SolidColorBrush(rnd.Next(5) == 0 ? Color.FromRgb(0xC9, 0xB8, 0xFF) : Color.FromRgb(0xBD, 0xF6, 0xFF)),
+                    Effect = d >= 2.4 ? new System.Windows.Media.Effects.DropShadowEffect { Color = Color.FromRgb(0x22, 0xE4, 0xFF), BlurRadius = 8, ShadowDepth = 0, Opacity = 0.9 } : null,
+                    Opacity = animate ? 0 : peak * 0.6
+                };
+                var tt = new TranslateTransform();
+                dot.RenderTransform = tt;
+                Canvas.SetLeft(dot, rnd.NextDouble() * W);
+                Canvas.SetTop(dot, 40 + rnd.NextDouble() * (H - 40));
+                motes.Children.Add(dot);
+                if (!animate) continue;
+                double secs = 7 + rnd.NextDouble() * 9;
+                var begin = TimeSpan.FromSeconds(rnd.NextDouble() * secs);
+                tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, -60 - rnd.NextDouble() * 60, new Duration(TimeSpan.FromSeconds(secs)))
+                { RepeatBehavior = RepeatBehavior.Forever, BeginTime = begin });
+                var fade = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever, BeginTime = begin, Duration = new Duration(TimeSpan.FromSeconds(secs)) };
+                fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromPercent(0)));
+                fade.KeyFrames.Add(new LinearDoubleKeyFrame(peak, KeyTime.FromPercent(0.3)));
+                fade.KeyFrames.Add(new LinearDoubleKeyFrame(peak * 0.4, KeyTime.FromPercent(0.55)));
+                fade.KeyFrames.Add(new LinearDoubleKeyFrame(peak, KeyTime.FromPercent(0.75)));
+                fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromPercent(1)));
+                dot.BeginAnimation(OpacityProperty, fade);
+            }
         }
 
         private void OnStyle(object sender, EventArgs e)
@@ -60,7 +134,21 @@ namespace DanCI.BOQ.UI.Views
         {
             try
             {
-                bool on = !Light && IsVisible && DanciEmblem.AnimationsAllowed && ActualHeight > 0;
+                bool dark = !Light && ActualHeight > 0;
+                bool on = dark && IsVisible && DanciEmblem.AnimationsAllowed;
+                Visibility show = dark ? Visibility.Visible : Visibility.Collapsed;
+                aurora1.Visibility = aurora2.Visibility = motes.Visibility = show;
+                aurora1.Margin = new Thickness(-ActualWidth * 0.1, ActualHeight * 0.08, -ActualWidth * 0.1, 0);
+                aurora2.Margin = new Thickness(-ActualWidth * 0.1, ActualHeight * 0.58, -ActualWidth * 0.1, 0);
+                BuildMotes(on);
+                foreach (TranslateTransform d in new[] { drift1, drift2 }) d.BeginAnimation(TranslateTransform.XProperty, null);
+                if (on)
+                {
+                    drift1.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-50, 50, new Duration(TimeSpan.FromSeconds(19)))
+                    { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
+                    drift2.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(40, -40, new Duration(TimeSpan.FromSeconds(23)))
+                    { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
+                }
                 band.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
                 if (!on)
                 {
@@ -104,40 +192,7 @@ namespace DanCI.BOQ.UI.Views
                 c2.Freeze();
                 dc.DrawRectangle(c2, null, new Rect(0, 0, W, H));
 
-                // Grille de points, tous les 24 px (un point plus vif tous les 4).
-                Brush dot = B(30, 0x9F, 0xD8, 0xFF), dotHi = B(70, 0x22, 0xE4, 0xFF);
-                int row = 0;
-                for (double y = 12; y < H; y += 24, row++)
-                {
-                    int col = 0;
-                    for (double x = 12; x < W; x += 24, col++)
-                    {
-                        bool hi = row % 4 == 0 && col % 4 == 0;
-                        dc.DrawRectangle(hi ? dotHi : dot, null, new Rect(x - (hi ? 1 : 0.5), y - (hi ? 1 : 0.5), hi ? 2 : 1, hi ? 2 : 1));
-                    }
-                }
-
-                // Sol en perspective dans le quart bas : lignes qui fuient vers un point au centre de l'horizon.
-                double horizon = H * 0.72, vx = W / 2;
-                var floorFade = new LinearGradientBrush
-                {
-                    StartPoint = new Point(0, horizon), EndPoint = new Point(0, H), MappingMode = BrushMappingMode.Absolute,
-                    GradientStops = { new GradientStop(Color.FromArgb(0, 0x22, 0xE4, 0xFF), 0), new GradientStop(Color.FromArgb(46, 0x22, 0xE4, 0xFF), 1) }
-                };
-                floorFade.Freeze();
-                var floorPen = new Pen(floorFade, 1);
-                floorPen.Freeze();
-                for (int i = -14; i <= 14; i++)
-                {
-                    double bx = vx + i * (W / 10.0);
-                    dc.DrawLine(floorPen, new Point(vx + i * 6, horizon), new Point(bx, H));
-                }
-                for (int k = 1; k <= 9; k++)
-                {
-                    double t = Math.Pow(k / 9.0, 2.1);
-                    double y = horizon + (H - horizon) * t;
-                    dc.DrawLine(floorPen, new Point(0, y), new Point(W, y));
-                }
+                double horizon = H * 0.72;
                 // Ligne d'horizon lumineuse.
                 var hz = new LinearGradientBrush
                 {
