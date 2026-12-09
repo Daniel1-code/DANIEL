@@ -1958,6 +1958,9 @@
                                                         <TextBlock Margin="0,5,0,6">
                                                             <Run v:Rolling.Text="{Binding ValueText, Mode=OneWay}" Foreground="{DynamicResource Fx.Holo}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="24"/><Run Text=" "/><Run Text="{Binding Unit, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5"/>
                                                         </TextBlock>
+                                                        <!-- 0.199.0 : materiaux Revit de la maquette pour cette famille -->
+                                                        <TextBlock Text="{Binding Materials}" ToolTip="{Binding Materials}" Visibility="{Binding HasMaterials, Converter={StaticResource BoolToVis}}"
+                                                                   Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="10.5" Margin="0,-3,0,5" TextTrimming="CharacterEllipsis"/>
                                                         <!-- Barres par niveau, posees sur une ligne de sol ; celle du niveau choisi en pleine couleur -->
                                                         <Grid>
                                                             <ItemsControl ItemsSource="{Binding Bars}" Height="36" Margin="0,0,0,1">

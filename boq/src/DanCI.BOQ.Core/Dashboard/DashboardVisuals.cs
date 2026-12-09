@@ -75,6 +75,12 @@ namespace DanCI.BOQ.Core.Dashboard
         public string Origin { get; set; }
         /// <summary>Valeur de chaque niveau, du bas vers le haut (meme ordre que <see cref="DashboardVisuals.Levels"/>).</summary>
         public List<decimal> PerLevel { get; } = new List<decimal>();
+        /// <summary>Couleur de la famille de materiau (#AARRGGBB) ; vide : couleur par position.</summary>
+        public string Color { get; set; }
+        /// <summary>Nature des quantites (VolumeBeton, BoisCharpente...) ; vide pour le comptage des elements.</summary>
+        public string Kind { get; set; }
+        /// <summary>Materiaux Revit de la maquette pour cette carte (les plus gros d'abord), ex. « Béton C25/30 · Béton C30/37 +1 ».</summary>
+        public string Materials { get; set; }
     }
 
     /// <summary>Un ouvrage d'un niveau (fiche du niveau) : quantite nette mesuree sur ce niveau et son origine.</summary>
@@ -127,7 +133,11 @@ namespace DanCI.BOQ.Core.Dashboard
         public List<HealthAxis> Health { get; } = new List<HealthAxis>();
         public string Currency { get; set; }
 
-        /// <summary>Cartes chiffres : beton, armatures, coffrage (seulement si mesures/estimes dans le devis), elements lus.</summary>
+        /// <summary>
+        /// Cartes chiffres (0.199.0 : dynamiques) : une carte par famille de materiau REELLEMENT trouvee dans la maquette
+        /// analysee (beton, armatures, coffrage, acier, assemblages, bois, maconnerie, couverture, etancheite, isolation),
+        /// puis les elements lus. Une famille absente n'a pas de carte : rien n'est invente.
+        /// </summary>
         public List<KpiTile> Kpis { get; } = new List<KpiTile>();
         /// <summary>Premieres lignes du BOQ (ordre des codes).</summary>
         public List<ExtractLine> Extract { get; } = new List<ExtractLine>();
@@ -243,36 +253,69 @@ namespace DanCI.BOQ.Core.Dashboard
             try { return u.Symbol(); } catch (ArgumentOutOfRangeException) { return string.Empty; }
         }
 
-        /// <summary>Quantites d'une nature sur un niveau : chaque quantite d'element comptee une seule fois.</summary>
-        private static List<ElementQuantity> KindOn(LevelBlock b, string kind, BoqUnit unit) =>
+        /// <summary>Familles de materiaux possibles des cartes, dans l'ordre d'affichage (structure d'abord).</summary>
+        public static readonly (string Kind, string Label, string Color)[] MaterialFamilies =
+        {
+            (QuantityKinds.ConcreteVolume, "Béton", "#FF22E4FF"),
+            (QuantityKinds.Reinforcement, "Armatures", "#FFFF8A00"),
+            (QuantityKinds.Formwork, "Coffrage", "#FFFFC233"),
+            (QuantityKinds.StructuralSteel, "Acier de charpente", "#FF4DA3FF"),
+            (QuantityKinds.SteelConnections, "Assemblages acier", "#FFB8C7DD"),
+            (QuantityKinds.Timber, "Bois", "#FFD99A5B"),
+            (QuantityKinds.Masonry, "Maçonnerie", "#FFFF6B5C"),
+            (QuantityKinds.Roofing, "Couverture", "#FF21E6A1"),
+            (QuantityKinds.Waterproofing, "Étanchéité", "#FF5CC8FF"),
+            (QuantityKinds.Insulation, "Isolation", "#FFF06BD8")
+        };
+
+        /// <summary>Quantites d'une nature sur un niveau, toutes unites.</summary>
+        private static List<ElementQuantity> KindOn(LevelBlock b, string kind) =>
             b.Lots.SelectMany(l => l.Articles).SelectMany(a => a.Elements)
-                  .Where(q => q != null && q.Kind == kind && q.Unit == unit && !q.ExcludedByUser).Distinct().ToList();
+                  .Where(q => q != null && q.Kind == kind && !q.ExcludedByUser).Distinct().ToList();
+
+        /// <summary>Materiaux Revit d'une famille, les plus gros d'abord : « A · B +2 ».</summary>
+        private static string MaterialNames(IEnumerable<ElementQuantity> qs)
+        {
+            var names = qs.Where(q => !string.IsNullOrWhiteSpace(q.Material))
+                .GroupBy(q => q.Material.Trim(), StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(g => g.Sum(q => q.Value)).ThenBy(g => g.Key, StringComparer.Ordinal)
+                .Select(g => g.Key).ToList();
+            if (names.Count == 0) return string.Empty;
+            string text = string.Join(" · ", names.Take(2));
+            return names.Count > 2 ? text + " +" + (names.Count - 2) : text;
+        }
 
         private static void BuildKpis(DashboardVisuals v, List<LevelBlock> ordered, BoqDashboard dashboard)
         {
-            foreach ((string kind, BoqUnit unit, string label) in new[]
+            foreach ((string kind, string label, string color) in MaterialFamilies)
             {
-                (QuantityKinds.ConcreteVolume, BoqUnit.CubicMeter, "Béton"),
-                (QuantityKinds.Reinforcement, BoqUnit.Kilogram, "Armatures"),
-                (QuantityKinds.Formwork, BoqUnit.SquareMeter, "Coffrage")
-            })
-            {
-                var perLevel = ordered.Select(b => KindOn(b, kind, unit)).ToList();
+                var perLevelAll = ordered.Select(b => KindOn(b, kind)).ToList();
+                var present = perLevelAll.SelectMany(x => x).Where(q => q.Value > 0).ToList();
+                KeyQuantity key0 = dashboard?.KeyQuantities.FirstOrDefault(k => k.Kind == kind);
+                // Unite de la carte : la plus frequente dans la maquette, sinon celle du chiffre cle du devis.
+                BoqUnit unit;
+                if (present.Count > 0) unit = present.GroupBy(q => q.Unit).OrderByDescending(g => g.Count()).ThenBy(g => (int)g.Key).First().Key;
+                else if (key0 != null) unit = key0.Unit;
+                else continue;   // famille absente de la maquette : pas de carte (rien n'est invente)
+                var perLevel = perLevelAll.Select(l => l.Where(q => q.Unit == unit).ToList()).ToList();
                 var all = perLevel.SelectMany(x => x).ToList();
                 decimal total = all.Sum(q => (decimal)q.Value);
                 KeyQuantity key = dashboard?.KeyQuantities.FirstOrDefault(k => k.Kind == kind && k.Unit == unit);
-                if (total <= 0m && key == null) continue;   // rien dans le devis : pas de carte (rien n'est invente)
+                if (total <= 0m && (key == null || key.Value <= 0m)) continue;
                 decimal measured = all.Where(q => q.Reliability == Reliability.Measured).Sum(q => (decimal)q.Value);
                 var tile = new KpiTile
                 {
                     Label = label,
+                    Kind = kind,
+                    Color = color,
                     Value = key?.Value ?? total,
                     Unit = Sym(unit),
-                    Origin = OriginText.OfShare(key != null ? key.MeasuredShare : total == 0m ? 0m : measured / total)
+                    Origin = OriginText.OfShare(key != null ? key.MeasuredShare : total == 0m ? 0m : measured / total),
+                    Materials = MaterialNames(all)
                 };
                 if (unit == BoqUnit.Kilogram && tile.Value >= 1000m)
                 {
-                    tile.Value = tile.Value / 1000m;   // armatures en tonnes, plus lisible
+                    tile.Value = tile.Value / 1000m;   // masses en tonnes, plus lisible
                     tile.Unit = "t";
                     foreach (var l in perLevel) tile.PerLevel.Add(l.Sum(q => (decimal)q.Value) / 1000m);
                 }
@@ -284,7 +327,7 @@ namespace DanCI.BOQ.Core.Dashboard
             }
             if (dashboard != null || ordered.Count > 0)
             {
-                var count = new KpiTile { Label = "Éléments lus dans la maquette", Unit = string.Empty, Origin = string.Empty };
+                var count = new KpiTile { Label = "Éléments lus dans la maquette", Unit = string.Empty, Origin = string.Empty, Color = "#FF8B6CFF", Kind = string.Empty };
                 foreach (LevelBlock b in ordered) count.PerLevel.Add(b.ElementCount);
                 count.Value = dashboard != null && dashboard.ElementCount > 0 ? dashboard.ElementCount : count.PerLevel.Sum();
                 v.Kpis.Add(count);

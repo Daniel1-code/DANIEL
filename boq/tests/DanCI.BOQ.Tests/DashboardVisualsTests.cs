@@ -86,6 +86,39 @@ namespace DanCI.BOQ.Tests
             DashboardVisuals withCharter = DashboardVisuals.Build(blocks, null, d, null, 72, "USD");
             Assert.Equal(0.72, withCharter.Health.First(h => h.Label == "Charte").Value.Value, 6);
         }
+        [Fact]
+        public void Cartes_materiaux_suivent_la_maquette_acier_et_bois_sans_beton()
+        {
+            // 0.199.0 : une maquette sans beton n'affiche ni beton, ni armatures, ni coffrage ;
+            // elle affiche ses vrais materiaux (acier, bois) avec les noms des materiaux Revit.
+            ElementQuantity Q(long id, string kind, double value, BoqUnit unit, string material) => new ElementQuantity
+            { ElementId = id, Kind = kind, Value = value, Unit = unit, Material = material, Level = "RDC", Reliability = Reliability.Measured };
+            var block = new LevelBlock { Level = "RDC" };
+            var steel = new LevelLot { Code = "04", Designation = "Charpente métallique" };
+            var a1 = new LevelArticle { Code = "04.01", Unit = BoqUnit.Kilogram, NetQuantity = 2500m };
+            a1.Elements.Add(Q(1, QuantityKinds.StructuralSteel, 1500, BoqUnit.Kilogram, "Acier S355"));
+            a1.Elements.Add(Q(2, QuantityKinds.StructuralSteel, 1000, BoqUnit.Kilogram, "Acier S235"));
+            steel.Articles.Add(a1);
+            var wood = new LevelLot { Code = "06", Designation = "Charpente bois" };
+            var a2 = new LevelArticle { Code = "06.01", Unit = BoqUnit.CubicMeter, NetQuantity = 3.5m };
+            a2.Elements.Add(Q(3, QuantityKinds.Timber, 3.5, BoqUnit.CubicMeter, "Bois lamellé-collé GL24h"));
+            wood.Articles.Add(a2);
+            block.Lots.Add(steel);
+            block.Lots.Add(wood);
+            DashboardVisuals v = DashboardVisuals.Build(new List<LevelBlock> { block }, null, null, null, null, "USD");
+            Assert.DoesNotContain(v.Kpis, k => k.Label == "Béton" || k.Label == "Armatures" || k.Label == "Coffrage");
+            KpiTile acier = Assert.Single(v.Kpis, k => k.Label == "Acier de charpente");
+            Assert.Equal(2.5m, acier.Value);
+            Assert.Equal("t", acier.Unit);
+            Assert.Equal("Acier S355 · Acier S235", acier.Materials);
+            KpiTile bois = Assert.Single(v.Kpis, k => k.Label == "Bois");
+            Assert.Equal(3.5m, bois.Value);
+            Assert.Equal("m³", bois.Unit);
+            Assert.Equal("Bois lamellé-collé GL24h", bois.Materials);
+            Assert.Equal("Éléments lus dans la maquette", v.Kpis.Last().Label);
+            Assert.Equal(3, v.Kpis.Count);
+        }
+
             [Fact]
         public void Cartes_chiffres_et_fiche_des_niveaux_viennent_du_metre()
         {

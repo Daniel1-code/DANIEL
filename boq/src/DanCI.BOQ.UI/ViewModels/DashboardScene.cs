@@ -94,6 +94,9 @@ namespace DanCI.BOQ.UI.ViewModels
         public bool HasOrigin => !string.IsNullOrEmpty(Origin);
         public string OriginColor { get; set; }
         public string Color { get; set; }
+        /// <summary>Materiaux Revit de la maquette pour cette carte (vide pour un comptage).</summary>
+        public string Materials { get; set; }
+        public bool HasMaterials => !string.IsNullOrEmpty(Materials);
         /// <summary>Une barre par niveau (hauteur en pixels, 2..34).</summary>
         public List<KpiBar> Bars { get; } = new List<KpiBar>();
     }
@@ -188,7 +191,8 @@ namespace DanCI.BOQ.UI.ViewModels
                     Unit = t.Unit,
                     Origin = t.Origin,
                     OriginColor = OriginColorOf(t.Origin),
-                    Color = KpiColors[k % KpiColors.Length]
+                    Color = string.IsNullOrEmpty(t.Color) ? KpiColors[k % KpiColors.Length] : t.Color,
+                    Materials = t.Materials ?? string.Empty
                 };
                 decimal max = t.PerLevel.Count == 0 ? 0m : t.PerLevel.Max();
                 for (int i = 0; i < t.PerLevel.Count; i++)

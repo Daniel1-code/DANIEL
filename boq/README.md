@@ -4122,6 +4122,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.198.0 — onglet BOQ hyper futuriste (affichage seulement).** L'onglet BOQ prend le style du tableau de bord : fond « salle de contrôle » animé (aurores, particules, balayage), titre lumineux dans un cadre à coins coupés avec balayage, chiffres en lettres hologramme dans un cadre lumineux, barre de présentation et cartes « Bordereau » et « Détail » en cadres lumineux (bords qui s'éclairent près de la souris, comète qui fait le tour). Dans le tableau : en-têtes avec filet cyan-violet qui brille au survol, ligne survolée en dégradé néon, bandeau de niveau avec barre lumineuse et pastille du nombre de lignes, bandeau de lot avec barre à la couleur du lot. Les quantités, les prix et les exports ne changent pas.
 
+**0.199.0 — cartes de matériaux dynamiques dans le tableau de bord.** Les cartes chiffres ne sont plus fixées sur béton, armatures et coffrage : elles suivent la maquette analysée. Une carte apparaît pour chaque famille de matériau réellement trouvée : béton, armatures, coffrage, acier de charpente, assemblages acier, bois, maçonnerie, couverture, étanchéité, isolation. Une famille absente n'a pas de carte (une maquette en acier et bois n'affiche ni béton, ni armatures, ni coffrage). Chaque carte a sa couleur, son total (en tonnes au-delà de 1 000 kg), sa barre par niveau, son origine (modèle ou estimé) et les noms des matériaux Revit de la maquette (les deux plus gros, puis « +N »). La carte « Éléments lus dans la maquette » reste à la fin. Les quantités du devis ne changent pas.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
