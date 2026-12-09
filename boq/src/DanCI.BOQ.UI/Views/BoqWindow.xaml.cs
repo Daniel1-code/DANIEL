@@ -99,9 +99,12 @@ namespace DanCI.BOQ.UI.Views
 
         // Rythme de la sequence (secondes depuis le debut).
         private const double SplashHorizonAt = 0.10;   // la ligne d'horizon s'etire
-        private const double SplashFrameAt = 0.45;     // le cadre s'ouvre
-        private const double SplashLettersAt = 0.80;   // les lettres se decodent
-        private const double SplashStepsAt = 1.30;     // premiere etape
+        // 0.209.0 : avant le cadre, la tour hologramme s'eleve (0,30 s) puis le laser la mesure (0,95 s).
+        private const double SplashTowerAt = 0.30;     // la tour sort de l'horizon
+        private const double SplashScanAt = 0.95;      // le plan laser la mesure
+        private const double SplashFrameAt = 1.55;     // le cadre s'ouvre
+        private const double SplashLettersAt = 1.90;   // les lettres se decodent
+        private const double SplashStepsAt = 2.40;     // premiere etape
         /// <summary>Duree des six etapes (et du pourcentage).</summary>
         private const double SplashBarSeconds = 2.4;
         private static double SplashEndAt => SplashStepsAt + SplashBarSeconds;
@@ -240,9 +243,28 @@ namespace DanCI.BOQ.UI.Views
 
                 // 0.208.0 : gyroscope holographique (trois orbites inclinees + cadran), eclat de lumiere,
                 // ondes de choc et eclair final. Affichage seulement ; tout est arrete a la fermeture.
-                SplashGyro.BeginAnimation(OpacityProperty, Anim(0, 0.95, 1.0, SplashFrameAt, false, outEase));
-                SplashGyroScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, Anim(0.8, 1, 1.8, SplashFrameAt, false, outEase));
-                SplashGyroScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, Anim(0.8, 1, 1.8, SplashFrameAt, false, outEase));
+                SplashGyro.BeginAnimation(OpacityProperty, Anim(0, 0.75, 1.2, SplashTowerAt + 0.3, false, outEase));
+                SplashGyroScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, Anim(0.8, 1, 2.0, SplashTowerAt + 0.3, false, outEase));
+                SplashGyroScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, Anim(0.8, 1, 2.0, SplashTowerAt + 0.3, false, outEase));
+
+                // 0.209.0 : tour hologramme posee sur l'horizon : elle s'eleve, le laser la mesure, puis elle
+                // passe en fond quand le cadre s'ouvre devant elle.
+                double towerH = System.Math.Max(220, System.Math.Min(400, h * 0.5 - 30));
+                SplashTower.Height = towerH;
+                SplashTower.Width = towerH * 1.15;
+                SplashTower.Margin = new Thickness(0, -towerH, 0, 0);
+                var towerFade = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { BeginTime = System.TimeSpan.FromSeconds(SplashTowerAt), Duration = new Duration(System.TimeSpan.FromSeconds(SplashFrameAt + 0.7 - SplashTowerAt)) };
+                towerFade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromPercent(0)));
+                towerFade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(0.2))));
+                towerFade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(SplashFrameAt - SplashTowerAt))));
+                towerFade.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(0.38, System.Windows.Media.Animation.KeyTime.FromPercent(1), outEase));
+                SplashTower.BeginAnimation(OpacityProperty, towerFade);
+                SplashTower.BeginAnimation(HoloBuilding.BuildProperty, Anim(0, 1, SplashScanAt - SplashTowerAt + 0.1, SplashTowerAt, false, inOut));
+                var scan = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { BeginTime = System.TimeSpan.FromSeconds(SplashScanAt), Duration = new Duration(System.TimeSpan.FromSeconds(0.75)) };
+                scan.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0.001, System.Windows.Media.Animation.KeyTime.FromPercent(0)));
+                scan.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromPercent(0.88), inOut));
+                scan.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteDoubleKeyFrame(2, System.Windows.Media.Animation.KeyTime.FromPercent(1)));
+                SplashTower.BeginAnimation(HoloBuilding.ScanProperty, scan);
                 SplashGyroA.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, Anim(-16, 344, 16, 0, true));
                 SplashGyroB.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, Anim(28, -332, 22, 0, true));
                 SplashGyroC.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, Anim(72, 432, 28, 0, true));
@@ -286,9 +308,9 @@ namespace DanCI.BOQ.UI.Views
                 foreach (var (bp, dx, dy) in brackets)
                 {
                     if (!(bp.RenderTransform is System.Windows.Media.TranslateTransform tt)) continue;
-                    tt.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, Anim(dx * w * 0.32, 0, 0.75, SplashHorizonAt + 0.1, false, lockEase));
-                    tt.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(dy * h * 0.3, 0, 0.75, SplashHorizonAt + 0.1, false, lockEase));
-                    var blink = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { BeginTime = System.TimeSpan.FromSeconds(SplashHorizonAt + 0.1), Duration = new Duration(System.TimeSpan.FromSeconds(1.2)) };
+                    tt.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, Anim(dx * w * 0.32, 0, 0.75, SplashFrameAt - 0.5, false, lockEase));
+                    tt.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(dy * h * 0.3, 0, 0.75, SplashFrameAt - 0.5, false, lockEase));
+                    var blink = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { BeginTime = System.TimeSpan.FromSeconds(SplashFrameAt - 0.5), Duration = new Duration(System.TimeSpan.FromSeconds(1.2)) };
                     blink.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromPercent(0)));
                     blink.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0.9, System.Windows.Media.Animation.KeyTime.FromPercent(0.3)));
                     blink.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromPercent(0.62)));
@@ -304,7 +326,10 @@ namespace DanCI.BOQ.UI.Views
                 SplashSweepY.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(-70, frameH, 0.75, SplashFrameAt + 0.5, false, inOut));
 
                 // les dalles de l'embleme tombent entre 0,35 s et 1,45 s (pendant que le cadre s'ouvre)
-                try { SplashEmblem.PlayBuild(force: true); } catch (System.Exception) { }
+                // 0.209.0 : lancees juste avant l'ouverture du cadre (qui arrive maintenant apres la tour)
+                var emblem = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromSeconds(System.Math.Max(0.05, SplashFrameAt - 0.35)) };
+                emblem.Tick += (s, e) => { emblem.Stop(); try { SplashEmblem.PlayBuild(force: true); } catch (System.Exception) { } };
+                emblem.Start();
                 SplashTicks.BeginAnimation(OpacityProperty, Anim(0, 1, 0.6, SplashFrameAt + 0.3, false, outEase));
                 SplashTicksSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, Anim(0, 360, 30, 0, true));
                 StartSplashLetters();
@@ -514,6 +539,8 @@ namespace DanCI.BOQ.UI.Views
                 SplashGyroB.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
                 SplashGyroC.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
                 SplashDial.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
+                SplashTower.BeginAnimation(HoloBuilding.BuildProperty, null);
+                SplashTower.BeginAnimation(HoloBuilding.ScanProperty, null);
                 if (SplashLetters.RenderTransform is System.Windows.Media.TranslateTransform jt && !jt.IsFrozen) jt.X = 0;
                 SplashAuroraAMove.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
                 SplashAuroraBMove.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);

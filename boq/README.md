@@ -4151,6 +4151,11 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 - Flux de lumière qui descendent le long des bords (sans quadrillage), léger tremblement « signal » du nom DanCI pendant son décodage.
 - Les étapes suivent la police choisie. Toujours un clic pour passer ; aucun chiffre du projet ; tous les effets s'arrêtent à la fermeture. **Non vérifié dans Revit.**
 
+**Version 0.209.0 — écran d'ouverture : la tour hologramme mesurée.**
+- Avant que le cadre s'ouvre, une tour en fil de lumière sort de la ligne d'horizon, étage par étage (RDC à R+5), puis un plan laser la parcourt de bas en haut : chaque étage mesuré passe du violet au cyan et sa cote s'allume. C'est l'image du métré DanCI.
+- Le cadre s'ouvre ensuite devant la tour, qui reste en fond, au-dessus du cadre. Une seule chose se passe à la fois, dans l'ordre : horizon, tour, mesure, cadre, nom, étapes.
+- Décor seulement : les libellés RDC, R+1… sont génériques, aucun chiffre du projet. Un clic passe toujours l'écran. **Non vérifié dans Revit.**
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

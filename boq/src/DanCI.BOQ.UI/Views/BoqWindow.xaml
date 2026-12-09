@@ -8162,6 +8162,9 @@
         5. un reflet passe sur le nom, puis tout s'efface en douceur.
       0.196.0 : quatre equerres de visee se verrouillent autour du cadre pendant qu'il s'ouvre, un faisceau
       balaie le cadre une fois, les lettres changent de couleur (cyan, violet, magenta) pendant leur decodage.
+      0.208.0 : gyroscope holographique, eclat, ondes de choc, eclair final, flux de lumiere sur les bords.
+      0.209.0 : avant le cadre, une tour hologramme sort de l'horizon etage par etage et un plan laser la
+      mesure de bas en haut ; le cadre s'ouvre ensuite devant elle et elle reste en fond.
       Un clic le passe. Affichage seulement : aucun chiffre du projet n'y figure.
     -->
     <Grid x:Name="Splash" Visibility="Collapsed" Cursor="Hand" MouseLeftButtonDown="Splash_Click" ToolTip="Cliquez pour entrer" ClipToBounds="True">
@@ -8254,6 +8257,9 @@
                 </Ellipse>
             </Grid>
         </Grid>
+        <!-- 0.209.0 : la tour hologramme pose sur l'horizon : elle s'eleve etage par etage, un plan laser la
+             mesure de bas en haut, puis elle reste en fond derriere le cadre. Taille reglee par le code. -->
+        <v:HoloBuilding x:Name="SplashTower" Width="560" Height="400" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-400,0,0" Opacity="0"/>
         <!-- 0.208.0 : eclat de lumiere horizontal (comme une optique de cinema) au moment ou l'horizon s'allume -->
         <Grid IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center">
             <Ellipse x:Name="SplashFlare" Width="1400" Height="8" Opacity="0" RenderTransformOrigin="0.5,0.5">
