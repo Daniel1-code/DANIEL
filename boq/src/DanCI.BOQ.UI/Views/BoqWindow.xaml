@@ -1673,6 +1673,9 @@
                             <GradientStop Color="{DynamicResource Fx.NightColor}" Offset="1"/>
                         </RadialGradientBrush>
                     </Border.Background>
+                    <Grid>
+                    <!-- 0.192.0 : fond « salle de controle » (grille de points, sol en perspective, balayage lent) -->
+                    <v:HudBackdrop Margin="-14"/>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel DataContext="{Binding Dashboard}">
                             <DockPanel Margin="0,0,0,10">
@@ -1759,7 +1762,7 @@
                                                                    TextTrimming="CharacterEllipsis"/>
                                                     </StackPanel>
                                                     <TextBlock Margin="0,7,0,0" TextTrimming="CharacterEllipsis">
-                                                        <Run v:Rolling.Text="{Binding ValueMain, Mode=OneWay}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="25" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                                        <Run v:Rolling.Text="{Binding ValueMain, Mode=OneWay}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="25" Foreground="{DynamicResource Fx.Holo}"/>
                                                         <Run Text="{Binding ValueUnit, Mode=OneWay}" FontFamily="Bahnschrift, Segoe UI" FontSize="12" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                                     </TextBlock>
                                                     <!-- Jauge arrondie : piste neutre, part en couleur, pourcentage a droite -->
@@ -1820,7 +1823,7 @@
                                     </Button>
                                     <Border Grid.Column="1" Width="1" HorizontalAlignment="Left" Margin="0,2,0,2" Background="{DynamicResource Fx.Chic.Edge}" Grid.RowSpan="2"/>
                                     <StackPanel Grid.Column="1" Margin="18,0,0,0" v:Rolling.FadeKey="{Binding Scene.SelectedLevel}">
-                                        <TextBlock Text="{Binding Scene.LevelName}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="20" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Scene.LevelName}" Foreground="{DynamicResource Fx.Holo}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="20" TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Text="{Binding Scene.LevelBrief}" Foreground="{DynamicResource Fx.Chic.Label}" FontFamily="Bahnschrift, Segoe UI" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                     </StackPanel>
                                     <!-- Une etape par niveau : vue, en cours (se remplit pendant la visite), a venir -->
@@ -1847,7 +1850,7 @@
                                     <ColumnDefinition Width="10"/>
                                     <ColumnDefinition Width="2*"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Style="{StaticResource Chic.Panel}">
+                                <v:HudFrame  Padding="14" Accent="#FF22E4FF" Accent2="#FF8B6CFF">
                                     <!-- 0.129.0 : la 3D remplit la hauteur de la rangee (plus de vide sous la simulation). -->
                                     <DockPanel LastChildFill="True">
                                         <v:SectionTitle DockPanel.Dock="Top" Title="Votre bâtiment, niveau par niveau" Subtitle="Votre maquette Revit en 3D — glissez pour tourner, molette pour zoomer, survolez un niveau" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Levels}" Chip="{Binding Scene.LevelsChip}"/>
@@ -1933,7 +1936,7 @@
                                             </Border>
                                         </Grid>
                                     </DockPanel>
-                                </Border>
+                                </v:HudFrame>
                                 <Grid Grid.Column="2">
                                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                                     <!-- Cartes chiffres : beton, armatures, coffrage, elements lus (une barre par niveau).
@@ -1953,7 +1956,7 @@
                                                             <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                                         </DockPanel>
                                                         <TextBlock Margin="0,5,0,6">
-                                                            <Run v:Rolling.Text="{Binding ValueText, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="24"/><Run Text=" "/><Run Text="{Binding Unit, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5"/>
+                                                            <Run v:Rolling.Text="{Binding ValueText, Mode=OneWay}" Foreground="{DynamicResource Fx.Holo}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI Semibold" FontSize="24"/><Run Text=" "/><Run Text="{Binding Unit, Mode=OneWay}" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="Bahnschrift, Segoe UI" FontSize="11.5"/>
                                                         </TextBlock>
                                                         <!-- Barres par niveau, posees sur une ligne de sol ; celle du niveau choisi en pleine couleur -->
                                                         <Grid>
@@ -2034,7 +2037,7 @@
 
                             <!-- METEO DU CHANTIER (0.167.0) : temps actuel, previsions a 7 jours et conseils travaux.
                                  Internet (Open-Meteo) seulement sur clic ; sans clic : ce que dit le journal de chantier. Rien n'est invente. -->
-                            <Border Style="{StaticResource Chic.Panel}" Margin="0,6,0,4" Visibility="{Binding Scene.HasData, Converter={StaticResource BoolToVis}}">
+                            <v:HudFrame Margin="0,6,0,4" Visibility="{Binding Scene.HasData, Converter={StaticResource BoolToVis}}" Padding="14" Accent="#FF4DA3FF" Accent2="#FF8B6CFF">
                                 <StackPanel>
                                     <v:SectionTitle Title="Météo du chantier" Subtitle="Temps actuel, 7 prochains jours et conseils pour les travaux extérieurs" Accent="#FF4DA3FF" Icon="{x:Static vm:NavIcons.Diary}" Chip="Open-Meteo · sur demande"/>
                                     <!-- 0.181.0 : habillage refait. Icones dessinees (plus d'emojis), temperature en grand, releves en tuiles,
@@ -2244,7 +2247,7 @@
                                         </Border>
                                     </Grid>
                                 </StackPanel>
-                            </Border>
+                            </v:HudFrame>
 
                             <!-- CE QUI A CHANGE · DEVIS ILLUSTRE (0.122.0) -->
                             <Grid Margin="0,6,0,4">
@@ -2253,7 +2256,7 @@
                                     <ColumnDefinition Width="10"/>
                                     <ColumnDefinition Width="2*"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Style="{StaticResource Chic.Panel}" DataContext="{Binding DataContext.Changes, RelativeSource={RelativeSource AncestorType=Window}}">
+                                <v:HudFrame DataContext="{Binding DataContext.Changes, RelativeSource={RelativeSource AncestorType=Window}}" Padding="14" Accent="#FF38E0A0" Accent2="#FF8B6CFF">
                                     <StackPanel>
                                         <v:SectionTitle Title="Ce qui a changé" Subtitle="Depuis la précédente analyse de la maquette (même périmètre)" Accent="#FF38E0A0"
                                                         Icon="{x:Static vm:NavIcons.Tracking}" Chip="{Binding Chip}"/>
@@ -2298,8 +2301,8 @@
                                         </ItemsControl>
                                         <TextBlock Text="{Binding MoreText}" Style="{StaticResource Optional}" Foreground="{DynamicResource Fx.Muted}" FontSize="10" Margin="0,4,0,0"/>
                                     </StackPanel>
-                                </Border>
-                                <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
+                                </v:HudFrame>
+                                <v:HudFrame Grid.Column="2" Padding="14" Accent="#FF4F8BFF" Accent2="#FF8B6CFF">
                                     <StackPanel>
                                         <v:SectionTitle Title="Devis illustré" Subtitle="Un PDF prêt à envoyer au client, à vos couleurs" Accent="#FF4F8BFF"
                                                         Icon="{x:Static vm:NavIcons.Descriptive}" Chip="PDF"/>
@@ -2374,14 +2377,14 @@
                                             </StackPanel>
                                         </Grid>
                                     </StackPanel>
-                                </Border>
+                                </v:HudFrame>
                             </Grid>
 
                             <!-- GRAPHIQUES EN DIRECT (0.123.0) : 4 graphiques, comme la maquette validee -->
                             <!-- 0.188.0 : les 4 graphiques suivent le niveau choisi (batiment 3D, fiche, ou clic sur une barre de beton) ;
                                  bouton « Tout le bâtiment » pour revenir a la vue d'ensemble. Affichage seulement. -->
-                            <Border Style="{StaticResource Chic.Panel}" Margin="0,6,0,4">
-                                <Border.Resources>
+                            <v:HudFrame Margin="0,6,0,4" Padding="14" Accent="#FF8B6CFF" Accent2="#FF8B6CFF">
+                                <v:HudFrame.Resources>
                                     <Style x:Key="Seg" TargetType="RadioButton">
                                         <Setter Property="Cursor" Value="Hand"/>
                                         <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Sub}"/>
@@ -2408,7 +2411,7 @@
                                             </Setter.Value>
                                         </Setter>
                                     </Style>
-                                </Border.Resources>
+                                </v:HudFrame.Resources>
                                 <StackPanel>
                                     <DockPanel>
                                         <Border DockPanel.Dock="Right" VerticalAlignment="Top" Margin="8,4,0,0" CornerRadius="12" Padding="2" BorderThickness="1"
@@ -2460,10 +2463,10 @@
                                         </v:HudFrame>
                                     </Grid>
                                 </StackPanel>
-                            </Border>
+                            </v:HudFrame>
 
                             <!-- EXTRAIT DU BOQ (0.123.0) : premieres lignes du bordereau avec leur origine -->
-                            <Border Style="{StaticResource Chic.Panel}" Margin="0,6,0,4">
+                            <v:HudFrame Margin="0,6,0,4" Padding="14" Accent="#FF38E0A0" Accent2="#FF8B6CFF">
                                 <StackPanel>
                                     <DockPanel>
                                         <Button DockPanel.Dock="Right" Command="{Binding DataContext.OpenBoqCommand, RelativeSource={RelativeSource AncestorType=Window}}" Tag="violet" VerticalAlignment="Top" Margin="8,4,0,0">
@@ -2531,7 +2534,7 @@
                                     </StackPanel>
                                     </v:HudFrame>
                                 </StackPanel>
-                            </Border>
+                            </v:HudFrame>
 
                             <!-- Origine des montants · articles sans prix (0.129.0 : l'anneau des lots, doublon des
                                  « Graphiques en direct » et de la repartition par lot, est retire) -->
@@ -2543,7 +2546,7 @@
                                     <ColumnDefinition Width="10"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
+                                <v:HudFrame Grid.Column="2" Padding="14" Accent="#FF38E0A0" Accent2="#FF8B6CFF">
                                     <StackPanel>
                                         <v:SectionTitle Title="Origine des montants" Subtitle="Mesuré, estimé ou saisi à la main" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Target}"/>
                                         <!-- 0.188.0 : barre fine sur toute la largeur, puis une ligne par origine (montant et part en grand).
@@ -2605,9 +2608,9 @@
                                         <TextBlock Text="Aucun montant pour l'instant : saisissez les prix unitaires." Foreground="{DynamicResource Fx.Ink.Amber}" FontSize="11" TextWrapping="Wrap"
                                                    Visibility="{Binding ShowNoOrigins, Converter={StaticResource BoolToVis}}"/>
                                     </StackPanel>
-                                </Border>
+                                </v:HudFrame>
 
-                                <Border Grid.Column="4" Style="{StaticResource Chic.Panel}">
+                                <v:HudFrame Grid.Column="4" Padding="14" Accent="#FFFF4F6E" Accent2="#FF8B6CFF">
                                     <StackPanel>
                                         <v:SectionTitle Title="Prix à saisir" Subtitle="Articles sans prix unitaire" Accent="#FFFF4F6E" Icon="{x:Static vm:NavIcons.Prices}" Chip="clic = saisir le prix"/>
                                         <TextBlock Text="{Binding MissingPricesHeader}" Foreground="{DynamicResource Fx.Muted}" FontSize="11" Style="{StaticResource Optional}" Margin="0,0,0,4"/>
@@ -2642,7 +2645,7 @@
                                             <TextBlock Text="Tous les articles ont un prix." Foreground="{DynamicResource Fx.Ink.Green}" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </StackPanel>
-                                </Border>
+                                </v:HudFrame>
                             </Grid>
 
                             <Grid Margin="0,6,0,0">
@@ -2651,7 +2654,7 @@
                                     <ColumnDefinition Width="10"/>
                                     <ColumnDefinition Width="2*"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Style="{StaticResource Chic.Panel}">
+                                <v:HudFrame Grid.Column="0" Padding="14" Accent="#FF22E4FF" Accent2="#FF8B6CFF">
                                     <StackPanel>
                                         <v:SectionTitle Title="Répartition par lot" Subtitle="Montant HT de chaque lot" Accent="#FF22E4FF" Icon="{x:Static vm:NavIcons.Boq}" Chip="clic = BOQ filtré"/>
                                         <ItemsControl ItemsSource="{Binding Lots}">
@@ -2688,8 +2691,8 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                     </StackPanel>
-                                </Border>
-                                <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
+                                </v:HudFrame>
+                                <v:HudFrame Grid.Column="2" Padding="14" Accent="#FFFFC233" Accent2="#FF8B6CFF">
                                     <StackPanel>
                                         <v:SectionTitle Title="Voyants" Subtitle="Ce qui demande votre attention" Accent="#FFFFC233" Icon="{x:Static vm:NavIcons.Audit}" Chip="clic = aller corriger"/>
                                         <ItemsControl ItemsSource="{Binding Signals}">
@@ -2714,7 +2717,7 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                     </StackPanel>
-                                </Border>
+                                </v:HudFrame>
                             </Grid>
 
                             <Grid Margin="0,10,0,0">
@@ -2723,7 +2726,7 @@
                                     <ColumnDefinition Width="10"/>
                                     <ColumnDefinition Width="2*"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Style="{StaticResource Chic.Panel}">
+                                <v:HudFrame Grid.Column="0" Padding="14" Accent="#FFFF8A00" Accent2="#FF8B6CFF">
                                     <StackPanel>
                                         <v:SectionTitle Title="Pareto — les articles qui font le devis" Subtitle="Les articles les plus chers, cumulés" Accent="#FFFF8A00" Icon="{x:Static vm:NavIcons.Descriptive}" Chip="clic = détail du métré"/>
                                         <ItemsControl ItemsSource="{Binding Pareto}">
@@ -2765,8 +2768,8 @@
                                         <TextBlock Text="{Binding ParetoEmpty}" Foreground="{DynamicResource Fx.Ink.Amber}" TextWrapping="Wrap" Style="{StaticResource Optional}"/>
                                         <TextBlock Text="Barre orange : part cumulée du total des travaux." Foreground="{DynamicResource Fx.Muted}" FontSize="10" Margin="0,4,0,0"/>
                                     </StackPanel>
-                                </Border>
-                                <Border Grid.Column="2" Style="{StaticResource Chic.Panel}">
+                                </v:HudFrame>
+                                <v:HudFrame Grid.Column="2" Padding="14" Accent="#FF38E0A0" Accent2="#FF8B6CFF">
                                     <StackPanel>
                                         <v:SectionTitle Title="Quantités clés (nettes)" Subtitle="Béton, acier, maçonnerie… mesurés dans la maquette" Accent="#FF38E0A0" Icon="{x:Static vm:NavIcons.Materials}" Chip="⊙ = voir dans Revit"/>
                                         <ItemsControl ItemsSource="{Binding KeyQuantities}">
@@ -2791,12 +2794,13 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                     </StackPanel>
-                                </Border>
+                                </v:HudFrame>
                             </Grid>
                             <TextBlock Foreground="{DynamicResource Fx.Muted}" FontSize="10" Margin="0,10,0,0" TextWrapping="Wrap"
                                        Text="Indicateurs calculés uniquement à partir du BOQ, de l'audit et du métré de la dernière analyse ; ils se mettent à jour à chaque analyse et à chaque enregistrement des prix. La note de santé (prix 50, fiabilité 30, audit 20) aide au pilotage ; elle ne remplace pas la vérification du métreur. La planche dessinée (bouton en haut à droite) est celle du PDF et du classeur exportés."/>
                         </StackPanel>
                     </ScrollViewer>
+                    </Grid>
                 </Border>
                 </Grid>
                 </DockPanel>

@@ -164,6 +164,9 @@ namespace DanCI.BOQ.UI.Themes
             rd["Fx.Chic.Bad"] = Brush(light ? "#FBE1E5" : "#4A1F2A");
             rd["Fx.Chic.Good"] = Brush(light ? "#DFF4E4" : "#1F4A2A");
             rd["Fx.Chic.ChipOn"] = Brush(light ? "#C9E2FA" : "#1F4170");
+            // 0.192.0 : chiffres « holographiques » du tableau de bord (degrade blanc -> cyan) ; encre simple en clair.
+            rd["Fx.Holo"] = light ? (System.Windows.Media.Brush)Brush("#0E2A55")
+                                  : Gradient(new Point(0, 0), new Point(0, 1), "#FFFFFFFF", "#FFBDF6FF", "#FF22E4FF");
             // Bandeau d'information du tableau de bord (0.131.0) : fond, cote des commandes, fondus aux bords.
             rd["Fx.Chic.Band"] = light ? Gradient(new Point(0, 0), new Point(0, 1), "#FFFFFFFF", "#FFEAF2FB", "#FFFFFFFF")
                                        : Gradient(new Point(0, 0), new Point(0, 1), "#FF0A1A3A", "#FF071229", "#FF0A1A3A");

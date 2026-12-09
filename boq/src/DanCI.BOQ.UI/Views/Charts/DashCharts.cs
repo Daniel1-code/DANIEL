@@ -237,7 +237,12 @@ namespace DanCI.BOQ.UI.Views.Charts
                 return;
             }
             dc.DrawDrawing(group);
+            try { Overlay(dc); }
+            catch (Exception) { /* habillage seulement */ }
         }
+
+        /// <summary>0.192.0 : habillage dessine par-dessus le visuel (faisceau de balayage). Rien par defaut.</summary>
+        protected virtual void Overlay(DrawingContext dc) { }
 
         private void OnVisualsChanged() => Animate();
 
@@ -738,6 +743,38 @@ namespace DanCI.BOQ.UI.Views.Charts
             }
             g.Freeze();
             return g;
+        }
+
+        /// <summary>
+        /// 0.192.0 — Faisceau de balayage (style futuriste) : une ligne verticale lumineuse traverse le graphique
+        /// toutes les 7 s, avec une traine qui s'efface. Decor seulement, au-dessus du dessin.
+        /// </summary>
+        protected override void Overlay(DrawingContext dc)
+        {
+            if (Light || !IsLive || !DanciEmblem.AnimationsAllowed || Progress < 1 || Visuals == null) return;
+            double W = ActualWidth, H = ActualHeight;
+            if (W < 40 || H < 40) return;
+            double t = ((Phase + GetHashCode() % 7) % 7.0) / 7.0;
+            double x = -60 + t * (W + 60);
+            var trail = new LinearGradientBrush
+            {
+                StartPoint = new Point(x - 60, 0), EndPoint = new Point(x, 0), MappingMode = BrushMappingMode.Absolute,
+                GradientStops = { new GradientStop(Color.FromArgb(0, 0x22, 0xE4, 0xFF), 0), new GradientStop(Color.FromArgb(26, 0x22, 0xE4, 0xFF), 1) }
+            };
+            trail.Freeze();
+            dc.DrawRectangle(trail, null, new Rect(x - 60, 0, 60, H));
+            var beam = new LinearGradientBrush
+            {
+                StartPoint = new Point(0, 0), EndPoint = new Point(0, 1),
+                GradientStops =
+                {
+                    new GradientStop(Color.FromArgb(0, 0x9F, 0xF6, 0xFF), 0),
+                    new GradientStop(Color.FromArgb(150, 0x9F, 0xF6, 0xFF), 0.5),
+                    new GradientStop(Color.FromArgb(0, 0x9F, 0xF6, 0xFF), 1)
+                }
+            };
+            beam.Freeze();
+            dc.DrawRectangle(beam, null, new Rect(x, 0, 1.2, H));
         }
 
         /// <summary>0.191.0 : halo neon sous un trace (style futuriste seulement ; rien en style clair).</summary>
