@@ -788,7 +788,11 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="TabControl">
                         <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8">
-                            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="2"/>
+                            <Grid>
+                                <!-- 0.203.0 : fond anime « salle de controle » derriere chaque onglet (rien en style classique) -->
+                                <v:HudBackdrop/>
+                                <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="2"/>
+                            </Grid>
                         </Border>
                     </ControlTemplate>
                 </Setter.Value>
@@ -2084,7 +2088,7 @@
                                     <Grid Margin="0,6,0,0">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                         <!-- Maintenant -->
-                                        <Border Style="{StaticResource Fx.Card}" Padding="16,14">
+                                        <v:HudFrame Padding="16,14" Cut="12" Accent="#FF00E5FF" Accent2="#FF8B6CFF">
                                             <StackPanel>
                                                 <TextBlock Text="Maintenant" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12" Foreground="{DynamicResource Fx.Chic.Sub}"/>
                                                 <Grid Margin="0,8,0,0">
@@ -2147,9 +2151,9 @@
                                                 <TextBlock Text="{Binding Scene.DiaryWeatherText}" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap"/>
                                                 <TextBlock Text="{Binding Scene.SiteText}" FontSize="10" Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,5,0,0"/>
                                             </StackPanel>
-                                        </Border>
+                                        </v:HudFrame>
                                         <!-- Previsions des 7 prochains jours -->
-                                        <Border Grid.Column="2" Style="{StaticResource Fx.Card}" Padding="12,12">
+                                        <v:HudFrame Grid.Column="2" Padding="12,12" Cut="12" Accent="#FF00E5FF" Accent2="#FF8B6CFF">
                                             <DockPanel>
                                                 <DockPanel DockPanel.Dock="Top" Margin="2,0,2,10">
                                                     <Border DockPanel.Dock="Right" CornerRadius="10" Padding="9,2" Background="{DynamicResource Fx.Chic.Good}" VerticalAlignment="Center"
@@ -2282,7 +2286,7 @@
                                                     </ItemsControl>
                                                 </Grid>
                                             </DockPanel>
-                                        </Border>
+                                        </v:HudFrame>
                                     </Grid>
                                 </StackPanel>
                             </v:HudFrame>
@@ -3202,16 +3206,16 @@
             <!-- Audit -->
             <TabItem Header="{Binding AuditHeader}" Tag="#FFFFC233">
                 <DockPanel>
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FFFFC233" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
-                        <TextBlock Text="Audit du modèle" Style="{StaticResource Chic.Title}"/>
+                        <TextBlock Text="Audit du modèle" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="La maquette notée selon la charte de modélisation, puis les erreurs à corriger et avertissements à vérifier avant de remettre le devis. Double-clic : les éléments concernés dans Revit." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <!-- Controle de la maquette selon la charte de modelisation DanCI -->
                 <!-- 0.160.0 : controle de la maquette et liste des constats dans des cartes -->
-                <Border DockPanel.Dock="Top" Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Margin="8,6,8,8" Padding="14,10">
+                <v:HudFrame DockPanel.Dock="Top" Margin="8,6,8,8" Padding="14,10" Cut="12" Accent="#FFFFC233" Accent2="#FF8B6CFF">
                     <Expander IsExpanded="True" Foreground="{DynamicResource Fx.Chic.Text}">
                         <Expander.Header>
                             <StackPanel Orientation="Horizontal">
@@ -3249,8 +3253,8 @@
                             </ItemsControl>
                         </ScrollViewer>
                     </Expander>
-                </Border>
-                <Border Style="{StaticResource Fx.Card}" Margin="8,0,8,8">
+                </v:HudFrame>
+                <v:HudFrame Margin="8,0,8,8" Padding="10,9,10,10" Cut="12" Accent="#FFFFC233" Accent2="#FF8B6CFF">
                 <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFFC233" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Erreurs et avertissements" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic sur une ligne : les éléments dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                 <DataGrid x:Name="AuditGrid" ItemsSource="{Binding FindingsView}" AutoGenerateColumns="False" IsReadOnly="True"
@@ -3291,23 +3295,23 @@
                     </DataGrid.Columns>
                 </DataGrid>
                 </DockPanel>
-                </Border>
+                </v:HudFrame>
                 </DockPanel>
             </TabItem>
 
             <!-- Forfaits -->
             <TabItem Header="Forfaits" Tag="#FFB388FF">
                 <DockPanel>
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FFB388FF" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
-                        <TextBlock Text="Forfaits" Style="{StaticResource Chic.Title}"/>
+                        <TextBlock Text="Forfaits" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Lignes non métrables saisies à la main ; toujours marquées « Manuel » dans le devis." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <DockPanel>
                     <!-- 0.162.0 : commandes dans une barre en carte, tableau dans une carte -->
-                    <Border DockPanel.Dock="Top" Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8" Margin="8,4,8,8">
+                    <v:HudFrame DockPanel.Dock="Top" Padding="12,8" Margin="8,4,8,8" Cut="12" Accent="#FFB388FF" Accent2="#FF8B6CFF">
                     <WrapPanel>
                         <TextBlock Text="Lignes" Style="{StaticResource Fx.BarLabel}"/>
                         <Button Content="Ajouter" Command="{Binding AddManualCommand}" VerticalAlignment="Center"/>
@@ -3316,8 +3320,8 @@
                         <Button Content="Enregistrer et recalculer" Command="{Binding SaveManualCommand}" Tag="primary" VerticalAlignment="Center"
                                 ToolTip="Enregistre les forfaits dans le fichier projet .danciboq.json et recalcule le BOQ sans réanalyser la maquette."/>
                     </WrapPanel>
-                    </Border>
-                    <Border Style="{StaticResource Fx.Card}" Margin="8,0,8,8">
+                    </v:HudFrame>
+                    <v:HudFrame Margin="8,0,8,8" Padding="10,9,10,10" Cut="12" Accent="#FFB388FF" Accent2="#FF8B6CFF">
                     <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFB388FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Lignes forfaitaires" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   installation de chantier, études, essais… conservées dans le fichier projet" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                     <DataGrid x:Name="ManualGrid" ItemsSource="{Binding ManualLines}" AutoGenerateColumns="False" CanUserAddRows="False"
@@ -3348,7 +3352,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     </DockPanel>
-                    </Border>
+                    </v:HudFrame>
                 </DockPanel>
                 </DockPanel>
             </TabItem>
@@ -3356,13 +3360,13 @@
             <!-- Validation (etape 8) -->
             <TabItem Header="Validation" Tag="#FF4DA3FF">
                 <DockPanel>
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FF4DA3FF" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
-                        <TextBlock Text="Validation du métré" Style="{StaticResource Chic.Title}"/>
+                        <TextBlock Text="Validation du métré" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Circuit de validation (métreur, économiste, responsable), puis comparaison au métré manuel, entre deux analyses et entre révisions du devis." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="12" MaxWidth="1100" HorizontalAlignment="Left">
                         <!-- 0. Circuit de validation du devis : roles et visas -->
@@ -3438,7 +3442,7 @@
                             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Fx.Chic.Text}"><Run Text="Empreinte du métré de la dernière analyse : " Foreground="{DynamicResource Fx.Chic.Sub}"/><Run Text="{Binding Fingerprint, Mode=OneWay}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" Foreground="{DynamicResource Fx.Ink.Cyan}"/><Run Text=" — deux analyses du même modèle (Revit 2026 et 2027) doivent donner la même." Foreground="{DynamicResource Fx.Chic.Sub}"/></TextBlock>
                         </Border>
 
-                        <Border Style="{StaticResource Fx.Card}" Padding="14,10" Margin="0,0,0,12"><StackPanel>
+                        <v:HudFrame Padding="14,10" Margin="0,0,0,12" Cut="12" Accent="#FF4DA3FF" Accent2="#FF8B6CFF"><StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF4DA3FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="1. Comparer au métré manuel" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   cible : écart inférieur à 2 % sur le béton et l'acier" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                         <TextBlock TextWrapping="Wrap" Margin="0,2,0,8" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5"
                                    Text="Générez le gabarit, faites-le remplir à la main par le métreur (les quantités du modèle n'y figurent volontairement pas), puis comparez. Le rapport donne l'écart par élément, par article et par nature, et les pistes d'explication de chaque écart."/>
@@ -3446,18 +3450,18 @@
                             <Button Content="Générer le gabarit de métré manuel" Command="{Binding ValidationTemplateCommand}"/>
                             <Button Content="Comparer au gabarit rempli…" Command="{Binding CompareManualCommand}" Tag="primary"/>
                         </StackPanel>
-                        </StackPanel></Border>
+                        </StackPanel></v:HudFrame>
 
-                        <Border Style="{StaticResource Fx.Card}" Padding="14,10" Margin="0,0,0,12"><StackPanel>
+                        <v:HudFrame Padding="14,10" Margin="0,0,0,12" Cut="12" Accent="#FF4DA3FF" Accent2="#FF8B6CFF"><StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF00E5FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="2. Reproductibilité entre versions de Revit" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
                         <TextBlock TextWrapping="Wrap" Margin="0,2,0,8" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5"
                                    Text="Analysez le même fichier dans Revit 2026 puis 2027 (même portée, même phase, même configuration), exportez, puis comparez les deux fichiers « …_metre_brut.csv ». Toute différence est listée quantité par quantité."/>
                         <StackPanel Orientation="Horizontal">
                             <Button Content="Comparer deux métrés bruts (CSV)…" Command="{Binding CompareRunsCommand}"/>
                         </StackPanel>
-                        </StackPanel></Border>
+                        </StackPanel></v:HudFrame>
 
-                        <Border Style="{StaticResource Fx.Card}" Padding="14,10" Margin="0,0,0,12"><StackPanel>
+                        <v:HudFrame Padding="14,10" Margin="0,0,0,12" Cut="12" Accent="#FF4DA3FF" Accent2="#FF8B6CFF"><StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF9A7BFF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="3. Historique des révisions du devis" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   indice A, B, C…" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                         <TextBlock TextWrapping="Wrap" Margin="0,2,0,8" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5"
                                    Text="Chaque export enregistre une révision : un instantané des lignes, des prix et des totaux, à côté du projet. Choisissez une révision, puis comparez-la à la dernière analyse. Vous obtenez un classeur avec la synthèse, les écarts par lot (avec un graphique) et les écarts par article (ajoutés, supprimés, modifiés ; cause : quantité ou prix)."/>
@@ -3473,7 +3477,7 @@
                             <Button Content="Enregistrer une révision maintenant" Command="{Binding FreezeRevisionCommand}"
                                     ToolTip="Fige l'état actuel du devis (sans exporter). Pensez à changer l'indice dans Paramètres du projet > Identité."/>
                         </StackPanel>
-                        </StackPanel></Border>
+                        </StackPanel></v:HudFrame>
                     </StackPanel>
                 </ScrollViewer>
                 </DockPanel>
@@ -3482,15 +3486,15 @@
             <!-- Exclus -->
             <TabItem Header="{Binding ExcludedHeader}" Tag="#FFFF5CA8">
                 <DockPanel>
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FFFF5CA8" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
-                        <TextBlock Text="Éléments exclus" Style="{StaticResource Chic.Title}"/>
+                        <TextBlock Text="Éléments exclus" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Quantités écartées du métré, avec leur motif. Double-clic : sélectionner dans Revit." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <!-- 0.163.0 : tableau des exclus dans une carte -->
-                <Border Style="{StaticResource Fx.Card}" Margin="8,4,8,8">
+                <v:HudFrame Margin="8,4,8,8" Padding="10,9,10,10" Cut="12" Accent="#FFFF5CA8" Accent2="#FF8B6CFF">
                 <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFF5CA8" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Quantités écartées du métré" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   avec leur motif ; double-clic : sélectionner dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                 <DataGrid x:Name="ExcludedGrid" ItemsSource="{Binding Excluded}" AutoGenerateColumns="False" IsReadOnly="True"
@@ -3509,20 +3513,20 @@
                     </DataGrid.Columns>
                 </DataGrid>
                 </DockPanel>
-                </Border>
+                </v:HudFrame>
                 </DockPanel>
             </TabItem>
 
             <!-- Materiaux : inventaire complet, multicouches par couche, elements generiques -->
             <TabItem Header="{Binding MaterialsHeader}" Tag="#FF2DD4BF">
                 <DockPanel>
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FF2DD4BF" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
-                        <TextBlock Text="Matériaux" Style="{StaticResource Chic.Title}"/>
+                        <TextBlock Text="Matériaux" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Inventaire des matériaux réellement présents dans le modèle et approvisionnements." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <TabControl>
                     <TabItem Header="{Binding InventoryHeader}">
                         <Grid>
@@ -3533,15 +3537,15 @@
                                 <RowDefinition Height="2*"/>
                             </Grid.RowDefinitions>
                             <!-- 0.163.0 : en-tete en carte, deux tableaux en cartes -->
-                            <Border Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8" Margin="0,4,0,8">
+                            <v:HudFrame Padding="12,8" Margin="0,4,0,8" Cut="12" Accent="#FF2DD4BF" Accent2="#FF8B6CFF">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,4"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF2DD4BF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Tous les matériaux modélisés" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   murs, sols, poteaux, poutres, fondations, menuiseries, familles, modèles génériques…" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                                 <TextBlock Text="{Binding InventoryTotalText}" Foreground="{DynamicResource Fx.Ink.Cyan}" FontFamily="Bahnschrift, Segoe UI" FontSize="12.5" TextWrapping="Wrap"/>
                                 <TextBlock Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
                                            Text="Surface et volume de chaque matériau dans chaque élément, calculés par Revit (couches des multicouches comprises). Informatif : rien n'est ajouté au BOQ. Sélectionnez un matériau pour voir ses éléments ; double-clic : voir dans Revit. Aussi dans Excel, feuille « Inventaire matériaux »."/>
                             </StackPanel>
-                            </Border>
-                            <Border Grid.Row="1" Style="{StaticResource Fx.Card}">
+                            </v:HudFrame>
+                            <v:HudFrame Grid.Row="1" Padding="10,9,10,10" Cut="12" Accent="#FF2DD4BF" Accent2="#FF8B6CFF">
                             <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF2DD4BF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Matériaux" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   sélectionnez un matériau pour voir ses éléments" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                             <DataGrid x:Name="InventoryGrid" ItemsSource="{Binding InventoryGroups}" SelectedItem="{Binding SelectedInventoryGroup}"
@@ -3560,9 +3564,9 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                             </DockPanel>
-                            </Border>
+                            </v:HudFrame>
                             <GridSplitter Grid.Row="2" Style="{StaticResource Fx.Splitter}" ToolTip="Glisser pour agrandir l'une ou l'autre carte"/>
-                            <Border Grid.Row="3" Style="{StaticResource Fx.Card}">
+                            <v:HudFrame Grid.Row="3" Padding="10,9,10,10" Cut="12" Accent="#FF2DD4BF" Accent2="#FF8B6CFF">
                             <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF2DD4BF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Éléments du matériau choisi" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic : sélectionner et zoomer dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                             <DataGrid x:Name="InventoryItemsGrid" ItemsSource="{Binding InventoryItems}" AutoGenerateColumns="False" IsReadOnly="True"
@@ -3584,7 +3588,7 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                             </DockPanel>
-                            </Border>
+                            </v:HudFrame>
                         </Grid>
                     </TabItem>
                     <TabItem Header="{Binding LayersSubHeader}">
@@ -3595,15 +3599,15 @@
                             <RowDefinition Height="5"/>
                             <RowDefinition Height="2*"/>
                         </Grid.RowDefinitions>
-                        <Border Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8" Margin="0,4,0,8">
+                        <v:HudFrame Padding="12,8" Margin="0,4,0,8" Cut="12" Accent="#FF2DD4BF" Accent2="#FF8B6CFF">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,4"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF2DD4BF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Matériaux par couche" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   murs, sols, toitures et plafonds composites" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                             <TextBlock Text="{Binding LayersTotalText}" Foreground="{DynamicResource Fx.Ink.Cyan}" FontFamily="Bahnschrift, Segoe UI" FontSize="12.5" TextWrapping="Wrap"/>
                             <TextBlock Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
                                        Text="Surface et volume de chaque matériau, calculés par Revit sur la géométrie réelle (ouvertures et jointures appliquées). Informatif : le béton, la maçonnerie et les finitions sont déjà au BOQ par leurs propres méthodes ; seules les couches isolantes y sont ajoutées (article Isolation). Sélectionnez un matériau pour voir chaque couche ; double-clic : voir dans Revit. Aussi dans Excel, feuille « Matériaux par couche »."/>
                         </StackPanel>
-                        </Border>
-                        <Border Grid.Row="1" Style="{StaticResource Fx.Card}">
+                        </v:HudFrame>
+                        <v:HudFrame Grid.Row="1" Padding="10,9,10,10" Cut="12" Accent="#FF2DD4BF" Accent2="#FF8B6CFF">
                         <DockPanel>
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF2DD4BF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Matériaux des couches" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   sélectionnez un matériau pour voir chaque couche" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                         <DataGrid x:Name="LayerGroupsGrid" ItemsSource="{Binding LayerGroups}" SelectedItem="{Binding SelectedLayerGroup}"
@@ -3623,9 +3627,9 @@
                             </DataGrid.Columns>
                         </DataGrid>
                         </DockPanel>
-                        </Border>
+                        </v:HudFrame>
                         <GridSplitter Grid.Row="2" Style="{StaticResource Fx.Splitter}" ToolTip="Glisser pour agrandir l'une ou l'autre carte"/>
-                        <Border Grid.Row="3" Style="{StaticResource Fx.Card}">
+                        <v:HudFrame Grid.Row="3" Padding="10,9,10,10" Cut="12" Accent="#FF2DD4BF" Accent2="#FF8B6CFF">
                         <DockPanel>
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF2DD4BF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Couches de chaque élément" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic : sélectionner et zoomer dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                         <DataGrid x:Name="LayerItemsGrid" ItemsSource="{Binding LayerItems}" AutoGenerateColumns="False" IsReadOnly="True"
@@ -3649,7 +3653,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
                         </DockPanel>
-                        </Border>
+                        </v:HudFrame>
                     </Grid>
                     </TabItem>
                     <TabItem Header="{Binding GenericHeader}">
@@ -3663,7 +3667,7 @@
                             </Border>
                             <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="2,8,2,0"
                                        Text="Signalés : modèles génériques (catégorie entière) ; types ou familles dont le nom contient Générique / Generic / Par défaut / Default ; matériaux génériques ou « par catégorie » ; éléments sans aucun matériau. Aussi dans l'onglet Audit (rubrique Matériaux) et dans Excel, feuille « Éléments génériques ». Motifs réglables : extraction.json, « inventaire »."/>
-                            <Border Style="{StaticResource Fx.Card}">
+                            <v:HudFrame Padding="10,9,10,10" Cut="12" Accent="#FF2DD4BF" Accent2="#FF8B6CFF">
                             <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFFC233" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Éléments génériques ou sans matériau" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic : sélectionner et zoomer dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                             <DataGrid x:Name="GenericGrid" ItemsSource="{Binding GenericFindings}" AutoGenerateColumns="False" IsReadOnly="True"
@@ -3685,7 +3689,7 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                             </DockPanel>
-                            </Border>
+                            </v:HudFrame>
                         </DockPanel>
                     </TabItem>
                 </TabControl>
@@ -3695,13 +3699,13 @@
             <!-- BOQ niveau par niveau -->
             <TabItem Header="{Binding LevelsHeader}" Tag="#FFA3E635">
                 <DockPanel>
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FFA3E635" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
-                        <TextBlock Text="Par niveau" Style="{StaticResource Chic.Title}"/>
+                        <TextBlock Text="Par niveau" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Chaque niveau avec sa cote, ses lots, ses couches et ses matériaux." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <!-- 0.164.0 : liste des niveaux, resume, articles et elements dans des cartes -->
                 <Grid Margin="8,4,8,8">
                     <Grid.ColumnDefinitions>
@@ -3709,7 +3713,7 @@
                         <ColumnDefinition Width="6"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <Border Style="{StaticResource Fx.Card}">
+                    <v:HudFrame Padding="10,9,10,10" Cut="12" Accent="#FFA3E635" Accent2="#FF8B6CFF">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFA3E635" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Niveaux" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   du bas vers le haut" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                         <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="2,8,2,0"
@@ -3732,7 +3736,7 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                     </DockPanel>
-                    </Border>
+                    </v:HudFrame>
                     <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent" Cursor="SizeWE" ToolTip="Glisser pour élargir la liste des niveaux"/>
                     <Grid Grid.Column="2">
                         <Grid.RowDefinitions>
@@ -3741,14 +3745,14 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="2*"/>
                         </Grid.RowDefinitions>
-                        <Border Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8" Margin="0,0,0,8">
+                        <v:HudFrame Padding="12,8" Margin="0,0,0,8" Cut="12" Accent="#FFA3E635" Accent2="#FF8B6CFF">
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="⊙ Voir ce niveau dans Revit" Command="{Binding SelectLevelCommand}" Tag="green" VerticalAlignment="Center"
                                     ToolTip="Sélectionne et zoome tous les éléments métrés de ce niveau."/>
                             <TextBlock Text="{Binding LevelSummaryText}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="13" Foreground="{DynamicResource Fx.Ink.Cyan}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                         </DockPanel>
-                        </Border>
-                        <Border Grid.Row="1" Style="{StaticResource Fx.Card}">
+                        </v:HudFrame>
+                        <v:HudFrame Grid.Row="1" Padding="10,9,10,10" Cut="12" Accent="#FFA3E635" Accent2="#FF8B6CFF">
                         <DockPanel>
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFA3E635" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Articles du niveau" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic : sélectionner leurs éléments dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                         <DataGrid x:Name="LevelArticlesGrid" ItemsSource="{Binding LevelArticlesView}" AutoGenerateColumns="False" IsReadOnly="True"
@@ -3774,7 +3778,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
                         </DockPanel>
-                        </Border>
+                        </v:HudFrame>
                         <TabControl Grid.Row="2" Grid.RowSpan="2" Margin="0,8,0,0">
                             <TabItem Header="{Binding LevelElementsHeader}">
                                 <DockPanel>
@@ -3922,7 +3926,7 @@
                             </WrapPanel>
                             </Border>
                         </DockPanel>
-                        <Border Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8,12,8" Margin="0,0,0,8">
+                        <v:HudFrame Padding="12,8,12,8" Margin="0,0,0,8" Cut="12" Accent="#FFFF7A59" Accent2="#FF8B6CFF">
                             <StackPanel>
                                 <!-- Ligne 1 : ce qu'on regarde -->
                                 <WrapPanel>
@@ -3975,7 +3979,7 @@
                                             ToolTip="Revenir aux durées calculées, sans décalage, avec les équipes de planning.json."/>
                                 </WrapPanel>
                             </StackPanel>
-                        </Border>
+                        </v:HudFrame>
                         <!-- 3. Retards (seulement s'il y en a) -->
                         <Border CornerRadius="10" Padding="12,6" Margin="0,0,0,8" BorderThickness="1"
                                 Visibility="{Binding HasLateSummary, Converter={StaticResource BoolToVis}}">
@@ -4279,8 +4283,7 @@
                             </StackPanel>
                             <!-- Tresorerie : montant HT par mois (barres) et cumul (courbe en S) -->
                             <!-- 0.158.0 : tresorerie posee dans une carte, titre en minuscules -->
-                            <Border Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" HorizontalAlignment="Left" Margin="8,4,0,12" Padding="14,10,16,10"
-                                    Visibility="{Binding HasCashFlow, Converter={StaticResource BoolToVis}}">
+                            <v:HudFrame HorizontalAlignment="Left" Margin="8,4,0,12" Padding="14,10,16,10" Visibility="{Binding HasCashFlow, Converter={StaticResource BoolToVis}}" Cut="12" Accent="#FFFF7A59" Accent2="#FF8B6CFF">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,4"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF3DDC84" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Trésorerie des travaux (HT)" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   montant par mois et cumul (courbe en S)" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                                 <TextBlock Text="Montant de chaque tâche réparti sur ses jours ouvrés. Base de l'échéancier des situations de travaux." Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" Margin="11,0,0,10"/>
@@ -4306,7 +4309,7 @@
                                 </Grid>
                                 <TextBlock Text="Barres : montant du mois · courbe orange : cumul (0 à 100 %)." Foreground="{DynamicResource Fx.Muted}" FontSize="10.5" Margin="0,6,0,0"/>
                             </StackPanel>
-                            </Border>
+                            </v:HudFrame>
                             <!-- Jalon de reception -->
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,10">
                                 <Border Width="616"/>
@@ -4529,7 +4532,7 @@
                         <TextBlock Text="   ·   double-clic sur une tâche : ses éléments dans Revit" Foreground="{DynamicResource Fx.Chic.Note}" FontSize="11" VerticalAlignment="Center"/>
                     </WrapPanel>
                     </Border>
-                    <Border Style="{StaticResource Fx.Card}" Margin="4,0,4,4" Padding="6,8,6,6">
+                    <v:HudFrame Margin="4,0,4,4" Padding="6,8,6,6" Cut="12" Accent="#FF3DDC84" Accent2="#FF8B6CFF">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <StackPanel Orientation="Horizontal" Margin="4,0,0,6">
@@ -4662,7 +4665,7 @@
                             </Border>
                         </Expander>
                     </Grid>
-                    </Border>
+                    </v:HudFrame>
                 </DockPanel>
             </TabItem>
 
@@ -4848,7 +4851,7 @@
                         </ScrollViewer>
                     </Border>
                     <!-- Articles : avancement cumule (corrigeable), quantites et montants -->
-                    <Border Style="{StaticResource Fx.Card}" Margin="4,0,8,4" Padding="6,8,6,6">
+                    <v:HudFrame Margin="4,0,8,4" Padding="6,8,6,6" Cut="12" Accent="#FF5CC8FF" Accent2="#FF8B6CFF">
                     <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,0,6">
                         <Border Width="3" Height="14" CornerRadius="1.5" Background="#FF5CC8FF" Margin="0,0,8,0" VerticalAlignment="Center"/>
@@ -4895,19 +4898,19 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     </DockPanel>
-                    </Border>
+                    </v:HudFrame>
                 </DockPanel>
             </TabItem>
 
             <TabItem Header="Paramètres du projet" Tag="#FFFF8A00">
                 <DockPanel>
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FFFF8A00" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
-                        <TextBlock Text="Paramètres du projet" Style="{StaticResource Chic.Title}"/>
+                        <TextBlock Text="Paramètres du projet" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Identité du projet, devis, prix unitaires, réglages du métré et du planning — enregistrés à côté du fichier Revit." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <DockPanel DataContext="{Binding Settings}">
                     <DockPanel.Resources>
                         <!-- 0.159.0 : dans cet onglet seulement, chaque bloc de reglages est une carte comme ailleurs :
@@ -4932,7 +4935,7 @@
                             </Setter>
                         </Style>
                     </DockPanel.Resources>
-                    <Border DockPanel.Dock="Bottom" Style="{StaticResource Fx.Card}" Padding="12,8" Margin="4,8,4,4">
+                    <v:HudFrame DockPanel.Dock="Bottom" Padding="12,8" Margin="4,8,4,4" Cut="12" Accent="#FFFF8A00" Accent2="#FF8B6CFF">
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="Enregistrer les paramètres du projet" FontWeight="SemiBold"
                                     Tag="primary" Padding="16,6"
@@ -4941,7 +4944,7 @@
                             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Fx.Muted}" VerticalAlignment="Center"
                                        Text="Tant que vous n'avez pas cliqué sur « Enregistrer », le BOQ et les exports gardent les paramètres précédents. Un champ d'identité vide reprend la valeur des Informations sur le projet de Revit."/>
                         </DockPanel>
-                    </Border>
+                    </v:HudFrame>
                     <TabControl TabStripPlacement="Left" Style="{StaticResource Fx.SideTabs}" SelectedIndex="{Binding DataContext.SettingsSubTab, RelativeSource={RelativeSource AncestorType=Window}}">
                         <TabItem Header="Identité du projet">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -5775,16 +5778,16 @@
             </TabItem>
             <TabItem Header="Bordereau des prix (BPU)" Tag="#FFFFD54F">
                 <DockPanel>
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FFFFD54F" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
-                        <TextBlock Text="Bordereau des prix unitaires" Style="{StaticResource Chic.Title}"/>
+                        <TextBlock Text="Bordereau des prix unitaires" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Construit à partir des familles, types et matériaux du modèle Revit ; prix en chiffres et en lettres." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <DockPanel Margin="8">
                     <!-- 0.161.0 : resume et commandes dans une carte, options en puces a cocher -->
-                    <Border DockPanel.Dock="Top" Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8" Margin="0,0,0,8">
+                    <v:HudFrame DockPanel.Dock="Top" Padding="12,8" Margin="0,0,0,8" Cut="12" Accent="#FFFFD54F" Accent2="#FF8B6CFF">
                     <StackPanel>
                         <TextBlock Text="{Binding BpuSummary}" Foreground="{DynamicResource Fx.Ink.Cyan}" FontFamily="Bahnschrift, Segoe UI" FontSize="12.5" TextWrapping="Wrap"/>
                         <WrapPanel Margin="0,8,0,0">
@@ -5797,10 +5800,10 @@
                                     ToolTip="Les prix saisis sont écrits dans la bibliothèque de prix du projet : prix général de l'article, ou prix de la variante (famille / type / matériau exacts du modèle). Puis le BOQ est recalculé."/>
                         </WrapPanel>
                     </StackPanel>
-                    </Border>
+                    </v:HudFrame>
                     <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="2,8,0,0"
                                Text="Le bordereau se met à jour à chaque analyse : un nouveau type ou un nouveau matériau modélisé apparaît sous son article, au prix général de l'article ou « à chiffrer ». Saisissez un PU sur une ligne « – » (variante) pour donner à CETTE variante son propre prix (ex. béton C30/37 plus cher que C25/30) : le PU de l'article devient la moyenne pondérée par les quantités. PU vidé sur une variante = elle reprend le prix général. Aucun prix n'est proposé par l'extension."/>
-                    <Border Style="{StaticResource Fx.Card}">
+                    <v:HudFrame Padding="10,9,10,10" Cut="12" Accent="#FFFFD54F" Accent2="#FF8B6CFF">
                     <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFFD54F" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Prix unitaires" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   tapez un PU dans la colonne « PU » ; rouge = à chiffrer, vert = modifié" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                     <DataGrid ItemsSource="{Binding BpuView}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
@@ -5842,20 +5845,20 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     </DockPanel>
-                    </Border>
+                    </v:HudFrame>
                 </DockPanel>
                 </DockPanel>
             </TabItem>
 
             <TabItem Header="BOQ descriptif" Tag="#FF9AD0FF">
                 <DockPanel>
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FF9AD0FF" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
-                        <TextBlock Text="BOQ descriptif" Style="{StaticResource Chic.Title}"/>
+                        <TextBlock Text="BOQ descriptif" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Descriptions tirées du modèle Revit et composition réelle de chaque article — niveau par niveau ou par lot." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <DockPanel Margin="4,0,4,4">
                     <!-- 0.147.0 : tuiles et selecteur de presentation -->
                     <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,2"><WrapPanel Margin="-1,0,0,0">
@@ -5878,7 +5881,7 @@
                             </StackPanel>
                         </Border>
                     </WrapPanel></Border>
-                    <Border DockPanel.Dock="Top" Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8" Margin="0,6,0,8">
+                    <v:HudFrame DockPanel.Dock="Top" Padding="12,8" Margin="0,6,0,8" Cut="12" Accent="#FF9AD0FF" Accent2="#FF8B6CFF">
                         <DockPanel>
                             <TextBlock Text="Présentation" Style="{StaticResource Fx.BarLabel}"/>
                             <Border Style="{StaticResource Fx.SegmentBar}" Margin="0,0,14,0">
@@ -5891,7 +5894,7 @@
                             </Border>
                             <TextBlock Text="{Binding DescriptiveSummary}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
                         </DockPanel>
-                    </Border>
+                    </v:HudFrame>
                     <Grid>
                         <!-- Niveau par niveau : niveau > corps d'état > lot > catégorie Revit > articles du niveau. -->
                         <ListBox ItemsSource="{Binding DescriptiveLevelView}" ItemTemplate="{StaticResource DescriptiveItem}"
@@ -5923,21 +5926,21 @@
 
             <TabItem Header="Temps unitaires" Tag="#FFFFB86B">
                 <DockPanel>
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FFFFB86B" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
-                        <TextBlock Text="Temps unitaires" Style="{StaticResource Chic.Title}"/>
+                        <TextBlock Text="Temps unitaires" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Heures-homme par unité = heures/jour × effectif ÷ rendement de l'équipe (estimé)." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <DockPanel Margin="8">
                     <!-- 0.164.0 : resume en carte, tableau en carte -->
-                    <Border DockPanel.Dock="Top" Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8" Margin="0,0,0,8">
+                    <v:HudFrame DockPanel.Dock="Top" Padding="12,8" Margin="0,0,0,8" Cut="12" Accent="#FFFFB86B" Accent2="#FF8B6CFF">
                         <TextBlock Text="{Binding UnitTimesSummary}" Foreground="{DynamicResource Fx.Ink.Cyan}" FontFamily="Bahnschrift, Segoe UI" FontSize="12.5" TextWrapping="Wrap"/>
-                    </Border>
+                    </v:HudFrame>
                     <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="2,8,0,0"
                                Text="Rendements, effectifs (« effectif » par rendement, « effectifs » par lot) et heures par jour (« heuresParJour ») : config\planning.json. Taux horaire implicite = main-d'œuvre du prix unitaire (décomposition saisie dans Paramètres du projet > Prix unitaires) ÷ temps unitaire : contrôle de cohérence des prix."/>
-                    <Border Style="{StaticResource Fx.Card}">
+                    <v:HudFrame Padding="10,9,10,10" Cut="12" Accent="#FFFFB86B" Accent2="#FF8B6CFF">
                     <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFFB86B" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Temps par article" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   heures-homme par unité = heures/jour × effectif ÷ rendement de l'équipe" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                     <DataGrid ItemsSource="{Binding UnitTimesView}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" EnableRowVirtualization="True">
@@ -5965,24 +5968,24 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     </DockPanel>
-                    </Border>
+                    </v:HudFrame>
                 </DockPanel>
                 </DockPanel>
             </TabItem>
 
             <TabItem Header="Sous-détail des prix" Tag="#FF8BE28B">
                 <DockPanel>
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FF8BE28B" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
-                        <TextBlock Text="Sous-détail des prix" Style="{StaticResource Chic.Title}"/>
+                        <TextBlock Text="Sous-détail des prix" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Déboursé sec = main-d'œuvre + matériaux + matériel ; prix de vente HT = déboursé sec × K." Style="{StaticResource Chic.Subtitle}"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <DockPanel Margin="8">
-                    <Border DockPanel.Dock="Top" Style="{StaticResource Fx.Card}" Background="{DynamicResource Fx.Chic.Card}" Padding="12,8" Margin="0,0,0,8">
+                    <v:HudFrame DockPanel.Dock="Top" Padding="12,8" Margin="0,0,0,8" Cut="12" Accent="#FF8BE28B" Accent2="#FF8B6CFF">
                         <TextBlock Text="{Binding SubDetailSummary}" Foreground="{DynamicResource Fx.Ink.Cyan}" FontFamily="Bahnschrift, Segoe UI" FontSize="12.5" TextWrapping="Wrap"/>
-                    </Border>
+                    </v:HudFrame>
                     <TextBlock DockPanel.Dock="Bottom" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" TextWrapping="Wrap" Margin="2,8,0,0"
                                Text="Main-d'œuvre = temps unitaire (onglet Temps unitaires) × taux horaire chargé. Matériaux = quantités par unité (dosages de config\materiaux.json, pertes comprises) × prix d'achat rendu chantier. Aucun prix n'est inventé : tant qu'une valeur manque, l'article reste « à renseigner ». Compositions propres à certains articles (portes, carrelage…) : config\sous_detail.json, « compositions »."/>
                     <Grid>
@@ -5991,7 +5994,7 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <!-- 0.161.0 : hypotheses et prix d'achat a gauche, sous-detail a droite, chacun dans une carte -->
-                        <Border Grid.Column="0" Style="{StaticResource Fx.Card}" Margin="0,0,10,0" Padding="12,10">
+                        <v:HudFrame Grid.Column="0" Margin="0,0,10,0" Padding="12,10" Cut="12" Accent="#FF8BE28B" Accent2="#FF8B6CFF">
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Top">
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF8BE28B" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Hypothèses du projet" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
@@ -6037,8 +6040,8 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
-                        </Border>
-                        <Border Grid.Column="1" Style="{StaticResource Fx.Card}">
+                        </v:HudFrame>
+                        <v:HudFrame Grid.Column="1" Padding="10,9,10,10" Cut="12" Accent="#FF8BE28B" Accent2="#FF8B6CFF">
                         <DockPanel>
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF8BE28B" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Sous-détail par article" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   déboursé sec × K = prix de vente ; comparé au PU actuel" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                         <DataGrid ItemsSource="{Binding SubDetailView}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" EnableRowVirtualization="True">
@@ -6067,7 +6070,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
                         </DockPanel>
-                        </Border>
+                        </v:HudFrame>
                     </Grid>
                 </DockPanel>
                 </DockPanel>
@@ -6076,7 +6079,7 @@
             <!-- AVENANTS (0.132.0) : ecarts entre la maquette actuelle et le marche signe, aux PU du marche. -->
             <TabItem Header="Avenants" Tag="#FFFF6B9A">
                 <DockPanel DataContext="{Binding Amendments}">
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FFFF6B9A" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -6085,12 +6088,12 @@
                                 <Button Content="Voir dans Revit" Command="{Binding SelectLineCommand}" Margin="6,0,0,0" Padding="10,4"
                                         ToolTip="Sélectionne dans Revit les éléments actuels de l'article choisi dans la liste."/>
                             </StackPanel>
-                            <TextBlock Text="Avenants" Style="{StaticResource Chic.Title}"/>
+                            <TextBlock Text="Avenants" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         </DockPanel>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="{Binding BaselineText}" Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <DockPanel Margin="8">
                     <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,6"><WrapPanel Margin="-1,0,0,0">
                         <Border Style="{StaticResource Fx.Cell}">
@@ -6155,7 +6158,7 @@
                             <RowDefinition Height="2*"/>
                         </Grid.RowDefinitions>
                         <!-- Articles changes -->
-                        <Border Style="{StaticResource Fx.Card}" Grid.Row="0" Grid.Column="0" Margin="0,0,8,8">
+                        <v:HudFrame Grid.Row="0" Grid.Column="0" Margin="0,0,8,8" Padding="10,9,10,10" Cut="12" Accent="#FFFF6B9A" Accent2="#FF8B6CFF">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
                                 <Button DockPanel.Dock="Right" Content="Enregistrer les prix nouveaux" Command="{Binding SavePricesCommand}" Padding="8,2"
@@ -6194,9 +6197,9 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
-                        </Border>
+                        </v:HudFrame>
                         <!-- Par lot et par niveau -->
-                        <Border Style="{StaticResource Fx.Card}" Grid.Row="0" Grid.Column="1" Margin="0,0,0,8">
+                        <v:HudFrame Grid.Row="0" Grid.Column="1" Margin="0,0,0,8" Padding="10,9,10,10" Cut="12" Accent="#FFFF6B9A" Accent2="#FF8B6CFF">
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFFC233" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Par lot" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="13" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
                             <DataGrid DockPanel.Dock="Top" ItemsSource="{Binding Lots}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" MaxHeight="220">
@@ -6223,9 +6226,9 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
-                        </Border>
+                        </v:HudFrame>
                         <!-- Elements -->
-                        <Border Style="{StaticResource Fx.Card}" Grid.Row="1" Grid.Column="0" Margin="0,0,8,0">
+                        <v:HudFrame Grid.Row="1" Grid.Column="0" Margin="0,0,8,0" Padding="10,9,10,10" Cut="12" Accent="#FFFF6B9A" Accent2="#FF8B6CFF">
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF21E6A1" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="{Binding ElementsHeader}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
                             <DataGrid ItemsSource="{Binding Elements}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column" EnableRowVirtualization="True">
@@ -6250,9 +6253,9 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
-                        </Border>
+                        </v:HudFrame>
                         <!-- Avenants numerotes (0.133.0) -->
-                        <Border Style="{StaticResource Fx.Card}" Grid.Row="1" Grid.Column="1">
+                        <v:HudFrame Grid.Row="1" Grid.Column="1" Padding="10,9,10,10" Cut="12" Accent="#FFFF6B9A" Accent2="#FF8B6CFF">
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF00E5FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Avenants numérotés" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="13" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
                             <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
@@ -6301,27 +6304,27 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
-                        </Border>
+                        </v:HudFrame>
                     </Grid>
                 </DockPanel>
                 </DockPanel>
             </TabItem>
             <TabItem Header="Trésorerie" Tag="#FF2DD4BF">
                 <DockPanel>
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FF2DD4BF" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="Exporter Excel" Command="{Binding ExportCashflowCommand}" Tag="primary" Padding="10,4" VerticalAlignment="Center"
                                     ToolTip="Écrit « projet_Tresorerie.xlsx » à côté du fichier projet (hypothèses, tableau mensuel avec formules, notes). La maquette n'est pas modifiée."/>
-                            <TextBlock Text="Trésorerie prévisionnelle" Style="{StaticResource Chic.Title}"/>
+                            <TextBlock Text="Trésorerie prévisionnelle" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         </DockPanel>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Montants hors taxes. Calcul à partir du planning, des clauses de l'onglet Situations (retenue, avance) et des avenants validés. Les délais et le coût de revient sont VOS hypothèses : rien n'est supposé à votre place." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <DockPanel Margin="8">
                     <!-- 0.150.0 : hypotheses dans une carte, chaque reglage en pastille -->
-                    <Border DockPanel.Dock="Top" Style="{StaticResource Fx.Card}" Margin="0,0,0,8" Background="{DynamicResource Fx.Chic.Card}">
+                    <v:HudFrame DockPanel.Dock="Top" Margin="0,0,0,8" Padding="10,9,10,10" Cut="12" Accent="#FF2DD4BF" Accent2="#FF8B6CFF">
                     <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF2DD4BF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Hypothèses de trésorerie" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="13" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="  ·  survolez un réglage pour son explication" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center"/></StackPanel>
                     <WrapPanel>
@@ -6347,7 +6350,7 @@
                         </StackPanel></Border>
                     </WrapPanel>
                     </StackPanel>
-                    </Border>
+                    </v:HudFrame>
                     <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,4"><WrapPanel Margin="-1,0,0,0">
                         <Border Style="{StaticResource Fx.Cell}">
                             <StackPanel>
@@ -6389,7 +6392,7 @@
                     </WrapPanel></Border>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding CashStatus}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding CashNotes}" TextWrapping="Wrap" Margin="0,6,0,0" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}"/>
-                    <Border Style="{StaticResource Fx.Card}">
+                    <v:HudFrame Padding="10,9,10,10" Cut="12" Accent="#FF2DD4BF" Accent2="#FF8B6CFF">
                     <DockPanel>
                     <DockPanel DockPanel.Dock="Top">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,6">
@@ -6429,23 +6432,23 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     </DockPanel>
-                    </Border>
+                    </v:HudFrame>
                 </DockPanel>
                 </DockPanel>
             </TabItem>
             <TabItem Header="Approvisionnements" Tag="#FFB388FF">
                 <DockPanel DataContext="{Binding Supply}">
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FFB388FF" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="Exporter Excel" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4" VerticalAlignment="Center"
                                     ToolTip="Écrit « projet_Approvisionnements.xlsx » à côté du fichier projet (commandes avec dates et statuts, résumé par article). La maquette n'est pas modifiée."/>
-                            <TextBlock Text="Approvisionnements" Style="{StaticResource Chic.Title}"/>
+                            <TextBlock Text="Approvisionnements" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         </DockPanel>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Pour chaque article du devis et chaque tâche du planning : la quantité à commander et la date de commande au plus tard. Saisissez le délai de livraison de chaque article (et les pertes si besoin) : rien n'est supposé à votre place." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <DockPanel Margin="8">
                     <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,6"><WrapPanel Margin="-1,0,0,0">
                         <Border Style="{StaticResource Fx.Cell}">
@@ -6494,7 +6497,7 @@
                             <RowDefinition Height="10"/>
                             <RowDefinition Height="3*" MinHeight="140"/>
                         </Grid.RowDefinitions>
-                        <Border Grid.Row="0" Style="{StaticResource Fx.Card}">
+                        <v:HudFrame Grid.Row="0" Padding="10,9,10,10" Cut="12" Accent="#FFB388FF" Accent2="#FF8B6CFF">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top">
                                 <Border DockPanel.Dock="Right" Style="{StaticResource Fx.Field}" Margin="6,0,0,5"><StackPanel Orientation="Horizontal" ToolTip="Livraison voulue N jours avant le début des travaux de l'article.">
@@ -6519,9 +6522,9 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
-                        </Border>
+                        </v:HudFrame>
                         <GridSplitter Grid.Row="1" Style="{StaticResource Fx.Splitter}" ToolTip="Glisser pour agrandir l'une ou l'autre carte"/>
-                        <Border Grid.Row="2" Style="{StaticResource Fx.Card}">
+                        <v:HudFrame Grid.Row="2" Padding="10,9,10,10" Cut="12" Accent="#FFB388FF" Accent2="#FF8B6CFF">
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFB388FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Commandes à suivre" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   par date de commande au plus tard · double-clic : voir dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                             <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
@@ -6566,24 +6569,24 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
-                        </Border>
+                        </v:HudFrame>
                     </Grid>
                 </DockPanel>
                 </DockPanel>
             </TabItem>
             <TabItem Header="Journal de chantier" Tag="#FFFFD54F">
                 <DockPanel DataContext="{Binding Diary}">
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FFFFD54F" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="PDF + Excel" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4" VerticalAlignment="Center"
                                     ToolTip="Écrit « projet_Journal_de_chantier.pdf » (récapitulatif puis une page par jour, avec visas) et le classeur Excel, à côté du fichier projet."/>
-                            <TextBlock Text="Journal de chantier" Style="{StaticResource Chic.Title}"/>
+                            <TextBlock Text="Journal de chantier" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         </DockPanel>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Une page par jour, remplie par vous : météo, heures perdues, effectifs, travaux réalisés, livraisons, événements, visites. Une page visée n'est plus modifiable. Le planning et les livraisons pointées sont rappelés pour aide, sans rien écrire à votre place." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <DockPanel Margin="8">
                     <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,6"><WrapPanel Margin="-1,0,0,0">
                         <Border Style="{StaticResource Fx.Cell}">
@@ -6628,7 +6631,7 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <!-- 0.153.0 : a gauche la carte des pages, a droite la page du jour comme une feuille de cahier -->
-                        <Border Grid.Column="0" Style="{StaticResource Fx.Card}" Margin="0,0,10,0">
+                        <v:HudFrame Grid.Column="0" Margin="0,0,10,0" Padding="10,9,10,10" Cut="12" Accent="#FFFFD54F" Accent2="#FF8B6CFF">
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                                 <StackPanel Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFFD54F" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Pages du journal" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
@@ -6662,8 +6665,8 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
-                        </Border>
-                        <Border Grid.Column="1" Style="{StaticResource Fx.Card}" Padding="14,10,6,10">
+                        </v:HudFrame>
+                        <v:HudFrame Grid.Column="1" Padding="14,10,6,10" Cut="12" Accent="#FFFFD54F" Accent2="#FF8B6CFF">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="0,0,8,0">
                                 <DockPanel>
@@ -6744,14 +6747,14 @@
                                 </Grid>
                             </StackPanel>
                         </ScrollViewer>
-                        </Border>
+                        </v:HudFrame>
                     </Grid>
                 </DockPanel>
                 </DockPanel>
             </TabItem>
             <TabItem Header="Réserves" Tag="#FFFF5CA8">
                 <DockPanel DataContext="{Binding Reserves}">
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FFFF5CA8" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -6761,12 +6764,12 @@
                                 <Button Content="PDF + Excel (entreprise filtrée)" Command="{Binding ExportCompanyCommand}" Padding="10,4"
                                         ToolTip="Même export, seulement pour l'entreprise choisie dans le filtre : à lui envoyer."/>
                             </StackPanel>
-                            <TextBlock Text="Réserves" Style="{StaticResource Chic.Title}"/>
+                            <TextBlock Text="Réserves" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         </DockPanel>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Défauts à corriger avant (ou après) la réception, saisis par vous : localisation, entreprise responsable, gravité, date limite, photos, éléments Revit. L'entreprise lève la réserve, puis vous acceptez ou refusez la levée." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <DockPanel Margin="8">
                     <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,4"><WrapPanel Margin="-1,0,0,0">
                         <Border Style="{StaticResource Fx.Cell}">
@@ -6814,7 +6817,7 @@
                             <ColumnDefinition Width="2*"/>
                         </Grid.ColumnDefinitions>
                         <!-- 0.154.0 : a gauche la liste des reserves, a droite la fiche de la reserve choisie -->
-                        <Border Grid.Column="0" Style="{StaticResource Fx.Card}" Margin="0,0,10,0">
+                        <v:HudFrame Grid.Column="0" Margin="0,0,10,0" Padding="10,9,10,10" Cut="12" Accent="#FFFF5CA8" Accent2="#FF8B6CFF">
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFF5CA8" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Liste des réserves" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic : voir dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                             <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
@@ -6859,8 +6862,8 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
-                        </Border>
-                        <Border Grid.Column="1" Style="{StaticResource Fx.Card}" Padding="14,10,6,10">
+                        </v:HudFrame>
+                        <v:HudFrame Grid.Column="1" Padding="14,10,6,10" Cut="12" Accent="#FFFF5CA8" Accent2="#FF8B6CFF">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="0,0,8,0">
                                 <TextBlock Text="{Binding Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
@@ -6954,26 +6957,26 @@
                                 </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
-                        </Border>
+                        </v:HudFrame>
                     </Grid>
                 </DockPanel>
                 </DockPanel>
             </TabItem>
             <TabItem Header="Sous-traitants" Tag="#FF7C9CFF">
                 <DockPanel DataContext="{Binding Subcontracts}">
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FF7C9CFF" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Content="PDF + Excel" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4"
                                         ToolTip="Écrit « projet_Sous-traitants.pdf » (synthèse, alertes, fiche et décomptes de chaque contrat) et le classeur Excel, à côté du fichier projet."/>
                             </StackPanel>
-                            <TextBlock Text="Sous-traitants" Style="{StaticResource Chic.Title}"/>
+                            <TextBlock Text="Sous-traitants" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         </DockPanel>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Un contrat par sous-traitant : lots confiés, montant signé, retenue de garantie, avance, délai de paiement, assurance et agrément. Chaque mois, saisissez le montant CUMULÉ exécuté : le net à payer est calculé, puis pointez le paiement. Tous les montants sont saisis par vous ; rien n'est déduit du devis." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <DockPanel Margin="8">
                     <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,4"><WrapPanel Margin="-1,0,0,0">
                         <Border Style="{StaticResource Fx.Cell}">
@@ -7043,7 +7046,7 @@
                         </Grid.ColumnDefinitions>
                         <!-- 0.154.0 : a gauche la carte des contrats puis celle des decomptes ; a droite la fiche du contrat -->
                         <DockPanel Grid.Column="0" Margin="0,0,10,0">
-                            <Border DockPanel.Dock="Bottom" Style="{StaticResource Fx.Card}" Margin="0,8,0,0" Visibility="{Binding HasContract, Converter={StaticResource BoolToVis}}">
+                            <v:HudFrame DockPanel.Dock="Bottom" Margin="0,8,0,0" Visibility="{Binding HasContract, Converter={StaticResource BoolToVis}}" Padding="10,9,10,10" Cut="12" Accent="#FF7C9CFF" Accent2="#FF8B6CFF">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF7C9CFF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Décomptes du sous-traitant choisi" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   saisissez le cumul exécuté depuis le début" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                                 <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,2">
@@ -7081,8 +7084,8 @@
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </DockPanel>
-                            </Border>
-                            <Border Style="{StaticResource Fx.Card}">
+                            </v:HudFrame>
+                            <v:HudFrame Padding="10,9,10,10" Cut="12" Accent="#FF7C9CFF" Accent2="#FF8B6CFF">
                             <DockPanel>
                                 <DockPanel DockPanel.Dock="Top">
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,0,6">
@@ -7114,9 +7117,9 @@
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </DockPanel>
-                            </Border>
+                            </v:HudFrame>
                         </DockPanel>
-                        <Border Grid.Column="1" Style="{StaticResource Fx.Card}" Padding="14,10,6,10">
+                        <v:HudFrame Grid.Column="1" Padding="14,10,6,10" Cut="12" Accent="#FF7C9CFF" Accent2="#FF8B6CFF">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="0,0,8,0">
                                 <TextBlock Text="{Binding Title}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
@@ -7180,26 +7183,26 @@
                                 </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
-                        </Border>
+                        </v:HudFrame>
                     </Grid>
                 </DockPanel>
                 </DockPanel>
             </TabItem>
             <TabItem Header="Risques et réunions" Tag="#FFFF9F43">
                 <DockPanel DataContext="{Binding Meetings}">
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FFFF9F43" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Content="Registre PDF + Excel" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4"
                                         ToolTip="Écrit « projet_Risques_et_actions.pdf » (matrice, risques, actions à faire, réunions) et le classeur Excel, à côté du fichier projet."/>
                             </StackPanel>
-                            <TextBlock Text="Risques et réunions" Style="{StaticResource Chic.Title}"/>
+                            <TextBlock Text="Risques et réunions" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         </DockPanel>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Comptes rendus des réunions de chantier, actions décidées (responsable, échéance, suivi) et registre des risques noté probabilité × gravité de 1 à 4. Tout est saisi par vous ; la maquette n'est jamais modifiée." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <DockPanel Margin="8">
                     <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,4"><WrapPanel Margin="-1,0,0,0">
                         <Border Style="{StaticResource Fx.Cell}">
@@ -7255,7 +7258,7 @@
                                 <ColumnDefinition Width="2*"/>
                                 <ColumnDefinition Width="3*"/>
                             </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Style="{StaticResource Fx.Card}" Margin="0,0,10,0">
+                            <v:HudFrame Grid.Column="0" Margin="0,0,10,0" Padding="10,9,10,10" Cut="12" Accent="#FFFF9F43" Accent2="#FF8B6CFF">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFF9F43" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Réunions" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   choisissez une réunion pour voir son compte rendu" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                                 <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
@@ -7281,8 +7284,8 @@
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </DockPanel>
-                            </Border>
-                            <Border Grid.Column="1" Style="{StaticResource Fx.Card}" Padding="14,10,6,10">
+                            </v:HudFrame>
+                            <v:HudFrame Grid.Column="1" Padding="14,10,6,10" Cut="12" Accent="#FFFF9F43" Accent2="#FF8B6CFF">
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel Margin="0,0,8,0">
                                     <TextBlock Text="{Binding MeetingTitle}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
@@ -7372,7 +7375,7 @@
                                     </StackPanel>
                                 </StackPanel>
                             </ScrollViewer>
-                            </Border>
+                            </v:HudFrame>
                         </Grid>
 
                         <!-- ============================ ACTIONS ============================ -->
@@ -7381,7 +7384,7 @@
                                 <ColumnDefinition Width="3*"/>
                                 <ColumnDefinition Width="2*"/>
                             </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Style="{StaticResource Fx.Card}" Margin="0,0,10,0">
+                            <v:HudFrame Grid.Column="0" Margin="0,0,10,0" Padding="10,9,10,10" Cut="12" Accent="#FFFF9F43" Accent2="#FF8B6CFF">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFF9F43" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Actions à suivre" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
                                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
@@ -7409,8 +7412,8 @@
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </DockPanel>
-                            </Border>
-                            <Border Grid.Column="1" Style="{StaticResource Fx.Card}" Padding="14,10,6,10">
+                            </v:HudFrame>
+                            <v:HudFrame Grid.Column="1" Padding="14,10,6,10" Cut="12" Accent="#FFFF9F43" Accent2="#FF8B6CFF">
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel Margin="0,0,8,0">
                                     <TextBlock Text="{Binding ActionTitle}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
@@ -7443,7 +7446,7 @@
                                     </StackPanel>
                                 </StackPanel>
                             </ScrollViewer>
-                            </Border>
+                            </v:HudFrame>
                         </Grid>
 
                         <!-- ============================ RISQUES ============================ -->
@@ -7452,7 +7455,7 @@
                                 <ColumnDefinition Width="3*"/>
                                 <ColumnDefinition Width="2*"/>
                             </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Style="{StaticResource Fx.Card}" Margin="0,0,10,0">
+                            <v:HudFrame Grid.Column="0" Margin="0,0,10,0" Padding="10,9,10,10" Cut="12" Accent="#FFFF9F43" Accent2="#FF8B6CFF">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFF9F43" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Registre des risques" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   de la note la plus haute à la plus basse" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
@@ -7479,8 +7482,8 @@
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </DockPanel>
-                            </Border>
-                            <Border Grid.Column="1" Style="{StaticResource Fx.Card}" Padding="14,10,6,10">
+                            </v:HudFrame>
+                            <v:HudFrame Grid.Column="1" Padding="14,10,6,10" Cut="12" Accent="#FFFF9F43" Accent2="#FF8B6CFF">
                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <StackPanel Margin="0,0,8,0">
                                     <TextBlock Text="{Binding RiskTitle}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
@@ -7534,7 +7537,7 @@
                                     </StackPanel>
                                 </StackPanel>
                             </ScrollViewer>
-                            </Border>
+                            </v:HudFrame>
                         </Grid>
                     </Grid>
                 </DockPanel>
@@ -7542,22 +7545,22 @@
             </TabItem>
             <TabItem Header="Rapport de chantier" Tag="#FF5CC8FF">
                 <DockPanel DataContext="{Binding SiteReport}">
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FF5CC8FF" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Content="Créer le PDF" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4"
                                         ToolTip="Écrit « projet_Rapport_chantier_AAAA-MM-JJ.pdf » à côté du fichier projet. Les onglets sont seulement relus."/>
                             </StackPanel>
-                            <TextBlock Text="Rapport de chantier" Style="{StaticResource Chic.Title}"/>
+                            <TextBlock Text="Rapport de chantier" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         </DockPanel>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Le point d'une période en un seul PDF : planning, journal, approvisionnements, réserves, sous-traitants, réunions et risques. Tout est relu dans les autres onglets : rien n'est inventé, une partie sans données le dit. Rien n'est modifié." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <DockPanel Margin="8">
                     <!-- 0.156.0 : reglages de la periode dans une carte ; chaque partie du rapport en carte avec ses chiffres en tuiles -->
-                    <Border DockPanel.Dock="Top" Style="{StaticResource Fx.Card}" Margin="0,0,0,10">
+                    <v:HudFrame DockPanel.Dock="Top" Margin="0,0,0,10" Padding="10,9,10,10" Cut="12" Accent="#FF5CC8FF" Accent2="#FF8B6CFF">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="2,0,0,8"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF5CC8FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Période et rédaction" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   le PDF reprend exactement cet aperçu" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                             <WrapPanel>
@@ -7575,7 +7578,7 @@
                             <TextBox Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="44" MaxHeight="90"
                                      VerticalScrollBarVisibility="Auto" ToolTip="Texte libre repris au début du rapport (facultatif)."/>
                         </StackPanel>
-                    </Border>
+                    </v:HudFrame>
                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Fx.Ink.Cyan}"/>
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="0,0,6,0">
@@ -7647,19 +7650,19 @@
             </TabItem>
             <TabItem Header="Plans et documents" Tag="#FF7CE0C3">
                 <DockPanel DataContext="{Binding Documents}">
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FF7CE0C3" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Content="Registre PDF + Excel" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4"
                                         ToolTip="Écrit « projet_Registre_documents.pdf » (résumé, visas en retard, liste) et le classeur Excel (documents + tous les indices), à côté du fichier projet."/>
                             </StackPanel>
-                            <TextBlock Text="Plans et documents" Style="{StaticResource Chic.Title}"/>
+                            <TextBlock Text="Plans et documents" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         </DockPanel>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Registre des plans, notes de calcul, fiches techniques et autres documents envoyés pour visa : indice A, B, C..., visa VSO (bon pour exécution), VAO (avec observations) ou refus, et visas en retard selon le délai que VOUS fixez. Tout est saisi par vous ; la maquette n'est jamais modifiée." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <DockPanel Margin="8">
                     <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,4"><WrapPanel Margin="-1,0,0,0">
                         <Border Style="{StaticResource Fx.Cell}">
@@ -7702,7 +7705,7 @@
                             <ColumnDefinition Width="2*"/>
                         </Grid.ColumnDefinitions>
                         <!-- 0.160.0 : a gauche le registre, a droite la fiche du document choisi, chacun dans une carte -->
-                        <Border Grid.Column="0" Style="{StaticResource Fx.Card}" Margin="0,0,10,0">
+                        <v:HudFrame Grid.Column="0" Margin="0,0,10,0" Padding="10,9,10,10" Cut="12" Accent="#FF7CE0C3" Accent2="#FF8B6CFF">
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF7CE0C3" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Registre des documents" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
                             <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
@@ -7729,8 +7732,8 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>
-                        </Border>
-                        <Border Grid.Column="1" Style="{StaticResource Fx.Card}" Padding="14,10,6,10">
+                        </v:HudFrame>
+                        <v:HudFrame Grid.Column="1" Padding="14,10,6,10" Cut="12" Accent="#FF7CE0C3" Accent2="#FF8B6CFF">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="0,0,8,0">
                                 <TextBlock Text="{Binding DocumentTitle}" FontFamily="Bahnschrift Light, Bahnschrift, Segoe UI Light" FontSize="21" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
@@ -7806,14 +7809,14 @@
                                 </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
-                        </Border>
+                        </v:HudFrame>
                     </Grid>
                 </DockPanel>
                 </DockPanel>
             </TabItem>
             <TabItem Header="Appel d'offres" Tag="#FFE0B04D">
                 <DockPanel DataContext="{Binding Tender}">
-                <Border Style="{StaticResource Chic.Hero}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FFE0B04D" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
                     <StackPanel>
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -7822,12 +7825,12 @@
                                 <Button Content="Créer l'offre chiffrée" Command="{Binding ExportOfferCommand}" Tag="primary" Padding="10,4"
                                         ToolTip="Écrit « projet_Offre.docx » (bordereau des pièces, lettre de soumission, BPU et DQE aux prix du BOQ, montant en lettres, trame du mémoire technique) et le classeur Excel."/>
                             </StackPanel>
-                            <TextBlock Text="Appel d'offres" Style="{StaticResource Chic.Title}"/>
+                            <TextBlock Text="Appel d'offres" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
                         </DockPanel>
                         <Border Style="{StaticResource Chic.Rule}"/>
                         <TextBlock Text="Projet public ou réglementé (modèle des marchés publics d'Afrique francophone). Les quantités viennent du BOQ, les prix de l'offre viennent du BPU : rien n'est recalculé ni inventé. Le cadre juridique, les garanties et les critères restent « à compléter » tant que vous ne les saisissez pas. Faites relire les documents par la personne responsable des marchés." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
                     </StackPanel>
-                </Border>
+                </v:HudFrame>
                 <DockPanel Margin="8">
                     <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,4"><WrapPanel Margin="-1,0,0,0">
                         <Border Style="{StaticResource Fx.Cell}">
@@ -7865,7 +7868,7 @@
                             <ColumnDefinition Width="3*"/>
                             <ColumnDefinition Width="2*"/>
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Style="{StaticResource Fx.Card}" Margin="0,0,10,0" Padding="14,10,6,10">
+                        <v:HudFrame Grid.Column="0" Margin="0,0,10,0" Padding="14,10,6,10" Cut="12" Accent="#FFE0B04D" Accent2="#FF8B6CFF">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="0,0,8,0">
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFE0B04D" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Données du BOQ" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   quantités et prix lus dans la dernière analyse" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
@@ -7953,14 +7956,14 @@
                                 </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
-                        </Border>
+                        </v:HudFrame>
                         <Grid Grid.Column="1">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="2*"/>
                                 <RowDefinition Height="10"/>
                                 <RowDefinition Height="3*"/>
                             </Grid.RowDefinitions>
-                            <Border Grid.Row="0" Style="{StaticResource Fx.Card}">
+                            <v:HudFrame Grid.Row="0" Padding="10,9,10,10" Cut="12" Accent="#FFE0B04D" Accent2="#FF8B6CFF">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="{Binding ChecksColor, Converter={StaticResource Ink}}" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="{Binding ChecksTitle}" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{Binding ChecksColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/></StackPanel>
                                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -7978,8 +7981,8 @@
                                     </ItemsControl>
                                 </ScrollViewer>
                             </DockPanel>
-                            </Border>
-                            <Border Grid.Row="2" Style="{StaticResource Fx.Card}">
+                            </v:HudFrame>
+                            <v:HudFrame Grid.Row="2" Padding="10,9,10,10" Cut="12" Accent="#FFE0B04D" Accent2="#FF8B6CFF">
                             <DockPanel>
                                 <Border DockPanel.Dock="Top"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFE0B04D" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Pièces du dossier" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   cochez les pièces jointes à l'offre" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel></Border>
                                 <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
@@ -8005,7 +8008,7 @@
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </DockPanel>
-                            </Border>
+                            </v:HudFrame>
                         </Grid>
                     </Grid>
                 </DockPanel>

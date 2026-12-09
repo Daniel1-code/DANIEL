@@ -4130,6 +4130,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.202.0 — Tableau de bord encore plus futuriste.** L'en-tête devient une passerelle de commande : cadre lumineux, titre holographique traversé par un reflet, et anneau d'orbite gradué qui tourne autour de la note de santé. Chaque titre de section a des équerres de visée autour de son icône, un filet à sa couleur avec des graduations au bout et une impulsion lumineuse qui le parcourt. En style classique, rien ne change. En mode calme (lecture du Studio 4D) ou si Windows réduit les animations, rien ne bouge. Affichage seulement : quantités et exports inchangés.
 
+**0.203.0 — Le style futuriste dans tous les onglets et sous-onglets.** Chaque onglet (Audit, Forfaits, Validation, Matériaux, Niveaux, Planning, Suivi, Situations, Paramètres, BPU, BOQ descriptif, Temps unitaires, Sous-détail, Avenants, Trésorerie, Approvisionnements, Journal, Réserves, Sous-traitants, Risques, Rapport, Plans, Appel d'offres) reçoit le même habillage que le tableau de bord. L'en-tête devient un cadre lumineux à la couleur de l'onglet, avec un titre holographique. Les cartes deviennent des cadres aux coins coupés. Le fond animé « salle de contrôle » est visible derrière chaque onglet, toujours sans quadrillage. Tous les tableaux ont l'en-tête néon et le survol en dégradé de l'onglet BOQ. En style classique, l'affichage reste sobre. Affichage seulement : quantités et exports inchangés.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
