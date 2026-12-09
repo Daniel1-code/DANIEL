@@ -4126,6 +4126,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.200.0 — Cartes matériaux pour toutes les disciplines.** Les cartes du tableau de bord suivent maintenant toute la maquette : structure, architecture (maçonnerie, couverture, isolation, enduits, peinture, sols, faux-plafonds, portes, fenêtres), plomberie (canalisations, calorifuge, appareils sanitaires, raccords et vannes, sprinklers), électricité (conduits et chemins de câbles, luminaires, appareillage et tableaux, courants faibles) et CVC (gaines, bouches et grilles, accessoires, équipements). Des boutons « Tout / Structure / Architecture / Plomberie / Électricité / CVC » n'affichent que les disciplines présentes. S'il y a plus de 6 cartes, le tableau s'ouvre sur une seule discipline. Chaque carte montre les noms des matériaux ou des types Revit. Les quantités et le BOQ ne changent pas.
 
+**0.201.0 — Onglet BOQ : tableaux plus grands et plus lisibles.** Le grand titre de l'onglet est retiré, car il est déjà dans le bandeau de la fenêtre. Les chiffres du bordereau et le choix « Par niveau / Par lot » sont sur une seule ligne. Les deux tableaux gagnent ainsi de la hauteur ; ils ont aussi une hauteur minimale, et le séparateur entre les deux se glisse toujours. La colonne « Désignation » n'est plus écrasée quand on passe de « Par niveau » à « Par lot ». Les colonnes Statut, Type, Matériau et Règle sont élargies. Le style futuriste est gardé. Les quantités et les exports ne changent pas.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

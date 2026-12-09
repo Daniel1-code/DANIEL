@@ -43,6 +43,23 @@ namespace DanCI.BOQ.UI.Views
             };
         }
 
+        /// <summary>0.201.0 : un bordereau cache au demarrage calculait ses colonnes « * » sur une largeur nulle
+        /// (la designation etait ecrasee). On les recalcule quand il redevient visible. Affichage seulement.</summary>
+        private void BoqGrid_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (!(e.NewValue is bool shown) || !shown || !(sender is System.Windows.Controls.DataGrid grid)) return;
+            grid.Dispatcher.BeginInvoke(new System.Action(() =>
+            {
+                foreach (var col in grid.Columns)
+                {
+                    if (!col.Width.IsStar) continue;
+                    double stars = col.Width.Value;
+                    col.Width = new System.Windows.Controls.DataGridLength(0);
+                    col.Width = new System.Windows.Controls.DataGridLength(stars, System.Windows.Controls.DataGridLengthUnitType.Star);
+                }
+            }), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
         public BoqWindowViewModel ViewModel => (BoqWindowViewModel)DataContext;
 
         // ---- Mode calme (0.130.0) : pendant la lecture du Studio 4D, la fenetre ne dessine plus rien

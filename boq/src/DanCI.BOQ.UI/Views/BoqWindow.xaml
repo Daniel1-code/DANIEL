@@ -3014,18 +3014,12 @@
                 <Grid>
                 <v:HudBackdrop Margin="-10,-6"/>
                 <DockPanel>
-                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,10" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FF21E6A1" Accent2="#FF22E4FF">
-                    <StackPanel>
-                        <TextBlock Text="Bordereau des quantités" Style="{StaticResource Chic.Title}" FontSize="28">
-                            <TextBlock.Effect><DropShadowEffect Color="#FF21E6A1" BlurRadius="18" ShadowDepth="0" Opacity="0.4"/></TextBlock.Effect>
-                        </TextBlock>
-                        <Border Style="{StaticResource Chic.Rule}"/>
-                        <TextBlock Text="Corps d'état › lot › catégorie Revit › type Revit — niveau par niveau ou par lot. Double-clic sur une ligne : ses éléments dans Revit." Style="{StaticResource Chic.Subtitle}"/>
-                    </StackPanel>
-                </v:HudFrame>
+                <!-- 0.201.0 : grand titre retire (deja dans le bandeau de la fenetre) : plus de place pour les tableaux -->
                 <DockPanel Margin="4,0,4,4">
                 <!-- 0.147.0 : chiffres du bordereau en un coup d'oeil -->
-                <v:HudFrame DockPanel.Dock="Top" Margin="0,0,0,4" Padding="0" Cut="14" ClipChild="True" HorizontalAlignment="Left" Accent="#FF22E4FF" Accent2="#FF8B6CFF"><WrapPanel Margin="-1,0,0,0">
+                <DockPanel DockPanel.Dock="Top" Margin="0,4,0,8" LastChildFill="True">
+                <!-- 0.201.0 : chiffres et presentation sur une seule ligne -->
+                <v:HudFrame DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Center" Padding="0" Cut="14" ClipChild="True" HorizontalAlignment="Left" Accent="#FF22E4FF" Accent2="#FF8B6CFF"><WrapPanel Margin="-1,0,0,0">
                     <Border Style="{StaticResource Fx.Cell}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF21E6A1"/><TextBlock Text="Total des travaux" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
@@ -3063,8 +3057,7 @@
                         </StackPanel>
                     </Border>
                 </WrapPanel></v:HudFrame>
-                <!-- 0.157.0 : barre de presentation en carte, libelle en minuscules comme les autres onglets -->
-                <v:HudFrame DockPanel.Dock="Top" Padding="14,8" Margin="0,6,0,8" Cut="10" Ticks="False" Accent="#FF8B6CFF" Accent2="#FF22E4FF">
+                <v:HudFrame Padding="14,8" VerticalAlignment="Center" Cut="10" Ticks="False" Accent="#FF8B6CFF" Accent2="#FF22E4FF">
                     <DockPanel>
                         <TextBlock Text="Présentation" Style="{StaticResource Fx.BarLabel}" Margin="0,0,10,0"/>
                         <Border Style="{StaticResource Fx.SegmentBar}" Margin="0,0,14,0">
@@ -3076,9 +3069,10 @@
                             </StackPanel>
                         </Border>
                         <TextBlock Text="Double-clic sur une ligne : ses éléments dans Revit. Le PDF et l'Excel suivent « Présentation du BOQ » de Paramètres du projet › Devis."
-                                   Foreground="{DynamicResource Fx.Muted}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                   Foreground="{DynamicResource Fx.Muted}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" MaxHeight="44"/>
                     </DockPanel>
                 </v:HudFrame>
+                </DockPanel>
                 <!-- Filtre de lot actif : encadre cyan doux, comme une alerte d'information -->
                 <Border DockPanel.Dock="Top" CornerRadius="10" BorderThickness="1" BorderBrush="#6600E5FF" Background="#1400E5FF" Padding="12,6" Margin="0,0,0,8"
                         Visibility="{Binding HasLotFilter, Converter={StaticResource BoolToVis}}">
@@ -3092,9 +3086,9 @@
                 </Border>
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="3*"/>
+                        <RowDefinition Height="3*" MinHeight="260"/>
                         <RowDefinition Height="12"/>
-                        <RowDefinition Height="2*"/>
+                        <RowDefinition Height="2*" MinHeight="190"/>
                     </Grid.RowDefinitions>
                     <!-- 0.157.0 : le bordereau dans une carte avec un titre -->
                     <v:HudFrame Grid.Row="0" Padding="10,10,10,10" Cut="14" Accent="#FF21E6A1" Accent2="#FF8B6CFF">
@@ -3102,7 +3096,7 @@
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF21E6A1" Margin="0,0,8,0" VerticalAlignment="Center"><Border.Effect><DropShadowEffect Color="#FF21E6A1" BlurRadius="10" ShadowDepth="0" Opacity="1"/></Border.Effect></Border><TextBlock Text="Bordereau" FontFamily="Bahnschrift SemiBold, Bahnschrift, Segoe UI" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="   double-clic sur une ligne : ses éléments dans Revit" FontSize="11" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel>
                     <Grid>
                     <!-- BOQ par NIVEAU (chapitres = niveaux avec leur cote, puis sous-lots) -->
-                    <DataGrid x:Name="LevelBoqGrid" ItemsSource="{Binding LevelBoqView}" SelectedItem="{Binding SelectedLevelBoqRow}"
+                    <DataGrid x:Name="LevelBoqGrid" IsVisibleChanged="BoqGrid_IsVisibleChanged" ItemsSource="{Binding LevelBoqView}" SelectedItem="{Binding SelectedLevelBoqRow}"
                               Visibility="{Binding BoqByLevel, Converter={StaticResource BoolToVis}}"
                               AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                               CanUserAddRows="False" SelectionMode="Single" EnableRowVirtualization="True"
@@ -3117,17 +3111,17 @@
                         </DataGrid.GroupStyle>
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="N°" Binding="{Binding Code}" Width="80"/>
-                            <DataGridTextColumn Header="Désignation" Binding="{Binding Designation}" Width="*"/>
-                            <DataGridTextColumn Header="Unité" Binding="{Binding Unit}" Width="50"/>
-                            <DataGridTextColumn Header="Qté nette" Binding="{Binding NetQuantity, StringFormat=N3}" Width="90" ElementStyle="{StaticResource Number}"/>
-                            <DataGridTextColumn Header="Quantité" Binding="{Binding Quantity, StringFormat=N2}" Width="90" ElementStyle="{StaticResource QuantityStrong}"/>
+                            <DataGridTextColumn Header="Désignation" Binding="{Binding Designation}" Width="*" MinWidth="320"/>
+                            <DataGridTextColumn Header="Unité" Binding="{Binding Unit}" Width="58"/>
+                            <DataGridTextColumn Header="Qté nette" Binding="{Binding NetQuantity, StringFormat=N3}" Width="105" ElementStyle="{StaticResource Number}"/>
+                            <DataGridTextColumn Header="Quantité" Binding="{Binding Quantity, StringFormat=N2}" Width="105" ElementStyle="{StaticResource QuantityStrong}"/>
                             <DataGridTextColumn Header="PU" Binding="{Binding UnitPrice, StringFormat=N2}" Width="90" ElementStyle="{StaticResource Price}"/>
-                            <DataGridTextColumn Header="Montant" Binding="{Binding Amount, StringFormat=N2}" Width="110" ElementStyle="{StaticResource Amount}"/>
-                            <DataGridTemplateColumn Header="Statut" Width="120" SortMemberPath="Status"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Rectangle Width="7" Height="7" Fill="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding Status}" Foreground="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Élém." Binding="{Binding ElementCount}" Width="50" ElementStyle="{StaticResource Number}"/>
+                            <DataGridTextColumn Header="Montant" Binding="{Binding Amount, StringFormat=N2}" Width="125" ElementStyle="{StaticResource Amount}"/>
+                            <DataGridTemplateColumn Header="Statut" Width="140" SortMemberPath="Status"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Rectangle Width="7" Height="7" Fill="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding Status}" Foreground="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Élém." Binding="{Binding ElementCount}" Width="60" ElementStyle="{StaticResource Number}"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <DataGrid x:Name="LinesGrid" ItemsSource="{Binding LinesView}" SelectedItem="{Binding SelectedLine}"
+                    <DataGrid x:Name="LinesGrid" IsVisibleChanged="BoqGrid_IsVisibleChanged" ItemsSource="{Binding LinesView}" SelectedItem="{Binding SelectedLine}"
                               Visibility="{Binding BoqByLot, Converter={StaticResource BoolToVis}}"
                               AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                               CanUserAddRows="False" SelectionMode="Single" EnableRowVirtualization="True"
@@ -3151,15 +3145,15 @@
                         </DataGrid.RowStyle>
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="N°" Binding="{Binding Code}" Width="80"/>
-                            <DataGridTextColumn Header="Désignation" Binding="{Binding Designation}" Width="*"/>
-                            <DataGridTextColumn Header="Unité" Binding="{Binding Unit}" Width="50"/>
-                            <DataGridTextColumn Header="Qté nette" Binding="{Binding NetQuantity, StringFormat=N3}" Width="90" ElementStyle="{StaticResource Number}"/>
+                            <DataGridTextColumn Header="Désignation" Binding="{Binding Designation}" Width="*" MinWidth="320"/>
+                            <DataGridTextColumn Header="Unité" Binding="{Binding Unit}" Width="58"/>
+                            <DataGridTextColumn Header="Qté nette" Binding="{Binding NetQuantity, StringFormat=N3}" Width="105" ElementStyle="{StaticResource Number}"/>
                             <DataGridTextColumn Header="Coef." Binding="{Binding CoefficientFactor, StringFormat=0.####}" Width="60" ElementStyle="{StaticResource Number}"/>
-                            <DataGridTextColumn Header="Quantité" Binding="{Binding Quantity, StringFormat=N2}" Width="90" ElementStyle="{StaticResource QuantityStrong}"/>
+                            <DataGridTextColumn Header="Quantité" Binding="{Binding Quantity, StringFormat=N2}" Width="105" ElementStyle="{StaticResource QuantityStrong}"/>
                             <DataGridTextColumn Header="PU" Binding="{Binding UnitPrice, StringFormat=N2}" Width="90" ElementStyle="{StaticResource Price}"/>
-                            <DataGridTextColumn Header="Montant" Binding="{Binding Amount, StringFormat=N2}" Width="110" ElementStyle="{StaticResource Amount}"/>
-                            <DataGridTemplateColumn Header="Statut" Width="120" SortMemberPath="Status"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Rectangle Width="7" Height="7" Fill="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding Status}" Foreground="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Élém." Binding="{Binding ElementCount}" Width="50" ElementStyle="{StaticResource Number}"/>
+                            <DataGridTextColumn Header="Montant" Binding="{Binding Amount, StringFormat=N2}" Width="125" ElementStyle="{StaticResource Amount}"/>
+                            <DataGridTemplateColumn Header="Statut" Width="140" SortMemberPath="Status"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Rectangle Width="7" Height="7" Fill="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding Status}" Foreground="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Élém." Binding="{Binding ElementCount}" Width="60" ElementStyle="{StaticResource Number}"/>
                         </DataGrid.Columns>
                     </DataGrid>
                     </Grid>
@@ -3177,17 +3171,17 @@
                                 <MouseBinding Gesture="LeftDoubleClick" Command="{Binding SelectContributionCommand}" CommandParameter="{Binding SelectedItem, ElementName=DetailGrid}"/>
                             </DataGrid.InputBindings>
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="ElementId" Binding="{Binding ElementId}" Width="80"/>
+                                <DataGridTextColumn Header="ElementId" Binding="{Binding ElementId}" Width="85"/>
                                 <DataGridTextColumn Header="Lien" Binding="{Binding Source}" Width="90"/>
-                                <DataGridTextColumn Header="Catégorie" Binding="{Binding Category}" Width="120"/>
-                                <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="160"/>
-                                <DataGridTextColumn Header="Matériau" Binding="{Binding Material}" Width="140"/>
-                                <DataGridTextColumn Header="Niveau" Binding="{Binding Level}" Width="90"/>
-                                <DataGridTextColumn Header="Quantité" Binding="{Binding Value, StringFormat=N3}" Width="80" ElementStyle="{StaticResource Number}"/>
-                                <DataGridTextColumn Header="Unité" Binding="{Binding Unit}" Width="45"/>
-                                <DataGridTemplateColumn Header="Statut" Width="110" SortMemberPath="Status"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Rectangle Width="7" Height="7" Fill="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding Status}" Foreground="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Règle" Binding="{Binding RuleId}" Width="100"/>
-                                <DataGridTextColumn Header="Méthode / hypothèse" Binding="{Binding Method}" Width="*"/>
+                                <DataGridTextColumn Header="Catégorie" Binding="{Binding Category}" Width="130"/>
+                                <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="230"/>
+                                <DataGridTextColumn Header="Matériau" Binding="{Binding Material}" Width="210"/>
+                                <DataGridTextColumn Header="Niveau" Binding="{Binding Level}" Width="100"/>
+                                <DataGridTextColumn Header="Quantité" Binding="{Binding Value, StringFormat=N3}" Width="100" ElementStyle="{StaticResource Number}"/>
+                                <DataGridTextColumn Header="Unité" Binding="{Binding Unit}" Width="55"/>
+                                <DataGridTemplateColumn Header="Statut" Width="130" SortMemberPath="Status"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Rectangle Width="7" Height="7" Fill="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding Status}" Foreground="{Binding StatusColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Règle" Binding="{Binding RuleId}" Width="150"/>
+                                <DataGridTextColumn Header="Méthode / hypothèse" Binding="{Binding Method}" Width="*" MinWidth="380"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
