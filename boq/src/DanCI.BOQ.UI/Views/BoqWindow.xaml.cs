@@ -238,6 +238,32 @@ namespace DanCI.BOQ.UI.Views
                 SplashAuroraAMove.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, driftA);
                 SplashAuroraBMove.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, driftB);
 
+                // 0.208.0 : gyroscope holographique (trois orbites inclinees + cadran), eclat de lumiere,
+                // ondes de choc et eclair final. Affichage seulement ; tout est arrete a la fermeture.
+                SplashGyro.BeginAnimation(OpacityProperty, Anim(0, 0.95, 1.0, SplashFrameAt, false, outEase));
+                SplashGyroScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, Anim(0.8, 1, 1.8, SplashFrameAt, false, outEase));
+                SplashGyroScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, Anim(0.8, 1, 1.8, SplashFrameAt, false, outEase));
+                SplashGyroA.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, Anim(-16, 344, 16, 0, true));
+                SplashGyroB.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, Anim(28, -332, 22, 0, true));
+                SplashGyroC.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, Anim(72, 432, 28, 0, true));
+                SplashDial.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, Anim(0, -360, 60, 0, true));
+
+                var flare = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { BeginTime = System.TimeSpan.FromSeconds(SplashHorizonAt), Duration = new Duration(System.TimeSpan.FromSeconds(1.6)) };
+                flare.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromPercent(0)));
+                flare.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromPercent(0.12)));
+                flare.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(0.22, System.Windows.Media.Animation.KeyTime.FromPercent(1), outEase));
+                SplashFlare.BeginAnimation(OpacityProperty, flare);
+                SplashFlareCore.BeginAnimation(OpacityProperty, flare.Clone());
+                SplashFlareScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, Anim(0.1, 1, 0.7, SplashHorizonAt, false, outEase));
+
+                Wave(SplashWaveA, SplashWaveAScale, SplashFrameAt + 0.05);
+                Wave(SplashWaveB, SplashWaveBScale, SplashEndAt);
+                var flash = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { BeginTime = System.TimeSpan.FromSeconds(SplashEndAt), Duration = new Duration(System.TimeSpan.FromSeconds(0.6)) };
+                flash.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromPercent(0)));
+                flash.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0.16, System.Windows.Media.Animation.KeyTime.FromPercent(0.15)));
+                flash.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromPercent(1), outEase));
+                SplashFlash.BeginAnimation(OpacityProperty, flash);
+
                 // 1. Ligne d'horizon qui s'etire depuis le centre
                 SplashHorizon.BeginAnimation(OpacityProperty, Anim(0, 1, 0.2, SplashHorizonAt));
                 SplashHorizonScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, Anim(0, 1, 0.65, SplashHorizonAt, false, outEase));
@@ -295,6 +321,24 @@ namespace DanCI.BOQ.UI.Views
                 // Quelques particules calmes, qui montent lentement
                 SplashParticles.Children.Clear();
                 var rnd = new System.Random(11);
+                // 0.208.0 : flux de lumiere qui descendent le long des bords gauche et droit (pas de quadrillage)
+                for (int i = 0; i < 16; i++)
+                {
+                    bool left = i % 2 == 0;
+                    double len = 60 + rnd.NextDouble() * 110;
+                    string col = rnd.Next(3) == 0 ? "8B6CFF" : "22E4FF";
+                    var streakBrush = new System.Windows.Media.LinearGradientBrush(
+                        (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#00" + col),
+                        (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#CC" + col), 90);
+                    streakBrush.Freeze();
+                    var streak = new System.Windows.Shapes.Rectangle { Width = 1.3, Height = len, Fill = streakBrush, Opacity = 0.55, RadiusX = 0.6, RadiusY = 0.6 };
+                    double x = left ? 24 + rnd.NextDouble() * w * 0.11 : w - 24 - rnd.NextDouble() * w * 0.11;
+                    System.Windows.Controls.Canvas.SetLeft(streak, x);
+                    System.Windows.Controls.Canvas.SetTop(streak, -len - 10);
+                    SplashParticles.Children.Add(streak);
+                    streak.BeginAnimation(System.Windows.Controls.Canvas.TopProperty,
+                        Anim(-len - 10, h + 10, 1.8 + rnd.NextDouble() * 2.2, 0.3 + rnd.NextDouble() * 1.6, true));
+                }
                 for (int i = 0; i < 22; i++)
                 {
                     double size = 1.4 + rnd.NextDouble() * 1.6;
@@ -317,6 +361,18 @@ namespace DanCI.BOQ.UI.Views
             {
                 DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Écran d'ouverture, effets : " + ex.Message);
             }
+        }
+
+        /// <summary>0.208.0 : onde de choc qui part du centre, s'agrandit et s'efface.</summary>
+        private static void Wave(System.Windows.Shapes.Ellipse ring, System.Windows.Media.ScaleTransform scale, double at)
+        {
+            var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+            scale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, Anim(0.3, 2.6, 1.3, at, false, ease));
+            scale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, Anim(0.3, 2.6, 1.3, at, false, ease));
+            var fade = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { BeginTime = System.TimeSpan.FromSeconds(at), Duration = new Duration(System.TimeSpan.FromSeconds(1.3)) };
+            fade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0.95, System.Windows.Media.Animation.KeyTime.FromPercent(0)));
+            fade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromPercent(1)));
+            ring.BeginAnimation(OpacityProperty, fade);
         }
 
         /// <summary>Lettres de DanCI : elles apparaissent de gauche a droite et se « decodent » (signes au
@@ -345,6 +401,9 @@ namespace DanCI.BOQ.UI.Views
                 k++;
             }
             var started = System.DateTime.Now;
+            // 0.208.0 : leger tremblement « signal » du mot pendant le decodage, immobile ensuite.
+            var jitter = SplashLetters.RenderTransform as System.Windows.Media.TranslateTransform;
+            if (jitter == null) { jitter = new System.Windows.Media.TranslateTransform(); SplashLetters.RenderTransform = jitter; }
             splashDecode?.Stop();
             splashDecode = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromMilliseconds(45) };
             splashDecode.Tick += (s, e) =>
@@ -352,18 +411,21 @@ namespace DanCI.BOQ.UI.Views
                 try
                 {
                     double el = (System.DateTime.Now - started).TotalSeconds;
+                    bool decoding = false;
                     foreach (var l in letters)
                     {
                         bool locked = el >= l.Lock;
+                        if (!locked && el >= l.Lock - 0.35) decoding = true;
                         string t = locked ? l.Final : TitleGlyphs[TitleRandom.Next(TitleGlyphs.Length)].ToString();
                         if (l.Block.Text != t) l.Block.Text = t;
                         // 0.196.0 : couleurs qui scintillent pendant le decodage, vraie couleur a la fin
                         System.Windows.Media.Brush want = locked ? l.Ink : SplashGlitch[TitleRandom.Next(SplashGlitch.Length)];
                         if (!ReferenceEquals(l.Block.Foreground, want)) l.Block.Foreground = want;
                     }
+                    jitter.X = decoding && TitleRandom.Next(3) == 0 ? TitleRandom.Next(-2, 3) : 0;
                     double p = System.Math.Max(0, System.Math.Min(1, (el - SplashStepsAt) / SplashBarSeconds));
                     SplashPercent.Text = ((int)System.Math.Round(p * 100)).ToString(System.Globalization.CultureInfo.InvariantCulture) + " %";
-                    if (el > SplashEndAt + 0.1) { splashDecode?.Stop(); SplashPercent.Text = "100 %"; }
+                    if (el > SplashEndAt + 0.1) { splashDecode?.Stop(); SplashPercent.Text = "100 %"; jitter.X = 0; }
                 }
                 catch (System.Exception) { splashDecode?.Stop(); }
             };
@@ -377,7 +439,7 @@ namespace DanCI.BOQ.UI.Views
             SplashSteps.Children.Clear();
             int n = SplashStepNames.Length;
             double each = SplashBarSeconds / n;
-            var font = new System.Windows.Media.FontFamily("Bahnschrift, Segoe UI");
+            var font = DanCI.BOQ.UI.Themes.ThemeColors.BodyFont;
             for (int i = 0; i < n; i++)
             {
                 double at = SplashStepsAt + each * i;
@@ -448,6 +510,11 @@ namespace DanCI.BOQ.UI.Views
                     if (child is System.Windows.Controls.TextBlock b && b.Tag is string final) b.Text = final;
                 }
                 SplashTicksSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
+                SplashGyroA.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
+                SplashGyroB.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
+                SplashGyroC.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
+                SplashDial.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
+                if (SplashLetters.RenderTransform is System.Windows.Media.TranslateTransform jt && !jt.IsFrozen) jt.X = 0;
                 SplashAuroraAMove.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
                 SplashAuroraBMove.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
                 SplashShineX.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);

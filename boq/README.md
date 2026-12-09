@@ -4145,6 +4145,12 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 - **Police de l'interface** : choisie parmi les polices recommandées ou toutes celles installées sur le PC, avec aperçu ; s'applique tout de suite à la fenêtre, au tableau de bord et au Studio 4D. Le PDF, Word et Excel gardent leurs polices.
 - Par défaut (cyan néon, Bahnschrift, USD/CDF), l'affichage et les calculs sont identiques à la version précédente. **Non vérifié dans Revit.**
 
+**Version 0.208.0 — écran d'ouverture encore plus futuriste.**
+- Gyroscope holographique derrière le cadre : trois orbites inclinées qui tournent à des vitesses différentes, chacune avec son point lumineux, et un grand cadran pointillé.
+- Éclat de lumière horizontal quand l'horizon s'allume, onde de choc à l'ouverture du cadre puis quand tout est prêt, bref éclair final.
+- Flux de lumière qui descendent le long des bords (sans quadrillage), léger tremblement « signal » du nom DanCI pendant son décodage.
+- Les étapes suivent la police choisie. Toujours un clic pour passer ; aucun chiffre du projet ; tous les effets s'arrêtent à la fermeture. **Non vérifié dans Revit.**
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

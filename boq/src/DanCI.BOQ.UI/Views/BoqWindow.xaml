@@ -8197,6 +8197,85 @@
         </Grid>
         <!-- Quelques particules calmes (remplies par le code) -->
         <Canvas x:Name="SplashParticles" IsHitTestVisible="False"/>
+        <!-- 0.208.0 : gyroscope holographique derriere le cadre : trois orbites inclinees qui tournent a des
+             vitesses differentes, chacune avec son satellite lumineux, et un grand cadran pointille. -->
+        <Grid x:Name="SplashGyro" Width="1180" Height="1180" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Opacity="0" RenderTransformOrigin="0.5,0.5">
+            <Grid.RenderTransform><ScaleTransform x:Name="SplashGyroScale" ScaleX="0.85" ScaleY="0.85"/></Grid.RenderTransform>
+            <Ellipse Width="860" Height="860" Stroke="#2622E4FF" StrokeThickness="6" StrokeDashArray="0.18 3.2" RenderTransformOrigin="0.5,0.5">
+                <Ellipse.RenderTransform><RotateTransform x:Name="SplashDial"/></Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse Width="940" Height="940" Stroke="#148B6CFF" StrokeThickness="1"/>
+            <Grid RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform><RotateTransform x:Name="SplashGyroA" Angle="-16"/></Grid.RenderTransform>
+                <Ellipse Width="1060" Height="300" StrokeThickness="1.4">
+                    <Ellipse.Stroke>
+                        <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                            <GradientStop Color="#0022E4FF" Offset="0"/>
+                            <GradientStop Color="#3322E4FF" Offset="0.45"/>
+                            <GradientStop Color="#AA22E4FF" Offset="0.85"/>
+                            <GradientStop Color="#FFE6FDFF" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Ellipse.Stroke>
+                </Ellipse>
+                <Ellipse Width="7" Height="7" Fill="#FFE6FDFF" Margin="1060,0,0,0">
+                    <Ellipse.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="16" ShadowDepth="0" Opacity="1"/></Ellipse.Effect>
+                </Ellipse>
+            </Grid>
+            <Grid RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform><RotateTransform x:Name="SplashGyroB" Angle="28"/></Grid.RenderTransform>
+                <Ellipse Width="980" Height="420" StrokeThickness="1.1">
+                    <Ellipse.Stroke>
+                        <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                            <GradientStop Color="#007FF3FF" Offset="0"/>
+                            <GradientStop Color="#337FF3FF" Offset="0.45"/>
+                            <GradientStop Color="#AA7FF3FF" Offset="0.85"/>
+                            <GradientStop Color="#FFFFFFFF" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Ellipse.Stroke>
+                </Ellipse>
+                <Ellipse Width="7" Height="7" Fill="#FFFFFFFF" Margin="980,0,0,0">
+                    <Ellipse.Effect><DropShadowEffect Color="#FF7FF3FF" BlurRadius="16" ShadowDepth="0" Opacity="1"/></Ellipse.Effect>
+                </Ellipse>
+            </Grid>
+            <Grid RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform><RotateTransform x:Name="SplashGyroC" Angle="72"/></Grid.RenderTransform>
+                <Ellipse Width="1120" Height="240" StrokeThickness="1.2">
+                    <Ellipse.Stroke>
+                        <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                            <GradientStop Color="#008B6CFF" Offset="0"/>
+                            <GradientStop Color="#338B6CFF" Offset="0.45"/>
+                            <GradientStop Color="#AA8B6CFF" Offset="0.85"/>
+                            <GradientStop Color="#FFE2D8FF" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Ellipse.Stroke>
+                </Ellipse>
+                <Ellipse Width="7" Height="7" Fill="#FFE2D8FF" Margin="1120,0,0,0">
+                    <Ellipse.Effect><DropShadowEffect Color="#FF8B6CFF" BlurRadius="16" ShadowDepth="0" Opacity="1"/></Ellipse.Effect>
+                </Ellipse>
+            </Grid>
+        </Grid>
+        <!-- 0.208.0 : eclat de lumiere horizontal (comme une optique de cinema) au moment ou l'horizon s'allume -->
+        <Grid IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Ellipse x:Name="SplashFlare" Width="1400" Height="8" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#FFFFFFFF" Offset="0"/>
+                        <GradientStop Color="#9922E4FF" Offset="0.35"/>
+                        <GradientStop Color="#0022E4FF" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+                <Ellipse.RenderTransform><ScaleTransform x:Name="SplashFlareScale" ScaleX="0.1"/></Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse x:Name="SplashFlareCore" Width="220" Height="220" Opacity="0">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#88E6FDFF" Offset="0"/>
+                        <GradientStop Color="#2222E4FF" Offset="0.4"/>
+                        <GradientStop Color="#0022E4FF" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+        </Grid>
         <!-- Ligne d'horizon : s'etire depuis le centre, le cadre s'ouvre a partir d'elle -->
         <Rectangle x:Name="SplashHorizon" Height="1.2" VerticalAlignment="Center" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5" Opacity="0">
             <Rectangle.Fill>
@@ -8228,6 +8307,18 @@
         <TextBlock x:Name="SplashVersion" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="60,0,0,32" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="11.5" Foreground="#FF4F6A92" IsHitTestVisible="False"/>
         <TextBlock Text="Revit 2025 – 2027" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,60,32" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="11.5" Foreground="#FF4F6A92" IsHitTestVisible="False"/>
 
+        <!-- 0.208.0 : ondes de choc : une quand le cadre s'ouvre, une quand tout est pret -->
+        <Ellipse x:Name="SplashWaveA" Width="620" Height="620" Stroke="#CC7FF3FF" StrokeThickness="1.6" HorizontalAlignment="Center" VerticalAlignment="Center"
+                 IsHitTestVisible="False" Opacity="0" RenderTransformOrigin="0.5,0.5">
+            <Ellipse.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="14" ShadowDepth="0" Opacity="0.9"/></Ellipse.Effect>
+            <Ellipse.RenderTransform><ScaleTransform x:Name="SplashWaveAScale" ScaleX="0.3" ScaleY="0.3"/></Ellipse.RenderTransform>
+        </Ellipse>
+        <Ellipse x:Name="SplashWaveB" Width="620" Height="620" Stroke="#CCC9B8FF" StrokeThickness="1.6" HorizontalAlignment="Center" VerticalAlignment="Center"
+                 IsHitTestVisible="False" Opacity="0" RenderTransformOrigin="0.5,0.5">
+            <Ellipse.Effect><DropShadowEffect Color="#FF8B6CFF" BlurRadius="14" ShadowDepth="0" Opacity="0.9"/></Ellipse.Effect>
+            <Ellipse.RenderTransform><ScaleTransform x:Name="SplashWaveBScale" ScaleX="0.3" ScaleY="0.3"/></Ellipse.RenderTransform>
+        </Ellipse>
+
         <!-- Le cadre « cockpit » au centre : tout le contenu est range dedans, sur un seul axe -->
         <Grid x:Name="SplashCenter" HorizontalAlignment="Center" VerticalAlignment="Center" Width="600" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
             <Grid.RenderTransform><ScaleTransform x:Name="SplashCenterScale"/></Grid.RenderTransform>
@@ -8245,7 +8336,7 @@
                         </Grid>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="22,0,0,0">
                             <Grid HorizontalAlignment="Left">
-                                <StackPanel x:Name="SplashLetters" Orientation="Horizontal" TextElement.FontSize="60" TextElement.FontWeight="SemiBold" TextElement.FontFamily="{DynamicResource Fx.Font.Title}">
+                                <StackPanel x:Name="SplashLetters" Orientation="Horizontal" RenderTransformOrigin="0.5,0.5" TextElement.FontSize="60" TextElement.FontWeight="SemiBold" TextElement.FontFamily="{DynamicResource Fx.Font.Title}">
                                     <TextBlock Text="D" Foreground="White"/>
                                     <TextBlock Text="a" Foreground="White"/>
                                     <TextBlock Text="n" Foreground="White"/>
@@ -8335,6 +8426,16 @@
                 <Path.RenderTransform><TranslateTransform/></Path.RenderTransform>
             </Path>
         </Grid>
+        <!-- 0.208.0 : bref eclair de lumiere quand tout est pret -->
+        <Rectangle x:Name="SplashFlash" IsHitTestVisible="False" Opacity="0">
+            <Rectangle.Fill>
+                <RadialGradientBrush Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.6" RadiusY="0.6">
+                    <GradientStop Color="#FFE6FDFF" Offset="0"/>
+                    <GradientStop Color="#5522E4FF" Offset="0.5"/>
+                    <GradientStop Color="#00000000" Offset="1"/>
+                </RadialGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
     </Grid>
     </Grid>
 </Window>
