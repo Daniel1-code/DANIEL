@@ -279,7 +279,7 @@ namespace DanCI.BOQ.Addin.Commands
             catch (System.Exception ex)
             {
                 DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Guide illustré depuis le ruban en échec.", ex);
-                message = ex.Message;
+                message = DanCI.BOQ.Addin.Analysis.BoqHost.Explain(ex);
                 return Result.Failed;
             }
         }

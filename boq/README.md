@@ -4134,6 +4134,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.204.0 — Ouverture de la fenêtre plus sûre.** Si la fenêtre DanCI ne peut pas s'ouvrir, Revit n'affiche plus l'erreur brute « Exception has been thrown by the target of an invocation ». DanCI montre la vraie cause en clair et écrit le détail complet dans le journal (%APPDATA%\DanCI\BOQ\logs). Les cartes matériaux ignorent une valeur illisible de la maquette (non numérique ou démesurée) au lieu de bloquer le tableau de bord. Quantités et exports inchangés.
 
+**0.205.0 — Message d'erreur en clair sur tous les boutons du ruban.** Si un bouton du ruban échoue (Tableau de bord, BOQ, Paramètres, exports), Revit affiche maintenant la vraie cause, par exemple « DanCI : XamlParseException — … », avec le chemin du journal, au lieu de « Exception has been thrown by the target of an invocation ». La vérification de licence et le changement d'onglet à l'ouverture sont aussi protégés.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

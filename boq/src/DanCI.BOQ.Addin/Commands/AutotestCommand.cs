@@ -85,7 +85,7 @@ namespace DanCI.BOQ.Addin.Commands
             catch (Exception ex)
             {
                 BoqLog.Error("Autotest en échec.", ex);
-                message = ex.Message;
+                message = DanCI.BOQ.Addin.Analysis.BoqHost.Explain(ex);
                 return Result.Failed;
             }
         }

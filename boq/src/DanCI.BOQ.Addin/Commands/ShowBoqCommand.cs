@@ -21,7 +21,7 @@ namespace DanCI.BOQ.Addin.Commands
             catch (Exception ex)
             {
                 BoqLog.Error("Ouverture de la fenêtre BOQ en échec.", ex);
-                message = ex.Message;
+                message = BoqHost.Explain(ex);
                 return Result.Failed;
             }
         }
@@ -47,7 +47,7 @@ namespace DanCI.BOQ.Addin.Commands
             catch (Exception ex)
             {
                 BoqLog.Error("Ouverture de la fenêtre BOQ en échec.", ex);
-                message = ex.Message;
+                message = BoqHost.Explain(ex);
                 return Result.Failed;
             }
         }
@@ -64,7 +64,7 @@ namespace DanCI.BOQ.Addin.Commands
             catch (Exception ex)
             {
                 BoqLog.Error("« " + label + " » depuis le ruban en échec.", ex);
-                message = ex.Message;
+                message = BoqHost.Explain(ex);
                 return Result.Failed;
             }
         }
@@ -100,7 +100,7 @@ namespace DanCI.BOQ.Addin.Commands
             catch (Exception ex)
             {
                 BoqLog.Error("Ouverture du panneau Diagramme en échec.", ex);
-                message = ex.Message;
+                message = BoqHost.Explain(ex);
                 return Result.Failed;
             }
         }
