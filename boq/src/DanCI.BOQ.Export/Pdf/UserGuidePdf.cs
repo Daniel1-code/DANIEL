@@ -1525,6 +1525,7 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                 Bullets(col, "Version 0.199.0 : les cartes chiffres du tableau de bord suivent les matériaux de votre maquette : béton, armatures, coffrage, acier, assemblages, bois, maçonnerie, couverture, étanchéité, isolation. Un matériau absent de la maquette n'a pas de carte. Chaque carte montre aussi les noms des matériaux Revit.");
                 Bullets(col, "Tableau de bord : les cartes matériaux couvrent toutes les disciplines présentes (structure, architecture, plomberie, électricité, CVC). Cliquez un bouton de discipline pour filtrer ; « Tout » les montre toutes. Les quantités ne changent pas.");
                 Bullets(col, "Onglet BOQ : glissez la barre entre « Bordereau » et « Détail du métré » pour agrandir l'un ou l'autre ; les bords des colonnes se glissent aussi pour les élargir.");
+                Bullets(col, "Style futuriste : le tableau de bord a un en-tête holographique et des titres de section animés. Paramètres › Interface › style classique pour un affichage sobre.");
                 H2(col, "Plans et documents");
                 P(col, "L'onglet « Plans et documents » (menu Chantier) tient le registre des plans, notes de calcul, fiches techniques, échantillons, méthodes et procès-verbaux envoyés pour visa, indice par indice. Tout est saisi par vous ; la maquette n'est jamais modifiée.");
                 Steps(col,

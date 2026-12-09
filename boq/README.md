@@ -4128,6 +4128,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.201.0 — Onglet BOQ : tableaux plus grands et plus lisibles.** Le grand titre de l'onglet est retiré, car il est déjà dans le bandeau de la fenêtre. Les chiffres du bordereau et le choix « Par niveau / Par lot » sont sur une seule ligne. Les deux tableaux gagnent ainsi de la hauteur ; ils ont aussi une hauteur minimale, et le séparateur entre les deux se glisse toujours. La colonne « Désignation » n'est plus écrasée quand on passe de « Par niveau » à « Par lot ». Les colonnes Statut, Type, Matériau et Règle sont élargies. Le style futuriste est gardé. Les quantités et les exports ne changent pas.
 
+**0.202.0 — Tableau de bord encore plus futuriste.** L'en-tête devient une passerelle de commande : cadre lumineux, titre holographique traversé par un reflet, et anneau d'orbite gradué qui tourne autour de la note de santé. Chaque titre de section a des équerres de visée autour de son icône, un filet à sa couleur avec des graduations au bout et une impulsion lumineuse qui le parcourt. En style classique, rien ne change. En mode calme (lecture du Studio 4D) ou si Windows réduit les animations, rien ne bouge. Affichage seulement : quantités et exports inchangés.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

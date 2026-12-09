@@ -1678,12 +1678,17 @@
                     <v:HudBackdrop Margin="-14"/>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel DataContext="{Binding Dashboard}">
-                            <DockPanel Margin="0,0,0,10">
+                            <!-- 0.202.0 : en-tete en « passerelle de commande » : cadre HUD, titre holographique, anneau d'orbite autour de la note -->
+                            <v:HudFrame Margin="0,0,0,12" Padding="22,14,18,14" Cut="18" Sweep="True" Accent="#FF22E4FF" Accent2="#FF8B6CFF">
+                            <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                     <!-- Note de sante en anneau (0.123.0) -->
-                                    <Border CornerRadius="24" Padding="6,4,16,4" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Background="{DynamicResource Fx.Chic.Card}" VerticalAlignment="Center">
+                                    <Border CornerRadius="34" Padding="4,4,18,4" BorderThickness="1" BorderBrush="#5522E4FF" Background="{DynamicResource Fx.Chic.Card}" VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal">
-                                            <ch:ScoreRing Width="44" Height="44" Visuals="{Binding Visuals}" Margin="0,0,10,0"/>
+                                            <Grid Width="62" Height="62" Margin="0,0,10,0">
+                                                <v:OrbitRing/>
+                                                <ch:ScoreRing Width="44" Height="44" Visuals="{Binding Visuals}"/>
+                                            </Grid>
                                             <StackPanel VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding ScoreText}" Foreground="{Binding ScoreColor}" FontSize="17" FontWeight="SemiBold"/>
                                                 <TextBlock Text="note de santé du devis" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10"/>
@@ -1696,13 +1701,14 @@
                                     </Button>
                                 </StackPanel>
                                 <StackPanel>
-                                    <TextBlock Text="Tableau de bord de pilotage" Style="{StaticResource Chic.Title}" FontSize="30">
+                                    <TextBlock Text="Tableau de bord de pilotage" Style="{StaticResource Chic.Title}" FontSize="32" v:Holo.Shimmer="True">
                                         <TextBlock.Effect><DropShadowEffect Color="#FF00E5FF" BlurRadius="18" ShadowDepth="0" Opacity="0.35"/></TextBlock.Effect>
                                     </TextBlock>
                                     <Border Style="{StaticResource Chic.Rule}" Width="220"/>
                                     <TextBlock Text="{Binding Title}" Style="{StaticResource Chic.Subtitle}" FontSize="12"/>
                                 </StackPanel>
                             </DockPanel>
+                            </v:HudFrame>
 
                             <!--
                               0.151.0 — CARTOUCHE DES CHIFFRES CLES. Au lieu de sept cartes lumineuses identiques : un seul cadre,

@@ -28,7 +28,18 @@ namespace DanCI.BOQ.UI.Views
         {
             InitializeComponent();
             Refresh();
-            Loaded += (s, e) => StartGlint();
+            EventHandler restyle = (s, e) => { Refresh(); StartGlint(); };
+            Loaded += (s, e) =>
+            {
+                StartGlint();
+                DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged += restyle;
+                UiCalm.Changed += restyle;
+            };
+            Unloaded += (s, e) =>
+            {
+                DanCI.BOQ.UI.Themes.ThemeColors.StyleChanged -= restyle;
+                UiCalm.Changed -= restyle;
+            };
             SizeChanged += (s, e) => { if (e.WidthChanged) StartGlint(); };
         }
 
@@ -52,7 +63,48 @@ namespace DanCI.BOQ.UI.Views
             TileGlow.Color = c;
             IconPath.Data = Icon;
             IconPath.Visibility = Icon == null ? Visibility.Collapsed : Visibility.Visible;
-            Line.SetResourceReference(Border.BackgroundProperty, "Fx.Chic.Edge");   // filet fin et neutre (0.152.0)
+            bool futur = !DanCI.BOQ.UI.Themes.ThemeColors.IsClassic;
+            if (futur)
+            {
+                // 0.202.0 : filet a la couleur de la section qui s'eteint vers la droite, equerres et graduations.
+                Line.Background = new LinearGradientBrush
+                {
+                    StartPoint = new Point(0, 0), EndPoint = new Point(1, 0),
+                    GradientStops =
+                    {
+                        new GradientStop(Color.FromArgb(220, c.R, c.G, c.B), 0),
+                        new GradientStop(Color.FromArgb(90, 0x8B, 0x6C, 0xFF), 0.45),
+                        new GradientStop(Color.FromArgb(40, 0x8B, 0x6C, 0xFF), 1)
+                    }
+                };
+                Brush tick = new SolidColorBrush(Color.FromArgb(170, c.R, c.G, c.B));
+                Tick1.Background = Tick2.Background = Tick3.Background = tick;
+                EndTicks.Visibility = Visibility.Visible;
+                Brackets.Stroke = new SolidColorBrush(Color.FromArgb(200, c.R, c.G, c.B));
+                Brackets.Visibility = Visibility.Visible;
+                TileGlow.BlurRadius = 12;
+                TileGlow.Opacity = 0.55;
+                TitleText.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = c, BlurRadius = 10, ShadowDepth = 0, Opacity = 0.35 };
+                Glint.Background = new LinearGradientBrush
+                {
+                    StartPoint = new Point(0, 0), EndPoint = new Point(1, 0),
+                    GradientStops =
+                    {
+                        new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 0),
+                        new GradientStop(Color.FromArgb(255, 0xF2, 0xFD, 0xFF), 0.55),
+                        new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 1)
+                    }
+                };
+            }
+            else
+            {
+                Line.SetResourceReference(Border.BackgroundProperty, "Fx.Chic.Edge");   // filet fin et neutre (0.152.0)
+                EndTicks.Visibility = Visibility.Collapsed;
+                Brackets.Visibility = Visibility.Collapsed;
+                TileGlow.BlurRadius = 0;
+                TileGlow.Opacity = 0;
+                TitleText.Effect = null;
+            }
             ChipText.Text = Chip ?? string.Empty;
             ChipText.Foreground = new SolidColorBrush(c);
             ChipBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(110, c.R, c.G, c.B));
@@ -73,8 +125,10 @@ namespace DanCI.BOQ.UI.Views
 
         private void StartGlintCore()
         {
-            // 0.152.0 : plus de reflet qui traverse le filet (effet decoratif retire).
-            if (Glint != null)
+            // 0.152.0 : plus de reflet en style classique. 0.202.0 : en style futuriste, une impulsion lumineuse
+            // parcourt le filet toutes les 6 s (immobile en mode calme ou si Windows reduit les animations).
+            if (Glint == null) return;
+            if (DanCI.BOQ.UI.Themes.ThemeColors.IsClassic || UiCalm.Active || !SystemParameters.ClientAreaAnimation || ActualWidth < 20)
             {
                 GlintMove.BeginAnimation(TranslateTransform.XProperty, null);
                 Glint.Visibility = Visibility.Collapsed;
@@ -82,7 +136,7 @@ namespace DanCI.BOQ.UI.Views
             }
             Glint.Visibility = Visibility.Visible;
             var a = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever, Duration = new Duration(TimeSpan.FromSeconds(6)) };
-            a.KeyFrames.Add(new DiscreteDoubleKeyFrame(-80, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+            a.KeyFrames.Add(new DiscreteDoubleKeyFrame(-100, KeyTime.FromTimeSpan(TimeSpan.Zero)));
             a.KeyFrames.Add(new EasingDoubleKeyFrame(ActualWidth + 10, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1.6)), new SineEase { EasingMode = EasingMode.EaseInOut }));
             a.KeyFrames.Add(new DiscreteDoubleKeyFrame(ActualWidth + 10, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(6))));
             GlintMove.BeginAnimation(TranslateTransform.XProperty, a);
