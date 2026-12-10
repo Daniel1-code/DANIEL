@@ -4156,6 +4156,12 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 - Le cadre s'ouvre ensuite devant la tour, qui reste en fond, au-dessus du cadre. Une seule chose se passe à la fois, dans l'ordre : horizon, tour, mesure, cadre, nom, étapes.
 - Décor seulement : les libellés RDC, R+1… sont génériques, aucun chiffre du projet. Un clic passe toujours l'écran. **Non vérifié dans Revit.**
 
+**Version 0.210.0 — style classique (blanc) plus net.**
+- Texte calé sur les pixels de l'écran (rendu Windows « ClearType », lettres alignées sur la grille de l'écran) et mise en page arrondie au pixel : les caractères et les filets ne bavent plus.
+- Les ombres portées sont retirées en style blanc : elles rendaient flou le texte des cartes. Elles reviennent si vous repassez en style futuriste ; l'écran d'ouverture garde ses lumières.
+- Textes un peu plus foncés (titres, sous-titres, notes) et filets un peu plus marqués pour un meilleur contraste ; la graisse « Light » est remplacée par la graisse normale, plus lisible sur fond blanc.
+- Le style futuriste, les calculs et les exports ne changent pas. **Non vérifié dans Revit.**
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

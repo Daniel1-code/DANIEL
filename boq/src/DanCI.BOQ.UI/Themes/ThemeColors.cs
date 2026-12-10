@@ -148,7 +148,8 @@ namespace DanCI.BOQ.UI.Themes
             rd["Fx.AccentColor"] = Color(accent.Main);
             FontSet fonts = Fonts;
             rd["Fx.Font.Title"] = new FontFamily(fonts.Title);
-            rd["Fx.Font.Light"] = new FontFamily(fonts.Light);
+            // 0.210.0 : sur fond blanc, la graisse « Light » parait grise et floue : texte normal a la place.
+            rd["Fx.Font.Light"] = new FontFamily(lightInk ? fonts.Body : fonts.Light);
             rd["Fx.Font.Body"] = new FontFamily(fonts.Body);
             rd["Fx.Font.Base"] = fonts.Base == null ? SystemFonts.MessageFontFamily : new FontFamily(fonts.Base);
             rd["Fx.Ink.Green"] = Brush(ink.Green);
@@ -180,9 +181,9 @@ namespace DanCI.BOQ.UI.Themes
             rd["Fx.Chic.Group"] = light ? Gradient(new Point(0, 0), new Point(1, 0), "#FFECF2FA", "#FFF9FBFD")
                                         : Gradient(new Point(0, 0), new Point(1, 0), "#FF162B4C", "#FF0F1E38");
             rd["Fx.Chic.Title"] = Brush(light ? "#0E2A55" : "#F2F6FF");
-            rd["Fx.Chic.Text"] = Brush(light ? "#1B2633" : "#E6EDF8");
-            rd["Fx.Chic.Sub"] = Brush(light ? "#465870" : "#8FA6C8");
-            rd["Fx.Chic.Note"] = Brush(light ? "#66778C" : "#6F82A6");
+            rd["Fx.Chic.Text"] = Brush(light ? "#121B26" : "#E6EDF8");
+            rd["Fx.Chic.Sub"] = Brush(light ? "#3B4C61" : "#8FA6C8");
+            rd["Fx.Chic.Note"] = Brush(light ? "#536377" : "#6F82A6");
             rd["Fx.Chic.Label"] = Brush(accent.IsDefault ? (light ? "#007FA3" : "#6FD3E6") : light ? InkSet.Darken(accent.Main) : accent.Label);
             rd["Fx.Chic.Accent"] = Brush(accent.IsDefault ? (light ? "#0B5F8A" : "#BFEFFF") : light ? InkSet.Darken(accent.Main) : accent.Soft);
             rd["Fx.Chic.LevelText"] = Brush(light ? "#0D2A52" : "#EAF6FF");
@@ -204,7 +205,7 @@ namespace DanCI.BOQ.UI.Themes
             rd["Fx.Chic.BandFadeL"] = Gradient(new Point(0, 0), new Point(1, 0), "#FF" + side, "#00" + side);
             rd["Fx.Chic.BandFadeR"] = Gradient(new Point(0, 0), new Point(1, 0), "#00" + side, "#FF" + side);
             Color ac = Color(accent.Main);
-            var edge = new SolidColorBrush(light ? System.Windows.Media.Color.FromArgb(0x6E, 0x2A, 0x5C, 0x8A) : System.Windows.Media.Color.FromArgb(0x2A, ac.R, ac.G, ac.B));
+            var edge = new SolidColorBrush(light ? System.Windows.Media.Color.FromArgb(0x8C, 0x2A, 0x5C, 0x8A) : System.Windows.Media.Color.FromArgb(0x2A, ac.R, ac.G, ac.B));
             edge.Freeze();
             rd["Fx.Chic.Edge"] = edge;
         }

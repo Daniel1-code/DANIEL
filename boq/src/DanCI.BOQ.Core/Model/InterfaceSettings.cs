@@ -73,8 +73,9 @@ namespace DanCI.BOQ.Core.Model
         public static BackgroundShades Classic { get; } = new BackgroundShades
         {
             // 0.165.0 : fond gris-bleu plus marque pour que les cartes blanches ressortent (moins fade).
+            // 0.210.0 : filets un peu plus soutenus (contours plus nets).
             Night = "#E6ECF4", Strip = "#DCE5EF", Field = "#FFFFFF", Panel = "#FFFFFF", Alternate = "#F3F7FC",
-            Panel2 = "#E2EAF4", Select = "#C4DEF6", Line = "#B6C4D6", Glow = "#E6ECF4"
+            Panel2 = "#E2EAF4", Select = "#C4DEF6", Line = "#A7B6CA", Glow = "#E6ECF4"
         };
 
         /// <summary>Luminance relative maximale acceptee (au-dela, le texte clair devient illisible).</summary>
@@ -204,9 +205,10 @@ namespace DanCI.BOQ.Core.Model
             Amber = "#FFC233", Red = "#FF4D6D", Violet = "#B388FF", Blue = "#4DA3FF", Unclassified = "#3A2A12"
         };
 
+        /// <summary>0.210.0 : textes un peu plus fonces pour un contraste plus net sur fond blanc.</summary>
         public static InkSet Light { get; } = new InkSet
         {
-            Text = "#16202C", Muted = "#4A5B70", Strong = "#000000", Cyan = "#0072A8", Green = "#06855A", Orange = "#C25A00",
+            Text = "#0F1722", Muted = "#3F4F63", Strong = "#000000", Cyan = "#0072A8", Green = "#06855A", Orange = "#C25A00",
             Amber = "#966700", Red = "#CC1F3D", Violet = "#6A36CC", Blue = "#1A5FD0", Unclassified = "#FFF1D6"
         };
 

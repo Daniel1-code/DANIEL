@@ -1055,6 +1055,82 @@ namespace DanCI.BOQ.UI.Views
         /// Style futuriste : theme des controles ajoute. Style classique : controles Windows standard
         /// (comme les premieres versions). Un echec du theme ne bloque jamais la fenetre.
         /// </summary>
+        // ---- 0.210.0 : nettete du style classique (fond blanc).
+        // Texte cale sur les pixels de l'ecran (rendu « Display » + ClearType), mise en page arrondie au pixel,
+        // et retrait des ombres portees : un effet sur un conteneur rend son texte flou (lissage en gris).
+        // Le style futuriste n'est pas touche ; l'ecran d'ouverture garde ses effets.
+        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<UIElement, System.Windows.Media.Effects.Effect> removedEffects =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<UIElement, System.Windows.Media.Effects.Effect>();
+        private readonly System.Collections.Generic.List<System.WeakReference<UIElement>> removedList = new System.Collections.Generic.List<System.WeakReference<UIElement>>();
+        private bool sharpHooked, sharpPending;
+
+        private void ApplySharpness(bool classic)
+        {
+            try
+            {
+                TextOptions.SetTextFormattingMode(this, classic ? TextFormattingMode.Display : TextFormattingMode.Ideal);
+                TextOptions.SetTextRenderingMode(this, classic ? TextRenderingMode.ClearType : TextRenderingMode.Auto);
+                TextOptions.SetTextHintingMode(this, classic ? TextHintingMode.Fixed : TextHintingMode.Auto);
+                System.Windows.Media.RenderOptions.SetClearTypeHint(this, classic ? System.Windows.Media.ClearTypeHint.Enabled : System.Windows.Media.ClearTypeHint.Auto);
+                UseLayoutRounding = classic;
+                if (!sharpHooked)
+                {
+                    sharpHooked = true;
+                    // Nouveaux onglets ou sous-onglets affiches : on repasse sur ce qui vient d'etre cree.
+                    AddHandler(System.Windows.Controls.Primitives.Selector.SelectionChangedEvent,
+                        new System.Windows.Controls.SelectionChangedEventHandler((s, e) => ScheduleSharpEffects()), true);
+                    Loaded += (s, e) => ScheduleSharpEffects();
+                }
+                if (classic) ScheduleSharpEffects();
+                else RestoreEffects();
+            }
+            catch (System.Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Netteté du style classique non appliquée : " + ex.Message);
+            }
+        }
+
+        private void ScheduleSharpEffects()
+        {
+            if (sharpPending || !DanCI.BOQ.UI.Themes.ThemeColors.IsClassic) return;
+            sharpPending = true;
+            Dispatcher.BeginInvoke(new System.Action(() =>
+            {
+                sharpPending = false;
+                try { if (DanCI.BOQ.UI.Themes.ThemeColors.IsClassic) StripEffects(this); }
+                catch (System.Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Netteté : " + ex.Message); }
+            }), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
+        private void StripEffects(DependencyObject node)
+        {
+            if (ReferenceEquals(node, Splash)) return;   // l'ecran d'ouverture garde ses lumieres
+            if (node is UIElement el && (el.Effect is System.Windows.Media.Effects.DropShadowEffect || el.Effect is System.Windows.Media.Effects.BlurEffect))
+            {
+                if (!removedEffects.TryGetValue(el, out _))
+                {
+                    removedEffects.Add(el, el.Effect);
+                    removedList.Add(new System.WeakReference<UIElement>(el));
+                }
+                el.Effect = null;
+            }
+            int n = System.Windows.Media.VisualTreeHelper.GetChildrenCount(node);
+            for (int i = 0; i < n; i++) StripEffects(System.Windows.Media.VisualTreeHelper.GetChild(node, i));
+        }
+
+        private void RestoreEffects()
+        {
+            foreach (var w in removedList)
+            {
+                if (w.TryGetTarget(out UIElement el) && removedEffects.TryGetValue(el, out var fx))
+                {
+                    el.Effect = fx;
+                    removedEffects.Remove(el);
+                }
+            }
+            removedList.Clear();
+        }
+
         private void ApplyTheme()
         {
             try
@@ -1070,6 +1146,7 @@ namespace DanCI.BOQ.UI.Views
                     theme = new DanCI.BOQ.UI.Themes.FuturisticTheme();
                     Resources.MergedDictionaries.Add(theme);
                 }
+                ApplySharpness(classic);
                 ThemeError = null;
             }
             catch (System.Exception ex)
