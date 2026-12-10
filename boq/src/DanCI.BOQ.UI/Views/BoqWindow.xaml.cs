@@ -10,8 +10,10 @@ namespace DanCI.BOQ.UI.Views
     {
         public BoqWindow(BoqWindowViewModel viewModel)
         {
+            InstallSafetyNet(Dispatcher);
             InitializeComponent();
             DecorateNavGroups();
+            Closed += OnWindowClosed;
             ApplyTheme();
             // Apparence choisie (Parametres > Interface), mise a jour en direct.
             DanCI.BOQ.UI.Themes.ThemeColors.Attach(Resources);
@@ -148,7 +150,7 @@ namespace DanCI.BOQ.UI.Views
                 fallback.Tick += (s, e) =>
                 {
                     fallback.Stop();
-                    if (Splash.Visibility == Visibility.Visible && !portalRunning) HideSplash();
+                    if (!windowClosed && Splash.Visibility == Visibility.Visible && !portalRunning) HideSplash();
                 };
                 fallback.Start();
                 Closed += (s, e) => fallback.Stop();
@@ -175,7 +177,7 @@ namespace DanCI.BOQ.UI.Views
 
         private void ShowSplash()
         {
-            if (splashPlayed) return;
+            if (splashPlayed || windowClosed) return;
             splashPlayed = true;
             try
             {
@@ -190,7 +192,7 @@ namespace DanCI.BOQ.UI.Views
                 // 0.215.0 : deuxieme declencheur porte par l'horloge des animations (celle qui fait avancer les
                 // barres) : le tableau de bord s'ouvre tout seul meme si les minuteurs de Windows sont retardes.
                 var endClock = new System.Windows.Media.Animation.DoubleAnimation(1, 1, new Duration(System.TimeSpan.FromSeconds(SplashEndAt + 0.9)));
-                endClock.Completed += (s, e) => { if (Splash.Visibility == Visibility.Visible && !portalRunning) HideSplash(); };
+                endClock.Completed += (s, e) => { if (!windowClosed && Splash.Visibility == Visibility.Visible && !portalRunning) HideSplash(); };
                 SplashSeamScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, endClock);
             }
             catch (System.Exception ex)
@@ -229,6 +231,7 @@ namespace DanCI.BOQ.UI.Views
                 System.EventHandler tick = null;
                 tick = (s, e) =>
                 {
+                    if (windowClosed) { System.Windows.Media.CompositionTarget.Rendering -= tick; portalRunning = false; return; }
                     try { PortalFrame(); }
                     catch (System.Exception ex)
                     {
@@ -282,6 +285,7 @@ namespace DanCI.BOQ.UI.Views
         {
             splashTimer?.Stop();
             splashTimer = null;
+            if (windowClosed) return;   // 0.219.0 : fenetre deja fermee, plus rien a montrer
             if (Splash.Visibility != Visibility.Visible) { DashRail.Arm(false); return; }
             if (PortalExit()) return;
             var fade = new System.Windows.Media.Animation.DoubleAnimation(0, new Duration(System.TimeSpan.FromSeconds(0.55)))
@@ -398,7 +402,7 @@ namespace DanCI.BOQ.UI.Views
                 SplashCenter.BeginAnimation(OpacityProperty, Anim(0, 1, 0.25, SplashFrameAt));
                 SplashCenterScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, Anim(0.02, 1, 0.5, SplashFrameAt, false, outEase));
                 var replay = SplashClock(SplashFrameAt + 0.1);
-                replay.Tick += (s, e) => { replay.Stop(); SplashFrame.Replay(); };
+                replay.Tick += (s, e) => { replay.Stop(); if (windowClosed) return; try { SplashFrame.Replay(); } catch (System.Exception) { } };
                 replay.Start();
 
                 // 3. Embleme, anneau gradue, lettres, phrase
@@ -431,7 +435,7 @@ namespace DanCI.BOQ.UI.Views
                 // les dalles de l'embleme tombent entre 0,35 s et 1,45 s (pendant que le cadre s'ouvre)
                 // 0.209.0 : lancees juste avant l'ouverture du cadre (qui arrive maintenant apres la tour)
                 var emblem = SplashClock(System.Math.Max(0.05, SplashFrameAt - 0.35));
-                emblem.Tick += (s, e) => { emblem.Stop(); try { SplashEmblem.PlayBuild(force: true); } catch (System.Exception) { } };
+                emblem.Tick += (s, e) => { emblem.Stop(); if (windowClosed) return; try { SplashEmblem.PlayBuild(force: true); } catch (System.Exception) { } };
                 emblem.Start();
                 SplashTicks.BeginAnimation(OpacityProperty, Anim(0, 1, 0.6, SplashFrameAt + 0.3, false, outEase));
                 SplashTicksSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, Anim(0, 360, 30, 0, true));
@@ -905,6 +909,61 @@ namespace DanCI.BOQ.UI.Views
                 }
             }
             catch { /* decoration seulement */ }
+        }
+
+        // ---- 0.219.0 : fermeture propre et garde-fou permanent.
+        // Avant, fermer la fenetre laissait tourner des minuteries et des animations (ecran d'ouverture, horloge,
+        // titre, bande defilante, ecouteur du panneau Diagramme). Une erreur de l'une d'elles, une fois la fenetre
+        // fermee, n'etait plus interceptee : Revit se fermait. Tout est arrete ici a la fermeture.
+        private bool windowClosed;
+
+        private void OnWindowClosed(object sender, System.EventArgs e)
+        {
+            windowClosed = true;
+            void Safe(string what, System.Action act)
+            {
+                try { act(); }
+                catch (System.Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Fermeture de la fenêtre, " + what + " : " + ex.Message); }
+            }
+            Safe("minuteur de l'écran d'ouverture", () => { splashTimer?.Stop(); splashTimer = null; });
+            Safe("lettres de l'écran d'ouverture", () => splashDecode?.Stop());
+            Safe("effets de l'écran d'ouverture", () => { SplashSeamScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, null); StopSplashEffects(); });
+            Safe("titre de page", () => titleTimer?.Stop());
+            Safe("horloge", () => tickerClockTimer?.Stop());
+            Safe("bande défilante", () => tickerClock?.Controller?.Stop());
+            Safe("modèle de la fenêtre", () => (DataContext as BoqWindowViewModel)?.Detach());
+            DanCI.BOQ.Core.Diagnostics.BoqLog.Info("Fenêtre DanCI fermée : minuteries et animations arrêtées.");
+        }
+
+        private static bool safetyNet;
+        private static int safetyAbsorbed;
+
+        /// <summary>
+        /// Garde-fou installe une seule fois et garde pour toute la session Revit : une erreur d'affichage qui
+        /// vient du code DanCI (pile d'appel « DanCI.BOQ ») est journalisee et absorbee, meme fenetre fermee.
+        /// Les erreurs de Revit ou d'autres extensions ne sont pas touchees.
+        /// </summary>
+        private static void InstallSafetyNet(System.Windows.Threading.Dispatcher dispatcher)
+        {
+            if (safetyNet || dispatcher == null) return;
+            safetyNet = true;
+            try
+            {
+                dispatcher.UnhandledException += (s, e) =>
+                {
+                    try
+                    {
+                        if (e.Handled || e.Exception == null) return;
+                        if (e.Exception.ToString().IndexOf("DanCI.BOQ", System.StringComparison.Ordinal) < 0) return;
+                        e.Handled = true;
+                        safetyAbsorbed++;
+                        if (safetyAbsorbed <= 20)
+                            DanCI.BOQ.Core.Diagnostics.BoqLog.Error("DanCI : erreur d'affichage absorbée par le garde-fou permanent (Revit n'est pas fermé).", e.Exception);
+                    }
+                    catch (System.Exception) { /* le garde-fou ne doit jamais relancer */ }
+                };
+            }
+            catch (System.Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Garde-fou permanent non installé : " + ex.Message); }
         }
 
         private void NavSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)

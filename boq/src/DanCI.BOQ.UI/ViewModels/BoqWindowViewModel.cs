@@ -1719,6 +1719,26 @@ namespace DanCI.BOQ.UI.ViewModels
         // ------------------------------------------------------------ planning des travaux (Gantt)
         private DanCI.BOQ.Core.Planning.PlanOverrides savedPlanning = new DanCI.BOQ.Core.Planning.PlanOverrides();
         private bool panelLinked;
+        private System.ComponentModel.PropertyChangedEventHandler panelDayHandler;
+        private bool detached;
+
+        /// <summary>
+        /// 0.219.0 : appele a la fermeture de la fenetre. Le panneau « Diagramme » de Revit vit tant que Revit
+        /// est ouvert : la fenetre fermee ne doit plus l'ecouter (sinon chaque reouverture ajoutait un ecouteur
+        /// fantome qui continuait a travailler). Les minuteries du tableau de bord (lecture 4D, visite) s'arretent.
+        /// </summary>
+        public void Detach()
+        {
+            detached = true;
+            try
+            {
+                if (panelDayHandler != null) DanCI.BOQ.UI.Chart.ViewChartViewModel.Current.PropertyChanged -= panelDayHandler;
+                panelDayHandler = null;
+            }
+            catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Fermeture : panneau Diagramme non détaché : " + ex.Message); }
+            try { dashboard?.Scene?.Stop(); dashboard?.Scene?.StopTour(); }
+            catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Fermeture : tableau de bord non arrêté : " + ex.Message); }
+        }
 
         /// <summary>Modifications du Gantt (enregistrees dans le projet).</summary>
         public DanCI.BOQ.Core.Planning.PlanOverrides PlanOverrides => savedPlanning;
@@ -2276,14 +2296,13 @@ namespace DanCI.BOQ.UI.ViewModels
                 {
                     panelLinked = true;
                     // La simulation 4D du panneau fait avancer le curseur du Gantt (et inversement).
-                    DanCI.BOQ.UI.Chart.ViewChartViewModel.Current.PropertyChanged += (o, e) =>
+                    panelDayHandler = (o, e) =>
                     {
-                        if (e.PropertyName == nameof(DanCI.BOQ.UI.Chart.ViewChartViewModel.Day))
-                        {
-                            int d = DanCI.BOQ.UI.Chart.ViewChartViewModel.Current.Day;
-                            if (d != planCursorDay) PlanCursorDay = d;
-                        }
+                        if (detached || e.PropertyName != nameof(DanCI.BOQ.UI.Chart.ViewChartViewModel.Day)) return;
+                        int d = DanCI.BOQ.UI.Chart.ViewChartViewModel.Current.Day;
+                        if (d != planCursorDay) PlanCursorDay = d;
                     };
+                    DanCI.BOQ.UI.Chart.ViewChartViewModel.Current.PropertyChanged += panelDayHandler;
                 }
                 UpdateLateness();
             }

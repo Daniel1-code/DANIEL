@@ -4178,6 +4178,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Nouveautés 0.218.0** : à la demande, les icônes de l'onglet DanCI du ruban Revit reviennent au style d'avant la 0.216.0. Le menu de gauche futuriste de la fenêtre (0.217.0) est conservé. Aucun calcul ni export modifié.
 
+**Correctif 0.219.0 (stabilité)** : fermer puis rouvrir la fenêtre DanCI pouvait bloquer puis fermer Revit. À la fermeture, des minuteries et animations (écran d'ouverture, horloge, titre, bande défilante, lecture 4D, visite guidée) continuaient de tourner, et la fenêtre fermée restait branchée au panneau « Diagramme ». Désormais tout est arrêté et débranché à la fermeture, et un garde-fou permanent absorbe et note dans le journal toute erreur d'affichage venant de DanCI, même fenêtre fermée. Aucun calcul ni export modifié.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
