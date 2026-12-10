@@ -8392,7 +8392,20 @@
                         </Rectangle.Fill>
                     </Rectangle>
                     <!-- Les six etapes, chacune avec son segment de barre (remplies par le code) -->
-                    <UniformGrid x:Name="SplashSteps" Rows="1" Columns="6"/>
+                    <Grid ClipToBounds="True">
+                        <UniformGrid x:Name="SplashSteps" Rows="1" Columns="6"/>
+                        <!-- 0.215.0 : a 100 %, un reflet balaie les six barres (validation) -->
+                        <Rectangle x:Name="SplashStepsGlint" Width="140" HorizontalAlignment="Left" IsHitTestVisible="False" Opacity="0">
+                            <Rectangle.Fill>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#00F2FDFF" Offset="0"/>
+                                    <GradientStop Color="#99F2FDFF" Offset="0.5"/>
+                                    <GradientStop Color="#00F2FDFF" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Rectangle.Fill>
+                            <Rectangle.RenderTransform><TranslateTransform x:Name="SplashStepsGlintX" X="-140"/></Rectangle.RenderTransform>
+                        </Rectangle>
+                    </Grid>
                     <!-- Texte d'etat a gauche, pourcentage a droite -->
                     <Grid Margin="0,16,0,0">
                         <TextBlock x:Name="SplashStatus" Text="Préparation de l'espace de travail…" FontSize="12.5" Foreground="#FF7F98BF" HorizontalAlignment="Left"/>

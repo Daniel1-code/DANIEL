@@ -196,7 +196,7 @@ namespace DanCI.BOQ.UI.Views
                         if (delay <= 0) chapter.Play();
                         else
                         {
-                            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(delay) };
+                            var timer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Normal) { Interval = TimeSpan.FromSeconds(delay) };
                             timer.Tick += (s, a) => { timer.Stop(); chapter.Play(); };
                             timer.Start();
                         }

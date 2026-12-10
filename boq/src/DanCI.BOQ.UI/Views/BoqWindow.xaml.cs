@@ -142,11 +142,12 @@ namespace DanCI.BOQ.UI.Views
                 SplashCenter.Opacity = 0;
                 SplashVersion.Text = "Version " + DanCI.BOQ.Core.ProductInfo.ApplicationVersion;
                 // Filet de securite : jamais d'ecran d'ouverture bloque devant la fenetre.
-                var fallback = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromSeconds(8) };
+                // 0.215.0 : il se declenche aussi si le minuteur de fin n'a pas pu passer (Revit occupe).
+                var fallback = SplashClock(SplashEndAt + 4);
                 fallback.Tick += (s, e) =>
                 {
                     fallback.Stop();
-                    if (Splash.Visibility == Visibility.Visible && splashTimer == null) HideSplash();
+                    if (Splash.Visibility == Visibility.Visible && !portalRunning) HideSplash();
                 };
                 fallback.Start();
                 Closed += (s, e) => fallback.Stop();
@@ -182,9 +183,14 @@ namespace DanCI.BOQ.UI.Views
                 Splash.Visibility = Visibility.Visible;
                 Splash.Opacity = 1;
                 StartSplashEffects();
-                splashTimer = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromSeconds(SplashEndAt + 0.9) };
+                splashTimer = SplashClock(SplashEndAt + 0.9);
                 splashTimer.Tick += (s, e) => HideSplash();
                 splashTimer.Start();
+                // 0.215.0 : deuxieme declencheur porte par l'horloge des animations (celle qui fait avancer les
+                // barres) : le tableau de bord s'ouvre tout seul meme si les minuteurs de Windows sont retardes.
+                var endClock = new System.Windows.Media.Animation.DoubleAnimation(1, 1, new Duration(System.TimeSpan.FromSeconds(SplashEndAt + 0.9)));
+                endClock.Completed += (s, e) => { if (Splash.Visibility == Visibility.Visible && !portalRunning) HideSplash(); };
+                SplashSeamScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, endClock);
             }
             catch (System.Exception ex)
             {
@@ -390,7 +396,7 @@ namespace DanCI.BOQ.UI.Views
                 SplashCenterScale.ScaleX = 1;
                 SplashCenter.BeginAnimation(OpacityProperty, Anim(0, 1, 0.25, SplashFrameAt));
                 SplashCenterScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, Anim(0.02, 1, 0.5, SplashFrameAt, false, outEase));
-                var replay = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromSeconds(SplashFrameAt + 0.1) };
+                var replay = SplashClock(SplashFrameAt + 0.1);
                 replay.Tick += (s, e) => { replay.Stop(); SplashFrame.Replay(); };
                 replay.Start();
 
@@ -423,12 +429,13 @@ namespace DanCI.BOQ.UI.Views
 
                 // les dalles de l'embleme tombent entre 0,35 s et 1,45 s (pendant que le cadre s'ouvre)
                 // 0.209.0 : lancees juste avant l'ouverture du cadre (qui arrive maintenant apres la tour)
-                var emblem = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromSeconds(System.Math.Max(0.05, SplashFrameAt - 0.35)) };
+                var emblem = SplashClock(System.Math.Max(0.05, SplashFrameAt - 0.35));
                 emblem.Tick += (s, e) => { emblem.Stop(); try { SplashEmblem.PlayBuild(force: true); } catch (System.Exception) { } };
                 emblem.Start();
                 SplashTicks.BeginAnimation(OpacityProperty, Anim(0, 1, 0.6, SplashFrameAt + 0.3, false, outEase));
                 SplashTicksSpin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, Anim(0, 360, 30, 0, true));
                 StartSplashLetters();
+                StartSplashPercent();
                 SplashTagline.BeginAnimation(OpacityProperty, Anim(0, 1, 0.45, SplashLettersAt + 0.55, false, outEase));
                 SplashTaglineY.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Anim(8, 0, 0.45, SplashLettersAt + 0.55, false, outEase));
 
@@ -484,6 +491,60 @@ namespace DanCI.BOQ.UI.Views
             }
         }
 
+        /// <summary>Minuteur de l'ecran d'ouverture en priorite normale : en priorite basse (par defaut), Revit
+        /// occupe le retardait indefiniment (pourcentage fige a 0 % ou 70 %, clic necessaire pour entrer).</summary>
+        private static System.Windows.Threading.DispatcherTimer SplashClock(double seconds) =>
+            new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Normal) { Interval = System.TimeSpan.FromSeconds(seconds) };
+
+        /// <summary>
+        /// 0.215.0 — Pourcentage porte par l'horloge des animations (comme les barres des etapes) : il monte de
+        /// 0 a 100 % pendant les six etapes, sans minuteur. A 100 %, il s'allume et palpite une fois.
+        /// </summary>
+        private void StartSplashPercent()
+        {
+            var text = new System.Windows.Media.Animation.StringAnimationUsingKeyFrames
+            {
+                BeginTime = System.TimeSpan.FromSeconds(SplashStepsAt),
+                Duration = new Duration(System.TimeSpan.FromSeconds(SplashBarSeconds + 0.05)),
+                FillBehavior = System.Windows.Media.Animation.FillBehavior.HoldEnd
+            };
+            for (int i = 0; i <= 100; i++)
+            {
+                text.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteStringKeyFrame(
+                    i.ToString(System.Globalization.CultureInfo.InvariantCulture) + " %",
+                    System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(SplashBarSeconds * i / 100.0))));
+            }
+            SplashPercent.Text = "0 %";
+            SplashPercent.BeginAnimation(System.Windows.Controls.TextBlock.TextProperty, text);
+            var pulse = new System.Windows.Media.ScaleTransform(1, 1);
+            SplashPercent.RenderTransformOrigin = new Point(1, 0.5);
+            SplashPercent.RenderTransform = pulse;
+            var beat = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { BeginTime = System.TimeSpan.FromSeconds(SplashEndAt), Duration = new Duration(System.TimeSpan.FromSeconds(0.5)) };
+            beat.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromPercent(0)));
+            beat.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(1.3, System.Windows.Media.Animation.KeyTime.FromPercent(0.3),
+                new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut }));
+            beat.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromPercent(1),
+                new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut }));
+            pulse.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, beat);
+            pulse.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, beat.Clone());
+            var glow = new System.Windows.Media.Effects.DropShadowEffect { Color = System.Windows.Media.Color.FromRgb(0x22, 0xE4, 0xFF), BlurRadius = 14, ShadowDepth = 0, Opacity = 0 };
+            SplashPercent.Effect = glow;
+            var shine = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { BeginTime = System.TimeSpan.FromSeconds(SplashEndAt), Duration = new Duration(System.TimeSpan.FromSeconds(0.9)) };
+            shine.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromPercent(0)));
+            shine.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromPercent(0.2)));
+            shine.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0.6, System.Windows.Media.Animation.KeyTime.FromPercent(1)));
+            glow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, shine);
+            // Reflet de validation sur les six barres, de gauche a droite.
+            double run = SplashSteps.ActualWidth > 0 ? SplashSteps.ActualWidth : 530;
+            var glintFade = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { BeginTime = System.TimeSpan.FromSeconds(SplashEndAt - 0.05), Duration = new Duration(System.TimeSpan.FromSeconds(0.75)) };
+            glintFade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromPercent(0)));
+            glintFade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromPercent(0.8)));
+            glintFade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromPercent(1)));
+            SplashStepsGlint.BeginAnimation(OpacityProperty, glintFade);
+            SplashStepsGlintX.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, Anim(-140, run + 20, 0.75, SplashEndAt - 0.05, false,
+                new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut }));
+        }
+
         /// <summary>0.208.0 : onde de choc qui part du centre, s'agrandit et s'efface.</summary>
         private static void Wave(System.Windows.Shapes.Ellipse ring, System.Windows.Media.ScaleTransform scale, double at)
         {
@@ -526,7 +587,7 @@ namespace DanCI.BOQ.UI.Views
             var jitter = SplashLetters.RenderTransform as System.Windows.Media.TranslateTransform;
             if (jitter == null) { jitter = new System.Windows.Media.TranslateTransform(); SplashLetters.RenderTransform = jitter; }
             splashDecode?.Stop();
-            splashDecode = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromMilliseconds(45) };
+            splashDecode = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Normal) { Interval = System.TimeSpan.FromMilliseconds(45) };
             splashDecode.Tick += (s, e) =>
             {
                 try
@@ -544,9 +605,8 @@ namespace DanCI.BOQ.UI.Views
                         if (!ReferenceEquals(l.Block.Foreground, want)) l.Block.Foreground = want;
                     }
                     jitter.X = decoding && TitleRandom.Next(3) == 0 ? TitleRandom.Next(-2, 3) : 0;
-                    double p = System.Math.Max(0, System.Math.Min(1, (el - SplashStepsAt) / SplashBarSeconds));
-                    SplashPercent.Text = ((int)System.Math.Round(p * 100)).ToString(System.Globalization.CultureInfo.InvariantCulture) + " %";
-                    if (el > SplashEndAt + 0.1) { splashDecode?.Stop(); SplashPercent.Text = "100 %"; jitter.X = 0; }
+                    // 0.215.0 : le pourcentage n'est plus ici (voir StartSplashPercent) ; ce minuteur ne fait que les lettres.
+                    if (el > SplashLettersAt + 2.5) { splashDecode?.Stop(); jitter.X = 0; }
                 }
                 catch (System.Exception) { splashDecode?.Stop(); }
             };
@@ -654,6 +714,9 @@ namespace DanCI.BOQ.UI.Views
                 SplashParticles.Children.Clear();
                 SplashSteps.Children.Clear();
                 SplashStatus.BeginAnimation(System.Windows.Controls.TextBlock.TextProperty, null);
+                SplashPercent.BeginAnimation(System.Windows.Controls.TextBlock.TextProperty, null);
+                SplashPercent.Text = "100 %";
+                SplashSeamScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, null);
                 SplashFrame.Sweep = false;
             }
             catch (System.Exception ex)
