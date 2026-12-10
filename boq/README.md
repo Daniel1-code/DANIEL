@@ -4176,6 +4176,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Nouveautés 0.217.0 (affichage seulement)** : le menu de gauche de la fenêtre devient futuriste et reste rangé par étape. Tuiles d'icône aux coins coupés (comme le ruban), page ouverte mise en avant par une tuile nuit au pictogramme lumineux, un voile de sa couleur, des équerres de visée, une barre qui respire et un reflet qui passe une fois au clic ; chaque titre d'étape est prolongé par un trait de lumière. Pages, ordre, recherche (Ctrl+K) inchangés. Aucun calcul ni export modifié.
 
+**Nouveautés 0.218.0** : à la demande, les icônes de l'onglet DanCI du ruban Revit reviennent au style d'avant la 0.216.0. Le menu de gauche futuriste de la fenêtre (0.217.0) est conservé. Aucun calcul ni export modifié.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
