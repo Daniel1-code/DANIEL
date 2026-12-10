@@ -67,7 +67,7 @@ namespace DanCI.BOQ.UI.Views
                     Children = { new ScaleTransform(2, 1), move }
                 };
                 t.Foreground = brush;
-                if (UiCalm.Active || !SystemParameters.ClientAreaAnimation) { move.X = -0.5; return; }
+                if (UiCalm.Active || UiLight.Active || !SystemParameters.ClientAreaAnimation) { move.X = -0.5; return; }
                 var a = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever, Duration = new Duration(TimeSpan.FromSeconds(7)) };
                 a.KeyFrames.Add(new DiscreteDoubleKeyFrame(-2, KeyTime.FromTimeSpan(TimeSpan.Zero)));
                 a.KeyFrames.Add(new EasingDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(2.4)), new SineEase { EasingMode = EasingMode.EaseInOut }));
@@ -181,7 +181,7 @@ namespace DanCI.BOQ.UI.Views
         {
             try
             {
-                if (UiCalm.Active || DanCI.BOQ.UI.Themes.ThemeColors.IsClassic || !SystemParameters.ClientAreaAnimation)
+                if (UiCalm.Active || UiLight.Active || DanCI.BOQ.UI.Themes.ThemeColors.IsClassic || !SystemParameters.ClientAreaAnimation)
                 {
                     spinA.BeginAnimation(RotateTransform.AngleProperty, null);
                     spinB.BeginAnimation(RotateTransform.AngleProperty, null);

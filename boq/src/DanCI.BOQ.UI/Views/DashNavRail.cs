@@ -96,7 +96,7 @@ namespace DanCI.BOQ.UI.Views
 
         private void OnStyle(object sender, EventArgs e) { Paint(); Update(false); }
 
-        private static bool Calm => UiCalm.Active || !SystemParameters.ClientAreaAnimation;
+        private static bool Calm => UiCalm.Active || UiLight.Active || !SystemParameters.ClientAreaAnimation;
 
         /// <summary>Relie le sommaire au defilement du tableau de bord et a ses sections (dans l'ordre).</summary>
         public void Attach(ScrollViewer viewer, IEnumerable<(string Label, FrameworkElement Target, int Chapter)> sections)

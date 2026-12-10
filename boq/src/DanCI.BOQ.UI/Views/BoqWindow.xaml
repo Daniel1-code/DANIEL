@@ -5755,6 +5755,13 @@
                                     <TextBlock Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,0,0,22" FontSize="11"
                                                Text="Classique : fond clair et contrôles Windows standard, comme les premières versions ; textes et montants en couleurs foncées lisibles. Le tableau de bord et le panneau Diagramme restent sombres dans les deux styles."/>
 
+                                    <!-- 0.220.0 : mode leger (Revit 2027 ralentissait avec tous les effets animes). -->
+                                    <CheckBox x:Name="LightModeBox" Content="Mode léger : couper les effets animés en continu (conseillé sous Revit 2027)"
+                                              Style="{StaticResource Fx.ToggleChip}" HorizontalAlignment="Left" Margin="0,0,0,4"
+                                              Loaded="LightModeBox_Loaded" Click="LightModeBox_Click"/>
+                                    <TextBlock x:Name="LightModeNote" Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,0,0,22" FontSize="11"
+                                               Text="Graphiques vivants, bâtiment 3D qui tourne, balayages et halos s'arrêtent ; couleurs, cadres et icônes restent. Aucun calcul ne change. S'applique à la prochaine ouverture de la fenêtre."/>
+
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
                                         <Border Width="3" Height="18" CornerRadius="1.5" Background="#FFFF4FD8" Margin="0,0,10,0" VerticalAlignment="Center"/>
                                         <TextBlock Text="Thèmes complets" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>

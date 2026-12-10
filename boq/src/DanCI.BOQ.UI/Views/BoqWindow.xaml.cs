@@ -11,6 +11,7 @@ namespace DanCI.BOQ.UI.Views
         public BoqWindow(BoqWindowViewModel viewModel)
         {
             InstallSafetyNet(Dispatcher);
+            UiLight.ApplyPending();   // 0.220.0 : choix « mode leger » fait dans Parametres
             InitializeComponent();
             DecorateNavGroups();
             Closed += OnWindowClosed;
@@ -964,6 +965,22 @@ namespace DanCI.BOQ.UI.Views
                 };
             }
             catch (System.Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Garde-fou permanent non installé : " + ex.Message); }
+        }
+
+        // ---- 0.220.0 : case « Mode leger » (Parametres > Interface).
+        private void LightModeBox_Loaded(object sender, RoutedEventArgs e)
+        {
+            try { LightModeBox.IsChecked = UiLight.Chosen; } catch (System.Exception) { }
+        }
+
+        private void LightModeBox_Click(object sender, RoutedEventArgs e)
+        {
+            bool light = LightModeBox.IsChecked == true;
+            UiLight.Save(light);
+            if (DataContext is BoqWindowViewModel vm)
+                vm.Status = light == UiLight.Active
+                    ? "Mode léger " + (light ? "activé" : "désactivé") + "."
+                    : "Mode léger " + (light ? "activé" : "désactivé") + " : fermez puis rouvrez la fenêtre DanCI pour l'appliquer.";
         }
 
         private void NavSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)

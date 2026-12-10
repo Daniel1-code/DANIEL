@@ -27,7 +27,7 @@ namespace DanCI.BOQ.UI.Views
         {
             get
             {
-                try { return !SystemParameters.HighContrast; }
+                try { return !SystemParameters.HighContrast && !UiLight.Active; }
                 catch { return true; }
             }
         }

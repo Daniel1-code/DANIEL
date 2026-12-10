@@ -4180,6 +4180,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.219.0 (stabilité)** : fermer puis rouvrir la fenêtre DanCI pouvait bloquer puis fermer Revit. À la fermeture, des minuteries et animations (écran d'ouverture, horloge, titre, bande défilante, lecture 4D, visite guidée) continuaient de tourner, et la fenêtre fermée restait branchée au panneau « Diagramme ». Désormais tout est arrêté et débranché à la fermeture, et un garde-fou permanent absorbe et note dans le journal toute erreur d'affichage venant de DanCI, même fenêtre fermée. Aucun calcul ni export modifié.
 
+**Nouveauté 0.220.0 (Revit 2027 lent)** : un « mode léger » coupe les effets animés en continu (graphiques vivants, bâtiment 3D qui tourne, balayages, halos, emblème). Couleurs, cadres, icônes et calculs ne changent pas. Il est actif par défaut sous Revit 2027 (signalé lent avec tous les effets) et inactif sous 2025 et 2026. Case à cocher dans Paramètres > Interface ; le choix est gardé dans `%AppData%\DanCI\BOQ\effets.txt` et s'applique à la prochaine ouverture de la fenêtre. Cause exacte de la lenteur sous 2027 non vérifiée.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

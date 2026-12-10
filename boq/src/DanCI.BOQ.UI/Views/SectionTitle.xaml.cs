@@ -128,7 +128,7 @@ namespace DanCI.BOQ.UI.Views
             // 0.152.0 : plus de reflet en style classique. 0.202.0 : en style futuriste, une impulsion lumineuse
             // parcourt le filet toutes les 6 s (immobile en mode calme ou si Windows reduit les animations).
             if (Glint == null) return;
-            if (DanCI.BOQ.UI.Themes.ThemeColors.IsClassic || UiCalm.Active || !SystemParameters.ClientAreaAnimation || ActualWidth < 20)
+            if (DanCI.BOQ.UI.Themes.ThemeColors.IsClassic || UiCalm.Active || UiLight.Active || !SystemParameters.ClientAreaAnimation || ActualWidth < 20)
             {
                 GlintMove.BeginAnimation(TranslateTransform.XProperty, null);
                 Glint.Visibility = Visibility.Collapsed;
