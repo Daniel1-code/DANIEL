@@ -41,41 +41,81 @@ namespace DanCI.BOQ.Addin.Resources
         }
 
         /// <summary>
-        /// 0.171.0 : icone d'un onglet de la fenetre : la meme forme que dans le menu de la fenetre (UiIcons, grille 24 x 24),
-        /// en blanc sur une pastille arrondie de la couleur de l'onglet. Lisible sur le ruban clair comme sombre.
+        /// 0.171.0 : icone d'un onglet de la fenetre : la meme forme que dans le menu de la fenetre (UiIcons, grille 24 x 24).
+        /// 0.216.0 : style futuriste, comme la fenetre DanCI : tuile bleu nuit aux coins coupes (meme coupe que les
+        /// cadres du tableau de bord), lueur de la couleur de l'onglet en haut a gauche, bord lumineux de la couleur
+        /// de l'onglet vers le violet, pictogramme clair degrade vers la couleur de l'onglet avec un halo, et en 32 px
+        /// deux equerres de visee. La tuile est sombre et son bord vif : lisible sur le ruban clair comme sombre.
         /// </summary>
         public static BitmapSource CreateTabIcon(string pathData, string color, int size)
         {
             double s = size;
+            bool big = s >= 32;
             var visual = new DrawingVisual();
             using (DrawingContext dc = visual.RenderOpen())
             {
                 var accent = (Color)ColorConverter.ConvertFromString(color);
-                var dark = Color.FromRgb((byte)(accent.R * 0.62), (byte)(accent.G * 0.62), (byte)(accent.B * 0.62));
-                var tile = new LinearGradientBrush(accent, dark, new Point(0, 0), new Point(1, 1));
-                double pad = s >= 32 ? 1 : 0.5, radius = s * 0.22;
-                dc.DrawRoundedRectangle(tile, new Pen(new SolidColorBrush(Color.FromArgb(0x55, 0, 0, 0)), s >= 32 ? 1 : 0.6),
-                    new Rect(pad, pad, s - 2 * pad, s - 2 * pad), radius, radius);
+                var violet = Color.FromRgb(0x8B, 0x6C, 0xFF);
+                double pad = big ? 1 : 0.5, cut = s * (big ? 0.22 : 0.2);
+                double l = pad, t = pad, r = s - pad, b = s - pad;
+                // Tuile aux coins coupes (haut gauche et bas droit).
+                var tile = new StreamGeometry();
+                using (StreamGeometryContext g = tile.Open())
+                {
+                    g.BeginFigure(new Point(l + cut, t), true, true);
+                    g.LineTo(new Point(r, t), true, false);
+                    g.LineTo(new Point(r, b - cut), true, false);
+                    g.LineTo(new Point(r - cut, b), true, false);
+                    g.LineTo(new Point(l, b), true, false);
+                    g.LineTo(new Point(l, t + cut), true, false);
+                }
+                tile.Freeze();
+                var night = new LinearGradientBrush(Color.FromRgb(0x16, 0x2C, 0x55), Color.FromRgb(0x06, 0x0D, 0x20), new Point(0, 0), new Point(1, 1));
+                dc.DrawGeometry(night, null, tile);
+                // Lueur de la couleur de l'onglet, en haut a gauche.
+                var glow = new RadialGradientBrush(Color.FromArgb(0x70, accent.R, accent.G, accent.B), Color.FromArgb(0, accent.R, accent.G, accent.B))
+                { Center = new Point(0.25, 0.2), GradientOrigin = new Point(0.25, 0.2), RadiusX = 0.75, RadiusY = 0.75 };
+                dc.PushClip(tile);
+                dc.DrawRectangle(glow, null, new Rect(0, 0, s, s));
+                // Reflet fin en diagonale (verre).
+                var sheen = new LinearGradientBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF), Color.FromArgb(0, 0xFF, 0xFF, 0xFF), new Point(0, 0), new Point(0.6, 0.6));
+                dc.DrawRectangle(sheen, null, new Rect(0, 0, s, s * 0.5));
+                dc.Pop();
+                // Bord lumineux : couleur de l'onglet vers le violet.
+                var edge = new LinearGradientBrush(accent, violet, new Point(0, 0), new Point(1, 1));
+                dc.DrawGeometry(null, new Pen(edge, big ? 1.4 : 1), tile);
+
+                // Pictogramme : halo, puis degrade clair vers la couleur de l'onglet.
                 Geometry glyph = Geometry.Parse("F1 " + pathData).Clone();
-                double inner = s * (s >= 32 ? 0.66 : 0.74), k = inner / 24.0, off = (s - inner) / 2;
+                double inner = s * (big ? 0.6 : 0.7), k = inner / 24.0, off = (s - inner) / 2;
                 var tg = new TransformGroup();
                 tg.Children.Add(new ScaleTransform(k, k));
                 tg.Children.Add(new TranslateTransform(off, off));
                 glyph.Transform = tg;
-                // petite ombre sous le pictogramme pour le detacher de la pastille
-                var shadow = glyph.Clone();
-                var sg = new TransformGroup();
-                sg.Children.Add(new ScaleTransform(k, k));
-                sg.Children.Add(new TranslateTransform(off, off + s / 32.0));
-                shadow.Transform = sg;
-                dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(0x50, 0, 0, 0)), null, shadow);
-                dc.DrawGeometry(Brushes.White, null, glyph);
+                dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(big ? (byte)0x55 : (byte)0x40, accent.R, accent.G, accent.B)), s / (big ? 11.0 : 14.0))
+                { LineJoin = PenLineJoin.Round }, glyph);
+                var ink = new LinearGradientBrush(Color.FromRgb(0xF4, 0xFD, 0xFF), Mix(accent, Colors.White, 0.35), new Point(0, 0), new Point(0, 1));
+                dc.DrawGeometry(ink, null, glyph);
+
+                // Equerres de visee (32 px) : coin haut droit et coin bas gauche, les deux coins non coupes.
+                if (big)
+                {
+                    var tick = new Pen(new SolidColorBrush(Color.FromArgb(0xE0, accent.R, accent.G, accent.B)), 1.3) { StartLineCap = PenLineCap.Square, EndLineCap = PenLineCap.Square };
+                    double m = 3.5, L = 5;
+                    dc.DrawLine(tick, new Point(r - m - L, t + m), new Point(r - m, t + m));
+                    dc.DrawLine(tick, new Point(r - m, t + m), new Point(r - m, t + m + L));
+                    dc.DrawLine(tick, new Point(l + m, b - m - L), new Point(l + m, b - m));
+                    dc.DrawLine(tick, new Point(l + m, b - m), new Point(l + m + L, b - m));
+                }
             }
             var bitmap = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
             bitmap.Render(visual);
             bitmap.Freeze();
             return bitmap;
         }
+
+        private static Color Mix(Color a, Color b, double t) => Color.FromRgb(
+            (byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
 
         /// <summary>Cercle « i » : informations.</summary>
         public static BitmapSource CreateInfoIcon(int size)

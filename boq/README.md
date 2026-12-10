@@ -4172,6 +4172,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.215.0 — Écran d'ouverture : 100 % et entrée automatique.** Correction : le pourcentage restait figé (0 % ou 70 %) et il fallait cliquer pour voir le tableau de bord. Cause : les minuteurs de l'écran d'ouverture étaient en priorité basse et Revit occupé les retardait sans fin. Le pourcentage est maintenant porté par l'horloge des animations (comme les barres des étapes) et monte toujours de 0 à 100 % ; la fermeture a deux déclencheurs (minuteur en priorité normale et horloge des animations) plus un filet de sécurité qui marche vraiment. À 100 %, le nombre s'allume et palpite une fois, un reflet balaie les six barres, puis l'écran s'ouvre en deux volets sur le tableau de bord. Les apparitions des chapitres du tableau de bord passent aussi en priorité normale. Affichage seulement.
 
+**Nouveautés 0.216.0 (affichage seulement)** : les icônes de l'onglet DanCI du ruban Revit prennent le style futuriste de la fenêtre — tuile bleu nuit aux coins coupés, bord lumineux dans la couleur du bouton, pictogramme qui brille, petites équerres de visée. Noms et place des boutons inchangés ; le fond du ruban reste celui de Revit. Aucun calcul ni export modifié.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
