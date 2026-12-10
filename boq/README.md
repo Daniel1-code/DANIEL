@@ -4166,6 +4166,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.212.0 — Sommaire du tableau de bord.** Une barre fixe en haut du tableau de bord liste ses sections, numérotées (Synthèse, Bâtiment, Météo, Évolution, Graphiques, Extrait du BOQ, Origine des montants, Lots, Pareto). La section à l'écran est allumée et un curseur lumineux glisse sous elle pendant le défilement ; à droite, la position (2 / 9) et une jauge de lecture. Un clic fait défiler en douceur jusqu'à la section, que quatre équerres viennent repérer. Les sections sans données disparaissent du sommaire. Affichage seulement : calculs et exports inchangés. Mode calme ou animations réduites de Windows : saut direct, sans glissement.
 
+**0.213.0 — Écran d'ouverture : le plan, puis la tour.** Avant que la tour hologramme ne s'élève, son plan se trace au sol : le contour avec une tête lumineuse, puis les cloisons, puis les lignes de cote (sans chiffres) ; la tour se construit ensuite dessus et le plan s'estompe. L'écran est encadré par quatre équerres aux coins, prolongées par des filets le long des bords, avec le nom « DanCI · Métré & BOQ » et la date et l'heure du poste tapés lettre à lettre. La séquence garde son ordre (plan, tour, laser, cadre, lettres, étapes) et dure 0,4 s de plus ; un clic la passe toujours. Affichage seulement.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

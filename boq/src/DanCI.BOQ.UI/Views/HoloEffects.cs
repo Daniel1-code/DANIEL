@@ -206,6 +206,14 @@ namespace DanCI.BOQ.UI.Views
             new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
         public static readonly DependencyProperty ScanProperty = DependencyProperty.Register(nameof(Scan), typeof(double), typeof(HoloBuilding),
             new FrameworkPropertyMetadata(-1.0, FrameworkPropertyMetadataOptions.AffectsRender));
+        public static readonly DependencyProperty PlanProperty = DependencyProperty.Register(nameof(Plan), typeof(double), typeof(HoloBuilding),
+            new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        /// <summary>
+        /// 0.213.0 — Trace du plan au sol avant la construction (0 : rien ; 1 : plan complet) : le contour se
+        /// dessine avec une tete lumineuse, puis les cloisons, puis les lignes de cote (sans chiffres).
+        /// </summary>
+        public double Plan { get => (double)GetValue(PlanProperty); set => SetValue(PlanProperty, value); }
 
         /// <summary>0 : rien ; 1 : tous les etages construits.</summary>
         public double Build { get => (double)GetValue(BuildProperty); set => SetValue(BuildProperty, value); }
@@ -249,9 +257,8 @@ namespace DanCI.BOQ.UI.Views
                 // Scan > 1 : mesure terminee (tout est cyan, le plan laser a disparu).
                 double scanY = scan < 0 ? -1 : Math.Max(0, Math.Min(1, scan)) * total;
 
-                // Empreinte au sol : une seule ligne fine (pas de quadrillage).
-                var footprint = new[] { P(-1, -1, 0), P(1, -1, 0), P(1, 1, 0), P(-1, 1, 0) };
-                Poly(dc, footprint, Pen(Cyan, 0.25 * Math.Min(1, build * 4), 1), null);
+                // 0.213.0 : plan au sol trace d'abord (contour, cloisons, cotes), puis estompe sous la tour.
+                DrawPlan(dc, P, Math.Max(0, Math.Min(1, Plan)), 1 - 0.45 * build);
 
                 double grown = build * Levels;   // nombre d'etages (fractionnaire) deja eleves
                 // Poteaux : quatre angles + milieu des faces avant. Ils montent avec la construction.
@@ -331,6 +338,63 @@ namespace DanCI.BOQ.UI.Views
             catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Hologramme d'ouverture non dessine : " + ex.Message); }
         }
 
+        private static void DrawPlan(DrawingContext dc, Func<double, double, double, Point> P, double plan, double fade)
+        {
+            if (plan <= 0) return;
+            // 1. Contour : parcouru avec une tete lumineuse (60 % du temps).
+            double p1 = Math.Min(1, plan / 0.6);
+            var ring = new[] { P(-1, -1, 0), P(1, -1, 0), P(1, 1, 0), P(-1, 1, 0), P(-1, -1, 0) };
+            double run = p1 * 4;
+            Point head = ring[0];
+            for (int i = 0; i < 4 && run > 0; i++)
+            {
+                double f = Math.Min(1, run);
+                Point a = ring[i], b = ring[i + 1];
+                head = new Point(a.X + (b.X - a.X) * f, a.Y + (b.Y - a.Y) * f);
+                dc.DrawLine(Pen(Cyan, (i == 0 ? 0.35 : 0.7) * fade, 1.2, i == 0), a, head);
+                run -= 1;
+            }
+            if (p1 < 1)
+            {
+                var halo = new SolidColorBrush(Color.FromArgb(70, Cyan.R, Cyan.G, Cyan.B)); halo.Freeze();
+                var dot = new SolidColorBrush(Ice); dot.Freeze();
+                dc.DrawEllipse(halo, null, head, 7, 7);
+                dc.DrawEllipse(dot, null, head, 2.6, 2.6);
+            }
+            // 2. Cloisons : trois traits qui poussent depuis le contour.
+            double p2 = Math.Max(0, Math.Min(1, (plan - 0.45) / 0.35));
+            if (p2 > 0)
+            {
+                var walls = new[] { (A: (X: -0.2, Z: -1.0), B: (X: -0.2, Z: 1.0)), (A: (X: -1.0, Z: 0.3), B: (X: -0.2, Z: 0.3)), (A: (X: 1.0, Z: -0.35), B: (X: -0.2, Z: -0.35)) };
+                foreach (var w in walls)
+                {
+                    Point a = P(w.A.X, w.A.Z, 0), b = P(w.B.X, w.B.Z, 0);
+                    dc.DrawLine(Pen(Violet, 0.55 * fade, 1), a, new Point(a.X + (b.X - a.X) * p2, a.Y + (b.Y - a.Y) * p2));
+                }
+            }
+            // 3. Lignes de cote devant les deux faces visibles : rappels, ligne, traits obliques aux extremites.
+            double p3 = Math.Max(0, Math.Min(1, (plan - 0.7) / 0.3));
+            if (p3 > 0)
+            {
+                Pen dim = Pen(Ice, 0.5 * p3 * fade, 1);
+                Pen ext = Pen(Ice, 0.25 * p3 * fade, 1);
+                void Dim(Point a0, Point b0, Point a1, Point b1)
+                {
+                    dc.DrawLine(ext, a0, a1);
+                    dc.DrawLine(ext, b0, b1);
+                    Point m = new Point((a1.X + b1.X) / 2, (a1.Y + b1.Y) / 2);
+                    Point ea = new Point(m.X + (a1.X - m.X) * p3, m.Y + (a1.Y - m.Y) * p3), eb = new Point(m.X + (b1.X - m.X) * p3, m.Y + (b1.Y - m.Y) * p3);
+                    dc.DrawLine(dim, ea, eb);
+                    if (p3 >= 1)
+                    {
+                        foreach (Point q in new[] { a1, b1 }) dc.DrawLine(dim, new Point(q.X - 4, q.Y + 4), new Point(q.X + 4, q.Y - 4));
+                    }
+                }
+                Dim(P(1, -1, 0), P(1, 1, 0), P(1.28, -1, 0), P(1.28, 1, 0));
+                Dim(P(-1, 1, 0), P(1, 1, 0), P(-1, 1.28, 0), P(1, 1.28, 0));
+            }
+        }
+
         /// <summary>Contour ferme (4 points). Si <paramref name="backDashed"/> est donne, l'arete arriere (0-1) l'utilise.</summary>
         private static void Poly(DrawingContext dc, Point[] pts, Pen pen, Brush fill, Pen backDashed = null)
         {
@@ -352,6 +416,85 @@ namespace DanCI.BOQ.UI.Views
             dc.DrawLine(backDashed, pts[0], pts[3]);
             dc.DrawLine(pen, pts[1], pts[2]);
             dc.DrawLine(pen, pts[2], pts[3]);
+        }
+    }
+    /// <summary>
+    /// 0.213.0 — Cadre de l'ecran d'ouverture : quatre equerres aux coins de l'ecran, prolongees par un filet
+    /// qui court le long des bords, et deux inscriptions tapees lettre a lettre (nom du logiciel en haut a
+    /// gauche, date et heure du poste en haut a droite). <see cref="Reveal"/> va de 0 a 1. Decor seulement.
+    /// </summary>
+    public sealed class HudCorners : FrameworkElement
+    {
+        public static readonly DependencyProperty RevealProperty = DependencyProperty.Register(nameof(Reveal), typeof(double), typeof(HudCorners),
+            new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public double Reveal { get => (double)GetValue(RevealProperty); set => SetValue(RevealProperty, value); }
+
+        public string LeftText { get; set; } = "DanCI · Métré & BOQ";
+        public string RightText { get; set; } = DateTime.Now.ToString("dd/MM/yyyy · HH:mm", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
+
+        private static readonly Color Cyan = Color.FromRgb(0x22, 0xE4, 0xFF), Violet = Color.FromRgb(0x8B, 0x6C, 0xFF);
+
+        public HudCorners() { IsHitTestVisible = false; }
+
+        private static Pen Pen(Color c, double a, double w)
+        {
+            var p = new Pen(new SolidColorBrush(Color.FromArgb((byte)Math.Max(0, Math.Min(255, a * 255)), c.R, c.G, c.B)), w)
+            { StartLineCap = PenLineCap.Square, EndLineCap = PenLineCap.Square };
+            p.Freeze();
+            return p;
+        }
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            try
+            {
+                double W = ActualWidth, H = ActualHeight, r = Math.Max(0, Math.Min(1, Reveal));
+                if (W < 200 || H < 200 || r <= 0) return;
+                const double m = 26, L = 34;
+                double e1 = Math.Min(1, r / 0.35);                       // equerres
+                double e2 = Math.Max(0, Math.Min(1, (r - 0.25) / 0.5));  // filets le long des bords
+                double e3 = Math.Max(0, Math.Min(1, (r - 0.45) / 0.55)); // inscriptions
+                double ease = 1 - Math.Pow(1 - e1, 3);
+                double off = 18 * (1 - ease);
+                Pen br = Pen(Cyan, 0.85 * ease, 1.6);
+                void Corner(double x, double y, double sx, double sy)
+                {
+                    x -= sx * off; y -= sy * off;
+                    dc.DrawLine(br, new Point(x, y), new Point(x + sx * L, y));
+                    dc.DrawLine(br, new Point(x, y), new Point(x, y + sy * L));
+                    if (e2 <= 0) return;
+                    // filet fin qui part de l'equerre vers le milieu du bord (s'arrete au tiers)
+                    double runX = (W / 2 - m - L - 40) * 0.55 * e2, runY = (H / 2 - m - L - 40) * 0.45 * e2;
+                    var thin = Pen(Violet, 0.35 * e2, 1);
+                    dc.DrawLine(thin, new Point(x + sx * (L + 8), y), new Point(x + sx * (L + 8 + runX), y));
+                    dc.DrawLine(thin, new Point(x, y + sy * (L + 8)), new Point(x, y + sy * (L + 8 + runY)));
+                    // trois graduations pres de l'equerre
+                    for (int k = 0; k < 3; k++)
+                    {
+                        double t = L + 14 + k * 7;
+                        dc.DrawLine(Pen(Cyan, 0.5 * e2, 1), new Point(x + sx * t, y), new Point(x + sx * t, y + sy * 4));
+                    }
+                }
+                Corner(m, m, 1, 1);
+                Corner(W - m, m, -1, 1);
+                Corner(m, H - m, 1, -1);
+                Corner(W - m, H - m, -1, -1);
+                if (e3 <= 0) return;
+                double dpi = 1.0;
+                try { dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip; } catch (Exception) { }
+                var face = new Typeface(DanCI.BOQ.UI.Themes.ThemeColors.BodyFont, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+                FormattedText T(string s, double a) => new FormattedText(s, System.Globalization.CultureInfo.GetCultureInfo("fr-FR"), FlowDirection.LeftToRight,
+                    face, 11.5, new SolidColorBrush(Color.FromArgb((byte)(a * 255), 0xB9, 0xCB, 0xE6)), dpi);
+                string left = LeftText ?? string.Empty, right = RightText ?? string.Empty;
+                int nl = (int)Math.Round(left.Length * e3), nr = (int)Math.Round(right.Length * e3);
+                bool caret = e3 < 1 && ((int)(e3 * 20)) % 2 == 0;
+                var tl = T(left.Substring(0, nl) + (caret ? "_" : string.Empty), 0.85);
+                dc.DrawText(tl, new Point(m + 8, m + 10));
+                var tr = T(right.Substring(0, nr), 0.75);
+                dc.DrawText(tr, new Point(W - m - 8 - T(right, 1).Width, m + 10));
+            }
+            catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Cadre d'ouverture non dessine : " + ex.Message); }
         }
     }
 }

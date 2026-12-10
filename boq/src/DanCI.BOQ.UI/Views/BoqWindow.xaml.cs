@@ -107,11 +107,13 @@ namespace DanCI.BOQ.UI.Views
         // Rythme de la sequence (secondes depuis le debut).
         private const double SplashHorizonAt = 0.10;   // la ligne d'horizon s'etire
         // 0.209.0 : avant le cadre, la tour hologramme s'eleve (0,30 s) puis le laser la mesure (0,95 s).
-        private const double SplashTowerAt = 0.30;     // la tour sort de l'horizon
-        private const double SplashScanAt = 0.95;      // le plan laser la mesure
-        private const double SplashFrameAt = 1.55;     // le cadre s'ouvre
-        private const double SplashLettersAt = 1.90;   // les lettres se decodent
-        private const double SplashStepsAt = 2.40;     // premiere etape
+        // 0.213.0 : le plan se trace d'abord au sol (0,20 s), la tour s'eleve ensuite dessus.
+        private const double SplashPlanAt = 0.20;      // le plan au sol se dessine
+        private const double SplashTowerAt = 0.75;     // la tour sort de l'horizon
+        private const double SplashScanAt = 1.35;      // le plan laser la mesure
+        private const double SplashFrameAt = 1.95;     // le cadre s'ouvre
+        private const double SplashLettersAt = 2.30;   // les lettres se decodent
+        private const double SplashStepsAt = 2.80;     // premiere etape
         /// <summary>Duree des six etapes (et du pourcentage).</summary>
         private const double SplashBarSeconds = 2.4;
         private static double SplashEndAt => SplashStepsAt + SplashBarSeconds;
@@ -260,13 +262,16 @@ namespace DanCI.BOQ.UI.Views
                 SplashTower.Height = towerH;
                 SplashTower.Width = towerH * 1.15;
                 SplashTower.Margin = new Thickness(0, -towerH, 0, 0);
-                var towerFade = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { BeginTime = System.TimeSpan.FromSeconds(SplashTowerAt), Duration = new Duration(System.TimeSpan.FromSeconds(SplashFrameAt + 0.7 - SplashTowerAt)) };
+                var towerFade = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { BeginTime = System.TimeSpan.FromSeconds(SplashPlanAt), Duration = new Duration(System.TimeSpan.FromSeconds(SplashFrameAt + 0.7 - SplashPlanAt)) };
                 towerFade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromPercent(0)));
                 towerFade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(0.2))));
-                towerFade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(SplashFrameAt - SplashTowerAt))));
+                towerFade.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(System.TimeSpan.FromSeconds(SplashFrameAt - SplashPlanAt))));
                 towerFade.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(0.38, System.Windows.Media.Animation.KeyTime.FromPercent(1), outEase));
                 SplashTower.BeginAnimation(OpacityProperty, towerFade);
+                SplashTower.BeginAnimation(HoloBuilding.PlanProperty, Anim(0, 1, SplashTowerAt - SplashPlanAt, SplashPlanAt, false, inOut));
                 SplashTower.BeginAnimation(HoloBuilding.BuildProperty, Anim(0, 1, SplashScanAt - SplashTowerAt + 0.1, SplashTowerAt, false, inOut));
+                // 0.213.0 : equerres aux coins de l'ecran, filets le long des bords, nom et date tapes.
+                SplashCorners.BeginAnimation(HudCorners.RevealProperty, Anim(0, 1, 1.2, 0.05, false, outEase));
                 var scan = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { BeginTime = System.TimeSpan.FromSeconds(SplashScanAt), Duration = new Duration(System.TimeSpan.FromSeconds(0.75)) };
                 scan.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0.001, System.Windows.Media.Animation.KeyTime.FromPercent(0)));
                 scan.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromPercent(0.88), inOut));
@@ -548,6 +553,8 @@ namespace DanCI.BOQ.UI.Views
                 SplashDial.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, null);
                 SplashTower.BeginAnimation(HoloBuilding.BuildProperty, null);
                 SplashTower.BeginAnimation(HoloBuilding.ScanProperty, null);
+                SplashTower.BeginAnimation(HoloBuilding.PlanProperty, null);
+                SplashCorners.BeginAnimation(HudCorners.RevealProperty, null);
                 if (SplashLetters.RenderTransform is System.Windows.Media.TranslateTransform jt && !jt.IsFrozen) jt.X = 0;
                 SplashAuroraAMove.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
                 SplashAuroraBMove.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);

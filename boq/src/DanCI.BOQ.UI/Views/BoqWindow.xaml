@@ -8204,6 +8204,8 @@
         </Grid>
         <!-- Quelques particules calmes (remplies par le code) -->
         <Canvas x:Name="SplashParticles" IsHitTestVisible="False"/>
+        <!-- 0.213.0 : cadre de l'ecran (equerres aux coins, filets, nom et date tapes) -->
+        <v:HudCorners x:Name="SplashCorners"/>
         <!-- 0.208.0 : gyroscope holographique derriere le cadre : trois orbites inclinees qui tournent a des
              vitesses differentes, chacune avec son satellite lumineux, et un grand cadran pointille. -->
         <Grid x:Name="SplashGyro" Width="1180" Height="1180" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Opacity="0" RenderTransformOrigin="0.5,0.5">
@@ -8263,7 +8265,7 @@
         </Grid>
         <!-- 0.209.0 : la tour hologramme pose sur l'horizon : elle s'eleve etage par etage, un plan laser la
              mesure de bas en haut, puis elle reste en fond derriere le cadre. Taille reglee par le code. -->
-        <v:HoloBuilding x:Name="SplashTower" Width="560" Height="400" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-400,0,0" Opacity="0"/>
+        <v:HoloBuilding x:Name="SplashTower" Plan="0" Width="560" Height="400" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-400,0,0" Opacity="0"/>
         <!-- 0.208.0 : eclat de lumiere horizontal (comme une optique de cinema) au moment ou l'horizon s'allume -->
         <Grid IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center">
             <Ellipse x:Name="SplashFlare" Width="1400" Height="8" Opacity="0" RenderTransformOrigin="0.5,0.5">
@@ -8314,7 +8316,7 @@
         <Path Data="M0,0 L22,0 L22,22" Stroke="#5522E4FF" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="28" IsHitTestVisible="False"/>
         <Path Data="M0,0 L0,22 L22,22" Stroke="#5522E4FF" StrokeThickness="1.5" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="28" IsHitTestVisible="False"/>
         <Path Data="M22,0 L22,22 L0,22" Stroke="#5522E4FF" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="28" IsHitTestVisible="False"/>
-        <TextBlock x:Name="SplashVersion" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="60,0,0,32" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="11.5" Foreground="#FF4F6A92" IsHitTestVisible="False"/>
+        <TextBlock x:Name="SplashVersion" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="62,0,0,42" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="11.5" Foreground="#FF4F6A92" IsHitTestVisible="False"/>
         <TextBlock Text="Revit 2025 – 2027" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,60,32" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="11.5" Foreground="#FF4F6A92" IsHitTestVisible="False"/>
 
         <!-- 0.208.0 : ondes de choc : une quand le cadre s'ouvre, une quand tout est pret -->
