@@ -1677,13 +1677,17 @@
                             <GradientStop Color="{DynamicResource Fx.NightColor}" Offset="1"/>
                         </RadialGradientBrush>
                     </Border.Background>
-                    <Grid>
+                    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <!-- 0.192.0 : fond « salle de controle » (grille de points, sol en perspective, balayage lent) -->
-                    <v:HudBackdrop Margin="-14"/>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <v:HudBackdrop Margin="-14" Grid.RowSpan="2"/>
+                    <!-- 0.212.0 : SOMMAIRE fixe : une entree par section, la section a l'ecran allumee, clic = defilement doux + reperage -->
+                    <v:HudFrame Grid.Row="0" Margin="0,0,0,10" Padding="8,0,8,0" Cut="10" Ticks="False" Accent="{DynamicResource Fx.AccentColor}" Accent2="#FF8B6CFF">
+                        <v:DashNavRail x:Name="DashRail"/>
+                    </v:HudFrame>
+                    <ScrollViewer x:Name="DashScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel DataContext="{Binding Dashboard}">
                             <!-- 0.202.0 : en-tete en « passerelle de commande » : cadre HUD, titre holographique, anneau d'orbite autour de la note -->
-                            <v:HudFrame Margin="0,0,0,12" Padding="22,14,18,14" Cut="18" Sweep="True" Accent="#FF22E4FF" Accent2="#FF8B6CFF">
+                            <v:HudFrame x:Name="DashSecSummary" Margin="0,0,0,12" Padding="22,14,18,14" Cut="18" Sweep="True" Accent="#FF22E4FF" Accent2="#FF8B6CFF">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                     <!-- Note de sante en anneau (0.123.0) -->
@@ -1854,7 +1858,7 @@
 
                             <!-- LE BATIMENT (0.123.0, comme la maquette validee) : batiment par niveau + simulation 4D a gauche ;
                                  cartes chiffres et fiche du niveau survole a droite. Tout vient de l'analyse ; rien n'est invente. -->
-                            <Grid Margin="0,6,0,4">
+                            <Grid x:Name="DashSecBuilding" Margin="0,6,0,4">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="3*"/>
                                     <ColumnDefinition Width="10"/>
@@ -2079,7 +2083,7 @@
 
                             <!-- METEO DU CHANTIER (0.167.0) : temps actuel, previsions a 7 jours et conseils travaux.
                                  Internet (Open-Meteo) seulement sur clic ; sans clic : ce que dit le journal de chantier. Rien n'est invente. -->
-                            <v:HudFrame Margin="0,6,0,4" Visibility="{Binding Scene.HasData, Converter={StaticResource BoolToVis}}" Padding="14" Accent="#FF4DA3FF" Accent2="#FF8B6CFF">
+                            <v:HudFrame x:Name="DashSecWeather" Margin="0,6,0,4" Visibility="{Binding Scene.HasData, Converter={StaticResource BoolToVis}}" Padding="14" Accent="#FF4DA3FF" Accent2="#FF8B6CFF">
                                 <StackPanel>
                                     <v:SectionTitle Title="Météo du chantier" Subtitle="Temps actuel, 7 prochains jours et conseils pour les travaux extérieurs" Accent="#FF4DA3FF" Icon="{x:Static vm:NavIcons.Diary}" Chip="Open-Meteo · sur demande"/>
                                     <!-- 0.181.0 : habillage refait. Icones dessinees (plus d'emojis), temperature en grand, releves en tuiles,
@@ -2292,7 +2296,7 @@
                             </v:HudFrame>
 
                             <!-- CE QUI A CHANGE · DEVIS ILLUSTRE (0.122.0) -->
-                            <Grid Margin="0,6,0,4">
+                            <Grid x:Name="DashSecChanges" Margin="0,6,0,4">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="3*"/>
                                     <ColumnDefinition Width="10"/>
@@ -2425,7 +2429,7 @@
                             <!-- GRAPHIQUES EN DIRECT (0.123.0) : 4 graphiques, comme la maquette validee -->
                             <!-- 0.188.0 : les 4 graphiques suivent le niveau choisi (batiment 3D, fiche, ou clic sur une barre de beton) ;
                                  bouton « Tout le bâtiment » pour revenir a la vue d'ensemble. Affichage seulement. -->
-                            <v:HudFrame Margin="0,6,0,4" Padding="14" Accent="#FF8B6CFF" Accent2="#FF8B6CFF">
+                            <v:HudFrame x:Name="DashSecCharts" Margin="0,6,0,4" Padding="14" Accent="#FF8B6CFF" Accent2="#FF8B6CFF">
                                 <v:HudFrame.Resources>
                                     <Style x:Key="Seg" TargetType="RadioButton">
                                         <Setter Property="Cursor" Value="Hand"/>
@@ -2508,7 +2512,7 @@
                             </v:HudFrame>
 
                             <!-- EXTRAIT DU BOQ (0.123.0) : premieres lignes du bordereau avec leur origine -->
-                            <v:HudFrame Margin="0,6,0,4" Padding="14" Accent="#FF38E0A0" Accent2="#FF8B6CFF">
+                            <v:HudFrame x:Name="DashSecBoq" Margin="0,6,0,4" Padding="14" Accent="#FF38E0A0" Accent2="#FF8B6CFF">
                                 <StackPanel>
                                     <DockPanel>
                                         <Button DockPanel.Dock="Right" Command="{Binding DataContext.OpenBoqCommand, RelativeSource={RelativeSource AncestorType=Window}}" Tag="violet" VerticalAlignment="Top" Margin="8,4,0,0">
@@ -2580,7 +2584,7 @@
 
                             <!-- Origine des montants · articles sans prix (0.129.0 : l'anneau des lots, doublon des
                                  « Graphiques en direct » et de la repartition par lot, est retire) -->
-                            <Grid Margin="0,6,0,4">
+                            <Grid x:Name="DashSecAmounts" Margin="0,6,0,4">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="0"/>
                                     <ColumnDefinition Width="0"/>
@@ -2690,7 +2694,7 @@
                                 </v:HudFrame>
                             </Grid>
 
-                            <Grid Margin="0,6,0,0">
+                            <Grid x:Name="DashSecLots" Margin="0,6,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="3*"/>
                                     <ColumnDefinition Width="10"/>
@@ -2762,7 +2766,7 @@
                                 </v:HudFrame>
                             </Grid>
 
-                            <Grid Margin="0,10,0,0">
+                            <Grid x:Name="DashSecPareto" Margin="0,10,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="3*"/>
                                     <ColumnDefinition Width="10"/>

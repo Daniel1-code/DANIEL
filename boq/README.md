@@ -4164,6 +4164,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.211.0 — Export pour Power BI.** L'export crée aussi « <projet>_PowerBI.xlsx » : une feuille « Lisez-moi », puis un tableau Excel nommé par feuille (T_Projet, T_Lots, T_Articles, T_Niveaux, T_Montants_niveau, T_Elements, T_Pied_devis, T_Anomalies), sans mise en forme ni formule. Power BI Desktop le lit par Accueil > Obtenir les données > Classeur Excel et relie les tableaux par leurs colonnes communes (Code lot, Clé ligne, Niveau). Aucun chiffre nouveau : les montants par niveau reprennent la répartition de la feuille « BOQ par niveau », leur somme redonne le total des travaux HT ; un prix absent reste une case vide.
 
+**0.212.0 — Sommaire du tableau de bord.** Une barre fixe en haut du tableau de bord liste ses sections, numérotées (Synthèse, Bâtiment, Météo, Évolution, Graphiques, Extrait du BOQ, Origine des montants, Lots, Pareto). La section à l'écran est allumée et un curseur lumineux glisse sous elle pendant le défilement ; à droite, la position (2 / 9) et une jauge de lecture. Un clic fait défiler en douceur jusqu'à la section, que quatre équerres viennent repérer. Les sections sans données disparaissent du sommaire. Affichage seulement : calculs et exports inchangés. Mode calme ou animations réduites de Windows : saut direct, sans glissement.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

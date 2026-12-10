@@ -29,6 +29,13 @@ namespace DanCI.BOQ.UI.Views
             PrepareSplash();
             ContentRendered += (s, e) => ShowSplash();
             Loaded += (s, e) => InitPageTitle();
+            // 0.212.0 : sommaire fixe du tableau de bord (affichage seulement).
+            DashRail.Attach(DashScroll, new (string, FrameworkElement)[]
+            {
+                ("Synthèse", DashSecSummary), ("Bâtiment", DashSecBuilding), ("Météo", DashSecWeather), ("Évolution", DashSecChanges),
+                ("Graphiques", DashSecCharts), ("Extrait du BOQ", DashSecBoq), ("Origine des montants", DashSecAmounts),
+                ("Lots", DashSecLots), ("Pareto", DashSecPareto)
+            });
             GuardDispatcher();
             PreviewKeyDown += Window_PreviewKeyDown;
             // Le Gantt suit le curseur de date (simulation 4D) : defilement horizontal automatique.
