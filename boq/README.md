@@ -4168,6 +4168,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **0.213.0 — Écran d'ouverture : le plan, puis la tour.** Avant que la tour hologramme ne s'élève, son plan se trace au sol : le contour avec une tête lumineuse, puis les cloisons, puis les lignes de cote (sans chiffres) ; la tour se construit ensuite dessus et le plan s'estompe. L'écran est encadré par quatre équerres aux coins, prolongées par des filets le long des bords, avec le nom « DanCI · Métré & BOQ » et la date et l'heure du poste tapés lettre à lettre. La séquence garde son ordre (plan, tour, laser, cadre, lettres, étapes) et dure 0,4 s de plus ; un clic la passe toujours. Affichage seulement.
 
+**0.214.0 — Tableau de bord en trois chapitres, ouverture en sas.** Le tableau de bord est rangé en trois chapitres annoncés par un grand numéro et un filet lumineux : 01 Vue d'ensemble (chiffres clés, bâtiment), 02 Chantier (météo, évolution, graphiques), 03 Coûts (extrait du BOQ, origine des montants, lots, Pareto). Le sommaire suit ces chapitres (1.1, 1.2, 2.1…) avec un filet entre chaque chapitre. Chaque section apparaît une seule fois, quand elle entre à l'écran : une ligne de lumière descend et la dévoile ; les chapitres tracent leur filet. L'écran d'ouverture sort en deux volets qui s'écartent depuis l'horizon, une ligne de lumière marque la jointure, et le tableau de bord apparaît derrière. Style classique, mode calme ou animations réduites : tout est affiché sans effet. Affichage seulement : calculs et exports inchangés.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

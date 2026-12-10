@@ -30,12 +30,15 @@ namespace DanCI.BOQ.UI.Views
             ContentRendered += (s, e) => ShowSplash();
             Loaded += (s, e) => InitPageTitle();
             // 0.212.0 : sommaire fixe du tableau de bord (affichage seulement).
-            DashRail.Attach(DashScroll, new (string, FrameworkElement)[]
+            // 0.214.0 : sections rangees par chapitre (1 vue d'ensemble, 2 chantier, 3 couts).
+            DashRail.Attach(DashScroll, new (string, FrameworkElement, int)[]
             {
-                ("Synthèse", DashSecSummary), ("Bâtiment", DashSecBuilding), ("Météo", DashSecWeather), ("Évolution", DashSecChanges),
-                ("Graphiques", DashSecCharts), ("Extrait du BOQ", DashSecBoq), ("Origine des montants", DashSecAmounts),
-                ("Lots", DashSecLots), ("Pareto", DashSecPareto)
+                ("Synthèse", DashSecSummary, 1), ("Bâtiment", DashSecBuilding, 1),
+                ("Météo", DashSecWeather, 2), ("Évolution", DashSecChanges, 2), ("Graphiques", DashSecCharts, 2),
+                ("Extrait du BOQ", DashSecBoq, 3), ("Origine des montants", DashSecAmounts, 3), ("Lots", DashSecLots, 3), ("Pareto", DashSecPareto, 3)
             });
+            // 0.214.0 : chapitres, cartouche et visite guidee apparaissent aussi en entrant a l'ecran.
+            DashRail.AddRevealTargets(DashChap1, DashSecTiles, DashSecTour, DashChap2, DashChap3);
             GuardDispatcher();
             PreviewKeyDown += Window_PreviewKeyDown;
             // Le Gantt suit le curseur de date (simulation 4D) : defilement horizontal automatique.
@@ -165,6 +168,7 @@ namespace DanCI.BOQ.UI.Views
             Splash.Visibility = Visibility.Collapsed;
             StopSplashEffects();
             SplashCenter.Opacity = 1;
+            DashRail.Arm(false);
         }
 
         private void ShowSplash()
@@ -189,11 +193,90 @@ namespace DanCI.BOQ.UI.Views
             }
         }
 
+        /// <summary>
+        /// 0.214.0 — Sortie en deux volets : l'ecran d'ouverture se fend sur la ligne d'horizon, le volet du haut
+        /// monte, celui du bas descend, une ligne de lumiere marque la jointure et le tableau de bord apparait
+        /// derriere (0,9 s). Animations reduites ou mode calme : fondu simple, comme avant.
+        /// </summary>
+        private bool portalRunning;
+
+        private bool PortalExit()
+        {
+            if (portalRunning) return true;
+            if (!DanciEmblem.AnimationsAllowed || UiCalm.Active) return false;
+            double w = Splash.ActualWidth, h = Splash.ActualHeight;
+            if (w < 100 || h < 100) return false;
+            try
+            {
+                SplashSeam.Visibility = Visibility.Visible;
+                SplashSeam.Opacity = 0;
+                var top = new System.Windows.Media.RectangleGeometry(new Rect(0, 0, w, h / 2));
+                var bottom = new System.Windows.Media.RectangleGeometry(new Rect(0, h / 2, w, h / 2));
+                var clip = new System.Windows.Media.GeometryGroup();
+                clip.Children.Add(top);
+                clip.Children.Add(bottom);
+                Splash.Clip = clip;
+                portalRunning = true;
+                System.DateTime start = System.DateTime.Now;
+                const double hold = 0.22, open = 0.75;
+                System.EventHandler tick = null;
+                tick = (s, e) =>
+                {
+                    try { PortalFrame(); }
+                    catch (System.Exception ex)
+                    {
+                        System.Windows.Media.CompositionTarget.Rendering -= tick;
+                        portalRunning = false;
+                        Splash.Clip = null;
+                        Splash.Visibility = Visibility.Collapsed;
+                        SplashSeam.Visibility = Visibility.Collapsed;
+                        DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Écran d'ouverture, volets : " + ex.Message);
+                        DashRail.Arm(false);
+                    }
+                };
+                void PortalFrame()
+                {
+                    double el = (System.DateTime.Now - start).TotalSeconds;
+                    // 1. la jointure s'allume et s'etire (0,22 s)
+                    double a = System.Math.Min(1, el / hold);
+                    SplashSeamScale.ScaleX = 0.2 + 0.8 * (1 - System.Math.Pow(1 - a, 3));
+                    // 2. les volets s'ecartent (0,75 s), la jointure s'efface sur la fin
+                    double t = System.Math.Max(0, System.Math.Min(1, (el - hold) / open));
+                    double k = t < 0.5 ? 4 * t * t * t : 1 - System.Math.Pow(-2 * t + 2, 3) / 2;
+                    double half = h / 2 * (1 - k), gap = h / 2 * k;
+                    top.Rect = new Rect(0, -gap, w, h / 2);
+                    bottom.Rect = new Rect(0, h / 2 + gap, w, h / 2);
+                    SplashSeam.Opacity = el < hold ? a : System.Math.Max(0, 1 - t * 1.3);
+                    if (half <= 0.5 && t >= 1)
+                    {
+                        System.Windows.Media.CompositionTarget.Rendering -= tick;
+                        portalRunning = false;
+                        Splash.Clip = null;
+                        Splash.Visibility = Visibility.Collapsed;
+                        SplashSeam.Visibility = Visibility.Collapsed;
+                        StopSplashEffects();
+                        DashRail.Arm(true);
+                    }
+                }
+                // Le decor reste fixe : la decoupe s'ouvre depuis l'horizon, comme un sas.
+                System.Windows.Media.CompositionTarget.Rendering += tick;
+                return true;
+            }
+            catch (System.Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Écran d'ouverture, sortie en deux volets : " + ex.Message);
+                Splash.Clip = null;
+                SplashSeam.Visibility = Visibility.Collapsed;
+                return false;
+            }
+        }
+
         private void HideSplash()
         {
             splashTimer?.Stop();
             splashTimer = null;
-            if (Splash.Visibility != Visibility.Visible) return;
+            if (Splash.Visibility != Visibility.Visible) { DashRail.Arm(false); return; }
+            if (PortalExit()) return;
             var fade = new System.Windows.Media.Animation.DoubleAnimation(0, new Duration(System.TimeSpan.FromSeconds(0.55)))
             { EasingFunction = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseIn } };
             // Sortie : le cadre avance tres legerement vers vous pendant que tout s'efface, la ligne se replie.
@@ -210,6 +293,7 @@ namespace DanCI.BOQ.UI.Views
             {
                 Splash.Visibility = Visibility.Collapsed;
                 StopSplashEffects();
+                DashRail.Arm(true);
             };
             Splash.BeginAnimation(OpacityProperty, fade);
         }

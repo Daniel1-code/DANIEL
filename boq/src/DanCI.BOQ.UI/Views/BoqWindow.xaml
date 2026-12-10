@@ -1727,7 +1727,9 @@
                             -->
                             <!-- 0.188.0 : cartouche refait. Chaque case : libelle et pastille de couleur, chiffre en Bahnschrift SemiBold,
                                  jauge arrondie avec son pourcentage, filet de couleur qui apparait au survol. Memes donnees, meme clic. -->
-                            <v:HudFrame Margin="0,0,0,10" Padding="0" Cut="14" Sweep="True" ClipChild="True" Accent="#FF22E4FF" Accent2="#FF8B6CFF">
+                            <!-- 0.214.0 : chapitre 01 -->
+                            <v:ChapterDivider x:Name="DashChap1" Number="01" Title="Vue d'ensemble" Subtitle="Les chiffres clés du devis et votre bâtiment, niveau par niveau"/>
+                            <v:HudFrame x:Name="DashSecTiles" Margin="0,0,0,10" Padding="0" Cut="14" Sweep="True" ClipChild="True" Accent="#FF22E4FF" Accent2="#FF8B6CFF">
                             <ItemsControl ItemsSource="{Binding Tiles}" AlternationCount="100" Focusable="False">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><v:BalancedPanel MinItemWidth="190" MaxColumns="8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
@@ -1808,7 +1810,7 @@
                             <!-- VISITE GUIDEE (0.190.0) : un clic, et le tableau de bord presente chaque niveau a tour de role, du bas
                                  vers le haut, comme un diaporama de reunion. Le batiment 3D, la fiche et les 4 graphiques suivent.
                                  La phrase du niveau n'utilise que les chiffres de l'analyse. Affichage seulement. -->
-                            <v:HudFrame Padding="18,13,20,13" Margin="0,0,0,10" Cut="16" Sweep="True" Accent="#FF22E4FF" Accent2="#FF8B6CFF" Visibility="{Binding Scene.HasData, Converter={StaticResource BoolToVis}}">
+                            <v:HudFrame x:Name="DashSecTour" Padding="18,13,20,13" Margin="0,0,0,10" Cut="16" Sweep="True" Accent="#FF22E4FF" Accent2="#FF8B6CFF" Visibility="{Binding Scene.HasData, Converter={StaticResource BoolToVis}}">
                                 
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -2083,6 +2085,8 @@
 
                             <!-- METEO DU CHANTIER (0.167.0) : temps actuel, previsions a 7 jours et conseils travaux.
                                  Internet (Open-Meteo) seulement sur clic ; sans clic : ce que dit le journal de chantier. Rien n'est invente. -->
+                            <!-- 0.214.0 : chapitre 02 -->
+                            <v:ChapterDivider x:Name="DashChap2" Number="02" Title="Chantier" Subtitle="Météo du site, ce qui a changé depuis la dernière analyse, graphiques en direct"/>
                             <v:HudFrame x:Name="DashSecWeather" Margin="0,6,0,4" Visibility="{Binding Scene.HasData, Converter={StaticResource BoolToVis}}" Padding="14" Accent="#FF4DA3FF" Accent2="#FF8B6CFF">
                                 <StackPanel>
                                     <v:SectionTitle Title="Météo du chantier" Subtitle="Temps actuel, 7 prochains jours et conseils pour les travaux extérieurs" Accent="#FF4DA3FF" Icon="{x:Static vm:NavIcons.Diary}" Chip="Open-Meteo · sur demande"/>
@@ -2512,6 +2516,8 @@
                             </v:HudFrame>
 
                             <!-- EXTRAIT DU BOQ (0.123.0) : premieres lignes du bordereau avec leur origine -->
+                            <!-- 0.214.0 : chapitre 03 -->
+                            <v:ChapterDivider x:Name="DashChap3" Number="03" Title="Coûts" Subtitle="Le bordereau, l'origine des montants, les lots et les articles qui pèsent le plus"/>
                             <v:HudFrame x:Name="DashSecBoq" Margin="0,6,0,4" Padding="14" Accent="#FF38E0A0" Accent2="#FF8B6CFF">
                                 <StackPanel>
                                     <DockPanel>
@@ -8449,5 +8455,19 @@
             </Rectangle.Fill>
         </Rectangle>
     </Grid>
+    <!-- 0.214.0 : sortie de l'ecran d'ouverture en deux volets ; cette ligne de lumiere marque la jointure -->
+    <Rectangle x:Name="SplashSeam" Height="2" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
+        <Rectangle.Fill>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Color="#0022E4FF" Offset="0"/>
+                <GradientStop Color="#FF22E4FF" Offset="0.3"/>
+                <GradientStop Color="#FFF2FDFF" Offset="0.5"/>
+                <GradientStop Color="#FF8B6CFF" Offset="0.7"/>
+                <GradientStop Color="#008B6CFF" Offset="1"/>
+            </LinearGradientBrush>
+        </Rectangle.Fill>
+        <Rectangle.Effect><DropShadowEffect Color="#FF22E4FF" BlurRadius="22" ShadowDepth="0" Opacity="1"/></Rectangle.Effect>
+        <Rectangle.RenderTransform><ScaleTransform x:Name="SplashSeamScale" ScaleX="0.2"/></Rectangle.RenderTransform>
+    </Rectangle>
     </Grid>
 </Window>

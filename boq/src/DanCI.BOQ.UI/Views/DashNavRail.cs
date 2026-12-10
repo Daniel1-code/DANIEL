@@ -28,6 +28,8 @@ namespace DanCI.BOQ.UI.Views
             public Button Button;
             public TextBlock Code;
             public TextBlock Label;
+            public int Chapter;
+            public Border Separator;
         }
 
         private readonly List<Entry> entries = new List<Entry>();
@@ -43,6 +45,10 @@ namespace DanCI.BOQ.UI.Views
         private readonly Path diamond = new Path { Width = 9, Height = 9, Stretch = Stretch.Fill, Data = Geometry.Parse("M0.5,0 L1,0.5 0.5,1 0,0.5Z"), VerticalAlignment = VerticalAlignment.Center };
         private ScrollViewer scroll;
         private int active = -1;
+        // 0.214.0 : apparition des sections (balayage lumineux) et des chapitres, une fois chacun.
+        private readonly List<FrameworkElement> revealTargets = new List<FrameworkElement>();
+        private readonly HashSet<FrameworkElement> revealed = new HashSet<FrameworkElement>();
+        private bool armed;
         private bool navigating;
 
         public DashNavRail()
@@ -93,18 +99,25 @@ namespace DanCI.BOQ.UI.Views
         private static bool Calm => UiCalm.Active || !SystemParameters.ClientAreaAnimation;
 
         /// <summary>Relie le sommaire au defilement du tableau de bord et a ses sections (dans l'ordre).</summary>
-        public void Attach(ScrollViewer viewer, IEnumerable<(string Label, FrameworkElement Target)> sections)
+        public void Attach(ScrollViewer viewer, IEnumerable<(string Label, FrameworkElement Target, int Chapter)> sections)
         {
             scroll = viewer;
-            int n = 0;
-            foreach (var (label, target) in sections)
+            foreach (var (label, target, chapter) in sections)
             {
                 if (target == null) continue;
-                n++;
+                // 0.214.0 : un filet vertical separe les chapitres dans le sommaire.
+                Border sep = null;
+                if (entries.Count > 0 && entries[entries.Count - 1].Chapter != chapter)
+                {
+                    sep = new Border { Width = 1, Height = 16, Margin = new Thickness(6, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, Tag = "chapter" };
+                    items.Children.Add(sep);
+                }
                 var e = new Entry
                 {
                     Target = target,
-                    Code = new TextBlock { Text = n.ToString("00"), FontSize = 10, Margin = new Thickness(0, 1, 6, 0), VerticalAlignment = VerticalAlignment.Center },
+                    Chapter = chapter,
+                    Separator = sep,
+                    Code = new TextBlock { FontSize = 10, Margin = new Thickness(0, 1, 6, 0), VerticalAlignment = VerticalAlignment.Center },
                     Label = new TextBlock { Text = label, FontSize = 12, VerticalAlignment = VerticalAlignment.Center }
                 };
                 var content = new StackPanel { Orientation = Orientation.Horizontal };
@@ -120,9 +133,190 @@ namespace DanCI.BOQ.UI.Views
                 target.IsVisibleChanged += (s, a) => { Refresh(); };
                 items.Children.Add(e.Button);
                 entries.Add(e);
+                revealTargets.Add(target);
             }
-            viewer.ScrollChanged += (s, a) => { if (!navigating) Update(true); else UpdateProgress(); };
+            viewer.ScrollChanged += (s, a) => { if (!navigating) Update(true); else { UpdateProgress(); CheckReveal(); } };
             Refresh();
+        }
+
+        /// <summary>Autres elements qui apparaissent en entrant a l'ecran (chapitres, cartouche, visite guidee).</summary>
+        public void AddRevealTargets(params FrameworkElement[] targets)
+        {
+            foreach (FrameworkElement t in targets) if (t != null && !revealTargets.Contains(t)) revealTargets.Add(t);
+        }
+
+        /// <summary>
+        /// Active les apparitions (a la fermeture de l'ecran d'ouverture). Sans animation (style classique,
+        /// mode calme, animations reduites, autotest) : tout est affiche tout de suite.
+        /// </summary>
+        public void Arm(bool play)
+        {
+            try
+            {
+                if (armed) return;
+                armed = true;
+                if (!play || ThemeColors.IsClassic || Calm)
+                {
+                    foreach (FrameworkElement t in revealTargets)
+                    {
+                        revealed.Add(t);
+                        (t as ChapterDivider)?.Show();
+                    }
+                    return;
+                }
+                foreach (FrameworkElement t in revealTargets) (t as ChapterDivider)?.Prepare();
+                CheckReveal();
+            }
+            catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Apparitions du tableau de bord désactivées.", ex); }
+        }
+
+        /// <summary>Ce qui entre a l'ecran pour la premiere fois apparait, du haut vers le bas, a 0,14 s d'intervalle.</summary>
+        private void CheckReveal()
+        {
+            if (!armed || scroll == null || revealed.Count == revealTargets.Count) return;
+            try
+            {
+                double top0 = scroll.VerticalOffset, bottom0 = top0 + scroll.ViewportHeight - 30;
+                var due = new List<(FrameworkElement T, double Top)>();
+                foreach (FrameworkElement t in revealTargets)
+                {
+                    if (revealed.Contains(t) || !t.IsVisible) continue;
+                    double top = TopOf(t);
+                    if (double.IsNaN(top)) continue;
+                    if (top < bottom0 && top + t.ActualHeight > top0) due.Add((t, top));
+                }
+                int k = 0;
+                foreach (var d in due.OrderBy(x => x.Top))
+                {
+                    revealed.Add(d.T);
+                    double delay = 0.14 * k++;
+                    if (ThemeColors.IsClassic || Calm) { (d.T as ChapterDivider)?.Show(); continue; }
+                    if (d.T is ChapterDivider chapter)
+                    {
+                        if (delay <= 0) chapter.Play();
+                        else
+                        {
+                            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(delay) };
+                            timer.Tick += (s, a) => { timer.Stop(); chapter.Play(); };
+                            timer.Start();
+                        }
+                    }
+                    else ScanReveal(d.T, delay);
+                }
+            }
+            catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Apparition d'une section ignorée.", ex); }
+        }
+
+        /// <summary>
+        /// Une ligne de lumiere descend sur la section : au-dessus d'elle le contenu est entier, en dessous il
+        /// est encore presque transparent (0,7 s). A la fin, plus aucun masque : la section est intacte.
+        /// </summary>
+        private static void ScanReveal(FrameworkElement target, double delay)
+        {
+            AdornerLayer layer = null;
+            ScanAdorner ad = null;
+            try
+            {
+                var s1 = new GradientStop(Colors.White, 0);
+                var s2 = new GradientStop(Color.FromArgb(16, 255, 255, 255), 0.001);
+                var mask = new LinearGradientBrush
+                {
+                    StartPoint = new Point(0, 0), EndPoint = new Point(0, 1),
+                    GradientStops = { new GradientStop(Colors.White, 0), s1, s2, new GradientStop(Color.FromArgb(16, 255, 255, 255), 1) }
+                };
+                target.OpacityMask = mask;
+                layer = AdornerLayer.GetAdornerLayer(target);
+                if (layer != null)
+                {
+                    ad = new ScanAdorner(target);
+                    layer.Add(ad);
+                }
+                DateTime start = DateTime.Now.AddSeconds(delay);
+                const double ms = 700;
+                EventHandler tick = null;
+                AdornerLayer l = layer;
+                ScanAdorner a = ad;
+                tick = (s, e) =>
+                {
+                    try { Frame(); }
+                    catch (Exception ex)
+                    {
+                        CompositionTarget.Rendering -= tick;
+                        target.OpacityMask = null;
+                        try { if (a != null) l.Remove(a); } catch (Exception) { }
+                        DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Balayage d'apparition arrêté.", ex);
+                    }
+                };
+                void Frame()
+                {
+                    double t = (DateTime.Now - start).TotalMilliseconds / ms;
+                    if (t < 0) return;
+                    t = Math.Min(1, t);
+                    double k = 1 - Math.Pow(1 - t, 2);
+                    s1.Offset = k;
+                    s2.Offset = Math.Min(1, k + 0.03);
+                    if (a != null) { a.Progress = k; a.Fade = t < 0.8 ? 1 : (1 - t) / 0.2; a.InvalidateVisual(); }
+                    if (t >= 1)
+                    {
+                        CompositionTarget.Rendering -= tick;
+                        target.OpacityMask = null;
+                        if (a != null) l.Remove(a);
+                    }
+                }
+                CompositionTarget.Rendering += tick;
+            }
+            catch (Exception ex)
+            {
+                target.OpacityMask = null;
+                try { if (ad != null) layer.Remove(ad); } catch (Exception) { }
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Balayage d'apparition ignoré.", ex);
+            }
+        }
+
+        private sealed class ScanAdorner : Adorner
+        {
+            public double Progress;
+            public double Fade = 1;
+            private readonly Color acc;
+
+            public ScanAdorner(UIElement el) : base(el)
+            {
+                IsHitTestVisible = false;
+                acc = (el as FrameworkElement)?.TryFindResource("Fx.AccentColor") is Color c ? c : Color.FromRgb(0x00, 0xE5, 0xFF);
+            }
+
+            protected override void OnRender(DrawingContext dc)
+            {
+                Size s = AdornedElement.RenderSize;
+                if (s.Width < 10 || s.Height < 10 || Fade <= 0) return;
+                double y = Progress * s.Height;
+                byte f(double v) => (byte)Math.Max(0, Math.Min(255, v * Fade));
+                var band = new LinearGradientBrush(Color.FromArgb(0, acc.R, acc.G, acc.B), Color.FromArgb(f(70), acc.R, acc.G, acc.B), 90);
+                dc.DrawRectangle(band, null, new Rect(0, Math.Max(0, y - 34), s.Width, Math.Min(34, y)));
+                var pen = new Pen(new LinearGradientBrush
+                {
+                    StartPoint = new Point(0, 0), EndPoint = new Point(1, 0),
+                    GradientStops =
+                    {
+                        new GradientStop(Color.FromArgb(0, 0xE6, 0xFD, 0xFF), 0), new GradientStop(Color.FromArgb(f(255), 0xE6, 0xFD, 0xFF), 0.5),
+                        new GradientStop(Color.FromArgb(0, 0xE6, 0xFD, 0xFF), 1)
+                    }
+                }, 1.6);
+                dc.DrawLine(pen, new Point(0, y), new Point(s.Width, y));
+                var tip = new SolidColorBrush(Color.FromArgb(f(255), acc.R, acc.G, acc.B));
+                foreach (double x in new[] { 0.0, s.Width })
+                {
+                    var g = new StreamGeometry();
+                    using (var c = g.Open())
+                    {
+                        c.BeginFigure(new Point(x, y - 5), true, true);
+                        c.LineTo(new Point(x + 5, y), true, false);
+                        c.LineTo(new Point(x, y + 5), true, false);
+                        c.LineTo(new Point(x - 5, y), true, false);
+                    }
+                    dc.DrawGeometry(tip, null, g);
+                }
+            }
         }
 
         private static ControlTemplate FlatTemplate()
@@ -140,12 +334,15 @@ namespace DanCI.BOQ.UI.Views
 
         private void Refresh()
         {
-            int n = 0;
+            // Numeros par chapitre : 1.1, 1.2, 2.1… (les sections masquees ne comptent pas).
+            int chapter = int.MinValue, n = 0;
             foreach (Entry e in entries)
             {
                 bool shown = e.Target.IsVisible || e.Target.Visibility == Visibility.Visible && !IsLoaded;
                 e.Button.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
-                if (shown) e.Code.Text = (++n).ToString("00");
+                if (!shown) continue;
+                if (e.Chapter != chapter) { chapter = e.Chapter; n = 0; }
+                e.Code.Text = e.Chapter + "." + (++n);
             }
             Dispatcher.BeginInvoke(new Action(() => Update(false)), System.Windows.Threading.DispatcherPriority.Loaded);
         }
@@ -176,6 +373,7 @@ namespace DanCI.BOQ.UI.Views
                 if (scroll.ScrollableHeight > 0 && scroll.VerticalOffset >= scroll.ScrollableHeight - 2) idx = list.Count - 1;
                 SetActive(list, idx, animate);
                 UpdateProgress();
+                CheckReveal();
             }
             catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Sommaire du tableau de bord non mis à jour.", ex); }
         }
@@ -240,6 +438,8 @@ namespace DanCI.BOQ.UI.Views
             diamond.Effect = classic ? null : new System.Windows.Media.Effects.DropShadowEffect { Color = acc, BlurRadius = 8, ShadowDepth = 0, Opacity = 0.8 };
             foreach (object o in ((StackPanel)diamond.Parent).Children)
                 if (o is Border sep) sep.Background = new SolidColorBrush(Color.FromArgb(classic ? (byte)90 : (byte)70, acc.R, acc.G, acc.B));
+            foreach (object o in items.Children)
+                if (o is Border cs && "chapter".Equals(cs.Tag)) cs.Background = new SolidColorBrush(Color.FromArgb(classic ? (byte)110 : (byte)90, violet.R, violet.G, violet.B));
             capsule.Background = new SolidColorBrush(Color.FromArgb(classic ? (byte)22 : (byte)30, acc.R, acc.G, acc.B));
             capsule.BorderBrush = new SolidColorBrush(Color.FromArgb(classic ? (byte)90 : (byte)110, acc.R, acc.G, acc.B));
             capsule.BorderThickness = new Thickness(1);
