@@ -661,6 +661,11 @@
         -->
         <vm:TabIndexConverter x:Key="TabIs"/>
         <vm:StepConverter x:Key="Step"/>
+        <!--
+          0.217.0 : menu de gauche futuriste (affichage seulement). Tuile d'icone a coins coupes comme le ruban,
+          pictogramme lumineux sur fond nuit quand la page est ouverte, voile de couleur, barre qui respire,
+          equerres de visee et reflet qui passe une fois au clic. Aucun Effect lie : les halos sont des copies floues.
+        -->
         <Style x:Key="Fx.NavItem" TargetType="RadioButton">
             <Setter Property="GroupName" Value="DanciNav"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -672,16 +677,51 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
                         <Grid>
-                            <Border x:Name="bg" CornerRadius="8" Background="Transparent" Padding="7,4,8,4">
+                            <Border x:Name="bg" CornerRadius="3,10,3,10" Background="Transparent"/>
+                            <!-- Voile de la couleur de la page, qui s'efface vers la droite. -->
+                            <Border x:Name="wash" CornerRadius="3,10,3,10" Opacity="0" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}">
+                                <Border.OpacityMask>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#FF000000" Offset="0"/>
+                                        <GradientStop Color="#55000000" Offset="0.55"/>
+                                        <GradientStop Color="#00000000" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.OpacityMask>
+                            </Border>
+                            <!-- Reflet qui traverse la ligne une fois quand on ouvre la page. -->
+                            <Canvas ClipToBounds="True" IsHitTestVisible="False">
+                                <Rectangle x:Name="glint" Width="46" Height="60" Canvas.Top="-10" Opacity="0">
+                                    <Rectangle.Fill>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="#00FFFFFF" Offset="0"/>
+                                            <GradientStop Color="#38FFFFFF" Offset="0.5"/>
+                                            <GradientStop Color="#00FFFFFF" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Rectangle.Fill>
+                                    <Rectangle.RenderTransform><TransformGroup><SkewTransform AngleX="-20"/><TranslateTransform x:Name="glintX" X="-80"/></TransformGroup></Rectangle.RenderTransform>
+                                </Rectangle>
+                            </Canvas>
+                            <Border Padding="9,4,8,4" Background="Transparent">
                                 <DockPanel>
-                                    <!-- Tuile d'icone : teinte de la page, pleine quand la page est affichee. -->
                                     <Grid DockPanel.Dock="Left" Width="28" Height="28" Margin="0,0,10,0">
-                                        <Border x:Name="tile" CornerRadius="8" Opacity="0.16"
-                                                Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
-                                        <Border x:Name="tileEdge" CornerRadius="8" BorderThickness="1" Opacity="0.35"
-                                                BorderBrush="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
-                                        <Path x:Name="ico" Width="15" Height="15" Stretch="Uniform"
-                                              Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"
+                                        <Path x:Name="tileNight" Data="M6,0 L28,0 L28,22 L22,28 L0,28 L0,6 Z" Opacity="0">
+                                            <Path.Fill>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                    <GradientStop Color="#FF183062" Offset="0"/>
+                                                    <GradientStop Color="#FF060D20" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Path.Fill>
+                                        </Path>
+                                        <Path x:Name="tile" Data="M6,0 L28,0 L28,22 L22,28 L0,28 L0,6 Z" Opacity="0.15" Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
+                                        <Path x:Name="edgeGlow" Visibility="Collapsed" Data="M6,0 L28,0 L28,22 L22,28 L0,28 L0,6 Z" Opacity="0" Stroke="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}" StrokeThickness="2.2" IsHitTestVisible="False">
+                                            <Path.Effect><BlurEffect Radius="5"/></Path.Effect>
+                                        </Path>
+                                        <Path x:Name="tileEdge" Data="M6,0 L28,0 L28,22 L22,28 L0,28 L0,6 Z" Opacity="0.4" Stroke="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}" StrokeThickness="1"/>
+                                        <Path x:Name="icoGlow" Visibility="Collapsed" Width="15" Height="15" Stretch="Uniform" Opacity="0" Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}" IsHitTestVisible="False"
+                                              Data="{Binding Path=(vm:NavIcons.Icon), RelativeSource={RelativeSource TemplatedParent}}">
+                                            <Path.Effect><BlurEffect Radius="6"/></Path.Effect>
+                                        </Path>
+                                        <Path x:Name="ico" Width="15" Height="15" Stretch="Uniform" Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"
                                               Data="{Binding Path=(vm:NavIcons.Icon), RelativeSource={RelativeSource TemplatedParent}}" RenderTransformOrigin="0.5,0.5">
                                             <Path.RenderTransform><TransformGroup><ScaleTransform x:Name="icoScale"/><RotateTransform x:Name="icoTurn"/></TransformGroup></Path.RenderTransform>
                                         </Path>
@@ -689,17 +729,24 @@
                                     <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="False"/>
                                 </DockPanel>
                             </Border>
-                            <Border x:Name="bar" Width="3.5" HorizontalAlignment="Left" CornerRadius="2" Margin="0,8,0,8" Opacity="0"
-                                    Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
+                            <!-- Equerres de visee a droite (survol : discretes, page ouverte : nettes). -->
+                            <Path x:Name="brTop" Data="M0,0 L7,0 L7,7" Stroke="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}" StrokeThickness="1.2" Opacity="0"
+                                  HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,4,0" IsHitTestVisible="False"/>
+                            <Path x:Name="brBottom" Data="M7,0 L7,7 L0,7" Stroke="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}" StrokeThickness="1.2" Opacity="0"
+                                  HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,3" IsHitTestVisible="False"/>
+                            <!-- Barre de gauche et son halo qui respire. -->
+                            <Border x:Name="barGlow" Visibility="Collapsed" Width="5" HorizontalAlignment="Left" CornerRadius="2" Margin="-1,6,0,6" Opacity="0" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}" IsHitTestVisible="False">
+                                <Border.Effect><BlurEffect Radius="7"/></Border.Effect>
+                            </Border>
+                            <Border x:Name="bar" Width="3" HorizontalAlignment="Left" CornerRadius="0,2,2,0" Margin="0,8,0,8" Opacity="0" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <!-- 0.120.0 : l'icone grossit et pivote un peu au survol. -->
                                 <Trigger.EnterActions>
                                     <BeginStoryboard>
                                         <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="icoScale" Storyboard.TargetProperty="ScaleX" To="1.2" Duration="0:0:0.25"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.6"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                            <DoubleAnimation Storyboard.TargetName="icoScale" Storyboard.TargetProperty="ScaleY" To="1.2" Duration="0:0:0.25"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.6"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="icoScale" Storyboard.TargetProperty="ScaleX" To="1.18" Duration="0:0:0.25"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.6"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="icoScale" Storyboard.TargetProperty="ScaleY" To="1.18" Duration="0:0:0.25"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.6"/></DoubleAnimation.EasingFunction></DoubleAnimation>
                                             <DoubleAnimation Storyboard.TargetName="icoTurn" Storyboard.TargetProperty="Angle" To="-8" Duration="0:0:0.25"/>
                                         </Storyboard>
                                     </BeginStoryboard>
@@ -714,20 +761,41 @@
                                     </BeginStoryboard>
                                 </Trigger.ExitActions>
                                 <Setter TargetName="bg" Property="Background" Value="{DynamicResource Fx.Chic.Chip}"/>
-                                <Setter TargetName="tile" Property="Opacity" Value="0.3"/>
-                                <Setter TargetName="tileEdge" Property="Opacity" Value="0.7"/>
+                                <Setter TargetName="tile" Property="Opacity" Value="0.28"/>
+                                <Setter TargetName="tileEdge" Property="Opacity" Value="0.8"/>
+                                <Setter TargetName="brTop" Property="Opacity" Value="0.45"/>
+                                <Setter TargetName="brBottom" Property="Opacity" Value="0.45"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="glint" Storyboard.TargetProperty="Opacity" From="1" To="1" Duration="0:0:0.75"/>
+                                            <DoubleAnimation Storyboard.TargetName="glintX" Storyboard.TargetProperty="X" From="-80" To="300" Duration="0:0:0.75"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                    <BeginStoryboard x:Name="navBreath">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="barGlow" Storyboard.TargetProperty="Opacity" From="0.35" To="1" Duration="0:0:1.4" AutoReverse="True" RepeatBehavior="Forever"><DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <StopStoryboard BeginStoryboardName="navBreath"/>
+                                </Trigger.ExitActions>
                                 <Setter TargetName="bg" Property="Background" Value="{DynamicResource Fx.Chic.ChipOn}"/>
+                                <Setter TargetName="wash" Property="Opacity" Value="0.2"/>
                                 <Setter TargetName="bar" Property="Opacity" Value="1"/>
-                                <Setter TargetName="tile" Property="Opacity" Value="1"/>
-                                <Setter TargetName="tileEdge" Property="Opacity" Value="0"/>
-                                <Setter TargetName="ico" Property="Fill" Value="#FF0B1730"/>
-                                <Setter TargetName="tile" Property="Effect">
-                                    <Setter.Value>
-                                        <DropShadowEffect Color="#FF000814" BlurRadius="8" ShadowDepth="1.5" Opacity="0.45"/>
-                                    </Setter.Value>
-                                </Setter>
+                                <Setter TargetName="tileNight" Property="Opacity" Value="1"/>
+                                <Setter TargetName="tile" Property="Opacity" Value="0.22"/>
+                                <Setter TargetName="tileEdge" Property="Opacity" Value="1"/>
+                                <Setter TargetName="edgeGlow" Property="Opacity" Value="0.8"/>
+                                <Setter TargetName="edgeGlow" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="icoGlow" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="barGlow" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="icoGlow" Property="Opacity" Value="0.9"/>
+                                <Setter TargetName="brTop" Property="Opacity" Value="1"/>
+                                <Setter TargetName="brBottom" Property="Opacity" Value="1"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                                 <Setter Property="Foreground" Value="{DynamicResource Fx.Chic.Title}"/>
                             </Trigger>
@@ -740,7 +808,7 @@
         <Style x:Key="Fx.NavStep" TargetType="Border">
             <Setter Property="Width" Value="20"/>
             <Setter Property="Height" Value="20"/>
-            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="CornerRadius" Value="7,2,7,2"/>
             <Setter Property="Margin" Value="0,0,8,0"/>
             <Setter Property="BorderThickness" Value="1.5"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Label}"/>
@@ -755,6 +823,7 @@
         </Style>
         <Style x:Key="Fx.NavGroup" TargetType="StackPanel">
             <Setter Property="Orientation" Value="Horizontal"/>
+            <Setter Property="ClipToBounds" Value="True"/>
             <Setter Property="Margin" Value="6,14,0,4"/>
         </Style>
         <!-- Carte de la colonne de gauche (bibliotheque de prix, outils Revit). -->
@@ -1046,7 +1115,7 @@
                     <StackPanel x:Name="NavStack">
                         <!-- RECHERCHE D'ONGLET (0.120.0) : tapez « prix », « niveau »... ; Entrée ouvre le premier ; Ctrl+K y place le curseur. -->
                         <Grid Margin="2,10,2,0" ToolTip="Rechercher un onglet (Ctrl+K). Entrée ouvre le premier trouvé, Échap efface.">
-                            <Border x:Name="NavSearchFrame" CornerRadius="9" Background="{DynamicResource Fx.Field}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1"/>
+                            <Border x:Name="NavSearchFrame" CornerRadius="3,10,3,10" Background="{DynamicResource Fx.Field}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1"/>
                             <Path Width="13" Height="13" Stretch="Uniform" HorizontalAlignment="Left" Margin="11,0,0,0" Fill="{DynamicResource Fx.Muted}" IsHitTestVisible="False"
                                   Data="M10,3 A7,7 0 1 1 10,17 A7,7 0 1 1 10,3 Z M10,5.5 A4.5,4.5 0 1 0 10,14.5 A4.5,4.5 0 1 0 10,5.5 Z M14.6,16.2 L16.2,14.6 L21,19.4 L19.4,21 Z"/>
                             <TextBox x:Name="NavSearch" Style="{x:Null}" Height="32" Margin="30,0,52,0" Background="Transparent" BorderThickness="0" FontSize="12.5"

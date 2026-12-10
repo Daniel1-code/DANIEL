@@ -11,6 +11,7 @@ namespace DanCI.BOQ.UI.Views
         public BoqWindow(BoqWindowViewModel viewModel)
         {
             InitializeComponent();
+            DecorateNavGroups();
             ApplyTheme();
             // Apparence choisie (Parametres > Interface), mise a jour en direct.
             DanCI.BOQ.UI.Themes.ThemeColors.Attach(Resources);
@@ -877,6 +878,33 @@ namespace DanCI.BOQ.UI.Views
                 if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark) sb.Append(char.ToLowerInvariant(c));
             }
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// 0.217.0 (affichage seulement) : un trait de lumiere cyan vers violet prolonge chaque titre d'etape du
+        /// menu de gauche. Le trait est coupe au bord du panneau (le groupe coupe ce qui depasse).
+        /// </summary>
+        private void DecorateNavGroups()
+        {
+            try
+            {
+                var groupStyle = TryFindResource("Fx.NavGroup");
+                foreach (var child in NavStack.Children)
+                {
+                    if (!(child is System.Windows.Controls.StackPanel sp) || sp.Style != groupStyle) continue;
+                    var rule = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+                    rule.GradientStops.Add(new GradientStop(Color.FromArgb(0x90, 0x00, 0xE5, 0xFF), 0));
+                    rule.GradientStops.Add(new GradientStop(Color.FromArgb(0x50, 0x8B, 0x6C, 0xFF), 0.35));
+                    rule.GradientStops.Add(new GradientStop(Color.FromArgb(0x00, 0x8B, 0x6C, 0xFF), 0.8));
+                    rule.Freeze();
+                    sp.Children.Add(new System.Windows.Shapes.Rectangle
+                    {
+                        Width = 240, Height = 1, Fill = rule, Margin = new Thickness(10, 1, 0, 0),
+                        VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false
+                    });
+                }
+            }
+            catch { /* decoration seulement */ }
         }
 
         private void NavSearch_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
