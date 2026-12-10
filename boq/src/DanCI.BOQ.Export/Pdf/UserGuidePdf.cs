@@ -1555,6 +1555,8 @@ Note(col, "Disposition de l'onglet (version 0.75)",
                     new[] { "<projet>_BOQ.pdf", "Devis signé : page de garde, BOQ, BPU, descriptif, temps unitaires, sous-détail, hypothèses à valider, récapitulatifs, signatures, code de vérification, Gantt, suivi et situation de travaux." },
                     new[] { "<projet>_Devis.docx", "Devis Word modifiable : page de garde, note de méthode, BOQ, BPU, hypothèses à valider, récapitulatifs, totaux et montant en lettres, conditions de l'offre, visas et signatures." },
                     new[] { "<projet>_Planning_MSProject.xml", "Planning pour MS Project et Primavera P6." },
+                    new[] { "<projet>_PowerBI.xlsx", "Données pour Power BI : un tableau par feuille (lots, articles, niveaux, montants par niveau, éléments, pied de devis, anomalies). " +
+                            "Power BI Desktop : Accueil > Obtenir les données > Classeur Excel, cochez les tableaux « T_ », puis Charger. La feuille « Lisez-moi » donne les liens entre tableaux." },
                     new[] { "<projet>_BOQ_3D.html", "Maquette 3D interactive : s'ouvre d'un double-clic dans Chrome ou Edge, sans Internet ni Revit (voir ci-dessous)." },
                     new[] { "CSV bruts", "Lignes du BOQ et métré élément par élément, pour d'autres outils." });
                 H2(col, "La maquette 3D interactive");

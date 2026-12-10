@@ -186,11 +186,12 @@ namespace DanCI.BOQ.Tests
             {
                 ExportResult r = BoqExporter.ExportAll(Context(), dir, "test");
                 Assert.Empty(r.Errors);
-                Assert.Equal(6, r.Files.Count); // Excel, PDF, Word, planning MS Project, 2 CSV
+                Assert.Equal(7, r.Files.Count); // Excel, PDF, Word, planning MS Project, Power BI, 2 CSV
+                Assert.Single(r.Files, f => f.EndsWith("_PowerBI.xlsx"));
                 Assert.Single(r.Files, f => f.EndsWith("_Devis.docx"));
                 Assert.Single(r.Files, f => f.EndsWith("_Planning_MSProject.xml"));
                 Assert.All(r.Files, f => Assert.True(new FileInfo(f).Length > 0, f));
-                using (var wb = new XLWorkbook(r.Files.Single(f => f.EndsWith(".xlsx"))))
+                using (var wb = new XLWorkbook(r.Files.Single(f => f.EndsWith("_BOQ.xlsx"))))
                 {
                     Assert.Equal(22, wb.Worksheets.Count); // le fichier ecrit se relit (dont BOQ descriptif, temps unitaires, sous-detail)
                 }

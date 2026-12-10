@@ -18,7 +18,7 @@ namespace DanCI.BOQ.Export
         public List<string> Warnings { get; } = new List<string>();
     }
 
-    /// <summary>Maquette 3D + Excel + PDF + Word + CSV bruts. Un format en echec n'empeche pas les autres.</summary>
+    /// <summary>Maquette 3D + Excel + PDF + Word + Power BI + CSV bruts. Un format en echec n'empeche pas les autres.</summary>
     public static class BoqExporter
     {
         public static ExportResult ExportAll(ExportContext ctx, string folder, string stem)
@@ -55,6 +55,8 @@ namespace DanCI.BOQ.Export
             if (ctx.WorkPlan != null && ctx.WorkPlan.Tasks.Count > 0)
                 Try(result, basePath + "_Planning_MSProject.xml", p => DanCI.BOQ.Core.Planning.MsProjectXmlWriter.WriteFile(p, ctx.WorkPlan,
                     ctx.Configuration?.Planning, ctx.ProjectTitle, ctx.Boq.Currency.ToString()), "Planning MS Project");
+            // Donnees pour Power BI : tableaux Excel nommes, sans mise en forme ni formule.
+            Try(result, basePath + "_PowerBI.xlsx", p => PowerBiWorkbook.Write(ctx, p), "Power BI");
             // CSV bruts pour d'autres outils : virgule, point decimal.
             Try(result, basePath + "_BOQ_lignes_brut.csv", p => BoqLinesCsvWriter.WriteFile(p, ctx.Boq, CsvFormat.Invariant), "CSV lignes");
             Try(result, basePath + "_metre_brut.csv", p => QuantityCsvWriter.WriteFile(p, ctx.Quantities, CsvFormat.Invariant), "CSV métré");
