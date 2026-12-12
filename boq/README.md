@@ -4199,6 +4199,32 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.236.0 — Auto-contrôle du métré
+
+Nouveau bouton **Auto-contrôle** (onglet DanCI, panneau « Maquette & métré »). DanCI construit lui-même trois bâtiments d'essai aux dimensions connues dans des projets Revit vierges, jamais enregistrés :
+
+- une **maison** : murs en béton sur semelles filantes, une fenêtre, une cloison en maçonnerie avec une porte et un petit jour, et une dalle de toiture ;
+- un **petit immeuble R+2**, contrôlé niveau par niveau ;
+- un **parking métallique** : 6 poteaux et 7 poutres pris dans la bibliothèque de Revit, et un dallage.
+
+Ces bâtiments sont métrés avec la vraie chaîne de calcul de DanCI. Chaque quantité est ensuite comparée au calcul fait à la main ; la formule est écrite dans le rapport.
+
+Les tolérances sont :
+
+- 0,5 % sur les volumes de béton ;
+- 1 % sur les surfaces de maçonnerie ;
+- 5 % sur la masse d'acier ;
+- aucune sur les nombres d'éléments.
+
+En option, le projet ouvert est aussi contrôlé, en lecture seule :
+
+- il est analysé deux fois, et les deux métrés doivent être identiques ;
+- ses totaux sont recoupés avec ceux de Revit ;
+- ses ratios sont comparés aux fourchettes usuelles ;
+- la note de la charte de modélisation et les erreurs de l'audit sont reprises.
+
+Le résultat est un rapport HTML dans `Documents\DanCI\BOQ`, imprimable en PDF. Votre projet n'est jamais modifié.
+
 ### Nouveautés 0.235.0 — vos couleurs et votre police dans le ruban de Revit lui-même
 
 - **Réglages › Interface › Thème de Revit** (désactivé par défaut) : une case « Appliquer mes couleurs et ma police au ruban de Revit », puis, au choix et dans n'importe quelle couleur :

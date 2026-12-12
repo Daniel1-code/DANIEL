@@ -34,6 +34,8 @@ namespace DanCI.BOQ.Core.Model
         public const string Diagnostic = "M10,3 A7,7 0 0 1 10,17 A7,7 0 0 1 10,3 Z M10,5.5 A4.5,4.5 0 0 0 10,14.5 A4.5,4.5 0 0 0 10,5.5 Z M14.6,16 L16,14.6 L22,20.6 L20.6,22 Z M7.6,8.4 H12.4 V9.7 H7.6 Z M7.6,10.9 H12.4 V12.2 H7.6 Z";
         /// <summary>Autotest (0.176.0) : porte-documents coché.</summary>
         public const string Autotest = "M6,3 H9 V2 H15 V3 H18 A1,1 0 0 1 19,4 V21 A1,1 0 0 1 18,22 H6 A1,1 0 0 1 5,21 V4 A1,1 0 0 1 6,3 Z M7,5 V20 H17 V5 Z M10.6,15.6 L16.6,9.6 L15.2,8.2 L10.6,12.8 L8.4,10.6 L7,12 Z";
+        /// <summary>Auto-contrôle (0.236.0) : cube de maquette avec une coche.</summary>
+        public const string SelfCheck = "M12,1.8 L21,6.9 V17.1 L12,22.2 L3,17.1 V6.9 Z M12,4.1 L5,8.1 V15.9 L12,19.9 L19,15.9 V8.1 Z M7.9,12.2 L10.7,15 L16.3,9.4 L14.9,8 L10.7,12.2 L9.3,10.8 Z";
         /// <summary>À propos (0.176.0) : « i » dans un cercle.</summary>
         public const string Info = "M12,2 A10,10 0 0 1 12,22 A10,10 0 0 1 12,2 Z M12,4.5 A7.5,7.5 0 0 0 12,19.5 A7.5,7.5 0 0 0 12,4.5 Z M10.9,10.2 H13.1 V17.2 H10.9 Z M12,6.4 A1.35,1.35 0 1 1 11.99,6.4 Z";
         /// <summary>Carnet des pièces (0.223.0) : plan avec cloisons et une porte.</summary>
