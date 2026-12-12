@@ -44,13 +44,23 @@ namespace DanCI.BOQ.Addin.Resources
         /// 0.171.0 : icone d'un onglet de la fenetre : la meme forme que dans le menu de la fenetre (UiIcons, grille 24 x 24),
         /// en blanc sur une pastille arrondie de la couleur de l'onglet. Lisible sur le ruban clair comme sombre.
         /// </summary>
+        /// <summary>0.233.0 : couleur des pastilles choisie dans Reglages &gt; Interface (vide : couleur de chaque bouton).</summary>
+        public static string TileOverride { get; set; } = string.Empty;
+
+        /// <summary>0.233.0 : couleur du pictogramme choisie (vide : blanc, ou fonce sur une pastille choisie tres claire).</summary>
+        public static string GlyphOverride { get; set; } = string.Empty;
+
         public static BitmapSource CreateTabIcon(string pathData, string color, int size)
         {
             double s = size;
             var visual = new DrawingVisual();
             using (DrawingContext dc = visual.RenderOpen())
             {
-                var accent = (Color)ColorConverter.ConvertFromString(color);
+                string tileHex = string.IsNullOrEmpty(TileOverride) ? color : TileOverride;
+                string glyphHex = !string.IsNullOrEmpty(GlyphOverride) ? GlyphOverride
+                    : !string.IsNullOrEmpty(TileOverride) ? DanCI.BOQ.Core.Model.CustomColors.GlyphFor(TileOverride) : "#FFFFFF";
+                var accent = (Color)ColorConverter.ConvertFromString(tileHex);
+                var glyphBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(glyphHex));
                 var dark = Color.FromRgb((byte)(accent.R * 0.62), (byte)(accent.G * 0.62), (byte)(accent.B * 0.62));
                 var tile = new LinearGradientBrush(accent, dark, new Point(0, 0), new Point(1, 1));
                 double pad = s >= 32 ? 1 : 0.5, radius = s * 0.22;
@@ -69,7 +79,7 @@ namespace DanCI.BOQ.Addin.Resources
                 sg.Children.Add(new TranslateTransform(off, off + s / 32.0));
                 shadow.Transform = sg;
                 dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(0x50, 0, 0, 0)), null, shadow);
-                dc.DrawGeometry(Brushes.White, null, glyph);
+                dc.DrawGeometry(glyphBrush, null, glyph);
             }
             var bitmap = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
             bitmap.Render(visual);

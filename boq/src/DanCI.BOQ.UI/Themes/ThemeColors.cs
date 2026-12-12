@@ -36,6 +36,7 @@ namespace DanCI.BOQ.UI.Themes
                     {
                         settings = InterfaceSettings.Default();
                     }
+                    IconTint.Current.Color = settings.IconColor;
                 }
                 return settings;
             }
@@ -63,17 +64,37 @@ namespace DanCI.BOQ.UI.Themes
         /// <summary>Applique sans enregistrer (accent et police inchanges).</summary>
         public static void Preview(string background, string style) => Preview(background, style, Settings.Accent, Settings.Font);
 
-        /// <summary>Applique sans enregistrer : fond, style, accent, police.</summary>
+        /// <summary>Applique sans enregistrer : fond, style, accent, police (couleurs libres inchangees).</summary>
         public static void Preview(string background, string style, string accent, string font)
         {
+            InterfaceSettings s = Settings.Clone();
+            s.Background = background;
+            s.Style = style;
+            s.Accent = accent;
+            s.Font = font;
+            Preview(s);
+        }
+
+        /// <summary>0.233.0 : la couleur des icones a change (ruban DanCI a redessiner).</summary>
+        public static event EventHandler IconsChanged;
+
+        /// <summary>Applique sans enregistrer tous les reglages (fond, style, accent, police, couleurs libres).</summary>
+        public static void Preview(InterfaceSettings wanted)
+        {
             bool wasClassic = IsClassic;
+            string oldIcons = settings == null ? null : settings.IconColor + "|" + settings.GlyphColor;
             settings = new InterfaceSettings
             {
-                Background = BackgroundShades.Normalize(background) ?? InterfaceSettings.DefaultBackground,
-                Style = string.Equals(style, InterfaceSettings.Classic, StringComparison.OrdinalIgnoreCase) ? InterfaceSettings.Classic : InterfaceSettings.Futuristic,
-                Accent = AccentShades.Validate(accent) == null ? BackgroundShades.Normalize(accent) : InterfaceSettings.DefaultAccent,
-                Font = FontSet.Clean(font) ?? InterfaceSettings.DefaultFont
+                Background = BackgroundShades.Normalize(wanted.Background) ?? InterfaceSettings.DefaultBackground,
+                Style = string.Equals(wanted.Style, InterfaceSettings.Classic, StringComparison.OrdinalIgnoreCase) ? InterfaceSettings.Classic : InterfaceSettings.Futuristic,
+                Accent = AccentShades.Validate(wanted.Accent) == null ? BackgroundShades.Normalize(wanted.Accent) : InterfaceSettings.DefaultAccent,
+                Font = FontSet.Clean(wanted.Font) ?? InterfaceSettings.DefaultFont,
+                IconColor = CustomColors.Clean(wanted.IconColor),
+                GlyphColor = CustomColors.Clean(wanted.GlyphColor),
+                TextColor = CustomColors.Clean(wanted.TextColor),
+                TitleColor = CustomColors.Clean(wanted.TitleColor)
             };
+            IconTint.Current.Color = settings.IconColor;
             lock (targets)
             {
                 targets.RemoveAll(t => !t.Target.TryGetTarget(out _));
@@ -84,6 +105,7 @@ namespace DanCI.BOQ.UI.Themes
                 }
             }
             if (wasClassic != IsClassic) StyleChanged?.Invoke(null, EventArgs.Empty);
+            if (oldIcons != settings.IconColor + "|" + settings.GlyphColor) IconsChanged?.Invoke(null, EventArgs.Empty);
         }
 
         /// <summary>Enregistre (interface.json) et applique partout.</summary>
@@ -93,6 +115,13 @@ namespace DanCI.BOQ.UI.Themes
         public static void Save(string background, string style, string accent, string font)
         {
             Preview(background, style, accent, font);
+            InterfaceSettingsStore.Save(InterfaceSettingsStore.DefaultPath, settings);
+        }
+
+        /// <summary>Enregistre (interface.json) et applique partout tous les reglages.</summary>
+        public static void Save(InterfaceSettings wanted)
+        {
+            Preview(wanted);
             InterfaceSettingsStore.Save(InterfaceSettingsStore.DefaultPath, settings);
         }
 
@@ -161,6 +190,30 @@ namespace DanCI.BOQ.UI.Themes
             rd["Fx.Unclassified"] = Brush(ink.Unclassified);
             rd["Fx.Border"] = Brush(s.Line);
             WriteChic(rd, light: lightInk, accent);
+            WriteCustom(rd, s.Night);
+        }
+
+        /// <summary>
+        /// 0.233.0 : couleurs libres du texte et des titres, posees par-dessus le style. Les textes secondaires
+        /// (sous-titres, notes) sont la meme couleur, un peu fondue dans le fond.
+        /// </summary>
+        private static void WriteCustom(ResourceDictionary rd, string night)
+        {
+            string text = Settings.TextColor, title = Settings.TitleColor;
+            if (!string.IsNullOrEmpty(text))
+            {
+                rd["Fx.Text"] = Brush(text);
+                rd["Fx.Chic.Text"] = Brush(text);
+                rd["Fx.Muted"] = Brush(CustomColors.Mix(text, night, 0.32));
+                rd["Fx.Chic.Sub"] = Brush(CustomColors.Mix(text, night, 0.32));
+                rd["Fx.Chic.Note"] = Brush(CustomColors.Mix(text, night, 0.45));
+            }
+            if (!string.IsNullOrEmpty(title))
+            {
+                rd["Fx.Chic.Title"] = Brush(title);
+                rd["Fx.Chic.LevelText"] = Brush(title);
+                rd["Fx.Ink.Strong"] = Brush(title);
+            }
         }
 
         /// <summary>
@@ -220,6 +273,45 @@ namespace DanCI.BOQ.UI.Themes
             g.Freeze();
             return g;
         }
+    }
+
+    /// <summary>
+    /// 0.233.0 : couleur choisie pour les icones du menu, observable (les icones se recolorent tout de suite).
+    /// Vide : chaque page garde sa couleur d'origine.
+    /// </summary>
+    public sealed class IconTint : System.ComponentModel.INotifyPropertyChanged
+    {
+        private string color = string.Empty;
+
+        public static IconTint Current { get; } = new IconTint();
+
+        public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
+
+        public string Color
+        {
+            get => color;
+            set
+            {
+                string v = value ?? string.Empty;
+                if (v == color) return;
+                color = v;
+                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Color)));
+            }
+        }
+    }
+
+    /// <summary>Couleur d'une icone : celle choisie par l'utilisateur, sinon celle de la page (Tag), sinon cyan.</summary>
+    public sealed class IconTintConverter : IMultiValueConverter
+    {
+        public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+        {
+            string chosen = values.Length > 1 ? values[1] as string : null;
+            if (!string.IsNullOrEmpty(chosen)) return "#FF" + chosen.TrimStart('#');
+            object own = values.Length > 0 ? values[0] : null;
+            return own == null || own == DependencyProperty.UnsetValue ? "#FF00E5FF" : own;
+        }
+
+        public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
     }
 
     /// <summary>

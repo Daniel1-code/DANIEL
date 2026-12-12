@@ -4199,6 +4199,17 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.233.0 — couleurs des icônes, du ruban et des écritures à votre goût
+
+- **Réglages › Interface › Couleurs des icônes et des écritures** : quatre couleurs libres, **n'importe quelle couleur** (24 pastilles proposées ou un code `#RRGGBB` tapé à la main) :
+  - **Icônes** : pictogrammes du menu de gauche, tuile de la page ouverte et **pastilles des boutons DanCI du ruban de Revit** ;
+  - **Pictogrammes du ruban** : le dessin posé sur chaque pastille (blanc d'origine ; foncé automatiquement sur une pastille très claire) ;
+  - **Écritures** : texte courant de toutes les fenêtres DanCI (sous-titres et notes dans la même teinte, un peu fondue) ;
+  - **Titres** : titres des pages, des cartes et des niveaux.
+- Chaque choix s'applique et s'enregistre tout de suite (`interface.json`) ; « Origine » ou « Tout remettre aux couleurs d'origine » revient à l'affichage d'avant. Une couleur de texte peu lisible sur le fond est **signalée** (contraste < 3 : 1) mais appliquée quand même.
+- Le ruban DanCI est redessiné aussitôt ; si un bouton ne change pas, redémarrer Revit. **Le fond du ruban, les noms des boutons et la police de Revit appartiennent à Revit** (Options › Couleurs › Thème de l'interface). La police des fenêtres DanCI se choisit déjà sur la même page.
+- Affichage seulement : aucun calcul, aucun export (PDF, Word, Excel) et aucun modèle Revit ne change.
+
 ### Nouveautés 0.232.0 — Nomenclature Revit « DanCI — Coût par élément »
 
 - Le bouton « Écrire codes et prix dans le modèle » crée aussi la nomenclature **« DanCI — Coût par

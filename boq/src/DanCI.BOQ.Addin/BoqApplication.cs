@@ -96,8 +96,75 @@ namespace DanCI.BOQ.Addin
             return Result.Succeeded;
         }
 
+        /// <summary>0.233.0 : boutons DanCI du ruban avec leur icone et leur couleur d'origine (pour les redessiner).</summary>
+        private static readonly System.Collections.Generic.List<(RibbonItem Item, string Icon, string Color)> RibbonIcons =
+            new System.Collections.Generic.List<(RibbonItem, string, string)>();
+
+        private static void SetIcon(PushButton button, string icon, string color)
+        {
+            button.LargeImage = IconFactory.CreateTabIcon(icon, color, 32);
+            button.Image = IconFactory.CreateTabIcon(icon, color, 16);
+            Track(button, icon, color);
+        }
+
+        private static void Track(RibbonItem item, string icon, string color)
+        {
+            if (item != null) RibbonIcons.Add((item, icon, color));
+        }
+
+        /// <summary>Couleurs choisies dans Reglages &gt; Interface (pastilles et pictogrammes du ruban DanCI).</summary>
+        private static void LoadIconColors()
+        {
+            try
+            {
+                InterfaceSettings s = UI.Themes.ThemeColors.Settings;
+                IconFactory.TileOverride = s.IconColor ?? string.Empty;
+                IconFactory.GlyphOverride = s.GlyphColor ?? string.Empty;
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Warn("Couleurs des icônes non lues (couleurs d'origine) : " + ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// 0.233.0 : redessine les boutons DanCI du ruban avec les couleurs choisies. Affichage seulement ;
+        /// un echec est journalise (les nouvelles couleurs viendront au prochain demarrage de Revit).
+        /// </summary>
+        private static void RefreshRibbonIcons()
+        {
+            LoadIconColors();
+            int done = 0;
+            foreach (var r in RibbonIcons)
+            {
+                try
+                {
+                    if (r.Item is PushButton b)
+                    {
+                        b.LargeImage = IconFactory.CreateTabIcon(r.Icon, r.Color, 32);
+                        b.Image = IconFactory.CreateTabIcon(r.Icon, r.Color, 16);
+                        done++;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    BoqLog.Warn("Icône du ruban non redessinée (" + r.Item?.Name + ") : " + ex.Message);
+                }
+            }
+            BoqLog.Info("Ruban DanCI : " + done + " icône(s) redessinée(s) aux couleurs choisies.");
+        }
+
         private static void CreateRibbon(UIControlledApplication application)
         {
+            LoadIconColors();
+            try
+            {
+                UI.Themes.ThemeColors.IconsChanged += (s, e) => RefreshRibbonIcons();
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Warn("Mise à jour des icônes du ruban en direct indisponible : " + ex.Message);
+            }
             try
             {
                 application.CreateRibbonTab(TabName);
@@ -218,40 +285,37 @@ namespace DanCI.BOQ.Addin
             // 0.173.0 : le tableau de bord en premier, en grand, avec la meme icone et la meme couleur que dans le menu de la fenetre.
             if (!existing.Contains(dashboardData.Name) && panel.AddItem(dashboardData) is PushButton dashboardButton)
             {
-                dashboardButton.LargeImage = IconFactory.CreateTabIcon(UiIcons.Dashboard, "#FF00B8D4", 32);
-                dashboardButton.Image = IconFactory.CreateTabIcon(UiIcons.Dashboard, "#FF00B8D4", 16);
+                SetIcon(dashboardButton, UiIcons.Dashboard, "#FF00B8D4");
             }
             if (!existing.Contains(boqData.Name) && panel.AddItem(boqData) is PushButton boq)
             {
                 // 0.174.0 : icone du BOQ du menu de la fenetre, sur pastille verte (couleur de l'onglet BOQ)
-                boq.LargeImage = IconFactory.CreateTabIcon(UiIcons.Boq, "#FF12B886", 32);
-                boq.Image = IconFactory.CreateTabIcon(UiIcons.Boq, "#FF12B886", 16);
+                SetIcon(boq, UiIcons.Boq, "#FF12B886");
             }
             if (!existing.Contains(chartData.Name) && panel.AddItem(chartData) is PushButton chartButton)
             {
                 // 0.175.0 : nouvelle icone (barres en relief, pastille violette), meme style que les autres boutons
-                chartButton.LargeImage = IconFactory.CreateTabIcon(UiIcons.Chart3D, "#FF8B6CFF", 32);
-                chartButton.Image = IconFactory.CreateTabIcon(UiIcons.Chart3D, "#FF8B6CFF", 16);
+                SetIcon(chartButton, UiIcons.Chart3D, "#FF8B6CFF");
             }
             if (!existing.Contains(settingsData.Name) && panel.AddItem(settingsData) is PushButton settingsButton)
             {
-                settingsButton.LargeImage = IconFactory.CreateTabIcon(UiIcons.Settings, "#FFFF8A00", 32);   // 0.176.0 : nouveau style
-                settingsButton.Image = IconFactory.CreateTabIcon(UiIcons.Settings, "#FFFF8A00", 16);
+                // 0.176.0 : nouveau style
+                SetIcon(settingsButton, UiIcons.Settings, "#FFFF8A00");
             }
             if (!existing.Contains(diagnosticData.Name) && panel.AddItem(diagnosticData) is PushButton diagnostic)
             {
-                diagnostic.LargeImage = IconFactory.CreateTabIcon(UiIcons.Diagnostic, "#FF4DA3FF", 32);   // 0.176.0 : nouveau style
-                diagnostic.Image = IconFactory.CreateTabIcon(UiIcons.Diagnostic, "#FF4DA3FF", 16);
+                // 0.176.0 : nouveau style
+                SetIcon(diagnostic, UiIcons.Diagnostic, "#FF4DA3FF");
             }
             if (!existing.Contains(autotestData.Name) && panel.AddItem(autotestData) is PushButton autotest)
             {
-                autotest.LargeImage = IconFactory.CreateTabIcon(UiIcons.Autotest, "#FF5C7CFA", 32);   // 0.176.0 : nouveau style
-                autotest.Image = IconFactory.CreateTabIcon(UiIcons.Autotest, "#FF5C7CFA", 16);
+                // 0.176.0 : nouveau style
+                SetIcon(autotest, UiIcons.Autotest, "#FF5C7CFA");
             }
             if (!existing.Contains(aboutData.Name) && panel.AddItem(aboutData) is PushButton about)
             {
-                about.LargeImage = IconFactory.CreateTabIcon(UiIcons.Info, "#FF7A8AA6", 32);   // 0.176.0 : nouveau style
-                about.Image = IconFactory.CreateTabIcon(UiIcons.Info, "#FF7A8AA6", 16);
+                // 0.176.0 : nouveau style
+                SetIcon(about, UiIcons.Info, "#FF7A8AA6");
             }
 
             // 0.180.0 : guide illustre, a cote de « À propos ».
@@ -350,9 +414,16 @@ namespace DanCI.BOQ.Addin
                         })
                         .ToArray();
                     if (data.Length == 0) continue;
-                    if (!g.Stacked || data.Length == 1) { foreach (PushButtonData d in data) panel.AddItem(d); }
-                    else if (data.Length == 2) panel.AddStackedItems(data[0], data[1]);
-                    else panel.AddStackedItems(data[0], data[1], data[2]);
+                    var made = new System.Collections.Generic.List<RibbonItem>();
+                    if (!g.Stacked || data.Length == 1) { foreach (PushButtonData d in data) made.Add(panel.AddItem(d)); }
+                    else if (data.Length == 2) made.AddRange(panel.AddStackedItems(data[0], data[1]));
+                    else made.AddRange(panel.AddStackedItems(data[0], data[1], data[2]));
+                    // 0.233.0 : retenus pour etre redessines si l'utilisateur change la couleur des icones.
+                    foreach (RibbonItem item in made)
+                    {
+                        TabButton b = item == null ? null : g.Buttons.FirstOrDefault(x => "DanCI_BOQ_Tab_" + x.Key == item.Name);
+                        if (b != null) Track(item, b.Icon, b.Color);
+                    }
                 }
             }
             catch (Exception ex)

@@ -83,6 +83,86 @@ namespace DanCI.BOQ.UI.ViewModels
     /// Parametres > Interface : couleur de fond du logiciel (preference de l'utilisateur, tous projets).
     /// Changement visible tout de suite ; « Enregistrer » le garde pour les prochaines ouvertures.
     /// </summary>
+    /// <summary>Pastille d'une couleur libre proposee.</summary>
+    public sealed class ColorChip
+    {
+        public string Name { get; set; }
+        public string Color { get; set; }
+        public string Brush => "#FF" + Color.TrimStart('#');
+    }
+
+    /// <summary>
+    /// 0.233.0 : une couleur libre de l'interface (icones, pictogrammes du ruban, texte, titres) : n'importe quel
+    /// code #RRGGBB, ou vide pour les couleurs d'origine. Chaque choix s'applique et s'enregistre tout de suite.
+    /// </summary>
+    public sealed class ColorChoice : ObservableObject
+    {
+        private readonly Action changed;
+        private string value;
+
+        public ColorChoice(string title, string hint, string original, string value, Action changed)
+        {
+            Title = title;
+            Hint = hint;
+            Original = original;
+            this.value = value ?? string.Empty;
+            this.changed = changed;
+            Chips = CustomColors.Presets.Select(p => new ColorChip { Name = p.Name, Color = p.Color }).ToList();
+            PickCommand = new RelayCommand(p =>
+            {
+                if (p is ColorChip c)
+                {
+                    Value = c.Color;
+                    changed();
+                }
+            });
+            ApplyCommand = new RelayCommand(_ => changed());
+            ResetCommand = new RelayCommand(_ =>
+            {
+                Value = string.Empty;
+                changed();
+            });
+        }
+
+        public string Title { get; }
+        public string Hint { get; }
+        /// <summary>Ce que donne « couleurs d'origine ».</summary>
+        public string Original { get; }
+        public IReadOnlyList<ColorChip> Chips { get; }
+        public ICommand PickCommand { get; }
+        public ICommand ApplyCommand { get; }
+        public ICommand ResetCommand { get; }
+
+        /// <summary>Code saisi (#RRGGBB) ; vide = couleurs d'origine.</summary>
+        public string Value
+        {
+            get => value;
+            set
+            {
+                if (Set(ref this.value, value ?? string.Empty))
+                {
+                    Raise(nameof(SampleBrush));
+                    Raise(nameof(IsOriginal));
+                    Raise(nameof(State));
+                }
+            }
+        }
+
+        public bool IsOriginal => string.IsNullOrWhiteSpace(value);
+
+        public string State => IsOriginal ? Original : "Choisie : " + value;
+
+        /// <summary>Echantillon (transparent = couleurs d'origine ; gris si le code est illisible).</summary>
+        public string SampleBrush
+        {
+            get
+            {
+                if (IsOriginal) return "#00000000";
+                return CustomColors.TryClean(value, out string c) ? "#FF" + c.TrimStart('#') : "#FF3A3A3A";
+            }
+        }
+    }
+
     public sealed class InterfaceViewModel : ObservableObject
     {
         private string background;
@@ -97,6 +177,25 @@ namespace DanCI.BOQ.UI.ViewModels
             background = ThemeColors.Settings.Background;
             accent = ThemeColors.Settings.Accent ?? InterfaceSettings.DefaultAccent;
             font = ThemeColors.Settings.Font ?? InterfaceSettings.DefaultFont;
+            InterfaceSettings now = ThemeColors.Settings;
+            IconColor = new ColorChoice("Icônes",
+                "Pictogrammes du menu de gauche, tuile de la page ouverte et pastilles des boutons DanCI du ruban de Revit.",
+                "Couleurs d'origine : une couleur par page", now.IconColor, Save);
+            GlyphColor = new ColorChoice("Pictogrammes du ruban",
+                "Le dessin blanc posé sur chaque pastille du ruban DanCI de Revit.",
+                "Origine : blanc (foncé sur une pastille très claire)", now.GlyphColor, Save);
+            TextColor = new ColorChoice("Écritures",
+                "Texte courant de toutes les fenêtres DanCI. Les sous-titres et les notes prennent la même teinte, un peu fondue.",
+                "Origine : texte du style choisi", now.TextColor, Save);
+            TitleColor = new ColorChoice("Titres",
+                "Titres des pages, des cartes et des niveaux.",
+                "Origine : titres du style choisi", now.TitleColor, Save);
+            CustomColorChoices = new[] { IconColor, GlyphColor, TextColor, TitleColor };
+            ResetColorsCommand = new RelayCommand(_ =>
+            {
+                foreach (ColorChoice c in CustomColorChoices) c.Value = string.Empty;
+                Save();
+            });
             AccentSwatches = AccentShades.Presets.Select(p => new AccentSwatch { Name = p.Name, Color = p.Color }).ToList();
             ThemeCards = AccentShades.Themes.Select(t => new ThemeCard { Name = t.Name, Description = t.Description, Background = t.Background, Accent = t.Accent }).ToList();
             FontChoices = BuildFontChoices();
@@ -145,6 +244,17 @@ namespace DanCI.BOQ.UI.ViewModels
                 Save();
             });
         }
+
+        public ColorChoice IconColor { get; }
+        public ColorChoice GlyphColor { get; }
+        public ColorChoice TextColor { get; }
+        public ColorChoice TitleColor { get; }
+
+        /// <summary>0.233.0 : les quatre couleurs libres, dans l'ordre de la page.</summary>
+        public IReadOnlyList<ColorChoice> CustomColorChoices { get; }
+
+        /// <summary>Remet icones, pictogrammes, texte et titres aux couleurs d'origine.</summary>
+        public ICommand ResetColorsCommand { get; }
 
         public IReadOnlyList<BackgroundSwatch> Swatches { get; }
         public IReadOnlyList<AccentSwatch> AccentSwatches { get; }
@@ -314,13 +424,63 @@ namespace DanCI.BOQ.UI.ViewModels
                 Report(accentProblem, true);
                 return false;
             }
+            if (CustomColorChoices != null)
+            {
+                foreach (ColorChoice c in CustomColorChoices)
+                {
+                    if (!CustomColors.TryClean(c.Value, out string clean))
+                    {
+                        Report(c.Title + " : « " + c.Value + " » n'est pas un code couleur. Format #RRGGBB, ex. #FF8A00 (ou laissez vide pour les couleurs d'origine).", true);
+                        return false;
+                    }
+                    c.Value = clean;
+                }
+            }
             Background = BackgroundShades.Normalize(background);
             Accent = BackgroundShades.Normalize(accent);
-            ThemeColors.Preview(background, style, accent, font);
+            ThemeColors.Preview(Wanted());
             Report(IsClassic
                 ? "Style classique appliqué (fond clair, contrôles Windows). Le tableau de bord et le panneau Diagramme restent sombres."
                 : "Aperçu appliqué. Cliquez « Enregistrer » pour garder ce fond aux prochaines ouvertures.", false);
             return true;
+        }
+
+        /// <summary>Reglages tels que saisis sur la page.</summary>
+        private InterfaceSettings Wanted()
+        {
+            InterfaceSettings s = ThemeColors.Settings.Clone();
+            s.Background = background;
+            s.Style = style;
+            s.Accent = accent;
+            s.Font = font;
+            if (CustomColorChoices != null)
+            {
+                s.IconColor = IconColor.Value;
+                s.GlyphColor = GlyphColor.Value;
+                s.TextColor = TextColor.Value;
+                s.TitleColor = TitleColor.Value;
+            }
+            return s;
+        }
+
+        /// <summary>Avertissements de lisibilite des couleurs libres (texte, titres) sur le fond en cours.</summary>
+        private string ReadabilityWarnings()
+        {
+            if (CustomColorChoices == null) return string.Empty;
+            string night = ThemeColors.Shades.Night;
+            var notes = new List<string>();
+            string a = CustomColors.Readability("La couleur des écritures", TextColor.Value, night);
+            string b = CustomColors.Readability("La couleur des titres", TitleColor.Value, night);
+            if (a != null) notes.Add(a);
+            if (b != null) notes.Add(b);
+            return notes.Count == 0 ? string.Empty : " ATTENTION : " + string.Join(" ", notes);
+        }
+
+        private string ColorsSummary()
+        {
+            if (CustomColorChoices == null || CustomColorChoices.All(c => c.IsOriginal)) return string.Empty;
+            return " Couleurs libres : " + string.Join(", ", CustomColorChoices.Where(c => !c.IsOriginal).Select(c => c.Title.ToLowerInvariant() + " " + c.Value)) +
+                   (IconColor.IsOriginal && GlyphColor.IsOriginal ? "." : ". Ruban de Revit : les boutons DanCI sont redessinés tout de suite ; s'ils ne changent pas, redémarrez Revit.");
         }
 
         private void Save()
@@ -328,10 +488,11 @@ namespace DanCI.BOQ.UI.ViewModels
             if (!Preview()) return;
             try
             {
-                ThemeColors.Save(background, style, accent, font);
-                Report(IsClassic
+                ThemeColors.Save(Wanted());
+                string warn = ReadabilityWarnings();
+                Report((IsClassic
                     ? "Style classique enregistré (fond clair, comme les premières versions) : toutes les fenêtres DanCI BOQ, tous vos projets. Le tableau de bord et le panneau Diagramme restent sombres. Les couleurs des statuts et des lots déjà affichés s'ajustent à la prochaine ouverture de la fenêtre."
-                    : "Style futuriste enregistré : fond " + background + ", accent " + accent + ", police " + font + ". Toutes les fenêtres DanCI BOQ, tous vos projets.", false);
+                    : "Style futuriste enregistré : fond " + background + ", accent " + accent + ", police " + font + ". Toutes les fenêtres DanCI BOQ, tous vos projets.") + ColorsSummary() + warn, warn.Length > 0);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {

@@ -667,6 +667,7 @@
           les index des onglets ne changent pas.
         -->
         <vm:TabIndexConverter x:Key="TabIs"/>
+        <th:IconTintConverter x:Key="IconTint"/>
         <vm:StepConverter x:Key="Step"/>
         <!--
           0.217.0 : menu de gauche futuriste (affichage seulement). Tuile d'icone a coins coupes comme le ruban,
@@ -683,10 +684,12 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Grid>
+                        <Grid x:Name="navRoot">
+                            <!-- 0.233.0 : couleur de la page, ou celle choisie pour les icones (Reglages > Interface). -->
+                            <Grid.Tag><MultiBinding Converter="{StaticResource IconTint}"><Binding Path="Tag" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="Color" Source="{x:Static th:IconTint.Current}"/></MultiBinding></Grid.Tag>
                             <Border x:Name="bg" CornerRadius="3,10,3,10" Background="Transparent"/>
                             <!-- Voile de la couleur de la page, qui s'efface vers la droite. -->
-                            <Border x:Name="wash" CornerRadius="3,10,3,10" Opacity="0" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}">
+                            <Border x:Name="wash" CornerRadius="3,10,3,10" Opacity="0" Background="{Binding Tag, ElementName=navRoot}">
                                 <Border.OpacityMask>
                                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                         <GradientStop Color="#FF000000" Offset="0"/>
@@ -719,16 +722,16 @@
                                                 </LinearGradientBrush>
                                             </Path.Fill>
                                         </Path>
-                                        <Path x:Name="tile" Data="M6,0 L28,0 L28,22 L22,28 L0,28 L0,6 Z" Opacity="0.15" Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
-                                        <Path x:Name="edgeGlow" Visibility="Collapsed" Data="M6,0 L28,0 L28,22 L22,28 L0,28 L0,6 Z" Opacity="0" Stroke="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}" StrokeThickness="2.2" IsHitTestVisible="False">
+                                        <Path x:Name="tile" Data="M6,0 L28,0 L28,22 L22,28 L0,28 L0,6 Z" Opacity="0.15" Fill="{Binding Tag, ElementName=navRoot}"/>
+                                        <Path x:Name="edgeGlow" Visibility="Collapsed" Data="M6,0 L28,0 L28,22 L22,28 L0,28 L0,6 Z" Opacity="0" Stroke="{Binding Tag, ElementName=navRoot}" StrokeThickness="2.2" IsHitTestVisible="False">
                                             <Path.Effect><BlurEffect Radius="5"/></Path.Effect>
                                         </Path>
-                                        <Path x:Name="tileEdge" Data="M6,0 L28,0 L28,22 L22,28 L0,28 L0,6 Z" Opacity="0.4" Stroke="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}" StrokeThickness="1"/>
-                                        <Path x:Name="icoGlow" Visibility="Collapsed" Width="15" Height="15" Stretch="Uniform" Opacity="0" Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}" IsHitTestVisible="False"
+                                        <Path x:Name="tileEdge" Data="M6,0 L28,0 L28,22 L22,28 L0,28 L0,6 Z" Opacity="0.4" Stroke="{Binding Tag, ElementName=navRoot}" StrokeThickness="1"/>
+                                        <Path x:Name="icoGlow" Visibility="Collapsed" Width="15" Height="15" Stretch="Uniform" Opacity="0" Fill="{Binding Tag, ElementName=navRoot}" IsHitTestVisible="False"
                                               Data="{Binding Path=(vm:NavIcons.Icon), RelativeSource={RelativeSource TemplatedParent}}">
                                             <Path.Effect><BlurEffect Radius="6"/></Path.Effect>
                                         </Path>
-                                        <Path x:Name="ico" Width="15" Height="15" Stretch="Uniform" Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"
+                                        <Path x:Name="ico" Width="15" Height="15" Stretch="Uniform" Fill="{Binding Tag, ElementName=navRoot}"
                                               Data="{Binding Path=(vm:NavIcons.Icon), RelativeSource={RelativeSource TemplatedParent}}" RenderTransformOrigin="0.5,0.5">
                                             <Path.RenderTransform><TransformGroup><ScaleTransform x:Name="icoScale"/><RotateTransform x:Name="icoTurn"/></TransformGroup></Path.RenderTransform>
                                         </Path>
@@ -737,15 +740,15 @@
                                 </DockPanel>
                             </Border>
                             <!-- Equerres de visee a droite (survol : discretes, page ouverte : nettes). -->
-                            <Path x:Name="brTop" Data="M0,0 L7,0 L7,7" Stroke="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}" StrokeThickness="1.2" Opacity="0"
+                            <Path x:Name="brTop" Data="M0,0 L7,0 L7,7" Stroke="{Binding Tag, ElementName=navRoot}" StrokeThickness="1.2" Opacity="0"
                                   HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,4,0" IsHitTestVisible="False"/>
-                            <Path x:Name="brBottom" Data="M7,0 L7,7 L0,7" Stroke="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}" StrokeThickness="1.2" Opacity="0"
+                            <Path x:Name="brBottom" Data="M7,0 L7,7 L0,7" Stroke="{Binding Tag, ElementName=navRoot}" StrokeThickness="1.2" Opacity="0"
                                   HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,3" IsHitTestVisible="False"/>
                             <!-- Barre de gauche et son halo qui respire. -->
-                            <Border x:Name="barGlow" Visibility="Collapsed" Width="5" HorizontalAlignment="Left" CornerRadius="2" Margin="-1,6,0,6" Opacity="0" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}" IsHitTestVisible="False">
+                            <Border x:Name="barGlow" Visibility="Collapsed" Width="5" HorizontalAlignment="Left" CornerRadius="2" Margin="-1,6,0,6" Opacity="0" Background="{Binding Tag, ElementName=navRoot}" IsHitTestVisible="False">
                                 <Border.Effect><BlurEffect Radius="7"/></Border.Effect>
                             </Border>
-                            <Border x:Name="bar" Width="3" HorizontalAlignment="Left" CornerRadius="0,2,2,0" Margin="0,8,0,8" Opacity="0" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=#FF00E5FF}"/>
+                            <Border x:Name="bar" Width="3" HorizontalAlignment="Left" CornerRadius="0,2,2,0" Margin="0,8,0,8" Opacity="0" Background="{Binding Tag, ElementName=navRoot}"/>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -1440,13 +1443,15 @@
                 <Border DockPanel.Dock="Top" Background="{DynamicResource Fx.Chic.Hero}" BorderBrush="{DynamicResource Fx.Line}" BorderThickness="1" CornerRadius="8" Padding="14,9" Margin="0,0,0,6">
                     <DockPanel>
                         <!-- Tuile de la page (0.120.0) : couleur de la page, halo qui respire, reflet ; se retourne au changement de page. -->
-                        <Grid DockPanel.Dock="Left" Width="46" Height="46" Margin="0,0,14,0" VerticalAlignment="Center">
-                            <Border CornerRadius="16" BorderThickness="1" BorderBrush="{Binding PageAccent}" Margin="-4" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                        <Grid x:Name="PageTileHost" DockPanel.Dock="Left" Width="46" Height="46" Margin="0,0,14,0" VerticalAlignment="Center">
+                            <!-- 0.233.0 : couleur de la page, ou celle choisie pour les icones (Reglages > Interface). -->
+                            <Grid.Tag><MultiBinding Converter="{StaticResource IconTint}"><Binding Path="PageAccent"/><Binding Path="Color" Source="{x:Static th:IconTint.Current}"/></MultiBinding></Grid.Tag>
+                            <Border CornerRadius="16" BorderThickness="1" BorderBrush="{Binding Tag, ElementName=PageTileHost}" Margin="-4" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
                                 <Border.RenderTransform><ScaleTransform x:Name="PageHaloScale"/></Border.RenderTransform>
                             </Border>
                             <Grid x:Name="PageTile" RenderTransformOrigin="0.5,0.5">
                                 <Grid.RenderTransform><ScaleTransform x:Name="PageTileFlip"/></Grid.RenderTransform>
-                                <Border CornerRadius="13" Background="{Binding PageAccent}">
+                                <Border CornerRadius="13" Background="{Binding Tag, ElementName=PageTileHost}">
                                     <Border.Effect>
                                         <DropShadowEffect Color="{Binding PageAccent}" BlurRadius="22" ShadowDepth="0" Opacity="0.55"/>
                                     </Border.Effect>
@@ -5954,6 +5959,72 @@
                                         <Button Content="Essayer" Command="{Binding PreviewCommand}" Margin="10,0,0,0"/>
                                         <Button Content="Enregistrer" Command="{Binding SaveCommand}" Tag="primary"/>
                                     </WrapPanel>
+
+                                    <!-- 0.233.0 : couleurs libres (icones, pictogrammes du ruban, ecritures, titres). Affichage seulement. -->
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                        <Border Width="3" Height="18" CornerRadius="1.5" Background="#FFFF5CA8" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Couleurs des icônes et des écritures" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock Foreground="{DynamicResource Fx.Chic.Sub}" TextWrapping="Wrap" Margin="13,0,0,12" FontSize="11.5"
+                                               Text="N'importe quelle couleur : cliquez une pastille, ou tapez un code #RRGGBB puis « Appliquer ». Le choix s'applique et s'enregistre tout de suite. « Origine » redonne les couleurs d'avant. Le PDF, Word et Excel ne changent pas."/>
+                                    <ItemsControl ItemsSource="{Binding CustomColorChoices}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="12" Padding="14,11" Margin="0,0,0,8" Background="{DynamicResource Fx.Chic.Card}" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="190"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Margin="0,0,14,0">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <Grid Width="26" Height="26" Margin="0,0,9,0" VerticalAlignment="Center">
+                                                                    <!-- Damier discret = couleurs d'origine (pas de couleur imposee). -->
+                                                                    <Border CornerRadius="7" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Sub}">
+                                                                        <Border.Background>
+                                                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                                <GradientStop Color="#FF00E5FF" Offset="0"/>
+                                                                                <GradientStop Color="#FFFFC233" Offset="0.5"/>
+                                                                                <GradientStop Color="#FFFF5CA8" Offset="1"/>
+                                                                            </LinearGradientBrush>
+                                                                        </Border.Background>
+                                                                    </Border>
+                                                                    <Border CornerRadius="7" Background="{Binding SampleBrush}" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Sub}"/>
+                                                                </Grid>
+                                                                <TextBlock Text="{Binding Title}" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="14" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding State}" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Label}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                                            <TextBlock Text="{Binding Hint}" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1">
+                                                            <ItemsControl ItemsSource="{Binding Chips}">
+                                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <Button Style="{StaticResource Hit}" Margin="0,0,5,5" ToolTip="{Binding Name}" Cursor="Hand"
+                                                                                Command="{Binding DataContext.PickCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                                                            <Border Width="22" Height="22" CornerRadius="11" Background="{Binding Brush}" BorderThickness="1" BorderBrush="#40FFFFFF"/>
+                                                                        </Button>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                            <WrapPanel Margin="0,4,0,0">
+                                                                <TextBox Width="110" FontFamily="Consolas" FontSize="13" VerticalAlignment="Center" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                                                         ToolTip="N'importe quelle couleur au format #RRGGBB, ex. #FF8A00. Vide = couleurs d'origine."/>
+                                                                <Button Content="Appliquer" Command="{Binding ApplyCommand}" Margin="8,0,0,0" Tag="primary"/>
+                                                                <Button Content="Origine" Command="{Binding ResetCommand}" Margin="6,0,0,0"/>
+                                                            </WrapPanel>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <WrapPanel Margin="0,2,0,6">
+                                        <Button Content="Tout remettre aux couleurs d'origine" Command="{Binding ResetColorsCommand}"/>
+                                    </WrapPanel>
+                                    <TextBlock Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,0,0,22" FontSize="10.5"
+                                               Text="Ruban de Revit : DanCI redessine ses propres boutons (pastille et pictogramme). Le fond du ruban, les noms des boutons et la police de Revit appartiennent à Revit : ils suivent son thème (Options &gt; Couleurs &gt; Thème de l'interface : clair ou sombre). Si un bouton ne change pas tout de suite, redémarrez Revit."/>
 
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
                                         <Border Width="3" Height="18" CornerRadius="1.5" Background="#FFFFC233" Margin="0,0,10,0" VerticalAlignment="Center"/>

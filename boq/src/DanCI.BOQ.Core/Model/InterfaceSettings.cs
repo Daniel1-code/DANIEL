@@ -36,7 +36,108 @@ namespace DanCI.BOQ.Core.Model
         /// <summary>0.207.0 : police de l'interface (nom d'une police installee). Defaut : Bahnschrift.</summary>
         public string Font { get; set; } = DefaultFont;
 
+        /// <summary>0.233.0 : couleur des icones (menu de la fenetre et pastilles du ruban DanCI). Vide : couleurs d'origine, une par page.</summary>
+        public string IconColor { get; set; } = string.Empty;
+
+        /// <summary>0.233.0 : couleur du pictogramme dessine sur les pastilles du ruban. Vide : blanc (ou fonce sur une pastille tres claire).</summary>
+        public string GlyphColor { get; set; } = string.Empty;
+
+        /// <summary>0.233.0 : couleur du texte courant. Vide : texte d'origine du style.</summary>
+        public string TextColor { get; set; } = string.Empty;
+
+        /// <summary>0.233.0 : couleur des titres. Vide : titres d'origine du style.</summary>
+        public string TitleColor { get; set; } = string.Empty;
+
         public static InterfaceSettings Default() => new InterfaceSettings();
+
+        /// <summary>Copie independante (apercu sans toucher aux reglages en cours).</summary>
+        public InterfaceSettings Clone() => (InterfaceSettings)MemberwiseClone();
+    }
+
+    /// <summary>Couleur libre proposee (icones, textes, titres).</summary>
+    public sealed class ColorPreset
+    {
+        public ColorPreset(string name, string color)
+        {
+            Name = name;
+            Color = color;
+        }
+
+        public string Name { get; }
+        public string Color { get; }
+    }
+
+    /// <summary>
+    /// 0.233.0 : couleurs libres de l'interface (icones, pictogrammes du ruban, textes, titres). Toutes les teintes
+    /// sont acceptees ; une couleur peu lisible sur le fond choisi est seulement signalee. Calcul pur.
+    /// </summary>
+    public static class CustomColors
+    {
+        /// <summary>Contraste minimal conseille (texte sur fond) ; en dessous, un avertissement est donne.</summary>
+        public const double MinContrast = 3.0;
+
+        public static IReadOnlyList<ColorPreset> Presets { get; } = new[]
+        {
+            new ColorPreset("Blanc", "#FFFFFF"), new ColorPreset("Gris clair", "#C8D0DC"), new ColorPreset("Gris", "#7A8494"), new ColorPreset("Noir", "#000000"),
+            new ColorPreset("Cyan", "#00E5FF"), new ColorPreset("Bleu ciel", "#5CC8FF"), new ColorPreset("Bleu", "#2B79D8"), new ColorPreset("Bleu nuit", "#0E2A55"),
+            new ColorPreset("Turquoise", "#2DD4BF"), new ColorPreset("Émeraude", "#21E6A1"), new ColorPreset("Vert", "#1E9E52"), new ColorPreset("Lime", "#A6FF3D"),
+            new ColorPreset("Jaune", "#FFE14D"), new ColorPreset("Or", "#FFC233"), new ColorPreset("Orange", "#FF8A00"), new ColorPreset("Brique", "#E8590C"),
+            new ColorPreset("Rouge", "#FF4D6D"), new ColorPreset("Corail", "#FF6B8B"), new ColorPreset("Rose", "#FF5CA8"), new ColorPreset("Magenta", "#FF4FD8"),
+            new ColorPreset("Violet", "#B388FF"), new ColorPreset("Indigo", "#5C7CFA"), new ColorPreset("Brun", "#8B5A2B"), new ColorPreset("Beige", "#E8D9B5"),
+        };
+
+        /// <summary>
+        /// Couleur saisie remise en forme : « » pour les couleurs d'origine (vide ou espaces), « #RRGGBB » sinon.
+        /// Faux si le texte n'est pas une couleur lisible (#RRGGBB, RRGGBB, #RGB).
+        /// </summary>
+        public static bool TryClean(string input, out string clean)
+        {
+            clean = string.Empty;
+            if (string.IsNullOrWhiteSpace(input)) return true;
+            string t = input.Trim().TrimStart('#');
+            if (t.Length == 3) t = new string(new[] { t[0], t[0], t[1], t[1], t[2], t[2] });
+            if (t.Length == 8) t = t.Substring(2);
+            if (t.Length != 6 || !int.TryParse(t, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _)) return false;
+            clean = "#" + t.ToUpperInvariant();
+            return true;
+        }
+
+        /// <summary>Couleur propre, ou « » (origine) si elle est vide ou illisible.</summary>
+        public static string Clean(string input) => TryClean(input, out string c) ? c : string.Empty;
+
+        /// <summary>Melange de deux couleurs #RRGGBB : f = 0 donne a, f = 1 donne b.</summary>
+        public static string Mix(string a, string b, double f)
+        {
+            if (!BackgroundShades.TryParse(a, out byte r1, out byte g1, out byte b1)) return a;
+            if (!BackgroundShades.TryParse(b, out byte r2, out byte g2, out byte b2)) return a;
+            byte M(byte x, byte y) => (byte)Math.Round(x + (y - x) * f);
+            return "#" + M(r1, r2).ToString("X2") + M(g1, g2).ToString("X2") + M(b1, b2).ToString("X2");
+        }
+
+        /// <summary>Rapport de contraste (1 a 21) entre deux couleurs #RRGGBB.</summary>
+        public static double Contrast(string a, string b)
+        {
+            if (!BackgroundShades.TryParse(a, out byte r1, out byte g1, out byte b1) || !BackgroundShades.TryParse(b, out byte r2, out byte g2, out byte b2)) return 21;
+            double l1 = BackgroundShades.Luminance(r1, g1, b1), l2 = BackgroundShades.Luminance(r2, g2, b2);
+            return (Math.Max(l1, l2) + 0.05) / (Math.Min(l1, l2) + 0.05);
+        }
+
+        /// <summary>Pictogramme lisible sur une pastille : blanc, ou presque noir si la pastille est tres claire.</summary>
+        public static string GlyphFor(string tile)
+        {
+            if (!BackgroundShades.TryParse(tile, out byte r, out byte g, out byte b)) return "#FFFFFF";
+            return BackgroundShades.Luminance(r, g, b) > 0.55 ? "#1A1A1A" : "#FFFFFF";
+        }
+
+        /// <summary>Avertissement si une couleur de texte se lit mal sur ce fond ; null si elle convient.</summary>
+        public static string Readability(string what, string color, string background)
+        {
+            if (string.IsNullOrEmpty(color) || string.IsNullOrEmpty(background)) return null;
+            double c = Contrast(color, background);
+            return c < MinContrast
+                ? what + " " + color + " se lit mal sur le fond " + background + " (contraste " + c.ToString("0.0", CultureInfo.GetCultureInfo("fr-FR")) + " : 1, conseillé 3 : 1 au moins). Elle est appliquée quand même."
+                : null;
+        }
     }
 
     /// <summary>Fond propose dans les parametres (tous sombres : le texte de l'interface est clair).</summary>
@@ -431,6 +532,10 @@ namespace DanCI.BOQ.Core.Model
             s.Background = BackgroundShades.Normalize(s.Background);
             s.Accent = AccentShades.Validate(s.Accent) == null ? BackgroundShades.Normalize(s.Accent) : InterfaceSettings.DefaultAccent;
             s.Font = FontSet.Clean(s.Font) ?? InterfaceSettings.DefaultFont;
+            s.IconColor = CustomColors.Clean(s.IconColor);
+            s.GlyphColor = CustomColors.Clean(s.GlyphColor);
+            s.TextColor = CustomColors.Clean(s.TextColor);
+            s.TitleColor = CustomColors.Clean(s.TitleColor);
             return s;
         }
 
