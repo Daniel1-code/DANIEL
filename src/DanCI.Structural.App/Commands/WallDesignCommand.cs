@@ -21,11 +21,11 @@ namespace DanCI.Structural.App.Commands
     /// modelisation des nappes dans une transaction unique.
     /// </summary>
     [Transaction(TransactionMode.Manual)]
-    public sealed class WallDesignCommand : IExternalCommand
+    public sealed class WallDesignCommand : DanCICommand
     {
         private static WallDesignSettings _lastSettings = new WallDesignSettings();
 
-        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        protected override Result ExecuteCore(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
             UIDocument uiDocument = commandData.Application.ActiveUIDocument;
             if (uiDocument == null)

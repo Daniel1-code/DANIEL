@@ -65,13 +65,16 @@ ou en test.
 
 ## A.3 Version de Revit ciblée
 
-**Revit 2026 uniquement.** API fournie par NuGet `Nice3point.Revit.Api.RevitAPI` /
-`.RevitAPIUI` 2026.4.10, en `ExcludeAssets=runtime` (compilation sans Revit installé).
-Manifest déployé dans `%APPDATA%\Autodesk\Revit\Addins\2026\`.
+**Revit 2026 et Revit 2027** (depuis 3.17.0). API fournie par NuGet
+`Nice3point.Revit.Api.RevitAPI` / `.RevitAPIUI` (2026.4.10 et 2027.4.0), en
+`ExcludeAssets=runtime` (compilation sans Revit installé). Les projets `Revit` et `App`
+importent `build/Revit.props` et se compilent deux fois (`net8.0-windows` → `REVIT2026`,
+`net10.0-windows` → `REVIT2027`). Manifest déployé dans
+`%APPDATA%\Autodesk\Revit\Addins\<version>\`.
 
 ## A.4 Version de .NET
 
-**`net8.0-windows`**, `UseWPF=true`, `PlatformTarget=x64`, C# `latest`, nullable désactivé,
+**`net8.0-windows` (Revit 2026) et `net10.0-windows` (Revit 2027)** pour les projets Revit et App, `net8.0` pour le moteur, `UseWPF=true`, `PlatformTarget=x64`, C# `latest`, nullable désactivé,
 `ImplicitUsings=false`. C'est le bon runtime pour Revit 2025/2026.
 
 ## A.5 Comment les armatures sont générées
@@ -149,7 +152,7 @@ Classés par gravité.
 
 | # | Problème |
 |---|---|
-| P13 | `Rebar.CreateFromCurves(...)` utilisé dans sa surcharge **obsolète** en 2026 (remplacée par `BarTerminationsData`). Fonctionne, mais à migrer. |
+| ~~P13~~ ✅ | ~~Surcharge obsolète de `Rebar.CreateFromCurves`.~~ Résolu en 3.17.0 : migration vers `BarTerminationsData`, indispensable car la surcharge est supprimée de Revit 2027. |
 | ~~P14~~ ✅ | ~~Paramètre mort dans le modeleur.~~ Résolu en phase 0. |
 | P15 | Pas de contrôle de congestion : rien ne vérifie que les barres + cadres tiennent physiquement une fois les crochets pris en compte. |
 | ~~P16~~ ✅ | ~~Nom du produit incohérent.~~ Résolu en phase 0. |
@@ -466,6 +469,9 @@ Règle explicite, à rappeler dans le README : **une compilation verte n'est pas
 | **8** ✅ | **MODULE ESCALIER** — poids propre incliné EN 1991-1-1 (γ t / cos α et γ R / 2), statique sous deux charges réparties, flexion et flèche, nœud volée-palier à nappes croisées | **Fait** — fiches STAIR-01 a STAIR-03 |
 | **9** ◐ | **CARNET DE FERRAILLAGE** — façonnage EC2 §8.3 (mandrins, longueurs de coupe), repérage par forme à l'échelle du lot, carnet dans les huit notes de calcul | **Fait** — fiche BBS-01. Restent les plans automatiques et la nomenclature Revit |
 | **10** ✅ | Notes de calcul complètes, dashboard, mode batch, couleurs de contrôle | **Fait** — vue uniforme `DesignedElement`, tableau de bord, note de synthèse, règle et pose des couleurs, commande Batch sur la vue active ; fiches DASH-01 à DASH-03. La couche Revit reste à éprouver dans Revit |
+| **S1** ◐ | **ACIER — HANGAR À PORTIQUES** — catalogue IPE/HEA/HEB, EN 1993-1-1 + AN France (classes, 6.2, 6.3.1, 6.3.2.2 avec annexe MB, annexe B), portique 2D avec imperfections et α_cr, charges G/S/W, optimiseur, génération Revit | **Fait côté moteur** — fiches STEEL-01 et STEEL-02. La pose dans Revit reste à éprouver |
+| **S2** | **ASSEMBLAGES EN 1993-1-8** — pied de poteau et tiges d'ancrage, jarret boulonné, faîtage, échantignolles ; familles paramétriques DanCI dont les paramètres sont pilotés par le calcul | Fiches CONN-* |
+| **S3** | **FERMES ET BOIS** — fermes treillis (Pratt, Warren, Howe), ossature bois EC5, liaison des réactions au module Semelle isolée | Fiches TRUSS-*, TIMBER-* |
 
 ## Détail de la Phase 2 — DanCI Beam Design
 

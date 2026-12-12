@@ -1,0 +1,75 @@
+using System.Collections.Generic;
+using System.Linq;
+using DanCI.Structural.Core.Results;
+
+namespace DanCI.Structural.Engine.Steel
+{
+    /// <summary>Verifications d'un type de barre (poteaux, traverses, pannes).</summary>
+    public sealed class MemberDesign
+    {
+        public string Role { get; set; }
+        public string Section { get; set; }
+        public double MassKgPerM { get; set; }
+        public List<CheckResult> Checks { get; } = new List<CheckResult>();
+
+        public double MaxUtilization =>
+            Checks.Where(c => c.Status != CheckStatus.NotApplicable && !double.IsNaN(c.Utilization)
+                              && !c.Clause.StartsWith("5.5.2"))
+                  .Select(c => c.Utilization).DefaultIfEmpty(0).Max();
+
+        public bool IsValid => Checks.All(c => c.Status != CheckStatus.Fail);
+    }
+
+    /// <summary>
+    /// Action du pied de poteau d'un portique courant SUR SA FONDATION (kN, kN.m) : ce sont
+    /// les valeurs a reporter dans le module Footing.
+    /// </summary>
+    public sealed class BaseReaction
+    {
+        public string Case { get; set; }
+        /// <summary>Gauche ou droite.</summary>
+        public string Base { get; set; }
+        /// <summary>Effort horizontal dans le plan du portique, positif vers l'exterieur du batiment
+        /// (poussee du portique sous charges de gravite).</summary>
+        public double HorizontalKN { get; set; }
+        /// <summary>Effort vertical, positif vers le bas (compression sur la fondation),
+        /// negatif en soulevement.</summary>
+        public double VerticalKN { get; set; }
+        /// <summary>Moment d'encastrement (pieds encastres seulement), positif quand il fait
+        /// basculer la fondation vers l'exterieur, dans le meme sens qu'un effort H positif.</summary>
+        public double MomentKNm { get; set; }
+        /// <summary>Vrai pour une combinaison ELU, faux pour un cas caracteristique.</summary>
+        public bool IsDesign { get; set; }
+    }
+
+    public sealed class HangarDesignResult
+    {
+        public HangarSettings Settings { get; set; }
+        public HangarLayout Layout { get; set; }
+
+        public MemberDesign Columns { get; set; }
+        public MemberDesign Rafters { get; set; }
+        public MemberDesign Purlins { get; set; }
+
+        /// <summary>Verifications globales : stabilite du portique (alpha_cr), ELS.</summary>
+        public List<CheckResult> FrameChecks { get; } = new List<CheckResult>();
+
+        public List<BaseReaction> BaseReactions { get; } = new List<BaseReaction>();
+
+        /// <summary>Plus petit facteur d'amplification critique alpha_cr parmi les combinaisons ELU.</summary>
+        public double AlphaCr { get; set; }
+
+        /// <summary>Hypotheses et limites a reporter dans la note.</summary>
+        public List<string> Notes { get; } = new List<string>();
+
+        public IEnumerable<CheckResult> AllChecks =>
+            FrameChecks.Concat(Columns.Checks).Concat(Rafters.Checks).Concat(Purlins.Checks);
+
+        public bool IsValid => AllChecks.All(c => c.Status != CheckStatus.Fail);
+
+        public double MaxUtilization => new[] { Columns.MaxUtilization, Rafters.MaxUtilization, Purlins.MaxUtilization }.Max();
+
+        /// <summary>Masse d'acier des portiques et des pannes (kg).</summary>
+        public double SteelMassKg { get; set; }
+    }
+}
