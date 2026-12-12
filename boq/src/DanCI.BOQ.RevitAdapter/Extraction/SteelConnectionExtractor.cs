@@ -157,6 +157,64 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             return !(describer.PhaseAllows(e, out string status, out _) && status == PhaseStatus.Demolished);
         }
 
+        /// <summary>
+        /// Volume (pieds cubes) des sous-elements d'un assemblage acier detaille (platines, boulons, soudures...).
+        /// 0 si l'assemblage n'en a pas (assemblage generique) ou si Revit ne donne pas leur geometrie.
+        /// </summary>
+        private double SubelementVolume(Element e, out int parts)
+        {
+            parts = 0;
+            double total = 0;
+            IList<Subelement> subs;
+            try { subs = e.GetSubelements(); }
+            catch (Exception) { return 0; }
+            if (subs == null || subs.Count == 0) return 0;
+            View view = AnyModelView(e.Document);
+            foreach (Subelement sub in subs)
+            {
+                double v = 0;
+                try { v = ObjectVolume(sub.GetGeometryObject(null)); }
+                catch (Exception) { v = 0; }
+                if (v <= 0 && view != null)
+                {
+                    try { v = ObjectVolume(sub.GetGeometryObject(view)); }
+                    catch (Exception) { v = 0; }
+                }
+                if (v > 0) { total += v; parts++; }
+            }
+            return total;
+        }
+
+        private View model3D;
+        private bool model3DSearched;
+
+        /// <summary>Une vue 3D (non gabarit) du document, au cas ou Revit exige une vue pour la geometrie.</summary>
+        private View AnyModelView(Document doc)
+        {
+            if (model3DSearched) return model3D;
+            model3DSearched = true;
+            try
+            {
+                model3D = new FilteredElementCollector(doc).OfClass(typeof(View3D)).Cast<View3D>().FirstOrDefault(v => !v.IsTemplate);
+            }
+            catch (Exception) { model3D = null; }
+            return model3D;
+        }
+
+        private static double ObjectVolume(GeometryObject obj)
+        {
+            if (obj == null) return 0;
+            if (obj is Solid solid) return solid.Volume > 0 ? solid.Volume : 0;
+            if (obj is GeometryInstance gi) return ObjectVolume(gi.GetInstanceGeometry());
+            if (obj is GeometryElement ge)
+            {
+                double t = 0;
+                foreach (GeometryObject o in ge) t += ObjectVolume(o);
+                return t;
+            }
+            return 0;
+        }
+
         private void AddCount(ExtractionReport report, Element e, string kind, string method, string description, string connected)
         {
             ElementQuantity q = describer.Describe(e);
@@ -173,6 +231,7 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
         private void AddMass(ExtractionReport report, Element e, string kind, string description, string connected)
         {
             double m3 = 0;
+            string via = null;
             try
             {
                 m3 = RevitUnits.ToCubicMeters(ConcreteExtractor.SolidVolume(e));
@@ -180,6 +239,13 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             catch (Autodesk.Revit.Exceptions.ApplicationException)
             {
                 m3 = 0;
+            }
+            if (m3 <= 1e-9 && e is StructuralConnectionHandler)
+            {
+                // 0.221.0 : un assemblage acier Revit DETAILLE range ses platines, boulons et soudures dans des
+                // « sous-elements » : sa propre geometrie est vide. On mesure alors la geometrie de ces sous-elements.
+                m3 = RevitUnits.ToCubicMeters(SubelementVolume(e, out int parts));
+                if (m3 > 1e-9) via = parts + " sous-élément(s) mesuré(s) : ";
             }
             ElementQuantity q = describer.Describe(e);
             q.Kind = QuantityKinds.SteelConnections;
@@ -193,15 +259,18 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                 q.Value = 0;
                 q.Reliability = Reliability.Missing;
                 q.MethodCode = "CONNECTION_NO_GEOMETRY";
-                q.MethodDescription = "Assemblage sans géométrie détaillée (symbole) : masse non mesurable.";
-                q.Assumption = "MANQUANT : détaillez l'assemblage dans Revit (platines, boulons) ou saisissez un forfait.";
+                q.MethodDescription = e is StructuralConnectionHandler
+                    ? "Assemblage acier Revit sans platines ni boulons dessinés (assemblage générique, simple symbole) : masse non mesurable. Le nombre d'assemblages, lui, est mesuré."
+                    : "Assemblage sans géométrie détaillée (symbole) : masse non mesurable.";
+                q.Assumption = "MANQUANT : le poids ne peut pas être lu car l'assemblage n'est pas détaillé dans Revit. Remèdes : détailler l'assemblage dans Revit " +
+                               "(type d'assemblage acier avec platines et boulons), ou saisir un forfait, ou indiquer une part d'assemblages en % de la masse des profilés dans extraction.json (acier.assemblagesPart, avec garderEstimationSiModelises).";
                 report.Quantities.Add(q);
                 return;
             }
             double kg = m3 * (double)settings.DensityKgPerM3;
             q.Value = kg;
             q.MethodCode = "CONNECTION_SOLID_MASS";
-            q.MethodDescription = description + settings.DensityKgPerM3.ToString("0", fr) + " kg/m³ (" + m3.ToString("0.#####", fr) + " m³).";
+            q.MethodDescription = (via ?? string.Empty) + description + settings.DensityKgPerM3.ToString("0", fr) + " kg/m³ (" + m3.ToString("0.#####", fr) + " m³).";
             report.Quantities.Add(q);
         }
     }

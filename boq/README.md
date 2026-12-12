@@ -4182,6 +4182,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Nouveauté 0.220.0 (Revit 2027 lent)** : un « mode léger » coupe les effets animés en continu (graphiques vivants, bâtiment 3D qui tourne, balayages, halos, emblème). Couleurs, cadres, icônes et calculs ne changent pas. Il est actif par défaut sous Revit 2027 (signalé lent avec tous les effets) et inactif sous 2025 et 2026. Case à cocher dans Paramètres > Interface ; le choix est gardé dans `%AppData%\DanCI\BOQ\effets.txt` et s'applique à la prochaine ouverture de la fenêtre. Cause exacte de la lenteur sous 2027 non vérifiée.
 
+**Correctif 0.221.0 (poids des assemblages acier)** : les assemblages acier Revit étaient comptés (U) mais leur poids (kg) restait « manquant ». Un assemblage détaillé range ses platines, boulons et soudures dans des sous-éléments : sa propre géométrie est vide. DanCI mesure maintenant la géométrie de ces sous-éléments (volume × 7 850 kg/m³, la même règle qu'avant). Un assemblage générique (simple symbole, sans platines ni boulons dessinés dans Revit) reste « manquant », avec la raison et les remèdes : rien n'est inventé.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
