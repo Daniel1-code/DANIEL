@@ -178,6 +178,11 @@ namespace DanCI.BOQ.Addin.Analysis
                 List<View3D> views = new FilteredElementCollector(doc).OfClass(typeof(View3D)).Cast<View3D>()
                     .Where(v => v != null && !v.IsTemplate && v.CanBePrinted).ToList();
                 bool Usable(View3D v) { try { return !v.IsSectionBoxActive; } catch (Exception) { return false; } }
+                // 0.227.0 : d'abord la vue 3D OUVERTE dans Revit (ce que l'utilisateur regarde), si elle n'a pas de zone de coupe.
+                // Avant, c'etait toujours « {3D} » : si les murs y etaient masques, ils manquaient au tableau de bord.
+                View3D active = null;
+                try { active = doc.ActiveView as View3D; } catch (Exception) { }
+                if (active != null && !active.IsTemplate && Usable(active)) return active;
                 return views.FirstOrDefault(v => v.Name.StartsWith("{3D", StringComparison.Ordinal) && Usable(v))
                        ?? views.FirstOrDefault(v => !v.IsPerspective && Usable(v));
             }
@@ -264,6 +269,15 @@ namespace DanCI.BOQ.Addin.Analysis
             var done = new HashSet<string>(StringComparer.Ordinal);
             int total = 0, hidden = 0, unreadable = 0, boxes = 0, context = 0, tooDetailed = 0, late = 0;
             var levelCache = new Dictionary<Document, List<(string Name, double Z)>>();
+            // 0.227.0 : elements du metre non dessines, par categorie (pour dire QUOI manque : « Murs : 12 masqués »).
+            var hiddenByCat = new Dictionary<string, int>(StringComparer.Ordinal);
+            var missingByCat = new Dictionary<string, int>(StringComparer.Ordinal);
+            void Count(Dictionary<string, int> d, Element el)
+            {
+                string c = "Autres";
+                try { if (el?.Category != null) c = el.Category.Name; } catch (Exception) { }
+                d[c] = d.TryGetValue(c, out int n) ? n + 1 : 1;
+            }
 
             void ReadOne(Document src, Element e, Transform t, string key, bool fromBoq, Options opt)
             {
@@ -286,7 +300,7 @@ namespace DanCI.BOQ.Addin.Analysis
                             BuiltInCategory bc = BuiltInCategory.INVALID;
                             try { bc = e.Category?.BuiltInCategory ?? BuiltInCategory.INVALID; } catch (Exception) { }
                             BoundingBoxXYZ fb = fromBoq && BoxableCategories.Contains(bc) && BoxIsFaithful(e) ? e.get_BoundingBox(null) : null;
-                            if (fb == null) { tooDetailed++; return; }
+                            if (fb == null) { tooDetailed++; if (fromBoq) Count(missingByCat, e); return; }
                             Box(fb, t, g);
                             g.Simplified = true;
                             boxes++;
@@ -295,6 +309,7 @@ namespace DanCI.BOQ.Addin.Analysis
                     if (g.TriangleCount == 0)
                     {
                         unreadable++;
+                        if (fromBoq) Count(missingByCat, e);
                         return;   // pas de bloc invente
                     }
                 }
@@ -305,7 +320,7 @@ namespace DanCI.BOQ.Addin.Analysis
                     // 0.222.0 : la boite n'est fidele que pour un element droit et aligne sur les axes du projet ;
                     // un mur en biais ou courbe, une poutre inclinee devenaient un gros bloc deforme.
                     BoundingBoxXYZ bb = fromBoq && BoxableCategories.Contains(bic) && BoxIsFaithful(e) ? e.get_BoundingBox(null) : null;
-                    if (bb == null) { late++; return; }
+                    if (bb == null) { late++; if (fromBoq) Count(missingByCat, e); return; }
                     Box(bb, t, g);
                     g.Simplified = true;
                     boxes++;
@@ -329,12 +344,22 @@ namespace DanCI.BOQ.Addin.Analysis
                     if (r.IsLinked)
                     {
                         if (!links.TryGetValue(r.LinkInstanceId.Value, out var link) || link.Doc == null) continue;
-                        if (linkVisible.TryGetValue(r.LinkInstanceId.Value, out HashSet<long> vis) && !vis.Contains(q.ElementId)) { hidden++; continue; }
+                        if (linkVisible.TryGetValue(r.LinkInstanceId.Value, out HashSet<long> vis) && !vis.Contains(q.ElementId))
+                        {
+                            hidden++;
+                            try { Count(hiddenByCat, link.Doc.GetElement(new ElementId(q.ElementId))); } catch (Exception) { }
+                            continue;
+                        }
                         src = link.Doc;
                         t = link.T;
                         opt = linkOptions;
                     }
-                    else if (hostVisible != null && !hostVisible.Contains(q.ElementId)) { hidden++; continue; }
+                    else if (hostVisible != null && !hostVisible.Contains(q.ElementId))
+                    {
+                        hidden++;
+                        try { Count(hiddenByCat, doc.GetElement(new ElementId(q.ElementId))); } catch (Exception) { }
+                        continue;
+                    }
                     Element e = src.GetElement(new ElementId(q.ElementId));
                     if (e == null || e is SpatialElement) continue;
                     ReadOne(src, e, t, key, true, opt);
@@ -386,11 +411,13 @@ namespace DanCI.BOQ.Addin.Analysis
             var parts = new List<string>();
             parts.Add(view != null ? "ce qui est visible dans la vue 3D « " + view.Name + " »" : "aucune vue 3D sans zone de coupe trouvée : éléments du métré seulement");
             if (context > 0) parts.Add(context + " élément(s) hors métré montré(s) (escaliers, garde-corps, menuiseries…)");
-            if (hidden > 0) parts.Add(hidden + " élément(s) du métré masqué(s) dans cette vue, non dessiné(s)");
+            string ByCat(Dictionary<string, int> d) => string.Join(", ", d.OrderByDescending(kv => kv.Value).Take(4).Select(kv => kv.Key + " " + kv.Value));
+            if (hidden > 0) parts.Add(hidden + " élément(s) du métré masqué(s) dans cette vue, non dessiné(s) (" + ByCat(hiddenByCat) + ")");
             if (unreadable > 0) parts.Add(unreadable + " sans forme lisible, non dessiné(s)");
             if (tooDetailed > 0) parts.Add(tooDetailed + " trop détaillé(s) pour l'affichage, non dessiné(s)");
             if (boxes > 0) parts.Add(boxes + " en volume simplifié (forme trop détaillée ou temps de lecture épuisé)");
             if (late > 0) parts.Add(late + " non dessiné(s) faute de temps ou de place");
+            if (missingByCat.Count > 0) parts.Add("du métré non dessiné : " + ByCat(missingByCat));
             if (sw.Elapsed >= limit) parts.Add("lecture arrêtée après " + (int)limit.TotalSeconds + " s");
             note = string.Join(" ; ", parts) + ".";
             BoqLog.Info("Bâtiment 3D : " + note + " " + geo.Elements.Count + " éléments, " + total + " triangles, " + sw.ElapsedMilliseconds + " ms.");
