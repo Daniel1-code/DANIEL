@@ -17,9 +17,9 @@ namespace DanCI.BOQ.UI.Views
     /// </summary>
     public sealed class ChapterDivider : Grid
     {
-        private readonly TextBlock number = new TextBlock { FontSize = 40, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -6, 16, -6) };
-        private readonly TextBlock title = new TextBlock { FontSize = 18 };
-        private readonly TextBlock sub = new TextBlock { FontSize = 11.5, Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+        private readonly TextBlock number = new TextBlock { FontSize = 28, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -4, 12, -4) };
+        private readonly TextBlock title = new TextBlock { FontSize = 16 };
+        private readonly TextBlock sub = new TextBlock { FontSize = 11, Margin = new Thickness(0, 1, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly StackPanel texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         private readonly Border line = new Border { Height = 1, VerticalAlignment = VerticalAlignment.Center, RenderTransformOrigin = new Point(0, 0.5) };
         private readonly ScaleTransform lineScale = new ScaleTransform(1, 1);
@@ -35,7 +35,7 @@ namespace DanCI.BOQ.UI.Views
 
         public ChapterDivider()
         {
-            Margin = new Thickness(2, 18, 0, 12);
+            Margin = new Thickness(2, 8, 0, 6);
             ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });

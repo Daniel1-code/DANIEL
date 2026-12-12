@@ -4186,6 +4186,13 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.226.0 — Tableau de bord plus compact
+
+- Le haut du tableau de bord prend environ deux fois moins de place : l'en-tête tient sur une seule bande (titre, nom du projet, note de santé, mode présentation, bouton Planche).
+- Le bandeau « EN DIRECT » n'apparaît plus que sur la planche, pour revenir au tableau interactif ; son aide est dans « ⓘ Aide » de l'en-tête.
+- Les titres de chapitre (01, 02, 03) et la visite guidée sont plus minces ; le niveau et sa phrase tiennent sur une ligne.
+- Rien n'est retiré : mêmes chiffres, mêmes boutons, mêmes clics. Aucun calcul ni export n'est changé.
+
 ### Nouveautés 0.225.0 — Bâtiment 3D : toit et dalle du parking
 
 - Le bâtiment 3D du tableau de bord lit d'abord l'enveloppe (toits, dalles, murs, structure), puis les escaliers, portes et fenêtres, et en dernier le mobilier, les voitures et les équipements. Avant, l'ordre de lecture suivait les numéros Revit : des voitures très détaillées pouvaient épuiser le temps ou le nombre de triangles avant le toit.
