@@ -122,6 +122,8 @@ namespace DanCI.BOQ.Addin.Analysis
             public int Priced;
             public int Unpriced;
             public bool FilterCreated;
+            public bool ScheduleWritten;
+            public string ScheduleWarning;
             public string Error;
         }
 
@@ -205,6 +207,23 @@ namespace DanCI.BOQ.Addin.Analysis
                     {
                         t.RollBack(); // le filtre est un plus : son echec n'annule pas l'ecriture des prix
                         BoqLog.Warn("Filtre « " + NoPriceFilterName + " » non créé : " + ex.Message);
+                    }
+                }
+
+                using (var t = new Transaction(doc, "DanCI BOQ — nomenclature des coûts"))
+                {
+                    t.Start();
+                    try
+                    {
+                        result.ScheduleWarning = CostScheduleWriter.Write(doc);
+                        t.Commit();
+                        result.ScheduleWritten = true;
+                    }
+                    catch (Exception ex)
+                    {
+                        t.RollBack(); // la nomenclature est un plus : son echec n'annule pas l'ecriture des prix
+                        result.ScheduleWarning = ex.Message;
+                        BoqLog.Warn("Nomenclature « " + CostScheduleWriter.Name + " » non créée : " + ex.Message);
                     }
                 }
 

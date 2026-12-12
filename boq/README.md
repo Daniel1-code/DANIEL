@@ -530,6 +530,8 @@ Paramètres partagés à **GUID fixes**, communs à tous les projets DanCI, grou
   éléments empruntés par un autre utilisateur.
 - **Montant d'un élément** : sa part de chaque ligne du BOQ, au prorata de sa quantité. La somme
   des éléments d'une ligne redonne exactement le montant de la ligne. Aucun prix n'est inventé.
+- **Nomenclature « DanCI — Coût par élément »** (0.232.0), créée ou mise à jour en même temps :
+  toutes catégories, groupée par lot avec sous-totaux du montant et du CO2.
 - **Filtre de vue « DanCI — Sans prix »** (`DanCI_BOQ_Prix` = « Manquant »), créé en même temps :
   à ajouter à n'importe quelle vue (Visibilité/Graphismes → Filtres).
 
@@ -4196,6 +4198,20 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 **Correctif 0.221.0 (poids des assemblages acier)** : les assemblages acier Revit étaient comptés (U) mais leur poids (kg) restait « manquant ». Un assemblage détaillé range ses platines, boulons et soudures dans des sous-éléments : sa propre géométrie est vide. DanCI mesure maintenant la géométrie de ces sous-éléments (volume × 7 850 kg/m³, la même règle qu'avant). Un assemblage générique (simple symbole, sans platines ni boulons dessinés dans Revit) reste « manquant », avec la raison et les remèdes : rien n'est inventé.
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
+
+### Nouveautés 0.232.0 — Nomenclature Revit « DanCI — Coût par élément »
+
+- Le bouton « Écrire codes et prix dans le modèle » crée aussi la nomenclature **« DanCI — Coût par
+  élément »**. Elle est rangée dans Nomenclatures/Quantités et prête à poser sur une feuille.
+- **Colonnes** : Catégorie, Famille et type, Lot, Code BOQ, Unité, PU, Montant, Prix (Renseigné /
+  Manquant), kg CO2e, Détail.
+- **Contenu** : toutes catégories, mais seulement les éléments qui portent un code DanCI.
+  - Les lignes sont groupées par lot, avec un sous-total des montants et du CO2 pour chaque lot.
+  - Le total général est en bas.
+- **Mise à jour** : une nomenclature existante du même nom est mise à jour, pas recréée ; elle reste
+  sur ses feuilles. Ce sont les mêmes chiffres que le BOQ, lus sur les éléments.
+- Ajoutée au même Ctrl+Z que l'écriture. Si elle échoue, l'écriture des codes et des prix est gardée
+  et la raison est affichée. Non vérifié dans Revit.
 
 ### Nouveautés 0.231.0 — Bilan carbone des matériaux
 

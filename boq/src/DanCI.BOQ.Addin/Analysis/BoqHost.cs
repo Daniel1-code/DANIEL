@@ -2963,7 +2963,8 @@ namespace DanCI.BOQ.Addin.Analysis
                     "au prorata de sa quantité) et « Renseigné » / « Manquant » ;" + Environment.NewLine +
                     (lastCarbon != null ? "  • écrit DanCI_BOQ_CO2 : kg CO2e des matériaux de l'élément (bilan carbone) ;" + Environment.NewLine : string.Empty) +
                     (unpriced > 0 ? "  • " + unpriced + " élément(s) sans prix : PU et montant laissés vides, DanCI_BOQ_Prix = « Manquant » ;" + Environment.NewLine : string.Empty) +
-                    "  • crée le filtre de vue « " + ModelParameterWriter.NoPriceFilterName + " »." + Environment.NewLine +
+                    "  • crée le filtre de vue « " + ModelParameterWriter.NoPriceFilterName + " » ;" + Environment.NewLine +
+                    "  • crée ou met à jour la nomenclature « " + CostScheduleWriter.Name + " » (toutes catégories, sous-totaux par lot)." + Environment.NewLine +
                     (linked > 0 ? "  • " + linked + " contribution(s) d'éléments de liens RVT ne seront pas écrites (modèle lié non modifiable)." + Environment.NewLine : string.Empty) +
                     Environment.NewLine + "Une seule annulation (Ctrl+Z) défait l'ensemble.",
                 CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
@@ -2984,6 +2985,8 @@ namespace DanCI.BOQ.Addin.Analysis
             SetStatus("Codes et prix écrits sur " + r.Written + " élément(s) ; " + r.Unchanged + " déjà à jour ; " +
                       r.Priced + " chiffré(s), " + r.Unpriced + " sans prix" +
                       (r.FilterCreated ? " ; filtre « " + ModelParameterWriter.NoPriceFilterName + " » prêt (Visibilité/Graphismes → Filtres)" : string.Empty) +
+                      (r.ScheduleWritten ? " ; nomenclature « " + CostScheduleWriter.Name + " » à jour (Nomenclatures/Quantités)" : string.Empty) +
+                      (r.ScheduleWarning != null ? " ; nomenclature : " + r.ScheduleWarning : string.Empty) +
                       (r.Failed > 0 ? " ; " + r.Failed + " échec(s) (paramètre absent ou en lecture seule)" : string.Empty) +
                       (r.SkippedOwnedByOthers > 0 ? " ; " + r.SkippedOwnedByOthers + " emprunté(s) par un autre utilisateur" : string.Empty) +
                       (r.SkippedLinked > 0 ? " ; " + r.SkippedLinked + " contribution(s) de liens ignorée(s)" : string.Empty) + ". Annulable (Ctrl+Z).");
