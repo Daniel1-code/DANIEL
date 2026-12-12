@@ -1,0 +1,48 @@
+<UserControl x:Class="DanCI.BOQ.UI.Views.SectionTitle"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root" Margin="0,0,0,8">
+    <!--
+      TITRE DE SECTION du tableau de bord (0.121.0) : tuile d'icone a la couleur de la section, titre,
+      sous-titre, etiquette facultative a droite et ligne lumineuse qui s'eclaire en passant.
+    -->
+    <StackPanel>
+        <DockPanel>
+            <Border DockPanel.Dock="Right" VerticalAlignment="Center" CornerRadius="9" Padding="8,2" Margin="8,0,0,0"
+                    BorderThickness="1" x:Name="ChipBorder">
+                <TextBlock x:Name="ChipText" FontSize="10" FontWeight="SemiBold"/>
+            </Border>
+            <Grid Width="28" Height="28" Margin="0,0,10,0" VerticalAlignment="Center">
+                <!-- 0.152.0 : pictogramme au trait dans un carre fin, sans lueur -->
+                <Border x:Name="Tile" CornerRadius="5" BorderThickness="1">
+                    <Border.Effect><DropShadowEffect x:Name="TileGlow" BlurRadius="0" ShadowDepth="0" Opacity="0"/></Border.Effect>
+                </Border>
+                <Path x:Name="IconPath" Width="14" Height="14" Stretch="Uniform"/>
+                <!-- 0.202.0 : equerres de visee aux quatre coins (style futuriste seulement) -->
+                <Path x:Name="Brackets" Margin="-4" Stretch="Fill" StrokeThickness="1.4" IsHitTestVisible="False"
+                      Data="M0,7 L0,0 L7,0 M29,0 L36,0 L36,7 M36,29 L36,36 L29,36 M7,36 L0,36 L0,29"/>
+            </Grid>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock x:Name="TitleText" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="15" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                <TextBlock x:Name="SubtitleText" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="11" Foreground="{DynamicResource Fx.Muted}" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+        </DockPanel>
+        <Grid Height="3" Margin="0,7,0,0" ClipToBounds="True">
+            <Border x:Name="Line" Height="1" CornerRadius="1" VerticalAlignment="Center"/>
+            <!-- 0.202.0 : graduations au bout du filet (style futuriste seulement) -->
+            <StackPanel x:Name="EndTicks" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Border Width="2" Height="3" Margin="0,0,4,0" x:Name="Tick1"/><Border Width="2" Height="3" Margin="0,0,4,0" x:Name="Tick2"/><Border Width="10" Height="3" x:Name="Tick3"/>
+            </StackPanel>
+            <Border x:Name="Glint" Width="90" Height="3" HorizontalAlignment="Left" CornerRadius="1.5">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#00FFFFFF" Offset="0"/>
+                        <GradientStop Color="#CCFFFFFF" Offset="0.5"/>
+                        <GradientStop Color="#00FFFFFF" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Border.RenderTransform><TranslateTransform x:Name="GlintMove" X="-80"/></Border.RenderTransform>
+            </Border>
+        </Grid>
+    </StackPanel>
+</UserControl>
