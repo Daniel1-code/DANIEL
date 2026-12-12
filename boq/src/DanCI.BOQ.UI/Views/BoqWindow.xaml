@@ -3436,6 +3436,14 @@
                         <Rectangle Style="{StaticResource Fx.BarSep}"/>
                         <Button Content="Enregistrer et recalculer" Command="{Binding SaveManualCommand}" Tag="primary" VerticalAlignment="Center"
                                 ToolTip="Enregistre les forfaits dans le fichier projet .danciboq.json et recalcule le BOQ sans réanalyser la maquette."/>
+                        <Rectangle Style="{StaticResource Fx.BarSep}"/>
+                        <TextBlock Text="Métré sur plan" Style="{StaticResource Fx.BarLabel}"/>
+                        <Button Content="Plan PDF…" Command="{Binding PlanPdfCommand}" VerticalAlignment="Center"
+                                ToolTip="Ouvre la page de métré dans le navigateur : ouvrez un plan PDF, calez l'échelle sur une cote connue, mesurez longueurs, surfaces et nombres, rattachez-les aux articles du catalogue."/>
+                        <Button Content="Dessin DWG de la vue…" Command="{Binding PlanDwgCommand}" VerticalAlignment="Center"
+                                ToolTip="Lit le DWG (ou DXF, DGN) importé ou lié dans la vue active de Revit — sélectionnez-le s'il y en a plusieurs — et l'ouvre dans la page de métré, déjà à l'échelle, avec ses calques et leurs totaux."/>
+                        <Button Content="Importer un métré sur plan…" Command="{Binding ImportPlanCommand}" VerticalAlignment="Center"
+                                ToolTip="Ajoute aux forfaits les ouvrages du fichier « Envoyer à DanCI » de la page de métré, au prix de leur article. Un nouvel import du même plan remplace le précédent."/>
                     </WrapPanel>
                     </v:HudFrame>
                     <v:HudFrame Margin="8,0,8,8" Padding="10,9,10,10" Cut="12" Accent="#FFB388FF" Accent2="#FF8B6CFF">

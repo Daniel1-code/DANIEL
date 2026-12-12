@@ -342,6 +342,7 @@ namespace DanCI.BOQ.UI.Diagnostics
             public void RequestRunComparison(string rawCsvA, string rawCsvB) { }
             public void RequestSelectionForTracking(Action<IReadOnlyCollection<ElementRef>, string> onSelection) { }
             public void RequestTrackingView(IReadOnlyDictionary<ElementRef, string> colors, string legend) { }
+            public void RequestCadDrawing(Action<DanCI.BOQ.Core.Takeoff.PlanDrawing, string> onDrawing) { }
         }
     }
 }

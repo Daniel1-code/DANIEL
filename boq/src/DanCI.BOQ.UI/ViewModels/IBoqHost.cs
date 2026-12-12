@@ -182,6 +182,12 @@ namespace DanCI.BOQ.UI.ViewModels
 
         /// <summary>Vue 3D « DanCI — Suivi de chantier » coloree par etat compare (MODIFIE le modele : une vue), apres confirmation.</summary>
         void RequestTrackingView(IReadOnlyDictionary<ElementRef, string> colors, string legend);
+
+        /// <summary>
+        /// 0.237.0 : lit le dessin DWG/DXF importe ou lie dans la vue active (le selectionne en priorite) :
+        /// polylignes et blocs par calque, en metres. Rappel avec le dessin, ou null et la raison.
+        /// </summary>
+        void RequestCadDrawing(Action<DanCI.BOQ.Core.Takeoff.PlanDrawing, string> onDrawing);
     }
 
     /// <summary>Resultat d'une analyse, transmis a la fenetre.</summary>

@@ -4199,6 +4199,33 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.237.0 — Métré sur plans PDF ou DWG
+
+DanCI permet maintenant de mesurer directement sur un plan, comme avec CostX ou Bluebeam, puis d'envoyer les quantités dans le même BOQ.
+
+Trois boutons ont été ajoutés dans l'onglet **Forfaits** de la fenêtre DanCI, sous « Métré sur plan » :
+
+- **Plan PDF…** ouvre la page de métré dans le navigateur. Vous y glissez un plan PDF (toutes les pages sont lisibles).
+- **Dessin DWG de la vue…** lit le DWG importé ou lié dans la vue active de Revit. Si un DWG est sélectionné, c'est celui-là qui est lu. Les lignes et les blocs sont repris avec leurs calques, en mètres réels. Aucune échelle n'est donc à caler.
+- **Importer un métré sur plan…** relit le fichier rendu par la page de métré.
+
+Sur la page de métré, vous travaillez en quatre temps :
+
+1. Créez un **ouvrage** en le choisissant dans le catalogue (le PU est repris) ou en le saisissant librement.
+2. Choisissez son mode de mesure : longueur, surface ou nombre. Vous pouvez ajouter un multiplicateur, par exemple une hauteur de 2,80 m pour passer d'une longueur de mur à une surface.
+3. Sur un PDF, calez d'abord **l'échelle** : cliquez les deux bouts d'une cote connue, ou saisissez l'échelle imprimée (1:100…).
+4. Cliquez les points. Un double-clic ou « Terminer » finit la mesure. L'outil **Déduire** retire une surface, par exemple une trémie. Maj garde les traits droits.
+
+Sur un DWG, les points s'accrochent aux sommets du dessin. Le bouton **Mesurer ce calque** reprend d'un coup toutes les lignes, contours ou blocs d'un calque.
+
+Le bouton **Envoyer à DanCI** produit un petit fichier JSON. Une fois importé, chaque ouvrage devient une ligne de l'onglet Forfaits, avec la mention « (sur plan) » et une justification qui dit ce qui a été mesuré et à quelle échelle. Un nouvel import du même plan remplace les lignes précédentes au lieu de les doubler. Les ouvrages inconnus du catalogue sont gardés, avec un avertissement.
+
+Le métré sur plan ne modifie pas les quantités venant de la maquette : il ajoute des lignes séparées.
+
+Le travail en cours est gardé dans le navigateur. Les fichiers sont rangés dans le dossier `<projet>_metres_sur_plans`, à côté du fichier projet.
+
+La lecture des PDF utilise **pdf.js** (Mozilla, licence Apache 2.0). Il est inclus dans DanCI, rien n'est téléchargé ni envoyé sur internet.
+
 ### Nouveautés 0.236.0 — Auto-contrôle du métré
 
 Nouveau bouton **Auto-contrôle** (onglet DanCI, panneau « Maquette & métré »). DanCI construit lui-même trois bâtiments d'essai aux dimensions connues dans des projets Revit vierges, jamais enregistrés :

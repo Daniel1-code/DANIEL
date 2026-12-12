@@ -2127,6 +2127,25 @@ namespace DanCI.BOQ.Addin.Analysis
             onSelection?.Invoke(refs.Distinct().ToList(), note);
         });
 
+        /// <summary>0.237.0 : dessin DWG de la vue active pour la page de metre (lecture seule).</summary>
+        public void RequestCadDrawing(Action<DanCI.BOQ.Core.Takeoff.PlanDrawing, string> onDrawing) => Enqueue(app =>
+        {
+            DanCI.BOQ.Core.Takeoff.PlanDrawing drawing = null;
+            string problem;
+            try
+            {
+                drawing = CadDrawingReader.ReadActive(app.ActiveUIDocument, out problem);
+                if (drawing != null)
+                    BoqLog.Info("Métré DWG : « " + drawing.Name + " », " + drawing.Layers.Count + " calques, " + drawing.Polylines.Count + " lignes, " + drawing.Blocks.Count + " blocs.");
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Lecture du dessin DWG", ex);
+                problem = "Dessin DWG illisible : " + ex.Message;
+            }
+            onDrawing?.Invoke(drawing, problem);
+        });
+
         public void RequestTrackingView(IReadOnlyDictionary<ElementRef, string> colors, string legend) => Enqueue(app =>
         {
             UIDocument uidoc = app.ActiveUIDocument;
