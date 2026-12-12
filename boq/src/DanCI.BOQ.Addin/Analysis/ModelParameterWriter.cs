@@ -4,18 +4,24 @@ using System.IO;
 using System.Linq;
 using Autodesk.Revit.ApplicationServices;
 using Autodesk.Revit.DB;
+using DanCI.BOQ.Core.Dashboard;
 using DanCI.BOQ.Core.Diagnostics;
 using DanCI.BOQ.Core.Model;
 
 namespace DanCI.BOQ.Addin.Analysis
 {
     /// <summary>
-    /// Ecrit DanCI_BOQ_Code et DanCI_BOQ_Lot sur les elements metres. SEULE operation de
+    /// Ecrit DanCI_BOQ_Code, DanCI_BOQ_Lot et (0.230.0) le prix : PU, unite, montant, statut du prix et detail,
+    /// sur les elements metres. SEULE operation de
     /// l'extension qui modifie le modele : un groupe de transactions nomme, assimile en UNE
     /// annulation (Ctrl+Z), et lance uniquement a la demande explicite de l'utilisateur.
     ///
     /// Parametres partages a GUID FIXES (memes parametres dans tous les projets DanCI) :
     ///  - DanCI_BOQ_Code, DanCI_BOQ_Lot (texte, instance) : ecrits ici ;
+    ///  - DanCI_BOQ_PU, DanCI_BOQ_Montant (devise, instance), DanCI_BOQ_Unite, DanCI_BOQ_Prix
+    ///    (« Renseigné » / « Manquant »), DanCI_BOQ_Detail (texte, instance) : ecrits ici. Le montant est la
+    ///    part de l'element dans chaque ligne, au prorata de sa quantite : la somme des elements d'une ligne
+    ///    redonne le montant de la ligne. Sans prix : PU et montant vides, jamais inventes ;
     ///  - DanCI_BOQ_Exclure (Oui/Non, instance) : a cocher par l'utilisateur pour exclure un element ;
     ///  - DanCI_BOQ_Revision (texte, Informations sur le projet) : indice de revision du devis.
     /// Le fichier de parametres partages de l'utilisateur est restaure apres l'operation.
@@ -45,6 +51,40 @@ namespace DanCI.BOQ.Addin.Analysis
             Description = "Lot(s) du BOQ DanCI de l'élément (écrit par l'extension)."
         };
 
+        private static readonly ParamDef UnitPrice = new ParamDef
+        {
+            Name = "DanCI_BOQ_PU", Guid = new Guid("5cee830f-284b-4bb5-813f-410ef8e67cfb"), Spec = SpecTypeId.Currency,
+            Description = "Prix unitaire de l'article principal de l'élément dans le BOQ DanCI (vide si sans prix)."
+        };
+
+        private static readonly ParamDef Amount = new ParamDef
+        {
+            Name = "DanCI_BOQ_Montant", Guid = new Guid("9d0c65d9-fe01-49b4-9ac8-b885d0260b27"), Spec = SpecTypeId.Currency,
+            Description = "Part du montant du BOQ DanCI portée par l'élément (prorata de sa quantité ; lignes chiffrées seulement)."
+        };
+
+        private static readonly ParamDef Unit = new ParamDef
+        {
+            Name = "DanCI_BOQ_Unite", Guid = new Guid("a2098e9e-e825-4c00-87c1-213076c3420f"), Spec = SpecTypeId.String.Text,
+            Description = "Unité de l'article principal de l'élément (m³, m², ml, U…)."
+        };
+
+        private static readonly ParamDef PriceState = new ParamDef
+        {
+            Name = "DanCI_BOQ_Prix", Guid = new Guid("f602b11f-9370-439c-916a-e39abfbc7e4f"), Spec = SpecTypeId.String.Text,
+            Description = "« Renseigné » si toutes les lignes de l'élément ont un prix, « Manquant » sinon."
+        };
+
+        private static readonly ParamDef Detail = new ParamDef
+        {
+            Name = "DanCI_BOQ_Detail", Guid = new Guid("2e90b570-53ec-4534-97ff-2511ca30ab27"), Spec = SpecTypeId.String.Text,
+            Description = "Détail par article : quantité × PU = montant (ou « sans prix »)."
+        };
+
+        public const string PriceKnown = "Renseigné";
+        public const string PriceMissing = "Manquant";
+        public const string NoPriceFilterName = "DanCI — Sans prix";
+
         private static readonly ParamDef Exclude = new ParamDef
         {
             Name = "DanCI_BOQ_Exclure", Guid = new Guid("e88fc127-a3db-4bb0-8ac3-d6ffe9fc3aa2"), Spec = SpecTypeId.Boolean.YesNo,
@@ -73,34 +113,25 @@ namespace DanCI.BOQ.Addin.Analysis
             public int SkippedLinked;
             public int SkippedOwnedByOthers;
             public int Failed;
+            public int Priced;
+            public int Unpriced;
+            public bool FilterCreated;
             public string Error;
         }
 
-        /// <summary>Elements du modele hote a ecrire : ElementId -&gt; (codes, lots).</summary>
-        public static Dictionary<long, (SortedSet<string> Codes, SortedSet<string> Lots)> Plan(BoqResult boq, out int linked)
+        /// <summary>Elements du modele hote a ecrire : ElementId -&gt; cout (codes, lots, parts chiffrees).</summary>
+        public static Dictionary<long, ElementCost> Plan(BoqResult boq, out int linked)
         {
-            var plan = new Dictionary<long, (SortedSet<string>, SortedSet<string>)>();
+            var plan = new Dictionary<long, ElementCost>();
             linked = 0;
-            foreach (BoqLotResult lot in boq.Lots)
+            foreach (ElementCost c in ElementCosts.Build(boq))
             {
-                foreach (BoqLine line in lot.Lines)
+                if (c.Ref.IsLinked)
                 {
-                    foreach (LineContribution c in line.Contributions)
-                    {
-                        if (ElementRef.Of(c.Element).IsLinked)
-                        {
-                            linked++;
-                            continue;
-                        }
-                        if (!plan.TryGetValue(c.Element.ElementId, out var entry))
-                        {
-                            entry = (new SortedSet<string>(StringComparer.Ordinal), new SortedSet<string>(StringComparer.Ordinal));
-                            plan[c.Element.ElementId] = entry;
-                        }
-                        entry.Item1.Add(line.Code);
-                        entry.Item2.Add(lot.Code);
-                    }
+                    linked += c.Parts.Count;
+                    continue;
                 }
+                plan[c.Ref.ElementId] = c;
             }
             return plan;
         }
@@ -141,45 +172,141 @@ namespace DanCI.BOQ.Addin.Analysis
                             result.SkippedOwnedByOthers++;
                             continue;
                         }
-                        var entry = plan[e.Id.Value];
-                        string codes = string.Join("; ", entry.Codes);
-                        string lots = string.Join("; ", entry.Lots);
-                        Parameter pc = e.get_Parameter(Code.Guid);
-                        Parameter pl = e.get_Parameter(Lot.Guid);
-                        if (pc == null || pl == null || pc.IsReadOnly || pl.IsReadOnly)
+                        ElementCost cost = plan[e.Id.Value];
+                        switch (WriteOne(e, cost))
                         {
-                            result.Failed++;
-                            continue;
+                            case 0: result.Unchanged++; break;
+                            case 1: result.Written++; break;
+                            default: result.Failed++; continue;
                         }
-                        if (pc.AsString() == codes && pl.AsString() == lots)
-                        {
-                            result.Unchanged++;
-                            continue;
-                        }
-                        if (pc.Set(codes) && pl.Set(lots))
-                        {
-                            result.Written++;
-                        }
-                        else
-                        {
-                            result.Failed++;
-                        }
+                        if (cost.MissingPrice) result.Unpriced++;
+                        else result.Priced++;
                     }
                     t.Commit();
                 }
 
+                using (var t = new Transaction(doc, "DanCI BOQ — filtre sans prix"))
+                {
+                    t.Start();
+                    try
+                    {
+                        result.FilterCreated = EnsureNoPriceFilter(doc);
+                        t.Commit();
+                    }
+                    catch (Exception ex)
+                    {
+                        t.RollBack(); // le filtre est un plus : son echec n'annule pas l'ecriture des prix
+                        BoqLog.Warn("Filtre « " + NoPriceFilterName + " » non créé : " + ex.Message);
+                    }
+                }
+
                 group.Assimilate();
             }
-            BoqLog.Info("Codes BOQ écrits : " + result.Written + " élément(s), " + result.Unchanged + " inchangé(s), " +
+            BoqLog.Info("Codes et prix BOQ écrits : " + result.Written + " élément(s), " + result.Unchanged + " inchangé(s), " +
                         result.Failed + " échec(s), " + result.SkippedOwnedByOthers + " emprunté(s) par d'autres, " +
-                        result.SkippedLinked + " contribution(s) de liens non modifiables.");
+                        result.SkippedLinked + " contribution(s) de liens non modifiables ; " + result.Priced + " chiffré(s), " +
+                        result.Unpriced + " sans prix.");
             return result;
+        }
+
+        /// <summary>Ecrit les 7 valeurs d'un element : 0 inchange, 1 ecrit, -1 echec (parametre absent ou en lecture seule).</summary>
+        private static int WriteOne(Element e, ElementCost cost)
+        {
+            ElementCostPart main = cost.Main;
+            bool priced = !cost.MissingPrice;
+            var texts = new (ParamDef Def, string Value)[]
+            {
+                (Code, string.Join("; ", cost.Codes)),
+                (Lot, string.Join("; ", cost.Lots)),
+                (Unit, main == null ? string.Empty : main.Unit.Symbol()),
+                (PriceState, priced ? PriceKnown : PriceMissing),
+                (Detail, cost.Detail)
+            };
+            // PU de l'article principal s'il a un prix ; montant seulement si TOUTES les lignes sont chiffrees
+            // (sinon ce ne serait qu'un minorant, trompeur dans une nomenclature).
+            var numbers = new (ParamDef Def, double? Value)[]
+            {
+                (UnitPrice, main?.UnitPrice.HasValue == true ? (double)main.UnitPrice.Value : (double?)null),
+                (Amount, priced ? (double)cost.Amount : (double?)null)
+            };
+            var parameters = new List<Parameter>();
+            foreach (ParamDef d in texts.Select(x => x.Def).Concat(numbers.Select(x => x.Def)))
+            {
+                Parameter p = e.get_Parameter(d.Guid);
+                if (p == null || p.IsReadOnly) return -1;
+                parameters.Add(p);
+            }
+            bool changed = false;
+            for (int i = 0; i < texts.Length; i++)
+            {
+                Parameter p = parameters[i];
+                if ((p.AsString() ?? string.Empty) == texts[i].Value) continue;
+                if (!p.Set(texts[i].Value)) return -1;
+                changed = true;
+            }
+            for (int i = 0; i < numbers.Length; i++)
+            {
+                Parameter p = parameters[texts.Length + i];
+                double? v = numbers[i].Value;
+                if (v.HasValue)
+                {
+                    if (p.HasValue && Math.Abs(p.AsDouble() - v.Value) < 0.005) continue;
+                    if (!p.Set(v.Value)) return -1;
+                    changed = true;
+                }
+                else if (p.HasValue)
+                {
+                    try
+                    {
+                        p.ClearValue(); // plus de prix : on vide, on ne laisse pas un ancien PU
+                    }
+                    catch (Autodesk.Revit.Exceptions.ApplicationException)
+                    {
+                        if (!p.Set(0.0)) return -1;
+                    }
+                    changed = true;
+                }
+            }
+            return changed ? 1 : 0;
+        }
+
+        /// <summary>
+        /// Filtre de vue « DanCI — Sans prix » (DanCI_BOQ_Prix = « Manquant ») sur les categories ou le
+        /// parametre est lie : a ajouter a n'importe quelle vue (Visibilite/Graphismes → Filtres) pour colorer,
+        /// masquer ou isoler les elements sans prix. Cree, ou mis a jour s'il existe deja.
+        /// </summary>
+        private static bool EnsureNoPriceFilter(Document doc)
+        {
+            SharedParameterElement spe = SharedParameterElement.Lookup(doc, PriceState.Guid);
+            if (spe == null) return false;
+            var binding = doc.ParameterBindings.get_Item(spe.GetDefinition()) as ElementBinding;
+            if (binding?.Categories == null) return false;
+            var filterable = new HashSet<ElementId>(ParameterFilterUtilities.GetAllFilterableCategories());
+            var categories = new List<ElementId>();
+            foreach (Category c in binding.Categories)
+            {
+                if (filterable.Contains(c.Id)) categories.Add(c.Id);
+            }
+            if (categories.Count == 0) return false;
+            var rule = new ElementParameterFilter(ParameterFilterRuleFactory.CreateEqualsRule(spe.Id, PriceMissing));
+            ParameterFilterElement existing = new FilteredElementCollector(doc).OfClass(typeof(ParameterFilterElement))
+                .Cast<ParameterFilterElement>().FirstOrDefault(f => f.Name == NoPriceFilterName);
+            if (existing == null)
+            {
+                ParameterFilterElement.Create(doc, NoPriceFilterName, categories, rule);
+            }
+            else
+            {
+                existing.SetCategories(categories);
+                existing.SetElementFilter(rule);
+            }
+            return true;
         }
 
         /// <summary>Un parametre de projet NON partage du meme nom empecherait la liaison : refus explicite.</summary>
         private static string NameConflict(Document doc)
         {
-            var ours = new[] { Code, Lot, Exclude, Revision };
+            var ours = new[] { Code, Lot, UnitPrice, Amount, Unit, PriceState, Detail, Exclude, Revision };
             DefinitionBindingMapIterator it = doc.ParameterBindings.ForwardIterator();
             while (it.MoveNext())
             {
@@ -228,6 +355,11 @@ namespace DanCI.BOQ.Addin.Analysis
 
                 Bind(app, doc, group, Code, usedCategories);
                 Bind(app, doc, group, Lot, usedCategories);
+                Bind(app, doc, group, UnitPrice, usedCategories);
+                Bind(app, doc, group, Amount, usedCategories);
+                Bind(app, doc, group, Unit, usedCategories);
+                Bind(app, doc, group, PriceState, usedCategories);
+                Bind(app, doc, group, Detail, usedCategories);
                 Bind(app, doc, group, Exclude, model);
                 Bind(app, doc, group, Revision, new HashSet<long> { (long)BuiltInCategory.OST_ProjectInformation });
             }

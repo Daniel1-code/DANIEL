@@ -502,7 +502,8 @@ désignation, unité, quantité, PU, devise, justification).
 
 ### Écriture des codes dans le modèle
 
-Bouton **Écrire les codes dans le modèle** : **seule action qui modifie le modèle**.
+Bouton **Écrire codes et prix dans le modèle** : il modifie les éléments (les vues colorées et
+nomenclatures ne touchent qu'à des vues).
 - Confirmation demandée.
 - Un groupe de transactions nommé « DanCI BOQ — écriture des codes BOQ », défait par **un seul
   Ctrl+Z**.
@@ -513,6 +514,11 @@ Paramètres partagés à **GUID fixes**, communs à tous les projets DanCI, grou
 |---|---|---|---|
 | `DanCI_BOQ_Code` | Texte, instance | catégories métrées | codes des articles de l'élément (`03.01; 03.07; 03.08`) |
 | `DanCI_BOQ_Lot` | Texte, instance | catégories métrées | lot(s) de l'élément |
+| `DanCI_BOQ_PU` | Devise, instance | catégories métrées | PU de l'article principal de l'élément (vide si sans prix) |
+| `DanCI_BOQ_Unite` | Texte, instance | catégories métrées | unité de cet article (m³, m², ml, U…) |
+| `DanCI_BOQ_Montant` | Devise, instance | catégories métrées | part du montant portée par l'élément (vide si un article est sans prix) |
+| `DanCI_BOQ_Prix` | Texte, instance | catégories métrées | « Renseigné » ou « Manquant » |
+| `DanCI_BOQ_Detail` | Texte, instance | catégories métrées | `03.01 : 2,4 m³ × 85 000 = 204 000 ; 03.08 : 96 kg, sans prix` |
 | `DanCI_BOQ_Exclure` | Oui/Non, instance | catégories structurelles, murs, menuiseries… | à cocher pour exclure un élément |
 | `DanCI_BOQ_Revision` | Texte | Informations sur le projet | indice de révision (page de garde) |
 
@@ -521,6 +527,10 @@ Paramètres partagés à **GUID fixes**, communs à tous les projets DanCI, grou
 - **Paramètre homonyme non partagé** (créé à la main) : refus explicite, modèle non modifié.
 - **Ignorés et comptés** : les éléments de liens (non modifiables) et, en partage de travail, les
   éléments empruntés par un autre utilisateur.
+- **Montant d'un élément** : sa part de chaque ligne du BOQ, au prorata de sa quantité. La somme
+  des éléments d'une ligne redonne exactement le montant de la ligne. Aucun prix n'est inventé.
+- **Filtre de vue « DanCI — Sans prix »** (`DanCI_BOQ_Prix` = « Manquant »), créé en même temps :
+  à ajouter à n'importe quelle vue (Visibilité/Graphismes → Filtres).
 
 ### À tester dans Revit (Étape 7)
 
@@ -4185,6 +4195,23 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 **Correctif 0.221.0 (poids des assemblages acier)** : les assemblages acier Revit étaient comptés (U) mais leur poids (kg) restait « manquant ». Un assemblage détaillé range ses platines, boulons et soudures dans des sous-éléments : sa propre géométrie est vide. DanCI mesure maintenant la géométrie de ces sous-éléments (volume × 7 850 kg/m³, la même règle qu'avant). Un assemblage générique (simple symbole, sans platines ni boulons dessinés dans Revit) reste « manquant », avec la raison et les remèdes : rien n'est inventé.
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
+
+### Nouveautés 0.230.0 — Écrire les résultats dans Revit
+
+- **Prix sur les éléments.** Le bouton « Écrire codes et prix dans le modèle » écrit, en plus du
+  code et du lot : `DanCI_BOQ_PU`, `DanCI_BOQ_Unite`, `DanCI_BOQ_Montant`, `DanCI_BOQ_Prix`
+  (« Renseigné » / « Manquant ») et `DanCI_BOQ_Detail`.
+  - Le montant d'un élément est sa part de chaque ligne, au prorata de sa quantité. Additionnés,
+    les éléments d'une ligne redonnent exactement le montant de la ligne.
+  - Sans prix : PU et montant restent vides. Aucun prix n'est inventé.
+  - Vous pouvez faire vos propres nomenclatures Revit avec ces champs.
+- **Vue 3D « DanCI — BOQ par coût »** (bouton « Coût ») : du vert (le moins cher) au rouge (le
+  plus cher), en 5 classes de même effectif ; violet = sans prix.
+- **Éléments sans prix.**
+  - Le bouton « Sélectionner les éléments sans prix » les sélectionne dans Revit, sans modifier
+    le modèle.
+  - Le filtre de vue « DanCI — Sans prix » est créé à l'écriture.
+- Confirmation demandée ; une seule annulation (Ctrl+Z) défait l'ensemble. Non vérifié dans Revit.
 
 ### Nouveautés 0.229.0 — Croquis de façonnage des armatures
 

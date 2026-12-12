@@ -24,6 +24,7 @@ namespace DanCI.BOQ.Addin.Analysis
             {
                 case ColoringMode.Reliability: return "DanCI — BOQ par statut";
                 case ColoringMode.Price: return "DanCI — BOQ par prix";
+                case ColoringMode.Cost: return "DanCI — BOQ par coût";
                 default: return "DanCI — BOQ par lot";
             }
         }

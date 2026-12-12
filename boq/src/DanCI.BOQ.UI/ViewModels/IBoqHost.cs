@@ -77,7 +77,7 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Charte de modelisation DanCI (PDF), avec le controle de la derniere analyse ; l'ouvre.</summary>
         void RequestCharter();
 
-        /// <summary>Ecrit DanCI_BOQ_Code / DanCI_BOQ_Lot dans le modele (apres confirmation).</summary>
+        /// <summary>Ecrit DanCI_BOQ_Code / Lot / PU / Unite / Montant / Prix / Detail dans le modele (apres confirmation).</summary>
         void RequestWriteParameters();
 
         /// <summary>Choisit la bibliotheque de prix du projet (.json, ou .xlsx a importer) ; null = celle de l'installation.</summary>

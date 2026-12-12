@@ -96,8 +96,22 @@ namespace DanCI.BOQ.UI.ViewModels
             ColorizeCommand = new RelayCommand(p =>
             {
                 var mode = p as string == "statut" ? DanCI.BOQ.Core.Dashboard.ColoringMode.Reliability
-                         : p as string == "prix" ? DanCI.BOQ.Core.Dashboard.ColoringMode.Price : DanCI.BOQ.Core.Dashboard.ColoringMode.Lot;
+                         : p as string == "prix" ? DanCI.BOQ.Core.Dashboard.ColoringMode.Price
+                         : p as string == "cout" ? DanCI.BOQ.Core.Dashboard.ColoringMode.Cost : DanCI.BOQ.Core.Dashboard.ColoringMode.Lot;
                 host.RequestColorize(mode);
+            }, _ => !IsBusy && outcome?.Boq != null);
+            SelectNoPriceCommand = new RelayCommand(_ =>
+            {
+                // 0.230.0 : selectionne dans Revit tous les elements dont une ligne au moins n'a pas de prix (lecture seule).
+                var refs = DanCI.BOQ.Core.Dashboard.ElementCosts.Build(outcome.Boq)
+                    .Where(c => c.MissingPrice).Select(c => c.Ref).ToList();
+                if (refs.Count == 0)
+                {
+                    Status = "Tous les éléments métrés ont un prix : rien à sélectionner.";
+                    return;
+                }
+                host.RequestSelection(refs);
+                Status = refs.Count + " élément(s) sans prix sélectionné(s) dans Revit.";
             }, _ => !IsBusy && outcome?.Boq != null);
         }
 
@@ -837,6 +851,9 @@ namespace DanCI.BOQ.UI.ViewModels
         public ICommand SaveSettingsCommand { get; }
         public ICommand ShowSettingsCommand { get; }
         public ICommand ColorizeCommand { get; }
+
+        /// <summary>Selectionne dans Revit les elements sans prix (0.230.0).</summary>
+        public ICommand SelectNoPriceCommand { get; }
 
         /// <summary>Panneau « Diagramme du métré » ancre dans Revit, a cote de la vue 3D.</summary>
         public ICommand ShowChartCommand { get; }

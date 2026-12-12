@@ -2835,13 +2835,17 @@ namespace DanCI.BOQ.Addin.Analysis
                 return;
             }
             var plan = ModelParameterWriter.Plan(last.Boq, out int linked);
-            var confirm = new TaskDialog("DanCI — écrire les codes BOQ dans le modèle")
+            int unpriced = plan.Values.Count(c => c.MissingPrice);
+            var confirm = new TaskDialog("DanCI — écrire les codes et les prix dans le modèle")
             {
-                MainInstruction = "Écrire DanCI_BOQ_Code et DanCI_BOQ_Lot sur " + plan.Count + " élément(s) ?",
+                MainInstruction = "Écrire les codes et les prix du BOQ sur " + plan.Count + " élément(s) ?",
                 MainContent =
                     "Cette action MODIFIE le modèle :" + Environment.NewLine +
-                    "  • crée si besoin les paramètres partagés DanCI (Code, Lot, Exclure, Revision) ;" + Environment.NewLine +
-                    "  • écrit le code des articles et le lot de chaque élément métré du modèle hôte." + Environment.NewLine +
+                    "  • crée si besoin les paramètres partagés DanCI (Code, Lot, PU, Unite, Montant, Prix, Detail, Exclure, Revision) ;" + Environment.NewLine +
+                    "  • écrit sur chaque élément métré du modèle hôte : codes, lot, PU, unité, montant (sa part de chaque ligne, " +
+                    "au prorata de sa quantité) et « Renseigné » / « Manquant » ;" + Environment.NewLine +
+                    (unpriced > 0 ? "  • " + unpriced + " élément(s) sans prix : PU et montant laissés vides, DanCI_BOQ_Prix = « Manquant » ;" + Environment.NewLine : string.Empty) +
+                    "  • crée le filtre de vue « " + ModelParameterWriter.NoPriceFilterName + " »." + Environment.NewLine +
                     (linked > 0 ? "  • " + linked + " contribution(s) d'éléments de liens RVT ne seront pas écrites (modèle lié non modifiable)." + Environment.NewLine : string.Empty) +
                     Environment.NewLine + "Une seule annulation (Ctrl+Z) défait l'ensemble.",
                 CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
@@ -2856,10 +2860,12 @@ namespace DanCI.BOQ.Addin.Analysis
             if (r.Error != null)
             {
                 SetStatus(r.Error);
-                TaskDialog.Show("DanCI — écriture des codes", r.Error);
+                TaskDialog.Show("DanCI — écriture des codes et des prix", r.Error);
                 return;
             }
-            SetStatus("Codes écrits sur " + r.Written + " élément(s) ; " + r.Unchanged + " déjà à jour" +
+            SetStatus("Codes et prix écrits sur " + r.Written + " élément(s) ; " + r.Unchanged + " déjà à jour ; " +
+                      r.Priced + " chiffré(s), " + r.Unpriced + " sans prix" +
+                      (r.FilterCreated ? " ; filtre « " + ModelParameterWriter.NoPriceFilterName + " » prêt (Visibilité/Graphismes → Filtres)" : string.Empty) +
                       (r.Failed > 0 ? " ; " + r.Failed + " échec(s) (paramètre absent ou en lecture seule)" : string.Empty) +
                       (r.SkippedOwnedByOthers > 0 ? " ; " + r.SkippedOwnedByOthers + " emprunté(s) par un autre utilisateur" : string.Empty) +
                       (r.SkippedLinked > 0 ? " ; " + r.SkippedLinked + " contribution(s) de liens ignorée(s)" : string.Empty) + ". Annulable (Ctrl+Z).");

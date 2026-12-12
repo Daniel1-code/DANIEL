@@ -12,7 +12,9 @@ namespace DanCI.BOQ.Core.Dashboard
         /// <summary>Mesure vert, estime ambre, forfait violet, manquant rouge.</summary>
         Reliability,
         /// <summary>Prix renseigne vert, prix manquant rouge.</summary>
-        Price
+        Price,
+        /// <summary>Montant de l'element, du vert (bon marche) au rouge (cher) ; sans prix violet.</summary>
+        Cost
     }
 
     public sealed class ColoringResult
@@ -36,6 +38,7 @@ namespace DanCI.BOQ.Core.Dashboard
         {
             if (boq == null) throw new ArgumentNullException(nameof(boq));
             var result = new ColoringResult();
+            if (mode == ColoringMode.Cost) return BuildCost(boq, result);
             var perElement = new Dictionary<long, List<BoqLine>>();
             var linked = new HashSet<(long?, long)>();
             foreach (BoqLine line in boq.AllLines)
@@ -67,6 +70,56 @@ namespace DanCI.BOQ.Core.Dashboard
             {
                 result.Legend.Add(e.Value);
             }
+            return result;
+        }
+
+        /// <summary>Du moins cher au plus cher : vert, vert-jaune, jaune, orange, rouge.</summary>
+        public static readonly string[] CostColors = { Palette.Green, Palette.Lime, Palette.Yellow, Palette.Orange, Palette.Red };
+
+        /// <summary>Couleur des elements dont une ligne au moins n'a pas de prix.</summary>
+        public const string NoPriceColor = Palette.Violet;
+
+        /// <summary>
+        /// Classes de cout par element (quantiles des montants : chaque classe compte a peu pres autant
+        /// d'elements). Un element dont une ligne n'a pas de prix est « Sans prix » : son montant
+        /// connu n'est qu'un minorant, le classer tromperait.
+        /// </summary>
+        private static ColoringResult BuildCost(BoqResult boq, ColoringResult result)
+        {
+            var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+            List<ElementCost> costs = ElementCosts.Build(boq);
+            result.LinkedElements = costs.Count(c => c.Ref.IsLinked);
+            List<ElementCost> host = costs.Where(c => !c.Ref.IsLinked).ToList();
+            List<decimal> limits = ElementCosts.Thresholds(host.Where(c => !c.MissingPrice).Select(c => c.Amount), CostColors.Length);
+            // Avec moins de 5 classes, on garde le vert pour la moins chere et le rouge pour la plus chere.
+            int classes = limits.Count + 1;
+            string ColorOf(int k) => classes == 1 ? CostColors[0]
+                : CostColors[(int)Math.Round(k * (CostColors.Length - 1) / (double)(classes - 1))];
+            var counts = new int[classes];
+            int missing = 0;
+            foreach (ElementCost c in host)
+            {
+                if (c.MissingPrice)
+                {
+                    result.Colors[c.Ref.ElementId] = NoPriceColor;
+                    missing++;
+                    continue;
+                }
+                int k = 0;
+                while (k < limits.Count && c.Amount > limits[k]) k++;
+                result.Colors[c.Ref.ElementId] = ColorOf(k);
+                counts[k]++;
+            }
+            for (int k = 0; k < classes; k++)
+            {
+                if (counts[k] == 0) continue;
+                string label = classes == 1 ? "Chiffré"
+                    : k == 0 ? "≤ " + limits[0].ToString("#,##0", fr)
+                    : k == classes - 1 ? "> " + limits[k - 1].ToString("#,##0", fr)
+                    : limits[k - 1].ToString("#,##0", fr) + " à " + limits[k].ToString("#,##0", fr);
+                result.Legend.Add((label, ColorOf(k), counts[k]));
+            }
+            if (missing > 0) result.Legend.Add(("Sans prix", NoPriceColor, missing));
             return result;
         }
 

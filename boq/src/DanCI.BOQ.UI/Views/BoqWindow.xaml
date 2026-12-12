@@ -1393,20 +1393,24 @@
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" Fill="{DynamicResource Fx.Ink.Orange}" Data="{x:Static vm:NavIcons.Cube}"/><TextBlock Text="DANS REVIT" Style="{StaticResource Fx.NavStepText}"/></StackPanel>
                                 <TextBlock Text="Vue 3D colorée :" Margin="0,4,0,0" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11"/>
-                                <UniformGrid Columns="3">
+                                <UniformGrid Columns="2">
                                     <Button Content="Lot" Command="{Binding ColorizeCommand}" CommandParameter="lot" Tag="orange" Margin="0,3,3,0" MinWidth="0"
                                             ToolTip="Crée ou met à jour la vue 3D « DanCI — BOQ par lot » : chaque élément métré prend la couleur de son lot, le reste est estompé. Modifie le modèle (une vue) : confirmation demandée, annulable."/>
-                                    <Button Content="Statut" Command="{Binding ColorizeCommand}" CommandParameter="statut" Tag="orange" Margin="0,3,3,0" MinWidth="0"
+                                    <Button Content="Statut" Command="{Binding ColorizeCommand}" CommandParameter="statut" Tag="orange" Margin="3,3,0,0" MinWidth="0"
                                             ToolTip="Mesuré vert, estimé ambre, forfait violet, manquant rouge : voir dans la maquette ce qui reste à vérifier."/>
-                                    <Button Content="Prix" Command="{Binding ColorizeCommand}" CommandParameter="prix" Tag="orange" Margin="0,3,0,0" MinWidth="0"
+                                    <Button Content="Coût" Command="{Binding ColorizeCommand}" CommandParameter="cout" Tag="orange" Margin="0,3,3,0" MinWidth="0"
+                                            ToolTip="Crée ou met à jour la vue 3D « DanCI — BOQ par coût » : montant de chaque élément, du vert (le moins cher) au rouge (le plus cher), en 5 classes d'effectif égal ; violet = sans prix. Modifie le modèle (une vue) : confirmation demandée, annulable."/>
+                                    <Button Content="Prix" Command="{Binding ColorizeCommand}" CommandParameter="prix" Tag="orange" Margin="3,3,0,0" MinWidth="0"
                                             ToolTip="Prix renseigné vert, prix manquant rouge."/>
                                 </UniformGrid>
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,3,0,0" Content="Sélectionner les éléments sans prix" Command="{Binding SelectNoPriceCommand}" Tag="orange"
+                                        ToolTip="Sélectionne dans Revit tous les éléments dont un article au moins n'a pas de prix. Ne modifie pas le modèle."/>
                                 <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="▮▮  Diagramme dans Revit" Command="{Binding ShowChartCommand}" Tag="green" Margin="0,6,0,0"
                                         ToolTip="Ouvre le panneau « Diagramme du métré » dans Revit, à côté de la vue 3D : quantités par lot ou par statut, clic pour isoler, barres 3D dans la vue."/>
                                 <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,3,0,0" Content="▤  Nomenclatures BOQ" Command="{Binding SchedulesCommand}" Tag="violet"
                                         ToolTip="Crée ou met à jour dans le projet les nomenclatures « DanCI — BOQ » et « DanCI — BOQ par niveau » (arborescence Nomenclatures/Quantités), à poser sur une feuille. Modifie le modèle (deux vues) : confirmation demandée, annulable."/>
-                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,3,0,0" Content="Écrire les codes dans le modèle" Command="{Binding WriteParametersCommand}" Tag="orange"
-                                        ToolTip="Écrit DanCI_BOQ_Code et DanCI_BOQ_Lot sur les éléments métrés du modèle hôte. Seule action qui MODIFIE le modèle : confirmation demandée, une seule annulation (Ctrl+Z)."/>
+                                <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,3,0,0" Content="Écrire codes et prix dans le modèle" Command="{Binding WriteParametersCommand}" Tag="orange"
+                                        ToolTip="Écrit sur les éléments métrés du modèle hôte : DanCI_BOQ_Code, DanCI_BOQ_Lot, DanCI_BOQ_PU, DanCI_BOQ_Unite, DanCI_BOQ_Montant, DanCI_BOQ_Prix (Renseigné / Manquant) et DanCI_BOQ_Detail ; crée le filtre de vue « DanCI — Sans prix ». Pour vos nomenclatures et filtres Revit. MODIFIE le modèle : confirmation demandée, une seule annulation (Ctrl+Z)."/>
                                 <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="📘  Guide illustré" Click="UserGuide_Click" Tag="violet" Margin="0,8,0,0"
                                         ToolTip="Crée le guide utilisateur en PDF, illustré par les vraies captures des pages de cette fenêtre sur votre projet (analysez d'abord). La fenêtre fait défiler ses pages pendant quelques secondes."/>
                             </StackPanel>
