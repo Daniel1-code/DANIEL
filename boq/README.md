@@ -4199,6 +4199,15 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.234.0 — suivi terrain mobile (téléphone, sans internet)
+
+- **Suivi de chantier › « Relevé mobile… »** : DanCI écrit **une page web autonome** (`Releve_terrain_<projet>_<date>.html`) avec les tâches du planning, niveau par niveau, leurs ouvrages et leurs éléments (catégorie, type, n° Revit), l'avancement prévu à la date d'état et les relevés déjà faits. Envoyez-la sur le téléphone (WhatsApp, e-mail, câble) et ouvrez-la dans le navigateur : **aucune application, aucun internet**.
+- Sur le chantier : par tâche « Tout réalisé / Tout en cours / Rien de fait », ou élément par élément (**Fait**, **½** en cours avec son %, **—**) ; avancement global pour les tâches sans élément (installation…) ; **note de chantier** et **photos** (réduites à 1 280 px). Tout est gardé dans le téléphone tant que la page n'est pas « remise à zéro ».
+- « Envoyer le relevé » crée un petit fichier `.json` (partage WhatsApp/e-mail quand le téléphone le permet, sinon enregistrement dans les téléchargements).
+- **Suivi de chantier › « Importer un relevé terrain… »** : les éléments sont marqués à la **date du constat** ; un élément déjà relevé dans DanCI à une date plus récente **garde son relevé** ; les éléments disparus de la maquette sont ignorés et signalés ; un relevé d'un autre projet est signalé. Les photos et `Notes_de_chantier.txt` sont rangées dans `<projet>_releves_terrain\<date>_<nom>\`. Le suivi, le Gantt, la vue 3D du suivi et les situations se mettent à jour.
+- **Le modèle Revit n'est pas modifié** ; seul le fichier projet (`.danciboq.json`) enregistre le relevé, comme les marques faites depuis la sélection Revit.
+- Testé dans un navigateur de téléphone simulé (Chromium) ; **sur iPhone, l'aperçu de l'app Fichiers peut ne pas lancer la page** : à vérifier sur vos téléphones.
+
 ### Nouveautés 0.233.0 — couleurs des icônes, du ruban et des écritures à votre goût
 
 - **Réglages › Interface › Couleurs des icônes et des écritures** : quatre couleurs libres, **n'importe quelle couleur** (24 pastilles proposées ou un code `#RRGGBB` tapé à la main) :

@@ -9,4 +9,8 @@
     <RootNamespace>DanCI.BOQ.Core</RootNamespace>
     <AssemblyName>DanCI.BOQ.Core</AssemblyName>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- 0.234.0 : page « Relevé terrain » du telephone (HTML autonome), donnees inserees a la preparation. -->
+    <EmbeddedResource Include="Assets\releve_terrain.html" LogicalName="DanCI.BOQ.Core.releve_terrain.html" />
+  </ItemGroup>
 </Project>
