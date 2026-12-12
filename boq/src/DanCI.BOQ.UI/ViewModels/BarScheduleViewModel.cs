@@ -56,6 +56,9 @@ namespace DanCI.BOQ.UI.ViewModels
         public string Mass => Item.MassKg.ToString("#,##0.0", Fr) + " kg";
         public string Dimensions => string.IsNullOrEmpty(Item.Dimensions) ? string.Empty : Item.Dimensions + " mm";
         public string Problems => string.Join(" · ", Item.Problems);
+        /// <summary>Croquis de faconnage lu dans Revit (0.229.0).</summary>
+        public BarShape Sketch => Item.IsFabric ? null : Item.Sketch;
+        public bool HasSketchSlot => !Item.IsFabric;
         public bool HasProblems => Item.Problems.Count > 0;
         public ElementRef Ref => ElementRef.Of(Item.Source);
     }

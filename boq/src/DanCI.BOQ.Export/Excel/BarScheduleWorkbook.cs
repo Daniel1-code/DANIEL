@@ -58,19 +58,21 @@ namespace DanCI.BOQ.Export.Excel
         // ------------------------------------------------------------------ Nomenclature
         private static void Schedule(IXLWorksheet ws, ExportContext ctx, BarScheduleResult s)
         {
-            string[] head = { "Repère", "Forme", "Ø (mm)", "Nombre", "Long. barre (m)", "Long. totale (m)", "kg/m", "Masse (kg)", "Cotes (mm)", "Crochets", "Remarque" };
+            // 0.229.0 : colonne « Croquis » (forme reelle lue dans Revit, longueurs des parties en mm).
+            string[] head = { "Repère", "Forme", "Croquis (mm, non à l'échelle)", "Ø (mm)", "Nombre", "Long. barre (m)", "Long. totale (m)", "kg/m", "Masse (kg)", "Cotes (mm)", "Crochets", "Remarque" };
             Title(ws, "Nomenclature d'aciers façonnés — " + ctx.ProjectTitle, head.Length);
             int r = Header(ws, 3, head);
+            var images = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+            int pictures = 0;
             foreach (BarHost h in s.Hosts)
             {
                 List<BarItem> bars = h.Bars.Where(b => !b.IsFabric).ToList();
                 if (bars.Count == 0) continue;
                 r++;
                 ws.Cell(r, 1).SetValue(HostTitle(h));
-                ws.Range(r, 1, r, 7).Merge();
-                ws.Cell(r, 8).Value = bars.Sum(b => b.MassKg);
-                ws.Cell(r, 8).Style.NumberFormat.Format = Kg;
-                if (h.RatioKgM3.HasValue) ws.Cell(r, 9).SetValue("Béton " + h.ConcreteM3.Value.ToString("0.000", Fr) + " m³ · " + h.RatioKgM3.Value.ToString("0", Fr) + " kg/m³");
+                ws.Range(r, 1, r, 8).Merge();
+                Num(ws.Cell(r, 9), bars.Sum(b => b.MassKg), Kg);
+                if (h.RatioKgM3.HasValue) ws.Cell(r, 10).SetValue("Béton " + h.ConcreteM3.Value.ToString("0.000", Fr) + " m³ · " + h.RatioKgM3.Value.ToString("0", Fr) + " kg/m³");
                 Fill(ws, r, head.Length, HostFill, bold: true);
                 int first = r + 1;
                 foreach (BarItem b in bars)
@@ -78,35 +80,54 @@ namespace DanCI.BOQ.Export.Excel
                     r++;
                     ws.Cell(r, 1).SetValue(string.IsNullOrEmpty(b.Mark) ? "—" : b.Mark);
                     ws.Cell(r, 2).SetValue(b.Shape);
-                    if (b.DiameterMm > 0) ws.Cell(r, 3).Value = b.DiameterMm;
-                    ws.Cell(r, 4).Value = b.Count;
-                    if (b.BarLengthM > 0) Num(ws.Cell(r, 5), b.BarLengthM, "0.000");
-                    if (b.VariableLength) ws.Cell(r, 5).CreateComment().AddText("Longueur variable : " + b.MinLengthM.ToString("0.000", Fr) + " à " + b.MaxLengthM.ToString("0.000", Fr) + " m (moyenne affichée).");
-                    if (b.TotalLengthM > 0) Num(ws.Cell(r, 6), b.TotalLengthM, M);
-                    if (b.KgPerM > 0) Num(ws.Cell(r, 7), b.KgPerM, "0.000");
-                    Num(ws.Cell(r, 8), b.MassKg, Kg);
-                    ws.Cell(r, 9).SetValue(b.Dimensions);
-                    ws.Cell(r, 10).SetValue(b.Hooks);
+                    if (b.Sketch != null && pictures < MaxPictures)
+                    {
+                        string key = b.Sketch.Key;
+                        if (!images.TryGetValue(key, out byte[] png)) images[key] = png = BarShapeImage.Png(b.Sketch);
+                        using (var stream = new System.IO.MemoryStream(png))
+                        {
+                            ws.AddPicture(stream).MoveTo(ws.Cell(r, 3), 3, 3).WithSize(SketchWidth, SketchHeight);
+                        }
+                        pictures++;
+                        ws.Row(r).Height = SketchHeight * 0.75 + 6;
+                        if (b.Sketch.Projected) ws.Cell(r, 3).CreateComment().AddText("Forme hors d'un plan (spirale, barre gauche) : croquis projeté.");
+                    }
+                    else if (b.Sketch == null) ws.Cell(r, 3).SetValue("forme non lue");
+                    if (b.DiameterMm > 0) ws.Cell(r, 4).Value = b.DiameterMm;
+                    ws.Cell(r, 5).Value = b.Count;
+                    if (b.BarLengthM > 0) Num(ws.Cell(r, 6), b.BarLengthM, "0.000");
+                    if (b.VariableLength) ws.Cell(r, 6).CreateComment().AddText("Longueur variable : " + b.MinLengthM.ToString("0.000", Fr) + " à " + b.MaxLengthM.ToString("0.000", Fr) + " m (moyenne affichée).");
+                    if (b.TotalLengthM > 0) Num(ws.Cell(r, 7), b.TotalLengthM, M);
+                    if (b.KgPerM > 0) Num(ws.Cell(r, 8), b.KgPerM, "0.000");
+                    Num(ws.Cell(r, 9), b.MassKg, Kg);
+                    ws.Cell(r, 10).SetValue(b.Dimensions);
+                    ws.Cell(r, 11).SetValue(b.Hooks);
                     if (b.Problems.Count > 0)
                     {
-                        ws.Cell(r, 11).SetValue(string.Join(" ; ", b.Problems));
-                        ws.Cell(r, 11).Style.Font.FontColor = XLColor.FromHtml(Warn);
+                        ws.Cell(r, 12).SetValue(string.Join(" ; ", b.Problems));
+                        ws.Cell(r, 12).Style.Font.FontColor = XLColor.FromHtml(Warn);
                     }
+                    ws.Range(r, 1, r, head.Length).Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
                 }
                 if (r >= first) ws.Rows(first, r).Group();
             }
             r += 2;
             ws.Cell(r, 1).SetValue("Total barres");
-            ws.Cell(r, 4).Value = s.BarCount;
-            Num(ws.Cell(r, 6), s.Items.Sum(i => i.TotalLengthM), M);
-            Num(ws.Cell(r, 8), s.BarMassKg, Kg);
+            ws.Cell(r, 5).Value = s.BarCount;
+            Num(ws.Cell(r, 7), s.Items.Sum(i => i.TotalLengthM), M);
+            Num(ws.Cell(r, 9), s.BarMassKg, Kg);
             Fill(ws, r, head.Length, TotalFill, bold: true);
+            if (pictures >= MaxPictures)
+                ws.Cell(r + 1, 1).SetValue("Croquis limités aux " + MaxPictures + " premières lignes (classeur trop lourd au-delà) ; les autres lignes gardent leurs cotes.");
             ws.Outline.SummaryVLocation = XLOutlineSummaryVLocation.Top;
-            Widths(ws, 12, 16, 8, 9, 13, 14, 8, 12, 34, 20, 40);
-            ws.Column(9).Style.Alignment.Indent = 2;
+            Widths(ws, 10, 12, 32, 7, 8, 12, 13, 7, 11, 30, 20, 36);
             ws.Column(10).Style.Alignment.Indent = 1;
+            ws.Column(11).Style.Alignment.Indent = 1;
             ws.SheetView.FreezeRows(3);
         }
+
+        /// <summary>Taille d'affichage du croquis (pixels) et nombre maximal d'images par classeur.</summary>
+        private const int SketchWidth = 220, SketchHeight = 66, MaxPictures = 3000;
 
         // ------------------------------------------------------------------ Diametres + commande
         private static void Diameters(IXLWorksheet ws, ExportContext ctx, BarScheduleResult s)

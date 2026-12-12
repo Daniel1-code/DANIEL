@@ -8511,6 +8511,9 @@
                                                         <TextBlock Text="{Binding Mark}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}" Margin="5,0"/>
                                                     </Border>
                                                     <StackPanel>
+                                                        <ch:BarShapeSketch Shape="{Binding Sketch}" Height="62" Margin="0,0,0,5" HorizontalAlignment="Stretch" MaxWidth="320"
+                                                                           Visibility="{Binding HasSketchSlot, Converter={StaticResource BoolToVis}}"
+                                                                           ToolTip="Croquis de façonnage : forme lue dans Revit, longueurs des parties en mm"/>
                                                         <TextBlock Foreground="{DynamicResource Fx.Chic.Text}" TextTrimming="CharacterEllipsis">
                                                             <Run Text="{Binding Count, Mode=OneWay}"/><Run Text=" × "/><Run Text="{Binding Diameter, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  ·  "/><Run Text="{Binding Length, Mode=OneWay}"/><Run Text="  ·  forme "/><Run Text="{Binding Shape, Mode=OneWay}"/>
                                                         </TextBlock>

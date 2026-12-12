@@ -34,6 +34,8 @@ namespace DanCI.BOQ.Core.Reinforcement
         public string Dimensions { get; set; } = string.Empty;
         public string Hooks { get; set; } = string.Empty;
         public bool IsFabric { get; set; }
+        /// <summary>Croquis de faconnage lu dans Revit (0.229.0) ; null si la forme n'a pas pu etre lue.</summary>
+        public BarShape Sketch { get; set; }
         public string FabricType { get; set; } = string.Empty;
         public List<string> Problems { get; } = new List<string>();
     }
@@ -249,6 +251,7 @@ namespace DanCI.BOQ.Core.Reinforcement
                 return b;
             }
 
+            b.Sketch = BarShape.Parse(Get("Trace"), Get("Trace3D") != null);
             int.TryParse(Get("DiametreMm") ?? "0", NumberStyles.Integer, Inv, out int dia);
             b.DiameterMm = dia;
             b.KgPerM = KgPerMeter(dia);

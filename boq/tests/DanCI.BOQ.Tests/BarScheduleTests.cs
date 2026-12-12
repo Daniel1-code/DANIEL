@@ -41,6 +41,7 @@ namespace DanCI.BOQ.Tests
             if (mark != null) q.Parameters["Repere"] = mark;
             q.Parameters["Forme"] = "M_00";
             q.Parameters["Cotes"] = "A=" + (int)(barLength * 1000);
+            q.Parameters["Trace"] = "0,0 " + (int)(barLength * 1000) + ",0";
             return q;
         }
 
@@ -103,6 +104,27 @@ namespace DanCI.BOQ.Tests
         }
 
         [Fact]
+        public void Croquis_cadre_et_barre_coudee()
+        {
+            // Cadre 240 x 240 (lu debout) : quatre parties de 240 mm, toutes cotees.
+            BarShape frame = BarShape.Parse("0,0 0,240 240,240 240,0 0,0");
+            Assert.Equal(4, frame.Segments.Count);
+            Assert.All(frame.Segments, x => Assert.Equal(240, x.LengthMm, 6));
+            Assert.All(frame.Segments, x => Assert.True(x.Labelled));
+            // Barre en U lue a la verticale : remise a l'horizontale, longueurs inchangees, points alignes fusionnes.
+            BarShape u = BarShape.Parse("0,0 300,0 300,4500 300,9000 0,9000");
+            Assert.Equal(3, u.Segments.Count);
+            Assert.Equal(9300 + 300, u.DevelopedMm, 6);
+            Assert.True(u.MaxX - u.MinX > u.MaxY - u.MinY);
+            Assert.Null(BarShape.Parse("pas une forme"));
+            Assert.Null(BarShape.Parse("0,0"));
+            // Image PNG valide (signature et dimensions).
+            byte[] png = BarShapeImage.Png(u, 440, 132);
+            Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, png.Take(8).ToArray());
+            Assert.Equal(440, (png[16] << 24) | (png[17] << 16) | (png[18] << 8) | png[19]);
+        }
+
+        [Fact]
         public void Longueur_variable_moyenne_et_signalee()
         {
             BarScheduleResult r = BarSchedule.Build(new[] { Bar(1, 5, "3", 10, 10, 2.0, min: 1.5, max: 2.5) });
@@ -128,7 +150,8 @@ namespace DanCI.BOQ.Tests
                     Assert.Equal(BarScheduleWorkbook.SheetNames, wb.Worksheets.Select(w => w.Name).ToArray());
                     IXLWorksheet n = wb.Worksheet("Nomenclature");
                     Assert.Contains(n.RowsUsed(), row => row.Cell(1).GetString().Contains("Poteau 30x30 (P1)"));
-                    Assert.Contains(n.RowsUsed(), row => row.Cell(1).GetString() == "1" && row.Cell(3).GetDouble() == 12 && row.Cell(4).GetDouble() == 4);
+                    Assert.Contains(n.RowsUsed(), row => row.Cell(1).GetString() == "1" && row.Cell(4).GetDouble() == 12 && row.Cell(5).GetDouble() == 4);
+                    Assert.True(n.Pictures.Count >= 1);   // croquis de faconnage (0.229.0)
                     IXLWorksheet d = wb.Worksheet("Récap par diamètre");
                     Assert.Contains(d.RowsUsed(), row => row.Cell(1).GetString() == "HA12" && Math.Abs(row.Cell(5).GetDouble() - 4 * 3.2 * 0.888) < 1e-6);
                 }

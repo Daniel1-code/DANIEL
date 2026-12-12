@@ -4186,6 +4186,13 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.229.0 — Croquis de façonnage des armatures
+
+- Chaque jeu de barres a maintenant son **croquis de façonnage**, dessiné d'après la vraie forme lue dans Revit (ligne moyenne de la barre, plis à angle vif, crochets compris), avec la longueur de chaque partie droite en mm.
+- Dans le classeur **projet_Ferraillage.xlsx** (feuille Nomenclature, colonne « Croquis ») et dans la page **Ferraillage** de la fenêtre.
+- Croquis schématique, comme sur une nomenclature d'aciers : les petits retours d'une barre longue sont agrandis pour être visibles ; les longueurs écrites sont les vraies. Une forme hors d'un plan (spirale) est projetée et signalée ; une forme illisible affiche « forme non lue » (rien n'est inventé).
+- Aucun calcul ni masse n'est changé.
+
 ### Nouveautés 0.228.0 — Ferraillage réel (nomenclature d'aciers façonnés)
 
 - Nouvelle page **Ferraillage** (étape 2 · Métré) et nouveau classeur **projet_Ferraillage.xlsx**, créés à partir des armatures MODÉLISÉES dans Revit (jeux de barres, armatures surfaciques et linéaires, treillis soudés).

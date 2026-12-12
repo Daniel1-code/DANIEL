@@ -215,6 +215,64 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                 catch (Exception) { }
             }
             if (dims.Count > 0) q.Parameters["Cotes"] = string.Join(";", dims);
+            Trace(bar, q);
+        }
+
+        /// <summary>
+        /// 0.229.0 : croquis de faconnage. Ligne moyenne de la PREMIERE barre du jeu (crochets compris, plis a angle vif),
+        /// ramenee dans son plan, en mm : « x,y x,y ... ». Rien n'est ecrit si la forme est illisible.
+        /// </summary>
+        private static void Trace(Element bar, ElementQuantity q)
+        {
+            try
+            {
+                IList<Curve> curves = null;
+                if (bar is Rebar r) curves = r.GetCenterlineCurves(false, false, true, MultiplanarOption.IncludeOnlyPlanarCurves, 0);
+                else if (bar is RebarInSystem ris) curves = ris.GetCenterlineCurves(false, false, true);
+                if (curves == null || curves.Count == 0) return;
+                var pts = new List<XYZ>();
+                void Add(XYZ p)
+                {
+                    if (p != null && (pts.Count == 0 || pts[pts.Count - 1].DistanceTo(p) > 0.5 / 304.8)) pts.Add(p);
+                }
+                foreach (Curve c in curves)
+                {
+                    if (c is Line) { Add(c.GetEndPoint(0)); Add(c.GetEndPoint(1)); }
+                    else foreach (XYZ p in c.Tessellate()) Add(p);
+                }
+                if (pts.Count < 2) return;
+                XYZ o = pts[0];
+                XYZ x = null, y = null;
+                foreach (XYZ p in pts.Skip(1)) { XYZ d = p - o; if (d.GetLength() > 1e-6) { x = d.Normalize(); break; } }
+                if (x == null) return;
+                foreach (XYZ p in pts)
+                {
+                    XYZ d = p - o;
+                    XYZ perp = d - x.Multiply(d.DotProduct(x));
+                    if (perp.GetLength() > 1e-4) { y = perp.Normalize(); break; }
+                }
+                if (y == null) y = (Math.Abs(x.Z) < 0.9 ? XYZ.BasisZ : XYZ.BasisX).CrossProduct(x).Normalize();
+                XYZ n = x.CrossProduct(y);
+                bool planar = pts.All(p => Math.Abs((p - o).DotProduct(n)) < 5 / 304.8);
+                // Au plus 80 points (spirales, cercles) : on garde un point sur k.
+                int step = Math.Max(1, (int)Math.Ceiling(pts.Count / 80.0));
+                var parts = new List<string>();
+                for (int i = 0; i < pts.Count; i += step)
+                {
+                    XYZ d = pts[i] - o;
+                    parts.Add(Math.Round(RevitUnits.ToMillimeters(d.DotProduct(x))).ToString(CultureInfo.InvariantCulture) + "," +
+                              Math.Round(RevitUnits.ToMillimeters(d.DotProduct(y))).ToString(CultureInfo.InvariantCulture));
+                }
+                if ((pts.Count - 1) % step != 0)
+                {
+                    XYZ d = pts[pts.Count - 1] - o;
+                    parts.Add(Math.Round(RevitUnits.ToMillimeters(d.DotProduct(x))).ToString(CultureInfo.InvariantCulture) + "," +
+                              Math.Round(RevitUnits.ToMillimeters(d.DotProduct(y))).ToString(CultureInfo.InvariantCulture));
+                }
+                q.Parameters["Trace"] = string.Join(" ", parts);
+                if (!planar) q.Parameters["Trace3D"] = "1";
+            }
+            catch (Exception) { }   // forme illisible : pas de croquis (jamais invente)
         }
 
         private void AddFabric(FabricSheet sheet, ExtractionReport report)
