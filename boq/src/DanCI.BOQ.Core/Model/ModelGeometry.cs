@@ -34,6 +34,18 @@ namespace DanCI.BOQ.Core.Model
         /// <summary>Vrai si l'element n'est pas dans le metre : montre pour que le batiment ressemble a la maquette (0.140.0).</summary>
         public bool IsContext { get; set; }
 
+        /// <summary>
+        /// Ordre d'affichage des elements hors metre (0.225.0) : 0 = gros oeuvre et enveloppe (toits, dalles, murs...),
+        /// plus grand = details (mobilier, vehicules...). Les premiers passent avant quand la place manque.
+        /// </summary>
+        public int Priority { get; set; }
+
+        /// <summary>
+        /// Sol du site (toposolide, terrain) (0.225.0) : montre seulement s'il a a peu pres l'emprise du projet ;
+        /// un grand terrain ecraserait le batiment a l'ecran.
+        /// </summary>
+        public bool IsGround { get; set; }
+
         public int TriangleCount => Positions.Count / 9;
 
         public void AddTriangle(double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz)

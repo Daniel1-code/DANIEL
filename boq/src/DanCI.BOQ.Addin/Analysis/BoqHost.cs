@@ -3024,6 +3024,7 @@ namespace DanCI.BOQ.Addin.Analysis
                     ?? AnalysisService.LevelNames(doc).ToList();
                 var model = DanCI.BOQ.Core.Dashboard.BuildingModel3D.Build(geometry, quantities, order);
                 model.Note = "Bâtiment 3D : " + note + (model.FarElements > 0 ? " " + model.FarElements + " objet(s) très éloigné(s) du bâtiment écarté(s)." : string.Empty);
+                if (model.LargeGrounds > 0) model.Note += " " + model.LargeGrounds + " terrain(s) bien plus grand(s) que le projet non montré(s).";
                 BoqLog.Info("Bâtiment 3D du tableau de bord : " + model.ElementCount + " élément(s) dont " + model.ContextElements + " hors métré, " + model.TriangleCount + " triangle(s)"
                     + (model.SkippedElements > 0 ? ", " + model.SkippedElements + " non affiché(s)" : string.Empty)
                     + (model.FarElements > 0 ? ", " + model.FarElements + " très éloigné(s) écarté(s)" : string.Empty) + ".");

@@ -115,10 +115,50 @@ namespace DanCI.BOQ.Addin.Analysis
         private static readonly HashSet<BuiltInCategory> NotBuilding = new HashSet<BuiltInCategory>
         {
             BuiltInCategory.OST_Rooms, BuiltInCategory.OST_Areas, BuiltInCategory.OST_MEPSpaces, BuiltInCategory.OST_HVAC_Zones,
-            BuiltInCategory.OST_Mass, BuiltInCategory.OST_Topography, BuiltInCategory.OST_Toposolid, BuiltInCategory.OST_Planting,
+            BuiltInCategory.OST_Mass, BuiltInCategory.OST_Planting,
             BuiltInCategory.OST_Entourage, BuiltInCategory.OST_Cameras, BuiltInCategory.OST_IOSModelGroups, BuiltInCategory.OST_RvtLinks,
             BuiltInCategory.OST_SectionBox, BuiltInCategory.OST_PointClouds, BuiltInCategory.OST_Levels, BuiltInCategory.OST_Grids
         };
+
+        /// <summary>Sol du site (0.225.0) : montre s'il a l'emprise du projet (dalle de parking), ecarte si c'est un grand terrain.</summary>
+        private static readonly HashSet<BuiltInCategory> GroundCategories = new HashSet<BuiltInCategory>
+        {
+            BuiltInCategory.OST_Toposolid, BuiltInCategory.OST_Topography, BuiltInCategory.OST_BuildingPad
+        };
+
+        /// <summary>
+        /// Ordre de lecture des elements hors metre (0.225.0) : l'enveloppe et le gros oeuvre d'abord (toits, dalles, murs,
+        /// ossature, escaliers...), puis menuiseries et equipements, puis le reste (mobilier, vehicules, objets du site).
+        /// Avant, l'ordre etait celui des numeros d'elements : des voitures tres detaillees pouvaient epuiser le temps de
+        /// lecture et le toit n'etait jamais dessine.
+        /// </summary>
+        internal static int ContextPriority(Element e)
+        {
+            BuiltInCategory c = BuiltInCategory.INVALID;
+            try { c = e?.Category?.BuiltInCategory ?? BuiltInCategory.INVALID; } catch (Exception) { }
+            switch (c)
+            {
+                case BuiltInCategory.OST_Roofs: case BuiltInCategory.OST_Floors: case BuiltInCategory.OST_Walls:
+                case BuiltInCategory.OST_StructuralColumns: case BuiltInCategory.OST_Columns: case BuiltInCategory.OST_StructuralFraming:
+                case BuiltInCategory.OST_StructuralFoundation: case BuiltInCategory.OST_Ceilings: case BuiltInCategory.OST_CurtainWallPanels:
+                case BuiltInCategory.OST_CurtainWallMullions: case BuiltInCategory.OST_Fascia: case BuiltInCategory.OST_Gutter:
+                case BuiltInCategory.OST_RoofSoffit: case BuiltInCategory.OST_EdgeSlab: case BuiltInCategory.OST_StructuralTruss:
+                    return 0;
+                case BuiltInCategory.OST_Toposolid: case BuiltInCategory.OST_Topography: case BuiltInCategory.OST_BuildingPad:
+                    return 1;
+                case BuiltInCategory.OST_Stairs: case BuiltInCategory.OST_StairsRailing: case BuiltInCategory.OST_Ramps:
+                case BuiltInCategory.OST_GenericModel: case BuiltInCategory.OST_StructConnections:
+                    return 2;
+                case BuiltInCategory.OST_Doors: case BuiltInCategory.OST_Windows:
+                    return 3;
+                case BuiltInCategory.OST_Furniture: case BuiltInCategory.OST_FurnitureSystems: case BuiltInCategory.OST_Casework:
+                case BuiltInCategory.OST_Parking: case BuiltInCategory.OST_Site: case BuiltInCategory.OST_SpecialityEquipment:
+                case BuiltInCategory.OST_PlumbingFixtures: case BuiltInCategory.OST_LightingFixtures:
+                    return 5;
+                default:
+                    return 4;
+            }
+        }
 
         /// <summary>Categories simples qu'on peut montrer par leur boite si le temps de lecture est epuise.</summary>
         private static readonly HashSet<BuiltInCategory> BoxableCategories = new HashSet<BuiltInCategory>
@@ -227,7 +267,8 @@ namespace DanCI.BOQ.Addin.Analysis
 
             void ReadOne(Document src, Element e, Transform t, string key, bool fromBoq, Options opt)
             {
-                var g = new ElementGeometry { Key = key, Color = Color(src, e), IsContext = !fromBoq };
+                var g = new ElementGeometry { Key = key, Color = Color(src, e), IsContext = !fromBoq, Priority = fromBoq ? 0 : ContextPriority(e) };
+                try { g.IsGround = !fromBoq && e.Category != null && GroundCategories.Contains(e.Category.BuiltInCategory); } catch (Exception) { }
                 bool inTime = total < maxTotalTriangles && sw.Elapsed < limit;
                 if (inTime)
                 {
@@ -308,7 +349,7 @@ namespace DanCI.BOQ.Addin.Analysis
             // 2) Autres elements de construction VISIBLES dans la vue (escaliers, garde-corps, menuiseries non metrees...).
             if (view != null)
             {
-                foreach (long id in hostVisible)
+                foreach (long id in ByPriority(doc, hostVisible))
                 {
                     if (sw.Elapsed >= limit || total >= maxTotalTriangles) break;
                     string key = ModelGeometry.KeyOf(string.Empty, id);
@@ -325,7 +366,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 foreach (KeyValuePair<long, HashSet<long>> lv in linkVisible)
                 {
                     if (!links.TryGetValue(lv.Key, out var link) || link.Doc == null) continue;
-                    foreach (long id in lv.Value)
+                    foreach (long id in ByPriority(link.Doc, lv.Value))
                     {
                         if (sw.Elapsed >= limit || total >= maxTotalTriangles) break;
                         string key = ModelGeometry.KeyOf(link.Source, id);
@@ -354,6 +395,19 @@ namespace DanCI.BOQ.Addin.Analysis
             note = string.Join(" ; ", parts) + ".";
             BoqLog.Info("Bâtiment 3D : " + note + " " + geo.Elements.Count + " éléments, " + total + " triangles, " + sw.ElapsedMilliseconds + " ms.");
             return geo;
+        }
+
+        /// <summary>Identifiants ranges par priorite d'affichage (enveloppe d'abord), puis par numero (ordre stable).</summary>
+        private static IEnumerable<long> ByPriority(Document d, IEnumerable<long> ids)
+        {
+            var list = new List<(long Id, int P)>();
+            foreach (long id in ids)
+            {
+                int p = 4;
+                try { p = ContextPriority(d.GetElement(new ElementId(id))); } catch (Exception) { }
+                list.Add((id, p));
+            }
+            return list.OrderBy(x => x.P).ThenBy(x => x.Id).Select(x => x.Id).ToList();
         }
 
         /// <summary>Lit les solides ET les maillages (objets importes, DirectShape) ; faux si trop detaille.</summary>

@@ -4186,6 +4186,12 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.225.0 — Bâtiment 3D : toit et dalle du parking
+
+- Le bâtiment 3D du tableau de bord lit d'abord l'enveloppe (toits, dalles, murs, structure), puis les escaliers, portes et fenêtres, et en dernier le mobilier, les voitures et les équipements. Avant, l'ordre de lecture suivait les numéros Revit : des voitures très détaillées pouvaient épuiser le temps ou le nombre de triangles avant le toit.
+- Une dalle de site (toposolide, terrain, plateforme) est montrée si elle a à peu près la taille du projet. Un terrain bien plus grand que le projet reste caché pour ne pas écraser la vue ; la note sous la 3D le signale.
+- Aucun calcul ni export n'est changé.
+
 ### Nouveautés 0.224.0 — Export Excel façon Roombook
 
 - Nouvel export **`…_Roombook.xlsx`**, construit comme l'extension Roombook / Areabook / Buildingbook d'Autodesk. Il s'ajoute aux autres : le BOQ, le « Carnet des pièces » et les autres fichiers ne changent pas.

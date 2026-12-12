@@ -40,6 +40,8 @@ namespace DanCI.BOQ.Core.Dashboard
         public int FarElements { get; set; }
         /// <summary>Elements montres qui ne sont pas dans le metre (escaliers, garde-corps...) (0.140.0).</summary>
         public int ContextElements { get; set; }
+        /// <summary>Sols de site (toposolides) bien plus grands que le projet, non montres (0.225.0).</summary>
+        public int LargeGrounds { get; set; }
         /// <summary>Ce qui est montre et ce qui ne l'est pas, en clair (affiche sous le batiment) (0.140.0).</summary>
         public string Note { get; set; }
         public bool IsEmpty => TriangleCount == 0;
@@ -78,6 +80,18 @@ namespace DanCI.BOQ.Core.Dashboard
                 parts = parts.Where(p => !drop.Contains(p)).ToList();
                 model.FarElements = far.Count;
             }
+            // 0.225.0 : sol du site (toposolide) garde seulement s'il a a peu pres l'emprise du reste du projet.
+            List<ElementGeometry> grounds = parts.Where(p => p.IsGround).ToList();
+            if (grounds.Count > 0)
+            {
+                List<ElementGeometry> rest = parts.Where(p => !p.IsGround).ToList();
+                var big = new HashSet<ElementGeometry>(grounds.Where(g => rest.Count == 0 || IsTooBig(g, rest)));
+                if (big.Count > 0)
+                {
+                    parts = parts.Where(p => !big.Contains(p)).ToList();
+                    model.LargeGrounds = big.Count;
+                }
+            }
             if (parts.Count == 0) return model;
             double minX = double.MaxValue, minY = double.MaxValue, minZ = double.MaxValue;
             double maxX = double.MinValue, maxY = double.MinValue, maxZ = double.MinValue;
@@ -100,7 +114,7 @@ namespace DanCI.BOQ.Core.Dashboard
             var others = new LevelMesh { Level = null, Index = -1 };
             // Les plus petits elements d'abord n'ont pas de sens : on garde l'ordre des niveaux, puis le plafond.
             int budget = Math.Max(0, maxTriangles);
-            foreach (ElementGeometry g in parts.OrderBy(p => p.IsContext ? 1 : 0).ThenBy(p => RankOf(levelOf, p.Key, levelOrder)).ThenBy(p => p.Key, StringComparer.Ordinal))
+            foreach (ElementGeometry g in parts.OrderBy(p => p.IsContext ? 1 : 0).ThenBy(p => p.IsContext ? p.Priority : 0).ThenBy(p => RankOf(levelOf, p.Key, levelOrder)).ThenBy(p => p.Key, StringComparer.Ordinal))
             {
                 if (g.TriangleCount > budget)
                 {
@@ -149,6 +163,26 @@ namespace DanCI.BOQ.Core.Dashboard
                 if (c.X < x0 - mx || c.X > x1 + mx || c.Y < y0 - my || c.Y > y1 + my) result.Add(c.G);
             }
             return result;
+        }
+
+        /// <summary>
+        /// Vrai si le sol deborde largement le reste : plus de 2 fois sa longueur ou sa largeur (et de plus de 20 m).
+        /// </summary>
+        public static bool IsTooBig(ElementGeometry ground, IList<ElementGeometry> rest)
+        {
+            double Ext(IEnumerable<ElementGeometry> gs, int axis)
+            {
+                double min = double.MaxValue, max = double.MinValue;
+                foreach (ElementGeometry g in gs)
+                    for (int i = axis; i < g.Positions.Count; i += 3) { if (g.Positions[i] < min) min = g.Positions[i]; if (g.Positions[i] > max) max = g.Positions[i]; }
+                return max >= min ? max - min : 0;
+            }
+            // On compare la plus grande dimension en plan : une file de poteaux etroite
+            // ne doit pas faire ecarter la dalle qui la porte.
+            var one = new[] { ground };
+            double gr = System.Math.Max(Ext(one, 0), Ext(one, 1));
+            double r = System.Math.Max(Ext(rest, 0), Ext(rest, 1));
+            return gr > 2 * r && gr - r > 20;
         }
 
         private static double Center(List<double> pos, int axis)
