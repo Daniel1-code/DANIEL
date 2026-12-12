@@ -15,10 +15,10 @@ namespace DanCI.Structural.Core
         public static string Application { get; } = ReadAssemblyVersion();
 
         /// <summary>Version du moteur de calcul : change des qu'un resultat peut changer.</summary>
-        public const string CalculationEngine = "1.16.0";
+        public const string CalculationEngine = "1.17.0";
 
         /// <summary>Version de la bibliotheque de clauses Eurocode.</summary>
-        public const string EurocodeLibrary = "1.16.0";
+        public const string EurocodeLibrary = "1.17.0";
 
         /// <summary>Version du schema des donnees stockees dans le modele Revit.</summary>
         public const string DesignDataSchema = "1";

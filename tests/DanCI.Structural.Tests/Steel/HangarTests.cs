@@ -148,3 +148,24 @@ namespace DanCI.Structural.Tests.Steel
         }
     }
 }
+
+namespace DanCI.Structural.Tests.Steel
+{
+    public class HangarReportTests
+    {
+        [Fact]
+        public void La_Note_Contient_Hypotheses_Verifications_Et_Reactions()
+        {
+            HangarDesignResult r = HangarDesignModule.Optimize(new HangarSettings());
+            string note = DanCI.Structural.Documentation.Reports.HangarReport.Build(
+                new DanCI.Structural.Documentation.Reports.ReportHeader(), r);
+            Assert.Contains("HANGAR A PORTIQUES", note);
+            Assert.Contains("NF EN 1993-1-1/NA", note);
+            Assert.Contains("alpha_cr", note);
+            Assert.Contains("6.3.2.2", note);
+            Assert.Contains("ACTIONS DES PIEDS DE POTEAUX", note);
+            Assert.Contains("toutes les verifications sont satisfaites", note);
+            Assert.DoesNotContain("NON CONFORME", note);
+        }
+    }
+}

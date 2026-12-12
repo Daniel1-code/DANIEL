@@ -1,7 +1,7 @@
 **DanCI Structural Studio** — Structural Design & Reinforcement Automation for Autodesk Revit.
 
 Plugin de calcul, verification, dimensionnement, ferraillage et documentation des structures
-en beton arme, integre a **Revit 2026 et Revit 2027**.
+en beton arme et des charpentes metalliques, integre a **Revit 2026 et Revit 2027**.
 
 ## Installation
 
@@ -196,6 +196,23 @@ Desinstallation : `powershell -ExecutionPolicy Bypass -File .\Installer.ps1 -Uni
 
 Les plans automatiques et le carnet de ferraillage suivent la feuille de route decrite
 dans `docs/ARCHITECTURE-V3.md`.
+## Module acier : hangar a portiques (3.18.0)
+
+- **Nouveau panneau Steel, bouton Hangar.** Hangar a portiques a deux versants : geometrie,
+  charges, calcul, optimisation des profiles, note de calcul et generation dans Revit
+  (quadrillage, portiques, pannes, sablieres, lisses, potelets, contreventements, semelles).
+- **EN 1993-1-1 avec l'Annexe Nationale francaise** : classes de section, resistances
+  (M+V, M+N), flambement, deversement (M_cr de l'annexe MB), interaction annexe B.
+- **Portique calcule** par la methode des deplacements, imperfections globales et
+  verification de la sensibilite au second ordre (alpha_cr).
+- **Catalogue IPE, HEA, HEB** dont les caracteristiques sont recalculees et testees contre
+  les tables publiees.
+- **Deux fiches de validation** (STEEL-01, STEEL-02) : un profile IPE 300 et un hangar
+  20 x 30 m confrontes a des calculs manuels independants.
+- **A savoir** : la pose dans Revit (orientation des profiles, rotation des pannes) n'a pas
+  encore ete eprouvee sur un projet reel ; controlez la premiere generation. Les assemblages
+  ne sont pas encore calcules.
+
 ## Revit 2026 et Revit 2027, fiabilite de l'application (3.17.0)
 
 - **Revit 2027 pris en charge.** Le plugin est compile deux fois : .NET 8 pour Revit 2026,

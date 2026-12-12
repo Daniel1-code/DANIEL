@@ -234,7 +234,7 @@ namespace DanCI.Structural.Documentation.Reports
             return sb.ToString();
         }
 
-        private static string Preamble(ReportHeader header)
+        internal static string Preamble(ReportHeader header)
         {
             var sb = new StringBuilder();
             sb.AppendLine("DanCI Structural Studio");
@@ -1153,7 +1153,7 @@ namespace DanCI.Structural.Documentation.Reports
             return sb.ToString();
         }
 
-        private static string FormatCheck(CheckResult check)
+        internal static string FormatCheck(CheckResult check)
         {
             var sb = new StringBuilder();
             sb.AppendLine(string.Format("  [{0}] {1}", check.StatusLabel, check.Description));

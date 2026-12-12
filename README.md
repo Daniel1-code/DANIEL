@@ -3,7 +3,7 @@
 **Structural Design & Reinforcement Automation for Autodesk Revit**
 
 Plateforme de **calcul, vérification, dimensionnement, ferraillage et documentation
-automatique des structures en béton armé**, intégrée à **Autodesk Revit 2026 et Revit 2027**.
+automatique des structures en béton armé et des charpentes métalliques**, intégrée à **Autodesk Revit 2026 et Revit 2027**.
 
 L'objectif : transformer un modèle Revit en ferraillage justifié.
 
@@ -32,6 +32,9 @@ SÉLECTION  →  GÉOMÉTRIE  →  MATÉRIAUX  →  EFFORTS  →  COMBINAISONS
 | **DanCI Grade Beam** — longrines | ✅ Disponible |
 | **DanCI Stair Design** — escaliers droits | ✅ Disponible |
 | **Carnet de ferraillage** — façonnage EC2 §8.3, repérage par forme | ✅ Disponible |
+| **DanCI Steel Hangar** — hangar à portiques, EN 1993-1-1 + AN France | 🧪 Nouveau (à valider dans Revit) |
+| Assemblages métalliques EN 1993-1-8, familles paramétriques | Phase acier 2 |
+| Fermes treillis, ossature bois EC5 | Phase acier 3 |
 | Plans automatiques, nomenclature Revit | Phase 9 — en cours |
 | Notes de calcul complètes, dashboard | Phase 10 |
 
@@ -464,7 +467,41 @@ nomenclature Revit — c'est la partie de la phase 9 qui reste.
 
 ---
 
-## 12. Bases normatives
+## 12. DanCI Steel Hangar
+
+Panneau **Steel** du ruban, bouton **Hangar**. Un hangar à portiques à deux versants se
+décrit par une vingtaine de paramètres (portée, travées, hauteur, pente, pieds articulés ou
+encastrés, profilés, charges) ; le module le calcule, l'optimise et le génère dans Revit.
+
+### Ce que le moteur calcule
+
+- **Profilés** IPE, HEA, HEB : caractéristiques recalculées à partir des dimensions
+  nominales, congés compris (écart < 1 % avec les tables du producteur).
+- **Portique** par la méthode des déplacements (2D, premier ordre), imperfection globale
+  φ (art. 5.3.2), sensibilité au second ordre α_cr (art. 5.2.1(4)B) avec amplification
+  1/(1−1/α_cr) entre 3 et 10, refus en dessous de 3.
+- **Charges** : G, neige équilibrée et dissymétrique (μ₁ = 0,8), vent transversal
+  (c_pe − c_pi) avec surpression et dépression intérieures ; combinaisons ELU 6.10 et ELS.
+- **EN 1993-1-1 avec l'Annexe Nationale française** : classes de section (tab. 5.2),
+  résistances de section avec interaction M+V et M+N (6.2), flambement (6.3.1),
+  déversement cas général avec M_cr de l'annexe MB (6.3.2.2), interaction annexe B (6.3.3).
+- **Pannes** en flexion déviée simplifiée, gravité et soulèvement (semelle inférieure
+  comprimée, déversement), flèche L/200.
+- **Optimiseur** : profilé le plus léger qui passe toutes les vérifications.
+
+### Ce qui est généré dans Revit
+
+Quadrillage, poteaux, traverses, pannes, sablières, lisses de bardage, potelets de pignon,
+croix de Saint-André en long-pan et en toiture, semelles isolées. Les familles de profilés
+doivent être chargées dans le projet : le module dit lesquelles manquent.
+
+**Pas encore couvert** : assemblages (pied de poteau, jarret, faîtage, échantignolles)
+selon l'EN 1993-1-8, dimensionnement des contreventements, vent sur pignon, effet des
+jarrets sur la raideur. Fiches de validation STEEL-01 et STEEL-02.
+
+---
+
+## 13. Bases normatives
 
 **EN 1992-1-1:2004+A1:2014**, valeurs recommandées par défaut, Annexe Nationale sélectionnable.
 
@@ -514,7 +551,7 @@ Tous les paramètres modifiables par une Annexe Nationale (γ_c, γ_s, α_cc, co
 
 ---
 
-## 13. Architecture
+## 14. Architecture
 
 Le moteur de calcul **ne connaît pas Revit** — règle vérifiée par la CI à chaque push.
 
@@ -544,7 +581,7 @@ ensuite aux poutres, semelles, dalles et voiles.
 
 ---
 
-## 14. Fiabilité du calcul
+## 15. Fiabilité du calcul
 
 La priorité est l'exactitude, pas l'apparence. En pratique :
 
@@ -556,7 +593,7 @@ La priorité est l'exactitude, pas l'apparence. En pratique :
 
 ---
 
-## 15. Versions
+## 16. Versions
 
 Quatre numéros indépendants, reportés dans chaque note de calcul, pour savoir avec quel moteur
 un calcul a été produit. Ils sont définis une seule fois dans
@@ -564,15 +601,15 @@ un calcul a été produit. Ils sont définis une seule fois dans
 (`Directory.Build.props`), jamais recopiée à la main :
 
 ```
-ApplicationVersion        3.17.0
-CalculationEngineVersion  1.16.0
-EurocodeLibraryVersion    1.16.0
+ApplicationVersion        3.18.0
+CalculationEngineVersion  1.17.0
+EurocodeLibraryVersion    1.17.0
 DesignDataSchemaVersion   1
 ```
 
 ---
 
-## 16. En cas de problème
+## 17. En cas de problème
 
 | Symptôme | Cause / solution |
 |---|---|

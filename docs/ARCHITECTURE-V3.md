@@ -469,6 +469,9 @@ Règle explicite, à rappeler dans le README : **une compilation verte n'est pas
 | **8** ✅ | **MODULE ESCALIER** — poids propre incliné EN 1991-1-1 (γ t / cos α et γ R / 2), statique sous deux charges réparties, flexion et flèche, nœud volée-palier à nappes croisées | **Fait** — fiches STAIR-01 a STAIR-03 |
 | **9** ◐ | **CARNET DE FERRAILLAGE** — façonnage EC2 §8.3 (mandrins, longueurs de coupe), repérage par forme à l'échelle du lot, carnet dans les huit notes de calcul | **Fait** — fiche BBS-01. Restent les plans automatiques et la nomenclature Revit |
 | **10** ✅ | Notes de calcul complètes, dashboard, mode batch, couleurs de contrôle | **Fait** — vue uniforme `DesignedElement`, tableau de bord, note de synthèse, règle et pose des couleurs, commande Batch sur la vue active ; fiches DASH-01 à DASH-03. La couche Revit reste à éprouver dans Revit |
+| **S1** ◐ | **ACIER — HANGAR À PORTIQUES** — catalogue IPE/HEA/HEB, EN 1993-1-1 + AN France (classes, 6.2, 6.3.1, 6.3.2.2 avec annexe MB, annexe B), portique 2D avec imperfections et α_cr, charges G/S/W, optimiseur, génération Revit | **Fait côté moteur** — fiches STEEL-01 et STEEL-02. La pose dans Revit reste à éprouver |
+| **S2** | **ASSEMBLAGES EN 1993-1-8** — pied de poteau et tiges d'ancrage, jarret boulonné, faîtage, échantignolles ; familles paramétriques DanCI dont les paramètres sont pilotés par le calcul | Fiches CONN-* |
+| **S3** | **FERMES ET BOIS** — fermes treillis (Pratt, Warren, Howe), ossature bois EC5, liaison des réactions au module Semelle isolée | Fiches TRUSS-*, TIMBER-* |
 
 ## Détail de la Phase 2 — DanCI Beam Design
 

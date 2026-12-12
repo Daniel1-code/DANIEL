@@ -1,0 +1,153 @@
+<Window x:Class="DanCI.Structural.UI.Views.HangarDesignWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DanCI Structural Studio - Steel Hangar" Height="860" Width="1420"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanResize"
+        FontFamily="Segoe UI" FontSize="12">
+    <Window.Resources>
+        <Style TargetType="GroupBox">
+            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="Padding" Value="8"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Margin" Value="0,2,0,2"/>
+            <Setter Property="Padding" Value="3,2,3,2"/>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Margin" Value="0,2,0,2"/>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Margin" Value="0,3,0,3"/>
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="370"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="400"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,12,0">
+            <StackPanel x:Name="pnlSettings">
+
+                <GroupBox Header="Geometrie">
+                    <Grid x:Name="grdGeometry">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Header="Acier et profiles">
+                    <Grid x:Name="grdSections">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Header="Charges caracteristiques (kN/m2)">
+                    <StackPanel>
+                        <Grid x:Name="grdLoads">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="190"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                        </Grid>
+                        <TextBlock TextWrapping="Wrap" Foreground="DimGray" Margin="0,6,0,0"
+                                   Text="s_k et q_p dependent de la region, de l'altitude et du terrain (NF EN 1991-1-3/NA et 1991-1-4/NA). Les c_pe par defaut sont des valeurs courantes, a confirmer pour la geometrie reelle."/>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="Maintiens et disposition">
+                    <Grid x:Name="grdLayout">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Header="Generation dans Revit">
+                    <StackPanel>
+                        <CheckBox x:Name="chkGrids" Content="Quadrillage (files 1..n et A, B)"/>
+                        <CheckBox x:Name="chkFrames" Content="Portiques (poteaux et traverses)"/>
+                        <CheckBox x:Name="chkPurlins" Content="Pannes et sablieres"/>
+                        <CheckBox x:Name="chkRails" Content="Lisses de bardage"/>
+                        <CheckBox x:Name="chkPosts" Content="Potelets de pignon"/>
+                        <CheckBox x:Name="chkBracing" Content="Contreventements (croix de Saint-Andre)"/>
+                        <CheckBox x:Name="chkFootings" Content="Semelles isolees sous les poteaux"/>
+                        <Grid IsEnabled="{Binding IsChecked, ElementName=chkFootings}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="110"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Type de semelle" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox x:Name="cmbFooting" Grid.Column="1"/>
+                            <TextBlock Grid.Row="1" Text="Arase (mm)" Style="{StaticResource FieldLabel}"
+                                       ToolTip="Profondeur du dessus des semelles sous le niveau de reference."/>
+                            <TextBox x:Name="txtFootingDepth" Grid.Row="1" Grid.Column="1"/>
+                        </Grid>
+                    </StackPanel>
+                </GroupBox>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Grid Grid.Row="0" Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="2*"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <DataGrid x:Name="grdChecks" AutoGenerateColumns="False" IsReadOnly="True"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                      SelectionChanged="OnCheckSelectionChanged">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Barre" Binding="{Binding Barre}" Width="0.9*"/>
+                    <DataGridTextColumn Header="Verification" Binding="{Binding Verification}" Width="2.6*"/>
+                    <DataGridTextColumn Header="Article" Binding="{Binding Article}" Width="1*"/>
+                    <DataGridTextColumn Header="Sollicitation" Binding="{Binding Sollicitation}" Width="1*"/>
+                    <DataGridTextColumn Header="Resistance" Binding="{Binding Resistance}" Width="1*"/>
+                    <DataGridTextColumn Header="Taux" Binding="{Binding Taux}" Width="0.5*"/>
+                    <DataGridTextColumn Header="Etat" Binding="{Binding Etat}" Width="0.9*"/>
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBox x:Name="txtDetail" Grid.Row="1" Margin="0,8,0,0" IsReadOnly="True" TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto" FontFamily="Consolas"/>
+        </Grid>
+
+        <StackPanel Grid.Row="0" Grid.Column="2" Margin="12,0,0,0">
+            <GroupBox Header="Portique courant">
+                <Canvas x:Name="cnvFrame" Height="300" Background="White" ClipToBounds="True"/>
+            </GroupBox>
+            <GroupBox Header="Synthese">
+                <TextBlock x:Name="txtSummary" TextWrapping="Wrap" LineHeight="18"/>
+            </GroupBox>
+        </StackPanel>
+
+        <DockPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,10,0,0" LastChildFill="False">
+            <TextBlock x:Name="txtStatus" DockPanel.Dock="Left" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="560"/>
+            <Button DockPanel.Dock="Right" Content="Fermer" Width="100" Height="30" Margin="8,0,0,0" Click="OnCloseClick"/>
+            <Button x:Name="btnGenerate" DockPanel.Dock="Right" Content="Generer dans Revit" Width="150" Height="30"
+                    Margin="8,0,0,0" Click="OnGenerateClick"/>
+            <Button DockPanel.Dock="Right" Content="Exporter la note" Width="130" Height="30" Margin="8,0,0,0" Click="OnExportClick"/>
+            <Button DockPanel.Dock="Right" Content="Optimiser les profiles" Width="160" Height="30" Margin="8,0,0,0" Click="OnOptimizeClick"
+                    ToolTip="Cherche la combinaison poteau / traverse / panne la plus legere qui satisfait toutes les verifications."/>
+            <Button DockPanel.Dock="Right" Content="Calculer" Width="100" Height="30" Margin="8,0,0,0" Click="OnCalculateClick"/>
+        </DockPanel>
+    </Grid>
+</Window>

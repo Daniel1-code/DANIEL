@@ -30,8 +30,9 @@ namespace DanCI.Structural.App.Commands
                     "Modules disponibles :" + nl +
                     "  - Column, Beam, Slab, Wall, Stair (elements en elevation) ;" + nl +
                     "  - Footing, Strip, Grade Beam (fondations) ;" + nl +
-                    "  - Batch : verification de la vue active et couleurs de controle." + nl + nl +
-                    "Referentiel : EN 1990, EN 1992-1-1:2004+A1:2014, EN 1997-1 (sol), " +
+                    "  - Batch : verification de la vue active et couleurs de controle ;" + nl +
+                    "  - Steel Hangar : hangar a portiques metalliques." + nl + nl +
+                    "Referentiel : EN 1990, EN 1992-1-1:2004+A1:2014, EN 1993-1-1 et son AN francaise, EN 1997-1 (sol), " +
                     "EN 1998-1 et EN 1998-5 en option ; ACI 318-19 pour les poteaux hors Europe." +
                     nl + nl +
                     "Le resultat est un avant-projet de ferraillage : il doit etre verifie et " +

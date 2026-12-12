@@ -19,6 +19,7 @@ namespace DanCI.Structural.App
     {
         private const string TabName = "DanCI Structural Studio";
         private const string DesignPanel = "Design";
+        private const string SteelPanel = "Steel";
         private const string ReviewPanel = "Review";
         private const string ManagementPanel = "Management";
 
@@ -131,6 +132,16 @@ namespace DanCI.Structural.App
                     "rentrant est tendu : les nappes se croisent et s'ancrent dans la face " +
                     "opposee, jamais en suivant le pli.",
                     IconFactory.CreateStairIcon),
+                new RibbonButton(
+                    SteelPanel, "DanCISteelHangar", "Hangar", typeof(HangarDesignCommand),
+                    "Calcule et modelise un hangar metallique a portiques (EN 1993-1-1).",
+                    "Saisissez la portee, la longueur, la hauteur, la pente et les charges (neige, vent). " +
+                    "Le moteur analyse le portique, verifie poteaux, traverses et pannes a l'EN 1993-1-1 " +
+                    "(classes, resistances, flambement, deversement, interaction, alpha_cr, ELS) et peut " +
+                    "chercher les profiles les plus legers. La generation cree le quadrillage, les portiques, " +
+                    "les pannes posees sur les traverses, les lisses, les potelets, les croix de Saint-Andre " +
+                    "et les semelles, en une transaction annulable.",
+                    IconFactory.CreateHangarIcon),
                 new RibbonButton(
                     ReviewPanel, "DanCIBatchDesign", "Batch", typeof(BatchDesignCommand),
                     "Verifie d'un coup tous les elements structurels de la vue active.",

@@ -1,0 +1,119 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using Autodesk.Revit.Attributes;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.UI;
+using DanCI.Structural.Engine.Steel;
+using DanCI.Structural.Revit.Bars;
+using DanCI.Structural.Revit.Steel;
+using DanCI.Structural.UI.Views;
+
+namespace DanCI.Structural.App.Commands
+{
+    /// <summary>
+    /// DanCI Steel Hangar : parametrage et calcul d'un hangar a portiques (EN 1993-1-1),
+    /// puis modelisation dans Revit en une transaction annulable d'un Ctrl+Z.
+    /// </summary>
+    [Transaction(TransactionMode.Manual)]
+    public sealed class HangarDesignCommand : DanCICommand
+    {
+        private static HangarSettings _lastSettings = new HangarSettings();
+        private static HangarGenerationOptions _lastOptions = new HangarGenerationOptions();
+
+        protected override Result ExecuteCore(ExternalCommandData commandData, ref string message, ElementSet elements)
+        {
+            UIDocument uiDocument = commandData.Application.ActiveUIDocument;
+            Document document = uiDocument.Document;
+
+            var window = new HangarDesignWindow(_lastSettings, _lastOptions,
+                                                new SteelTypeResolver(document).FootingTypeNames());
+            new System.Windows.Interop.WindowInteropHelper(window) { Owner = commandData.Application.MainWindowHandle };
+            bool? accepted = window.ShowDialog();
+            _lastSettings = window.Settings;
+            _lastOptions = window.Options;
+            if (accepted != true || window.Result == null) return Result.Cancelled;
+
+            Level level = ReferenceLevel(document, uiDocument.ActiveView);
+            if (level == null)
+            {
+                TaskDialog.Show(ProductInfo.Name, "Le projet ne contient aucun niveau : creer un niveau, puis relancer.");
+                return Result.Cancelled;
+            }
+
+            // Point d'insertion : intersection des files 1 et A, clique dans une vue en plan.
+            XYZ origin = new XYZ(0, 0, level.Elevation);
+            if (uiDocument.ActiveView is ViewPlan)
+            {
+                XYZ picked = uiDocument.Selection.PickPoint(
+                    "DanCI Hangar : cliquez l'angle du hangar (intersection des files 1 et A). Echap pour annuler.");
+                origin = new XYZ(picked.X, picked.Y, level.Elevation);
+            }
+
+            HangarBuildOutcome outcome;
+            using (var transaction = new Transaction(document, "DanCI - Hangar metallique"))
+            {
+                transaction.Start();
+                FailureHandlingOptions options = transaction.GetFailureHandlingOptions();
+                options.SetFailuresPreprocessor(new WarningSwallower());
+                options.SetClearAfterRollback(true);
+                transaction.SetFailureHandlingOptions(options);
+
+                var writer = new HangarWriter(document, new SteelTypeResolver(document), level, origin);
+                outcome = writer.Write(window.Result, window.Options);
+
+                if (outcome.Created.Count == 0) transaction.RollBack();
+                else transaction.Commit();
+            }
+
+            if (outcome.Created.Count > 0) uiDocument.Selection.SetElementIds(outcome.Created);
+            ShowSummary(outcome, window.Result, level);
+            return outcome.Created.Count > 0 ? Result.Succeeded : Result.Cancelled;
+        }
+
+        /// <summary>Niveau de la vue en plan active, sinon le niveau le plus bas du projet.</summary>
+        private static Level ReferenceLevel(Document document, View view)
+        {
+            if (view is ViewPlan plan && plan.GenLevel != null) return plan.GenLevel;
+            return new FilteredElementCollector(document).OfClass(typeof(Level)).Cast<Level>()
+                .OrderBy(l => l.Elevation).FirstOrDefault();
+        }
+
+        private static void ShowSummary(HangarBuildOutcome outcome, HangarDesignResult result, Level level)
+        {
+            string nl = Environment.NewLine;
+            var sb = new StringBuilder();
+            if (outcome.Created.Count == 0)
+            {
+                sb.AppendLine("Aucun element n'a ete cree.");
+            }
+            else
+            {
+                sb.AppendLine("Elements crees sur le niveau « " + level.Name + " » :");
+                foreach (KeyValuePair<string, int> kv in outcome.Counts.OrderBy(k => k.Key))
+                {
+                    sb.AppendLine("  - " + kv.Key + " : " + kv.Value);
+                }
+            }
+            if (outcome.Messages.Count > 0)
+            {
+                sb.AppendLine();
+                foreach (string m in outcome.Messages.Distinct().Take(20)) sb.AppendLine("- " + m);
+            }
+            sb.AppendLine();
+            sb.AppendLine(result.IsValid
+                ? "Toutes les verifications EN 1993-1-1 sont satisfaites."
+                : "ATTENTION : certaines verifications EN 1993-1-1 ne sont pas satisfaites (voir la note de calcul).");
+            sb.AppendLine("Semelles : lancer le module Footing avec les actions en pied de poteau de la note.");
+
+            var dialog = new TaskDialog(ProductInfo.Name)
+            {
+                MainInstruction = "DanCI Steel Hangar",
+                MainContent = sb.ToString(),
+                FooterText = "Assemblages (platines, jarrets, faitage) : etape suivante du module acier."
+            };
+            dialog.Show();
+        }
+    }
+}
