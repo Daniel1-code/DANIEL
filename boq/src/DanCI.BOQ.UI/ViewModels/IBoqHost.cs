@@ -141,7 +141,8 @@ namespace DanCI.BOQ.UI.ViewModels
         void RequestTenderExport(DanCI.BOQ.Core.Contract.TenderExportRequest request);
 
         /// <summary>Classeur « Carnet des pièces » (0.223.0) seul, dans le dossier des exports ; fichiers seulement.</summary>
-        void RequestRoomBookExport();
+        /// <param name="roombookStyle">true : classeur façon Roombook (Roombook, Areabook, Buildingbook, 0.224.0).</param>
+        void RequestRoomBookExport(bool roombookStyle = false);
 
         /// <summary>Vue 3D coloree dans Revit (par lot, statut ou prix) : MODIFIE le modele (vue), apres confirmation.</summary>
         void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode);

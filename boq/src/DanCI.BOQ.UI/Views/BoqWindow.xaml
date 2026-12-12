@@ -8231,6 +8231,8 @@
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Content="Sélectionner les pièces à corriger" Command="{Binding SelectProblemsCommand}" Padding="10,4" Margin="0,0,6,0"
                                         ToolTip="Sélectionne dans Revit les pièces non fermées ou au numéro en double (les pièces non placées n'ont pas de position)."/>
+                                <Button Content="Roombook Excel" Command="{Binding ExportRoombookCommand}" Tag="primary" Padding="10,4" Margin="0,0,6,0"
+                                        ToolTip="Écrit « projet_Roombook.xlsx » comme l'extension Roombook : Roombook (niveau → pièce → postes numérotés, repliables), Areabook (surfaces par niveau et par service) et Buildingbook (éléments par catégorie et type). Aussi créé par l'export complet."/>
                                 <Button Content="Carnet Excel" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4"
                                         ToolTip="Écrit « projet_Carnet_pieces.xlsx » dans le dossier des exports : pièces, ouvrages par pièce, totaux par niveau, par finition et par service, pièces à corriger. Aussi créé par l'export complet."/>
                             </StackPanel>

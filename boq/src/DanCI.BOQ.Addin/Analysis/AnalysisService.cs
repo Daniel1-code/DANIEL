@@ -481,15 +481,16 @@ namespace DanCI.BOQ.Addin.Analysis
         }
 
         /// <summary>Carnet des pieces seul (0.223.0) : classeur Excel dans le dossier des exports ; renvoie son chemin.</summary>
-        public static string ExportRoomBook(Document doc, AnalysisOutcome outcome, DanCI.BOQ.Core.Model.ProjectInfo identity = null)
+        public static string ExportRoomBook(Document doc, AnalysisOutcome outcome, DanCI.BOQ.Core.Model.ProjectInfo identity = null, bool roombookStyle = false)
         {
             DanCI.BOQ.Export.ExportContext ctx = BuildExportContext(doc, outcome, identity, null, null);
             string folder = OutputFolder(doc);
             Directory.CreateDirectory(folder);
             string stem = SafeName(doc.Title) + "_DanCI_" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
-            string path = Path.Combine(folder, stem + "_Carnet_pieces.xlsx");
-            DanCI.BOQ.Export.Excel.RoomBookWorkbook.Write(ctx, path);
-            BoqLog.Info("Carnet des pièces : " + path);
+            string path = Path.Combine(folder, stem + (roombookStyle ? "_Roombook.xlsx" : "_Carnet_pieces.xlsx"));
+            if (roombookStyle) DanCI.BOQ.Export.Excel.RoombookStyleWorkbook.Write(ctx, path);
+            else DanCI.BOQ.Export.Excel.RoomBookWorkbook.Write(ctx, path);
+            BoqLog.Info((roombookStyle ? "Roombook : " : "Carnet des pièces : ") + path);
             return path;
         }
 

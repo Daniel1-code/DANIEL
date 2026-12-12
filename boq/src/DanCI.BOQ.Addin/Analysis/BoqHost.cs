@@ -1792,14 +1792,14 @@ namespace DanCI.BOQ.Addin.Analysis
         }
 
         /// <summary>Carnet des pieces (0.223.0) : classeur Excel seul, puis ouvert. Fichiers seulement.</summary>
-        public void RequestRoomBookExport() => Enqueue(app =>
+        public void RequestRoomBookExport(bool roombookStyle = false) => Enqueue(app =>
         {
             string path;
             try
             {
                 if (last == null || lastDocument == null || !lastDocument.IsValidObject) { SetStatus("Carnet des pièces : lancez d'abord une analyse du modèle Revit."); return; }
                 if (last.Rooms == null || last.Rooms.Count == 0) { SetStatus("Carnet des pièces : aucune pièce Revit dans l'analyse (Architecture → Pièce)."); return; }
-                path = AnalysisService.ExportRoomBook(lastDocument, last, window?.ViewModel.ProjectIdentity);
+                path = AnalysisService.ExportRoomBook(lastDocument, last, window?.ViewModel.ProjectIdentity, roombookStyle);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is ArgumentException)
             {
@@ -1807,7 +1807,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 SetStatus("Carnet des pièces non écrit : " + ex.Message + " (classeur ouvert dans Excel ? fermez-le puis recommencez).");
                 return;
             }
-            SetStatus("Carnet des pièces écrit : " + path);
+            SetStatus((roombookStyle ? "Roombook écrit : " : "Carnet des pièces écrit : ") + path);
             try
             {
                 Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });

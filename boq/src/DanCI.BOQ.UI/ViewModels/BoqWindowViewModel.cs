@@ -290,10 +290,10 @@ namespace DanCI.BOQ.UI.ViewModels
         private RoomBookViewModel roomBook;
 
         /// <summary>Onglet « Carnet des pièces » (0.223.0), inspiré de Roombook.</summary>
-        public RoomBookViewModel RoomBook => roomBook ?? (roomBook = new RoomBookViewModel(() =>
+        public RoomBookViewModel RoomBook => roomBook ?? (roomBook = new RoomBookViewModel(style =>
         {
-            Status = "Écriture du carnet des pièces…";
-            host.RequestRoomBookExport();
+            Status = style ? "Écriture du Roombook…" : "Écriture du carnet des pièces…";
+            host.RequestRoomBookExport(style);
         }, Select));
 
         private TenderViewModel tender;

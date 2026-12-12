@@ -30,8 +30,9 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             // Portes et fenetres de chaque piece (cote « de » et cote « vers », dans la phase metree).
             var doors = new Dictionary<long, int>();
             var windows = new Dictionary<long, int>();
-            Count(doc, BuiltInCategory.OST_Doors, doors);
-            Count(doc, BuiltInCategory.OST_Windows, windows);
+            var openings = new Dictionary<long, List<RoomOpening>>();
+            Count(doc, BuiltInCategory.OST_Doors, doors, openings, true);
+            Count(doc, BuiltInCategory.OST_Windows, windows, openings, false);
 
             foreach (Room room in rooms)
             {
@@ -66,6 +67,7 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                         Comments = Text(room, BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS),
                         Doors = d,
                         Windows = w,
+                        Openings = openings.TryGetValue(room.Id.Value, out List<RoomOpening> ol) ? ol : new List<RoomOpening>(),
                         Placed = placed
                     });
                 }
@@ -76,23 +78,55 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             }
         }
 
-        private void Count(Document doc, BuiltInCategory category, Dictionary<long, int> map)
+        private void Count(Document doc, BuiltInCategory category, Dictionary<long, int> map, Dictionary<long, List<RoomOpening>> openings, bool door)
         {
             foreach (FamilyInstance fi in new FilteredElementCollector(doc).OfCategory(category).WhereElementIsNotElementType().OfType<FamilyInstance>())
             {
                 try
                 {
                     if (ElementDescriber.IsSecondaryOption(fi) || !describer.PhaseAllows(fi, out _, out _)) continue;
+                    RoomOpening o = null;
                     foreach (Room r in new[] { describer.FromRoom(fi), describer.ToRoom(fi) }.Where(r => r != null).GroupBy(r => r.Id.Value).Select(g => g.First()))
                     {
                         map.TryGetValue(r.Id.Value, out int n);
                         map[r.Id.Value] = n + 1;
+                        if (o == null)
+                        {
+                            o = new RoomOpening
+                            {
+                                IsDoor = door,
+                                Type = TypeName(fi),
+                                WidthM = Size(fi, door ? BuiltInParameter.DOOR_WIDTH : BuiltInParameter.WINDOW_WIDTH, BuiltInParameter.FAMILY_WIDTH_PARAM),
+                                HeightM = Size(fi, door ? BuiltInParameter.DOOR_HEIGHT : BuiltInParameter.WINDOW_HEIGHT, BuiltInParameter.FAMILY_HEIGHT_PARAM)
+                            };
+                        }
+                        if (!openings.TryGetValue(r.Id.Value, out List<RoomOpening> list)) openings[r.Id.Value] = list = new List<RoomOpening>();
+                        list.Add(o);
                     }
                 }
                 catch (Autodesk.Revit.Exceptions.ApplicationException)
                 {
                 }
             }
+        }
+
+        private static string TypeName(FamilyInstance fi)
+        {
+            string f = fi.Symbol?.FamilyName, t = fi.Symbol?.Name;
+            if (string.IsNullOrEmpty(f)) return t ?? string.Empty;
+            return string.IsNullOrEmpty(t) ? f : f + " : " + t;
+        }
+
+        /// <summary>Dimension lue sur l'instance puis sur le type (m) ; 0 si absente.</summary>
+        private static double Size(FamilyInstance fi, params BuiltInParameter[] bips)
+        {
+            foreach (BuiltInParameter bip in bips)
+            {
+                Parameter p = fi.get_Parameter(bip) ?? fi.Symbol?.get_Parameter(bip);
+                if (p != null && p.HasValue && p.StorageType == StorageType.Double && p.AsDouble() > 0)
+                    return System.Math.Round(RevitUnits.ToMeters(p.AsDouble()), 3);
+            }
+            return 0;
         }
 
         private static string Text(Element e, BuiltInParameter bip)

@@ -149,11 +149,82 @@ namespace DanCI.BOQ.Tests
                 ExportResult r = BoqExporter.ExportAll(ctx, dir, "test");
                 Assert.Empty(r.Errors);
                 Assert.Single(r.Files, f => f.EndsWith("_Carnet_pieces.xlsx"));
-                Assert.Equal(8, r.Files.Count);
+                Assert.Single(r.Files, f => f.EndsWith("_Roombook.xlsx"));
+                Assert.Equal(9, r.Files.Count);
             }
             finally
             {
                 if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            }
+        }
+    
+        [Fact]
+        public void Murs_nets_et_plinthe_avec_les_ouvertures_lues()
+        {
+            RoomRecord r = Room(1, "RDC", "1", "Séjour", 20, perimeter: 18, height: 2.5);
+            r.Openings.Add(new RoomOpening { IsDoor = true, Type = "Porte 90", WidthM = 0.9, HeightM = 2.1 });
+            r.Openings.Add(new RoomOpening { IsDoor = false, Type = "Fenêtre 120", WidthM = 1.2, HeightM = 1.0 });
+            r.Openings.Add(new RoomOpening { IsDoor = false, Type = "Fenêtre sans cotes" });
+            RoomBookRow row = RoomBook.Build(new[] { r }, null, null).Rows.Single();
+            Assert.Equal(45, row.GrossWallAreaM2);
+            Assert.Equal(45 - 1.89 - 1.2, RoomBook.NetWallArea(row, out int unknown).Value, 6);
+            Assert.Equal(1, unknown);
+            Assert.Equal(17.1, RoomBook.SkirtingLength(r).Value, 6);
+        }
+
+        [Fact]
+        public void Buildingbook_range_le_metre_par_categorie_type_et_niveau()
+        {
+            var qs = new List<ElementQuantity>
+            {
+                new ElementQuantity { ElementId = 1, CategoryLabel = "Murs", Family = "Mur de base", TypeName = "Parpaing 20", Level = "RDC", Kind = QuantityKinds.Masonry, Value = 10, Unit = BoqUnit.SquareMeter },
+                new ElementQuantity { ElementId = 2, CategoryLabel = "Murs", Family = "Mur de base", TypeName = "Parpaing 20", Level = "RDC", Kind = QuantityKinds.Masonry, Value = 5, Unit = BoqUnit.SquareMeter },
+                new ElementQuantity { ElementId = 3, CategoryLabel = "Murs", Family = "Mur de base", TypeName = "Parpaing 20", Level = "RDC", Kind = QuantityKinds.Masonry, Value = 7, Unit = BoqUnit.SquareMeter, ExcludedByUser = true },
+                new ElementQuantity { ElementId = 4, CategoryLabel = "Poteaux", TypeName = "P 30x30", Level = "RDC", Kind = QuantityKinds.ConcreteVolume, Value = 0.9, Unit = BoqUnit.CubicMeter },
+            };
+            List<BuildingBookRow> rows = BuildingBook.Build(qs);
+            Assert.Equal(2, rows.Count);
+            BuildingBookRow murs = rows.Single(x => x.Category == "Murs");
+            Assert.Equal("Mur de base : Parpaing 20", murs.Type);
+            Assert.Equal("Maçonnerie", murs.Work);
+            Assert.Equal(2, murs.Elements);
+            Assert.Equal(15, murs.Quantity, 6);
+            Assert.Equal("Béton", rows.Single(x => x.Category == "Poteaux").Work);
+        }
+
+        [Fact]
+        public void Classeur_facon_Roombook_trois_livres_et_postes_numerotes()
+        {
+            ExportContext ctx = ExportTests.Context();
+            List<RoomRecord> rooms = Sample();
+            rooms[0].Openings.Add(new RoomOpening { IsDoor = true, Type = "Porte 90", WidthM = 0.9, HeightM = 2.1 });
+            ctx.Rooms = rooms;
+            ctx.LevelOrder = new[] { "RDC", "Étage 1" };
+            ctx.Quantities = new[] { Work(1, QuantityKinds.FloorFinish, 25, BoqUnit.SquareMeter, "Carrelage 40x40") };
+            string path = Path.Combine(Path.GetTempPath(), "danci-roombook-" + Guid.NewGuid().ToString("N") + ".xlsx");
+            try
+            {
+                RoombookStyleWorkbook.Write(ctx, path);
+                using (var wb = new XLWorkbook(path))
+                {
+                    Assert.Equal(RoombookStyleWorkbook.SheetNames, wb.Worksheets.Select(w => w.Name).ToArray());
+                    IXLWorksheet rb = wb.Worksheet("Roombook");
+                    var cells = rb.RowsUsed().Select(r => (Pos: r.Cell(1).GetString(), Text: r.Cell(2).GetString(), Qty: r.Cell(4))).ToList();
+                    Assert.Contains(cells, c => c.Pos == "01" && c.Text == "Niveau RDC");
+                    // Salon (n° 10) vient apres la cuisine (n° 2) : 01.002
+                    Assert.Contains(cells, c => c.Pos == "01.002" && c.Text.StartsWith("Pièce 10"));
+                    Assert.Contains(cells, c => c.Pos.StartsWith("01.002.") && c.Text.StartsWith("Sol — Carrelage 40x40") && c.Qty.GetDouble() == 25);
+                    Assert.Contains(cells, c => c.Pos.StartsWith("01.002.") && c.Text.StartsWith("Murs nets") && Math.Abs(c.Qty.GetDouble() - (28 - 1.89)) < 1e-6);
+                    Assert.Contains(cells, c => c.Pos.StartsWith("01.002.") && c.Text == "Porte : Porte 90" && c.Qty.GetDouble() == 1);
+                    Assert.Contains(cells, c => c.Pos.StartsWith("01.002.") && c.Text.StartsWith("Métré DanCI : Revêtement de sol"));
+                    Assert.True(rb.Row(cells.Count > 0 ? 6 : 1).OutlineLevel >= 1);
+                    Assert.Contains(wb.Worksheet("Areabook").RowsUsed(), r => r.Cell(1).GetString() == "Sous-total RDC" && r.Cell(5).GetDouble() == 37);
+                    Assert.Contains(wb.Worksheet("Buildingbook").RowsUsed(), r => r.Cell(3).GetString() == "Revêtement");
+                }
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
             }
         }
     }

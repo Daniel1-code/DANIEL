@@ -77,7 +77,7 @@ namespace DanCI.BOQ.UI.ViewModels
     {
         public const string AllLevels = "Tous les niveaux";
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
-        private readonly Action export;
+        private readonly Action<bool> export;
         private readonly Action<IReadOnlyCollection<ElementRef>> select;
         private List<RoomRow> all = new List<RoomRow>();
         private RoomBookResult book = new RoomBookResult();
@@ -86,11 +86,12 @@ namespace DanCI.BOQ.UI.ViewModels
         private bool problemsOnly;
         private RoomRow selected;
 
-        public RoomBookViewModel(Action export, Action<IReadOnlyCollection<ElementRef>> select)
+        public RoomBookViewModel(Action<bool> export, Action<IReadOnlyCollection<ElementRef>> select)
         {
             this.export = export;
             this.select = select;
-            ExportCommand = new RelayCommand(_ => this.export?.Invoke(), _ => HasRooms);
+            ExportCommand = new RelayCommand(_ => this.export?.Invoke(false), _ => HasRooms);
+            ExportRoombookCommand = new RelayCommand(_ => this.export?.Invoke(true), _ => HasRooms);
             SelectInRevitCommand = new RelayCommand(p =>
             {
                 var r = (p as RoomRow) ?? Selected;
@@ -107,6 +108,8 @@ namespace DanCI.BOQ.UI.ViewModels
         public ObservableCollection<string> Levels { get; } = new ObservableCollection<string> { AllLevels };
 
         public ICommand ExportCommand { get; }
+        /// <summary>Classeur façon Roombook (0.224.0).</summary>
+        public ICommand ExportRoombookCommand { get; }
         public ICommand SelectInRevitCommand { get; }
         public ICommand SelectProblemsCommand { get; }
 

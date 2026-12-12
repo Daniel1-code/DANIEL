@@ -40,12 +40,26 @@ namespace DanCI.BOQ.Core.Rooms
         /// <summary>Portes et fenetres qui donnent dans la piece (cote « de » ou « vers »).</summary>
         public int Doors { get; set; }
         public int Windows { get; set; }
+        /// <summary>Portes et fenetres de la piece, avec leurs dimensions lues dans Revit (Roombook, 0.224.0).</summary>
+        public List<RoomOpening> Openings { get; set; } = new List<RoomOpening>();
         /// <summary>Piece placee dans le plan (false = non placee : elle n'existe que dans les nomenclatures).</summary>
         public bool Placed { get; set; } = true;
         public string Comments { get; set; }
 
         /// <summary>« Salon 01 » (nom puis numero).</summary>
         public string Label => FloorFinishByRoom.RoomLabel(Name, Number);
+    }
+
+    /// <summary>Porte ou fenetre donnant dans une piece : dimensions lues dans Revit (0 = inconnue).</summary>
+    public sealed class RoomOpening
+    {
+        public bool IsDoor { get; set; }
+        public string Type { get; set; }
+        public double WidthM { get; set; }
+        public double HeightM { get; set; }
+        public string KindText => IsDoor ? "Porte" : "Fenêtre";
+        public bool HasSize => WidthM > 0 && HeightM > 0;
+        public double AreaM2 => HasSize ? WidthM * HeightM : 0;
     }
 
     /// <summary>Etat d'une piece dans le carnet.</summary>
@@ -184,6 +198,25 @@ namespace DanCI.BOQ.Core.Rooms
             result.ByCeilingFinish.AddRange(Totals(counted, x => Blank(x.Room.FinishCeiling)).OrderByDescending(t => t.AreaM2));
             result.ByDepartment.AddRange(Totals(counted, x => Blank(x.Room.Department)).OrderByDescending(t => t.AreaM2));
             return result;
+        }
+
+        /// <summary>
+        /// Murs nets = murs bruts (perimetre x hauteur) moins les portes et fenetres de dimensions connues ;
+        /// null si les murs bruts sont inconnus. <paramref name="unknown"/> = ouvertures sans dimensions (non deduites).
+        /// </summary>
+        public static double? NetWallArea(RoomBookRow row, out int unknown)
+        {
+            List<RoomOpening> o = row?.Room?.Openings ?? new List<RoomOpening>();
+            unknown = o.Count(x => !x.HasSize);
+            if (row?.GrossWallAreaM2 == null) return null;
+            return Math.Round(Math.Max(0, row.GrossWallAreaM2.Value - o.Sum(x => x.AreaM2)), 2);
+        }
+
+        /// <summary>Plinthe = perimetre moins la largeur des portes (meme regle que le metre) ; null sans perimetre.</summary>
+        public static double? SkirtingLength(RoomRecord r)
+        {
+            if (r == null || r.PerimeterM <= 0) return null;
+            return Math.Round(SkirtingRule.Length(r.PerimeterM, (r.Openings ?? new List<RoomOpening>()).Where(x => x.IsDoor).Select(x => x.WidthM)), 2);
         }
 
         /// <summary>Que faire pour corriger une piece (fenetre et classeur).</summary>

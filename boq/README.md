@@ -4186,6 +4186,15 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.224.0 — Export Excel façon Roombook
+
+- Nouvel export **`…_Roombook.xlsx`**, construit comme l'extension Roombook / Areabook / Buildingbook d'Autodesk. Il s'ajoute aux autres : le BOQ, le « Carnet des pièces » et les autres fichiers ne changent pas.
+- **Roombook** : niveau → pièce → postes numérotés (01.001.01…) et repliables : sol, plafond, murs bruts, portes et fenêtres à déduire, murs nets, plinthe, volume, portes et fenêtres (type et dimensions lues dans Revit), ouvrages métrés par DanCI. Chaque poste dit d'où il vient : Revit, calcul écrit, ou métré DanCI mesuré / estimé.
+- **Areabook** : surfaces des pièces par niveau avec sous-totaux et part du niveau, puis par service.
+- **Buildingbook** : toutes les quantités du métré par catégorie, type et niveau (mêmes chiffres que le BOQ).
+- Créé par l'export complet quand le modèle a des pièces, ou par le bouton **Roombook Excel** de la page « Carnet des pièces ».
+- Une porte ou une fenêtre sans dimensions n'est pas déduite : c'est écrit en rouge. Rien n'est inventé.
+
 ### Nouveautés 0.223.0 — Carnet des pièces (inspiré de Roombook)
 
 - Nouvelle page **Carnet des pièces** (menu MÉTRÉ) : une ligne par pièce Revit avec niveau, numéro, nom, surface, périmètre, hauteur et volume **calculés par Revit**, finitions saisies dans la pièce (sol, murs, plafond, plinthe), portes et fenêtres.
