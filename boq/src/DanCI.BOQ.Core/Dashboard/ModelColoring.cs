@@ -86,40 +86,61 @@ namespace DanCI.BOQ.Core.Dashboard
         /// </summary>
         private static ColoringResult BuildCost(BoqResult boq, ColoringResult result)
         {
-            var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
             List<ElementCost> costs = ElementCosts.Build(boq);
             result.LinkedElements = costs.Count(c => c.Ref.IsLinked);
-            List<ElementCost> host = costs.Where(c => !c.Ref.IsLinked).ToList();
-            List<decimal> limits = ElementCosts.Thresholds(host.Where(c => !c.MissingPrice).Select(c => c.Amount), CostColors.Length);
-            // Avec moins de 5 classes, on garde le vert pour la moins chere et le rouge pour la plus chere.
+            return Classify(result, costs.Where(c => !c.Ref.IsLinked).Select(c => (c.Ref.ElementId, c.MissingPrice ? (decimal?)null : c.Amount)), "Sans prix", "#,##0");
+        }
+
+        /// <summary>
+        /// Vue 3D du bilan carbone (0.231.0) : kg CO2e de chaque element, du vert (peu emetteur) au rouge
+        /// (tres emetteur) ; violet si un de ses ouvrages n'a pas de facteur.
+        /// </summary>
+        public static ColoringResult BuildCarbon(DanCI.BOQ.Core.Carbon.CarbonResult carbon)
+        {
+            if (carbon == null) throw new ArgumentNullException(nameof(carbon));
+            var result = new ColoringResult();
+            var refs = new HashSet<ElementRef>(carbon.PerElement.Keys);
+            refs.UnionWith(carbon.NoFactorElements);
+            result.LinkedElements = refs.Count(r => r.IsLinked);
+            return Classify(result, refs.Where(r => !r.IsLinked).Select(r => (r.ElementId,
+                carbon.NoFactorElements.Contains(r) ? (decimal?)null : carbon.PerElement.TryGetValue(r, out decimal kg) ? kg : 0m)), "Sans facteur", "#,##0' kg'");
+        }
+
+        /// <summary>Classes d'effectif egal ; valeur null = « manquant » (violet).</summary>
+        private static ColoringResult Classify(ColoringResult result, IEnumerable<(long Id, decimal? Value)> items, string missingLabel, string format)
+        {
+            var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+            var list = items.ToList();
+            List<decimal> limits = ElementCosts.Thresholds(list.Where(i => i.Value.HasValue).Select(i => i.Value.Value), CostColors.Length);
+            // Avec moins de 5 classes, on garde le vert pour la plus basse et le rouge pour la plus haute.
             int classes = limits.Count + 1;
             string ColorOf(int k) => classes == 1 ? CostColors[0]
                 : CostColors[(int)Math.Round(k * (CostColors.Length - 1) / (double)(classes - 1))];
             var counts = new int[classes];
             int missing = 0;
-            foreach (ElementCost c in host)
+            foreach (var (id, value) in list)
             {
-                if (c.MissingPrice)
+                if (!value.HasValue)
                 {
-                    result.Colors[c.Ref.ElementId] = NoPriceColor;
+                    result.Colors[id] = NoPriceColor;
                     missing++;
                     continue;
                 }
                 int k = 0;
-                while (k < limits.Count && c.Amount > limits[k]) k++;
-                result.Colors[c.Ref.ElementId] = ColorOf(k);
+                while (k < limits.Count && value.Value > limits[k]) k++;
+                result.Colors[id] = ColorOf(k);
                 counts[k]++;
             }
             for (int k = 0; k < classes; k++)
             {
                 if (counts[k] == 0) continue;
-                string label = classes == 1 ? "Chiffré"
-                    : k == 0 ? "≤ " + limits[0].ToString("#,##0", fr)
-                    : k == classes - 1 ? "> " + limits[k - 1].ToString("#,##0", fr)
-                    : limits[k - 1].ToString("#,##0", fr) + " à " + limits[k].ToString("#,##0", fr);
+                string label = classes == 1 ? "Une seule classe"
+                    : k == 0 ? "≤ " + limits[0].ToString(format, fr)
+                    : k == classes - 1 ? "> " + limits[k - 1].ToString(format, fr)
+                    : limits[k - 1].ToString(format, fr) + " à " + limits[k].ToString(format, fr);
                 result.Legend.Add((label, ColorOf(k), counts[k]));
             }
-            if (missing > 0) result.Legend.Add(("Sans prix", NoPriceColor, missing));
+            if (missing > 0) result.Legend.Add((missingLabel, NoPriceColor, missing));
             return result;
         }
 

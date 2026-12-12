@@ -147,6 +147,18 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Ferraillage reel (0.228.0) : classeur de la nomenclature d'aciers faconnes, puis ouvert.</summary>
         void RequestBarScheduleExport();
 
+        /// <summary>Bilan carbone (0.231.0) : rapport Excel.</summary>
+        void RequestCarbonExport();
+
+        /// <summary>Ouvre le modele Excel des facteurs carbone (le cree avec les facteurs de depart s'il n'existe pas).</summary>
+        void RequestCarbonFactors();
+
+        /// <summary>Relit le modele des facteurs et recalcule le bilan.</summary>
+        void RequestCarbonReload();
+
+        /// <summary>Vue 3D « DanCI — Bilan carbone » : vert (peu emetteur) a rouge (tres emetteur).</summary>
+        void RequestColorizeCarbon();
+
         /// <summary>Vue 3D coloree dans Revit (par lot, statut ou prix) : MODIFIE le modele (vue), apres confirmation.</summary>
         void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode);
 

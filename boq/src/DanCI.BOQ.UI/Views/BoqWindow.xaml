@@ -14,6 +14,13 @@
         <vm:LotColorConverter x:Key="LotColor"/>
         <vm:PathGeometryConverter x:Key="PathGeo"/>
         <th:InkConverter x:Key="Ink"/>
+        <!-- 0.231.0 : barre d'une repartition du bilan carbone -->
+        <DataTemplate x:Key="CarbonBar">
+            <StackPanel Margin="0,3,0,7">
+                <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Foreground="{DynamicResource Fx.Chic.Title}"/><TextBlock DockPanel.Dock="Right" Text="{Binding Share}" Foreground="{DynamicResource Fx.Muted}" Margin="0,0,10,0"/><TextBlock Text="{Binding Name}" Foreground="{DynamicResource Fx.Chic.Text}" TextTrimming="CharacterEllipsis"/></DockPanel>
+                <Rectangle Height="3" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Left" Width="{Binding BarWidth}" Fill="#FF21E6A1" Opacity="0.85" Margin="0,3,0,0"/>
+            </StackPanel>
+        </DataTemplate>
         <!--
           BANDE D'ONGLETS PRINCIPALE, facon RUBAN : fond degrade bleu nuit / indigo bien distinct du reste,
           filet lumineux en bas, chaque onglet marque par SA couleur (Tag) ; l'onglet actif est un « bouton »
@@ -1262,6 +1269,8 @@
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=4}"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Tender}" Tag="#FFE0B04D" Content="Appel d'offres"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=25}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Carbon}" Tag="#FF21E6A1" Content="Bilan carbone"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=28}"/>
 
                         <StackPanel Style="{StaticResource Fx.NavGroup}">
                             <Border>
@@ -8543,6 +8552,122 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <TextBlock Text="Commande : découpe optimisée dans des barres de 12 m ; recouvrement des barres plus longues non ajouté." FontSize="10.5" TextWrapping="Wrap" Foreground="{DynamicResource Fx.Muted}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                        </v:HudFrame>
+                    </Grid>
+                    </DockPanel>
+                </Grid>
+                </DockPanel>
+            </TabItem>
+            <!-- 0.231.0 : Bilan carbone des materiaux (A1-A3) : quantites du BOQ × facteurs (ICE de depart ou FDES de l'utilisateur) -->
+            <TabItem Header="Bilan carbone" Tag="#FF21E6A1">
+                <DockPanel DataContext="{Binding Carbon}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FF21E6A1" Accent2="#FF22E4FF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
+                    <StackPanel>
+                        <DockPanel>
+                            <WrapPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Facteurs (Excel)…" Command="{Binding OpenFactorsCommand}" Padding="10,4" Margin="0,0,6,0"
+                                        ToolTip="Ouvre votre modèle des facteurs carbone (Facteurs_carbone_DanCI.xlsx). Créé la première fois avec les facteurs de départ ICE, à vérifier. Corrigez, ajoutez vos FDES par code d'article, enregistrez, puis « Relire »."/>
+                                <Button Content="Relire" Command="{Binding ReloadCommand}" Padding="10,4" Margin="0,0,6,0"
+                                        ToolTip="Relit le modèle des facteurs et recalcule le bilan, sans relancer l'analyse."/>
+                                <Button Content="Colorer la 3D" Command="{Binding ColorizeCommand}" Tag="orange" Padding="10,4" Margin="0,0,6,0"
+                                        ToolTip="Crée ou met à jour la vue 3D « DanCI — Bilan carbone » : du vert (peu émetteur) au rouge (très émetteur), violet = sans facteur. Modifie le modèle (une vue) : confirmation demandée, annulable."/>
+                                <Button Content="Sélectionner les sans facteur" Command="{Binding SelectMissingCommand}" Padding="10,4" Margin="0,0,6,0"
+                                        ToolTip="Sélectionne dans Revit les éléments dont un ouvrage n'a pas de facteur carbone. Ne modifie pas le modèle."/>
+                                <Button Content="Bilan carbone Excel" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4"
+                                        ToolTip="Écrit « projet_Carbone.xlsx » : total, par m², par lot, par niveau, par ouvrage, 10 postes les plus émetteurs, détail ligne par ligne, lignes sans facteur, facteurs utilisés."/>
+                            </WrapPanel>
+                            <TextBlock Text="Bilan carbone" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
+                        </DockPanel>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Le carbone des matériaux, de l'extraction à la sortie d'usine (A1-A3) : quantité de chaque ligne du BOQ × facteur de son ouvrage. Les facteurs de départ sont des valeurs génériques ICE à vérifier ; remplacez-les par vos FDES dans le modèle Excel. Une ligne sans facteur n'est jamais comptée à zéro en silence." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Origin}" FontSize="11" Foreground="{DynamicResource Fx.Muted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Problems}" FontSize="11" Foreground="#FFFFC233" Margin="0,2,0,0" TextWrapping="Wrap" Visibility="{Binding HasProblems, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                </v:HudFrame>
+                <Grid Margin="8">
+                    <TextBlock Text="{Binding EmptyText}" TextWrapping="Wrap" MaxWidth="720"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource Fx.Muted}"
+                               Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"/>
+                    <DockPanel Visibility="{Binding HasData, Converter={StaticResource BoolToVis}}">
+                    <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,4"><WrapPanel Margin="-1,0,0,0">
+                        <Border Style="{StaticResource Fx.Cell}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF21E6A1"/><TextBlock Text="Total des matériaux" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding TotalText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}" ToolTip="{Binding PerM2Hint}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF22E4FF"/><TextBlock Text="Par m² de pièces" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding PerM2Text}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}" ToolTip="Part du total calculée avec des facteurs pas encore marqués « Vérifié » dans le modèle Excel.">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFFC233"/><TextBlock Text="Facteurs à vérifier" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding UnverifiedText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}" ToolTip="Lignes du BOQ sans facteur : non comptées. Ajoutez-les au modèle des facteurs.">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="Sans facteur" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding MissingText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}" ToolTip="Terrassements et coffrages : hors du bilan des matériaux (A1-A3), par choix de méthode.">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF94A3B8"/><TextBlock Text="Hors bilan" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding OutOfScopeText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel></Border>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="5*"/>
+                            <ColumnDefinition Width="3*" MinWidth="320"/>
+                        </Grid.ColumnDefinitions>
+                        <v:HudFrame Grid.Column="0" Margin="0,0,10,0" Padding="10,9,10,10" Cut="12" Accent="#FF21E6A1" Accent2="#FF22E4FF">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF21E6A1" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Lignes du BOQ" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="{Binding ShownText}" Foreground="{DynamicResource Fx.Muted}" Margin="10,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                <Border Style="{StaticResource Fx.Field}"><StackPanel Orientation="Horizontal"><TextBlock Text="Chercher" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Width="170" Margin="0,2"/></StackPanel></Border>
+                                <CheckBox Content="Sans facteur seulement" IsChecked="{Binding MissingOnly}" Style="{StaticResource Fx.ToggleChip}" Margin="0,0,0,5" VerticalAlignment="Center"/>
+                            </WrapPanel>
+                            <DataGrid x:Name="CarbonGrid" ItemsSource="{Binding Lines}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Single" EnableRowVirtualization="True">
+                                <DataGrid.InputBindings>
+                                    <MouseBinding Gesture="LeftDoubleClick" Command="{Binding SelectInRevitCommand}" CommandParameter="{Binding SelectedItem, ElementName=CarbonGrid}"/>
+                                </DataGrid.InputBindings>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Lot" Binding="{Binding Lot}" Width="40"/>
+                                    <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="62"/>
+                                    <DataGridTextColumn Header="Désignation" Binding="{Binding Designation}" Width="2*"/>
+                                    <DataGridTextColumn Header="Quantité" Binding="{Binding Quantity}" Width="90"/>
+                                    <DataGridTextColumn Header="Facteur kg CO2e" Binding="{Binding Factor}" Width="100"/>
+                                    <DataGridTextColumn Header="kg CO2e" Binding="{Binding Kg}" Width="80"/>
+                                    <DataGridTemplateColumn Header="État" Width="1.2*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal" ToolTip="{Binding FactorName}"><Rectangle Width="7" Height="7" Fill="{Binding StateColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding State}" Foreground="{Binding StateColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/></StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                        </v:HudFrame>
+                        <v:HudFrame Grid.Column="1" Padding="14,10,6,10" Cut="12" Accent="#FF21E6A1" Accent2="#FF22E4FF">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock Text="{Binding TopText}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="17" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF21E6A1" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Par ouvrage" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
+                                <ItemsControl ItemsSource="{Binding ByFactor}" ItemTemplate="{StaticResource CarbonBar}"/>
+                                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Chic.Edge}" Margin="0,12,0,0" Padding="0,10,0,0"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF22E4FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Par lot" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel></Border>
+                                <ItemsControl ItemsSource="{Binding ByLot}" ItemTemplate="{StaticResource CarbonBar}"/>
+                                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Chic.Edge}" Margin="0,12,0,0" Padding="0,10,0,0"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF8B6CFF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Par niveau" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel></Border>
+                                <ItemsControl ItemsSource="{Binding ByLevel}" ItemTemplate="{StaticResource CarbonBar}"/>
                             </StackPanel>
                         </ScrollViewer>
                         </v:HudFrame>

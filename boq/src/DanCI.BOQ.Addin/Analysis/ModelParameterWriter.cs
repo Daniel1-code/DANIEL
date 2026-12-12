@@ -81,6 +81,12 @@ namespace DanCI.BOQ.Addin.Analysis
             Description = "Détail par article : quantité × PU = montant (ou « sans prix »)."
         };
 
+        private static readonly ParamDef Carbon = new ParamDef
+        {
+            Name = "DanCI_BOQ_CO2", Guid = new Guid("0c6b3666-e4f8-4e69-8d56-c94899064ed2"), Spec = SpecTypeId.Number,
+            Description = "kg CO2e des matériaux de l'élément (bilan carbone DanCI, A1-A3 ; vide si un de ses ouvrages n'a pas de facteur)."
+        };
+
         public const string PriceKnown = "Renseigné";
         public const string PriceMissing = "Manquant";
         public const string NoPriceFilterName = "DanCI — Sans prix";
@@ -136,7 +142,7 @@ namespace DanCI.BOQ.Addin.Analysis
             return plan;
         }
 
-        public static WriteResult Write(Application app, Document doc, BoqResult boq)
+        public static WriteResult Write(Application app, Document doc, BoqResult boq, DanCI.BOQ.Core.Carbon.CarbonResult carbon = null)
         {
             var result = new WriteResult();
             var plan = Plan(boq, out result.SkippedLinked);
@@ -173,7 +179,9 @@ namespace DanCI.BOQ.Addin.Analysis
                             continue;
                         }
                         ElementCost cost = plan[e.Id.Value];
-                        switch (WriteOne(e, cost))
+                        decimal? co2 = null;
+                        if (carbon != null && !carbon.NoFactorElements.Contains(cost.Ref) && carbon.PerElement.TryGetValue(cost.Ref, out decimal kg)) co2 = kg;
+                        switch (WriteOne(e, cost, carbon != null, co2))
                         {
                             case 0: result.Unchanged++; break;
                             case 1: result.Written++; break;
@@ -209,8 +217,8 @@ namespace DanCI.BOQ.Addin.Analysis
             return result;
         }
 
-        /// <summary>Ecrit les 7 valeurs d'un element : 0 inchange, 1 ecrit, -1 echec (parametre absent ou en lecture seule).</summary>
-        private static int WriteOne(Element e, ElementCost cost)
+        /// <summary>Ecrit les 7 (ou 8 avec le carbone) valeurs d'un element : 0 inchange, 1 ecrit, -1 echec (parametre absent ou en lecture seule).</summary>
+        private static int WriteOne(Element e, ElementCost cost, bool withCarbon, decimal? co2)
         {
             ElementCostPart main = cost.Main;
             bool priced = !cost.MissingPrice;
@@ -229,6 +237,10 @@ namespace DanCI.BOQ.Addin.Analysis
                 (UnitPrice, main?.UnitPrice.HasValue == true ? (double)main.UnitPrice.Value : (double?)null),
                 (Amount, priced ? (double)cost.Amount : (double?)null)
             };
+            if (withCarbon)
+            {
+                numbers = numbers.Concat(new[] { (Carbon, co2.HasValue ? (double)co2.Value : (double?)null) }).ToArray();
+            }
             var parameters = new List<Parameter>();
             foreach (ParamDef d in texts.Select(x => x.Def).Concat(numbers.Select(x => x.Def)))
             {
@@ -306,7 +318,7 @@ namespace DanCI.BOQ.Addin.Analysis
         /// <summary>Un parametre de projet NON partage du meme nom empecherait la liaison : refus explicite.</summary>
         private static string NameConflict(Document doc)
         {
-            var ours = new[] { Code, Lot, UnitPrice, Amount, Unit, PriceState, Detail, Exclude, Revision };
+            var ours = new[] { Code, Lot, UnitPrice, Amount, Unit, PriceState, Detail, Carbon, Exclude, Revision };
             DefinitionBindingMapIterator it = doc.ParameterBindings.ForwardIterator();
             while (it.MoveNext())
             {
@@ -360,6 +372,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 Bind(app, doc, group, Unit, usedCategories);
                 Bind(app, doc, group, PriceState, usedCategories);
                 Bind(app, doc, group, Detail, usedCategories);
+                Bind(app, doc, group, Carbon, usedCategories);
                 Bind(app, doc, group, Exclude, model);
                 Bind(app, doc, group, Revision, new HashSet<long> { (long)BuiltInCategory.OST_ProjectInformation });
             }

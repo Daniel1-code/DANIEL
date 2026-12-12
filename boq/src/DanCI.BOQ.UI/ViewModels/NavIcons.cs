@@ -38,6 +38,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public static readonly Geometry Tender = Make(UiIcons.Tender);
         public static readonly Geometry Rooms = Make(UiIcons.Rooms);
         public static readonly Geometry Rebar = Make(UiIcons.Rebar);
+        public static readonly Geometry Carbon = Make(UiIcons.Carbon);
         public static readonly Geometry Settings = Make(UiIcons.Settings);
         public static readonly Geometry Eye = Make(UiIcons.Eye);
         public static readonly Geometry Download = Make(UiIcons.Download);

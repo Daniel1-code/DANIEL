@@ -519,6 +519,7 @@ Paramètres partagés à **GUID fixes**, communs à tous les projets DanCI, grou
 | `DanCI_BOQ_Montant` | Devise, instance | catégories métrées | part du montant portée par l'élément (vide si un article est sans prix) |
 | `DanCI_BOQ_Prix` | Texte, instance | catégories métrées | « Renseigné » ou « Manquant » |
 | `DanCI_BOQ_Detail` | Texte, instance | catégories métrées | `03.01 : 2,4 m³ × 85 000 = 204 000 ; 03.08 : 96 kg, sans prix` |
+| `DanCI_BOQ_CO2` | Nombre, instance | catégories métrées | kg CO2e des matériaux de l'élément (bilan carbone ; vide si un ouvrage est sans facteur) |
 | `DanCI_BOQ_Exclure` | Oui/Non, instance | catégories structurelles, murs, menuiseries… | à cocher pour exclure un élément |
 | `DanCI_BOQ_Revision` | Texte | Informations sur le projet | indice de révision (page de garde) |
 
@@ -4195,6 +4196,36 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 **Correctif 0.221.0 (poids des assemblages acier)** : les assemblages acier Revit étaient comptés (U) mais leur poids (kg) restait « manquant ». Un assemblage détaillé range ses platines, boulons et soudures dans des sous-éléments : sa propre géométrie est vide. DanCI mesure maintenant la géométrie de ces sous-éléments (volume × 7 850 kg/m³, la même règle qu'avant). Un assemblage générique (simple symbole, sans platines ni boulons dessinés dans Revit) reste « manquant », avec la raison et les remèdes : rien n'est inventé.
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
+
+### Nouveautés 0.231.0 — Bilan carbone des matériaux
+
+- **Nouvelle page « Bilan carbone »** (groupe Prix & devis). Calcul : quantité de chaque ligne du BOQ
+  × facteur de son ouvrage (kg CO2e par m³, m², kg…). Périmètre : fabrication des matériaux, de
+  l'extraction à la sortie d'usine (A1-A3). Résultats :
+  - le total en tonnes de CO2e et le ratio par m² de pièces placées ;
+  - la répartition par lot, par niveau et par ouvrage ;
+  - les 10 lignes les plus émettrices et le détail ligne par ligne.
+- **Facteurs de départ : valeurs génériques ICE** (Circular Ecology / Université de Bath), converties
+  avec les dosages de `config\materiaux.json`. Exemple pour le béton à 350 kg/m³ :
+  350 × 0,912 + granulats = 329,7 kg CO2e/m³. Toutes ces valeurs sont **indicatives et marquées « à
+  vérifier »**. La page affiche la part du total calculée avec des facteurs non vérifiés.
+- **Modèle Excel de vos facteurs** (bouton « Facteurs (Excel)… »).
+  - Il est créé dans `%AppData%\DanCI\BOQ\Facteurs_carbone_DanCI.xlsx` avec les facteurs de départ.
+  - Vous y corrigez les valeurs et ajoutez vos FDES, avec une ligne par code d'article si besoin.
+  - Une fois une valeur vérifiée, cochez « Vérifié ».
+  - Bouton « Relire » : recalcule le bilan avec vos valeurs.
+- **Rien n'est inventé.**
+  - Une ligne sans facteur est listée « Sans facteur » et n'est jamais comptée à zéro en silence.
+  - Les terrassements et les coffrages sont « hors bilan », par choix de méthode affiché.
+- **Dans Revit.**
+  - La vue 3D « DanCI — Bilan carbone » va du vert (peu émetteur) au rouge (très émetteur) ; le violet
+    signale les éléments sans facteur.
+  - Un bouton sélectionne les éléments sans facteur.
+  - Le paramètre `DanCI_BOQ_CO2` (kg CO2e de l'élément) est écrit avec les codes et les prix.
+- **Rapport Excel `_Carbone.xlsx`** : Lisez-moi (méthode, limites), Bilan, Détail, Sans facteur,
+  Facteurs utilisés.
+- Ce bilan sert à comparer des variantes. Il ne remplace pas une étude réglementaire (RE2020, EDGE…).
+  Non vérifié dans Revit.
 
 ### Nouveautés 0.230.0 — Écrire les résultats dans Revit
 

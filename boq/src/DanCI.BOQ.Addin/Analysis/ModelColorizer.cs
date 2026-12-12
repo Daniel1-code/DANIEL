@@ -17,6 +17,7 @@ namespace DanCI.BOQ.Addin.Analysis
     internal static class ModelColorizer
     {
         public const string TrackingViewName = "DanCI — Suivi de chantier";
+        public const string CarbonViewName = "DanCI — Bilan carbone";
 
         public static string ViewName(ColoringMode mode)
         {

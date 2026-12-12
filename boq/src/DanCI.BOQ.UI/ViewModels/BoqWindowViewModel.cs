@@ -137,6 +137,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public const int TenderTab = 25;
         public const int RoomBookTab = 26;
         public const int BarScheduleTab = 27;
+        public const int CarbonTab = 28;
 
         private int selectedTab = BoqTab;
 
@@ -202,6 +203,7 @@ namespace DanCI.BOQ.UI.ViewModels
             ("ÉTAPE 3 · PRIX & DEVIS", "Appel d'offres", "Marché public ou réglementé : préparer le dossier (DAO, BPU et DQE à prix vides) ou répondre avec une offre chiffrée aux prix du BOQ.", "#FFE0B04D"),
             ("ÉTAPE 2 · MÉTRÉ", "Carnet des pièces", "Chaque pièce Revit : surfaces, hauteur, finitions saisies et ouvrages métrés ; totaux par niveau et par finition. Double-clic : la pièce dans Revit.", "#FF7CE0C3"),
             ("ÉTAPE 2 · MÉTRÉ", "Ferraillage", "Nomenclature d'aciers façonnés des armatures modélisées : repère, forme, Ø, nombre, longueurs, masse ; récap par diamètre, commande en barres de 12 m, ratios réels.", "#FFFF9F43"),
+            ("ÉTAPE 3 · PRIX & DEVIS", "Bilan carbone", "Carbone des matériaux (A1-A3) : quantités du BOQ × facteurs ICE ou vos FDES ; total, par m², par lot, par niveau, postes les plus émetteurs.", "#FF21E6A1"),
         };
 
         private (string Group, string Title, string Hint, string Accent) Page =>
@@ -215,10 +217,10 @@ namespace DanCI.BOQ.UI.ViewModels
         private static readonly System.Windows.Media.Geometry[] PageIcons =
         {
             NavIcons.Dashboard, NavIcons.Boq, NavIcons.Audit, NavIcons.Lumpsum, NavIcons.Validation, NavIcons.Excluded, NavIcons.Materials, NavIcons.Levels,
-            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail, NavIcons.Amendments, NavIcons.Cashflow, NavIcons.Supply, NavIcons.Diary, NavIcons.Reserves, NavIcons.Subcontracts, NavIcons.Meetings, NavIcons.SiteReport, NavIcons.Documents, NavIcons.Tender, NavIcons.Rooms, NavIcons.Rebar
+            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail, NavIcons.Amendments, NavIcons.Cashflow, NavIcons.Supply, NavIcons.Diary, NavIcons.Reserves, NavIcons.Subcontracts, NavIcons.Meetings, NavIcons.SiteReport, NavIcons.Documents, NavIcons.Tender, NavIcons.Rooms, NavIcons.Rebar, NavIcons.Carbon
         };
 
-        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 2, 2 };
+        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 2, 2, 3 };
 
         /// <summary>Etape du travail de la page affichee : 1 maquette ... 5 chantier ; 0 pour le pilotage et le projet.</summary>
         public int PageStep => selectedTab >= 0 && selectedTab < PageSteps.Length ? PageSteps[selectedTab] : 0;
@@ -320,6 +322,19 @@ namespace DanCI.BOQ.UI.ViewModels
             Status = "Écriture du ferraillage…";
             host.RequestBarScheduleExport();
         }, Select));
+
+        private CarbonViewModel carbon;
+
+        /// <summary>Onglet « Bilan carbone » (0.231.0), rempli par l'hote apres l'analyse.</summary>
+        public CarbonViewModel Carbon => carbon ?? (carbon = new CarbonViewModel(() =>
+        {
+            Status = "Écriture du bilan carbone…";
+            host.RequestCarbonExport();
+        }, host.RequestCarbonFactors, () =>
+        {
+            Status = "Relecture des facteurs carbone…";
+            host.RequestCarbonReload();
+        }, host.RequestColorizeCarbon, Select));
 
         private TenderViewModel tender;
 

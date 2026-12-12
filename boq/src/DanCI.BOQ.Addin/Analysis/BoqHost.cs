@@ -31,6 +31,7 @@ namespace DanCI.BOQ.Addin.Analysis
         private readonly Queue<Action<UIApplication>> requests = new Queue<Action<UIApplication>>();
         private BoqWindow window;
         private AnalysisOutcome last;
+        private DanCI.BOQ.Core.Carbon.CarbonResult lastCarbon;
         private Document lastDocument;
         /// <summary>Fichier IFC de la derniere analyse (null : derniere analyse = maquette Revit).</summary>
         private string lastIfcPath;
@@ -1819,6 +1820,122 @@ namespace DanCI.BOQ.Addin.Analysis
         });
 
         /// <summary>Ferraillage reel (0.228.0) : classeur Excel seul, puis ouvert. Fichiers seulement.</summary>
+        // ------------------------------------------------------------ bilan carbone (0.231.0)
+
+        /// <summary>Bilan carbone : facteurs du modele Excel de l'utilisateur, sinon facteurs de depart ICE (indicatifs).</summary>
+        private void ComputeCarbon(AnalysisOutcome outcome)
+        {
+            try
+            {
+                var problems = new List<string>();
+                bool own = File.Exists(DanCI.BOQ.Export.Excel.CarbonWorkbook.FactorsPath);
+                List<DanCI.BOQ.Core.Carbon.CarbonFactor> factors = DanCI.BOQ.Export.Excel.CarbonWorkbook.LoadFactors(outcome.Configuration?.Materials, problems);
+                double area = (outcome.Rooms ?? new DanCI.BOQ.Core.Rooms.RoomRecord[0]).Where(r => r.AreaM2 > 0).Sum(r => r.AreaM2);
+                lastCarbon = DanCI.BOQ.Core.Carbon.CarbonBalance.Build(outcome.Boq, factors, area > 0 ? area : (double?)null);
+                string origin = own && problems.Count == 0
+                    ? "Facteurs : votre modèle " + DanCI.BOQ.Export.Excel.CarbonWorkbook.FactorsPath
+                    : "Facteurs de départ ICE (valeurs génériques indicatives, à vérifier). « Facteurs (Excel)… » pour les corriger ou ajouter vos FDES.";
+                window?.ViewModel.Carbon.Load(lastCarbon, origin, problems);
+                foreach (string p in problems) BoqLog.Warn("Facteurs carbone : " + p);
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Bilan carbone.", ex);
+                lastCarbon = null;
+                window?.ViewModel.Carbon.Load(null, string.Empty, new[] { "Bilan carbone non calculé : " + ex.Message });
+            }
+        }
+
+        public void RequestCarbonReload() => Enqueue(app =>
+        {
+            if (last?.Boq == null) { SetStatus("Bilan carbone : lancez d'abord une analyse."); return; }
+            ComputeCarbon(last);
+            SetStatus(lastCarbon == null ? "Bilan carbone non recalculé (voir le journal)."
+                : "Bilan carbone recalculé : " + (lastCarbon.TotalKg / 1000m).ToString("#,##0.0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) + " t CO2e.");
+        });
+
+        public void RequestCarbonFactors() => Enqueue(app =>
+        {
+            string path = DanCI.BOQ.Export.Excel.CarbonWorkbook.FactorsPath;
+            try
+            {
+                if (!File.Exists(path))
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(path));
+                    LoadResult load = ConfigurationLoader.LoadDirectory(AnalysisService.ConfigDirectory);
+                    DanCI.BOQ.Export.Excel.CarbonWorkbook.WriteFactors(path, DanCI.BOQ.Core.Carbon.CarbonDefaults.Build(load.Configuration?.Materials));
+                    SetStatus("Modèle des facteurs carbone créé : " + path + " — corrigez, enregistrez, puis « Relire ».");
+                }
+                else
+                {
+                    SetStatus("Modèle des facteurs carbone : " + path + " — après modification, enregistrez puis « Relire ».");
+                }
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception)
+            {
+                BoqLog.Warn("Modèle des facteurs carbone : " + ex);
+                SetStatus("Modèle des facteurs carbone non ouvert : " + ex.Message + " (" + path + ")");
+            }
+        });
+
+        public void RequestCarbonExport() => Enqueue(app =>
+        {
+            if (last == null || lastDocument == null || !lastDocument.IsValidObject || lastCarbon == null || !lastCarbon.HasData)
+            {
+                SetStatus("Bilan carbone : lancez d'abord une analyse du modèle Revit.");
+                return;
+            }
+            string path = ValidationFile("_Carbone.xlsx");
+            try
+            {
+                string origin = window?.ViewModel.Carbon.Origin ?? string.Empty;
+                DanCI.BOQ.Export.Excel.CarbonWorkbook.WriteReport(path, lastCarbon, window?.ViewModel.ProjectIdentity?.Name ?? last.DocumentTitle, origin);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is ArgumentException)
+            {
+                BoqLog.Warn("Bilan carbone en échec : " + ex);
+                SetStatus("Bilan carbone non écrit : " + ex.Message);
+                return;
+            }
+            SetStatus("Bilan carbone écrit : " + path);
+            try
+            {
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException)
+            {
+                OpenFolder(path);
+            }
+        });
+
+        public void RequestColorizeCarbon() => Enqueue(app =>
+        {
+            UIDocument uidoc = app.ActiveUIDocument;
+            if (lastCarbon == null || lastDocument == null || !lastDocument.IsValidObject || uidoc == null || !uidoc.Document.Equals(lastDocument))
+            {
+                SetStatus("Vue colorée impossible : le projet actif n'est pas celui de la dernière analyse. Relancez l'analyse.");
+                return;
+            }
+            var confirm = new TaskDialog("DanCI — vue 3D du bilan carbone")
+            {
+                MainInstruction = "Créer ou mettre à jour la vue « " + ModelColorizer.CarbonViewName + " » ?",
+                MainContent = "Cette action MODIFIE le modèle : elle crée (ou réutilise) une vue 3D et y applique des couleurs par élément " +
+                              "(vert = peu émetteur, rouge = très émetteur, violet = sans facteur). Les éléments eux-mêmes ne sont pas modifiés. " +
+                              "Une seule annulation (Ctrl+Z) défait l'ensemble.",
+                CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
+                DefaultButton = TaskDialogResult.Yes
+            };
+            if (confirm.Show() != TaskDialogResult.Yes)
+            {
+                SetStatus("Vue colorée annulée : modèle non modifié.");
+                return;
+            }
+            DanCI.BOQ.Core.Dashboard.ColoringResult c = DanCI.BOQ.Core.Dashboard.ModelColoring.BuildCarbon(lastCarbon);
+            string legend = string.Join(" · ", c.Legend.Select(l => l.Label + " (" + l.Count + ")"));
+            SetStatus(ModelColorizer.ApplyColors(uidoc, ModelColorizer.CarbonViewName, c.Colors, legend, c.LinkedElements));
+        });
+
         public void RequestBarScheduleExport() => Enqueue(app =>
         {
             string path;
@@ -2841,9 +2958,10 @@ namespace DanCI.BOQ.Addin.Analysis
                 MainInstruction = "Écrire les codes et les prix du BOQ sur " + plan.Count + " élément(s) ?",
                 MainContent =
                     "Cette action MODIFIE le modèle :" + Environment.NewLine +
-                    "  • crée si besoin les paramètres partagés DanCI (Code, Lot, PU, Unite, Montant, Prix, Detail, Exclure, Revision) ;" + Environment.NewLine +
+                    "  • crée si besoin les paramètres partagés DanCI (Code, Lot, PU, Unite, Montant, Prix, Detail, CO2, Exclure, Revision) ;" + Environment.NewLine +
                     "  • écrit sur chaque élément métré du modèle hôte : codes, lot, PU, unité, montant (sa part de chaque ligne, " +
                     "au prorata de sa quantité) et « Renseigné » / « Manquant » ;" + Environment.NewLine +
+                    (lastCarbon != null ? "  • écrit DanCI_BOQ_CO2 : kg CO2e des matériaux de l'élément (bilan carbone) ;" + Environment.NewLine : string.Empty) +
                     (unpriced > 0 ? "  • " + unpriced + " élément(s) sans prix : PU et montant laissés vides, DanCI_BOQ_Prix = « Manquant » ;" + Environment.NewLine : string.Empty) +
                     "  • crée le filtre de vue « " + ModelParameterWriter.NoPriceFilterName + " »." + Environment.NewLine +
                     (linked > 0 ? "  • " + linked + " contribution(s) d'éléments de liens RVT ne seront pas écrites (modèle lié non modifiable)." + Environment.NewLine : string.Empty) +
@@ -2856,7 +2974,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 SetStatus("Écriture annulée : modèle non modifié.");
                 return;
             }
-            ModelParameterWriter.WriteResult r = ModelParameterWriter.Write(app.Application, uidoc.Document, last.Boq);
+            ModelParameterWriter.WriteResult r = ModelParameterWriter.Write(app.Application, uidoc.Document, last.Boq, lastCarbon);
             if (r.Error != null)
             {
                 SetStatus(r.Error);
@@ -2944,6 +3062,7 @@ namespace DanCI.BOQ.Addin.Analysis
                     LevelBreakdown.GroundLevel(levels, outcome.Configuration?.Extraction));
                 // Planning pour la simulation 4D : celui de la fenetre (date de l'echeancier) s'il existe.
                 window?.ViewModel.Apply(outcome);
+                ComputeCarbon(outcome);
                 // Parametres du projet > Prix unitaires : meme liste que le BPU (sauf saisie en cours non enregistree).
                 if (window != null && !window.ViewModel.Settings.PricesChanged)
                 {
