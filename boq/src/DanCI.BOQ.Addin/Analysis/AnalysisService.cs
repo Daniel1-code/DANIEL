@@ -494,6 +494,18 @@ namespace DanCI.BOQ.Addin.Analysis
             return path;
         }
 
+        /// <summary>Ferraillage reel (0.228.0) : nomenclature d'aciers faconnes seule ; renvoie son chemin.</summary>
+        public static string ExportBarSchedule(Document doc, AnalysisOutcome outcome, DanCI.BOQ.Core.Model.ProjectInfo identity = null)
+        {
+            DanCI.BOQ.Export.ExportContext ctx = BuildExportContext(doc, outcome, identity, null, null);
+            string folder = OutputFolder(doc);
+            Directory.CreateDirectory(folder);
+            string path = Path.Combine(folder, SafeName(doc.Title) + "_DanCI_" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "_Ferraillage.xlsx");
+            DanCI.BOQ.Export.Excel.BarScheduleWorkbook.Write(ctx, path);
+            BoqLog.Info("Ferraillage : " + path);
+            return path;
+        }
+
         /// <summary>Devis illustre d'une analyse IFC : a cote du fichier IFC s'il est inscriptible, sinon Documents\DanCI\BOQ.</summary>
         public static string ExportIfcIllustrated(string ifcPath, AnalysisOutcome outcome, DanCI.BOQ.Core.Model.ProjectInfo identity, CoverSettings cover,
             DanCI.BOQ.Core.Planning.ProjectSchedule schedule)

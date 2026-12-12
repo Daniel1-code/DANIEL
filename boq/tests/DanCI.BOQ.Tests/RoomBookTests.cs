@@ -150,7 +150,7 @@ namespace DanCI.BOQ.Tests
                 Assert.Empty(r.Errors);
                 Assert.Single(r.Files, f => f.EndsWith("_Carnet_pieces.xlsx"));
                 Assert.Single(r.Files, f => f.EndsWith("_Roombook.xlsx"));
-                Assert.Equal(9, r.Files.Count);
+                Assert.Equal(10, r.Files.Count);   // + ferraillage (0.228.0)
             }
             finally
             {

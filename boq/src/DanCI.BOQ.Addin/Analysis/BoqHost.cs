@@ -1818,6 +1818,37 @@ namespace DanCI.BOQ.Addin.Analysis
             }
         });
 
+        /// <summary>Ferraillage reel (0.228.0) : classeur Excel seul, puis ouvert. Fichiers seulement.</summary>
+        public void RequestBarScheduleExport() => Enqueue(app =>
+        {
+            string path;
+            try
+            {
+                if (last == null || lastDocument == null || !lastDocument.IsValidObject) { SetStatus("Ferraillage : lancez d'abord une analyse du modèle Revit."); return; }
+                if (last.Quantities == null || !last.Quantities.Any(DanCI.BOQ.Core.Reinforcement.BarSchedule.IsModelled))
+                {
+                    SetStatus("Ferraillage : aucune armature modélisée dans l'analyse (Structure → Armature dans Revit).");
+                    return;
+                }
+                path = AnalysisService.ExportBarSchedule(lastDocument, last, window?.ViewModel.ProjectIdentity);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is ArgumentException)
+            {
+                BoqLog.Warn("Ferraillage en échec : " + ex);
+                SetStatus("Ferraillage non écrit : " + ex.Message + " (classeur ouvert dans Excel ? fermez-le puis recommencez).");
+                return;
+            }
+            SetStatus("Ferraillage écrit : " + path);
+            try
+            {
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException)
+            {
+                OpenFolder(path);
+            }
+        });
+
         public void RequestPreview() => Enqueue(Preview);
 
         /// <summary>Guide utilisateur PDF : maquettes annotees + vraies captures des onglets + tableau de bord et Gantt du projet analyse.</summary>

@@ -122,6 +122,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public const int DocumentsTab = 24;
         public const int TenderTab = 25;
         public const int RoomBookTab = 26;
+        public const int BarScheduleTab = 27;
 
         private int selectedTab = BoqTab;
 
@@ -186,6 +187,7 @@ namespace DanCI.BOQ.UI.ViewModels
             ("ÉTAPE 5 · CHANTIER", "Plans et documents", "Registre des plans, notes de calcul et fiches techniques : indices successifs, visas (VSO, VAO, refus) et visas en retard selon VOTRE délai.", "#FF7CE0C3"),
             ("ÉTAPE 3 · PRIX & DEVIS", "Appel d'offres", "Marché public ou réglementé : préparer le dossier (DAO, BPU et DQE à prix vides) ou répondre avec une offre chiffrée aux prix du BOQ.", "#FFE0B04D"),
             ("ÉTAPE 2 · MÉTRÉ", "Carnet des pièces", "Chaque pièce Revit : surfaces, hauteur, finitions saisies et ouvrages métrés ; totaux par niveau et par finition. Double-clic : la pièce dans Revit.", "#FF7CE0C3"),
+            ("ÉTAPE 2 · MÉTRÉ", "Ferraillage", "Nomenclature d'aciers façonnés des armatures modélisées : repère, forme, Ø, nombre, longueurs, masse ; récap par diamètre, commande en barres de 12 m, ratios réels.", "#FFFF9F43"),
         };
 
         private (string Group, string Title, string Hint, string Accent) Page =>
@@ -199,10 +201,10 @@ namespace DanCI.BOQ.UI.ViewModels
         private static readonly System.Windows.Media.Geometry[] PageIcons =
         {
             NavIcons.Dashboard, NavIcons.Boq, NavIcons.Audit, NavIcons.Lumpsum, NavIcons.Validation, NavIcons.Excluded, NavIcons.Materials, NavIcons.Levels,
-            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail, NavIcons.Amendments, NavIcons.Cashflow, NavIcons.Supply, NavIcons.Diary, NavIcons.Reserves, NavIcons.Subcontracts, NavIcons.Meetings, NavIcons.SiteReport, NavIcons.Documents, NavIcons.Tender, NavIcons.Rooms
+            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail, NavIcons.Amendments, NavIcons.Cashflow, NavIcons.Supply, NavIcons.Diary, NavIcons.Reserves, NavIcons.Subcontracts, NavIcons.Meetings, NavIcons.SiteReport, NavIcons.Documents, NavIcons.Tender, NavIcons.Rooms, NavIcons.Rebar
         };
 
-        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 2 };
+        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 2, 2 };
 
         /// <summary>Etape du travail de la page affichee : 1 maquette ... 5 chantier ; 0 pour le pilotage et le projet.</summary>
         public int PageStep => selectedTab >= 0 && selectedTab < PageSteps.Length ? PageSteps[selectedTab] : 0;
@@ -294,6 +296,15 @@ namespace DanCI.BOQ.UI.ViewModels
         {
             Status = style ? "Écriture du Roombook…" : "Écriture du carnet des pièces…";
             host.RequestRoomBookExport(style);
+        }, Select));
+
+        private BarScheduleViewModel barSchedule;
+
+        /// <summary>Onglet « Ferraillage » (0.228.0) : nomenclature d'aciers faconnes des armatures modelisees.</summary>
+        public BarScheduleViewModel BarSchedule => barSchedule ?? (barSchedule = new BarScheduleViewModel(() =>
+        {
+            Status = "Écriture du ferraillage…";
+            host.RequestBarScheduleExport();
         }, Select));
 
         private TenderViewModel tender;
@@ -2467,6 +2478,8 @@ namespace DanCI.BOQ.UI.ViewModels
             LoadLayers(result.Layers);
             try { RoomBook.Load(result.Rooms ?? new DanCI.BOQ.Core.Rooms.RoomRecord[0], result.Quantities, levelOrder); }
             catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Carnet des pièces non chargé.", ex); }
+            try { BarSchedule.Load(result.Quantities, levelOrder); }
+            catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Ferraillage non chargé.", ex); }
             Settings.SetVrdTypes(result.Boq);
             LoadInventory(result);
             LoadLevels(result);

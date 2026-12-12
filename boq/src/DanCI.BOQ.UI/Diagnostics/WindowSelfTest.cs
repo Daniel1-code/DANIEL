@@ -315,6 +315,7 @@ namespace DanCI.BOQ.UI.Diagnostics
             public void RequestDocumentExport(DanCI.BOQ.Core.Planning.DocumentExportRequest request) { }
             public void RequestTenderExport(DanCI.BOQ.Core.Contract.TenderExportRequest request) { }
             public void RequestRoomBookExport(bool roombookStyle = false) { }
+            public void RequestBarScheduleExport() { }
             public void RequestFreezeRevision() { }
             public void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode) { }
             public void RequestSaveProject(ProjectFile project) { }

@@ -119,6 +119,7 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             {
                 q.Parameters["NbBarres"] = count.Value.ToString(CultureInfo.InvariantCulture);
             }
+            Schedule(bar, q);
 
             var fr = CultureInfo.GetCultureInfo("fr-FR");
             if (RebarMass.TryGet(diameterMm, out decimal kgm))
@@ -147,6 +148,73 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
                 q.Assumption = "Masse manquante : type de barre sans diamètre lisible.";
             }
             report.Quantities.Add(q);
+        }
+
+        /// <summary>
+        /// 0.228.0 : donnees de la nomenclature d'aciers faconnes (repere, forme, longueur d'une barre, cotes A, B, C...,
+        /// crochets). Lecture seule ; un parametre absent est simplement omis (jamais invente).
+        /// Les parametres sont cherches par leur nom interne Revit (Enum.TryParse) pour rester compatibles 2025 a 2027.
+        /// </summary>
+        private void Schedule(Element bar, ElementQuantity q)
+        {
+            Document doc = describer.Document;
+            Parameter P(string builtIn)
+            {
+                try { return Enum.TryParse(builtIn, out BuiltInParameter bip) ? bar.get_Parameter(bip) : null; }
+                catch (Exception) { return null; }
+            }
+            string Text(Parameter p)
+            {
+                if (p == null || !p.HasValue) return null;
+                try
+                {
+                    if (p.StorageType == StorageType.String) return p.AsString();
+                    if (p.StorageType == StorageType.ElementId)
+                    {
+                        ElementId id = p.AsElementId();
+                        return id != null && id != ElementId.InvalidElementId ? doc.GetElement(id)?.Name : null;
+                    }
+                    return p.AsValueString();
+                }
+                catch (Exception) { return null; }
+            }
+            void Length(string key, Parameter p)
+            {
+                try { if (p != null && p.HasValue && p.StorageType == StorageType.Double && p.AsDouble() > 0) q.Parameters[key] = RevitUnits.ToMeters(p.AsDouble()).ToString("0.####", CultureInfo.InvariantCulture); }
+                catch (Exception) { }
+            }
+            void Put(string key, string v) { if (!string.IsNullOrWhiteSpace(v)) q.Parameters[key] = v.Trim(); }
+
+            Put("Repere", Text(P("REBAR_NUMBER")) ?? Text(P("ALL_MODEL_MARK")));
+            Put("Forme", Text(P("REBAR_SHAPE")));
+            Put("CrochetDebut", Text(P("REBAR_ELEM_HOOK_START_TYPE")));
+            Put("CrochetFin", Text(P("REBAR_ELEM_HOOK_END_TYPE")));
+            Length("LongueurBarreM", P("REBAR_ELEM_LENGTH"));
+            Length("LongueurMinM", P("REBAR_MIN_LENGTH"));
+            Length("LongueurMaxM", P("REBAR_MAX_LENGTH"));
+            if (!q.Parameters.ContainsKey("NbBarres"))
+            {
+                try
+                {
+                    Parameter n = P("REBAR_ELEM_QUANTITY_OF_BARS");
+                    if (n != null && n.HasValue && n.StorageType == StorageType.Integer && n.AsInteger() > 0)
+                        q.Parameters["NbBarres"] = n.AsInteger().ToString(CultureInfo.InvariantCulture);
+                }
+                catch (Exception) { }
+            }
+            // Cotes de la forme : parametres A, B, C... de la barre (forme Revit standard).
+            var dims = new List<string>();
+            foreach (string letter in new[] { "A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "O", "R" })
+            {
+                try
+                {
+                    Parameter p = bar.LookupParameter(letter);
+                    if (p != null && p.HasValue && p.StorageType == StorageType.Double && p.AsDouble() > 0)
+                        dims.Add(letter + "=" + Math.Round(RevitUnits.ToMillimeters(p.AsDouble())).ToString(CultureInfo.InvariantCulture));
+                }
+                catch (Exception) { }
+            }
+            if (dims.Count > 0) q.Parameters["Cotes"] = string.Join(";", dims);
         }
 
         private void AddFabric(FabricSheet sheet, ExtractionReport report)
@@ -183,6 +251,15 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             {
                 q.Parameters["HoteCategorie"] = ElementDescriber.CategoryName(host.Category);
                 q.Parameters["HoteId"] = host.Id.Value.ToString(CultureInfo.InvariantCulture);
+                // 0.228.0 : libelle de l'element porteur pour la nomenclature (type + repere de l'element).
+                try
+                {
+                    string hostType = (describer.Document.GetElement(host.GetTypeId()) as ElementType)?.Name;
+                    string hostMark = host.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString();
+                    string label = string.Join(" ", new[] { hostType, string.IsNullOrWhiteSpace(hostMark) ? null : "(" + hostMark.Trim() + ")" }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                    if (label.Length > 0) q.Parameters["HoteLibelle"] = label;
+                }
+                catch (Exception) { }
                 if (string.IsNullOrEmpty(q.Level))
                 {
                     q.Level = describer.Describe(host).Level;

@@ -37,6 +37,8 @@ namespace DanCI.BOQ.Core.Model
         /// <summary>À propos (0.176.0) : « i » dans un cercle.</summary>
         public const string Info = "M12,2 A10,10 0 0 1 12,22 A10,10 0 0 1 12,2 Z M12,4.5 A7.5,7.5 0 0 0 12,19.5 A7.5,7.5 0 0 0 12,4.5 Z M10.9,10.2 H13.1 V17.2 H10.9 Z M12,6.4 A1.35,1.35 0 1 1 11.99,6.4 Z";
         /// <summary>Carnet des pièces (0.223.0) : plan avec cloisons et une porte.</summary>
+        /// <summary>Ferraillage (0.228.0) : etrier et barres longitudinales.</summary>
+        public const string Rebar = "M5,3 H19 V21 H5 Z M7,5 V19 H17 V5 Z M8.5,7.5 A1.5,1.5 0 1 1 8.5,7.49 Z M15.5,7.5 A1.5,1.5 0 1 1 15.5,7.49 Z M8.5,16.5 A1.5,1.5 0 1 1 8.5,16.49 Z M15.5,16.5 A1.5,1.5 0 1 1 15.5,16.49 Z";
         public const string Rooms = "M3,3 H21 V21 H3 Z M5,5 V19 H19 V5 Z M11,5 H13 V11.5 H11 Z M13,11.5 H19 V13.5 H13 Z M11,15 H13 V19 H11 Z";
         public const string Documents = "M3,5 L9,3 L15,5 L21,3 V19 L15,21 L9,19 L3,21 Z M5,6.4 V18.2 L8,17.2 V5.4 Z M10,5.4 V17.2 L14,18.6 V6.8 Z M16,6.8 V18.6 L19,17.6 V5.8 Z";
         public const string SiteReport = "M5,2 H15 L20,7 V21 A1,1 0 0 1 19,22 H5 A1,1 0 0 1 4,21 V3 A1,1 0 0 1 5,2 Z M6,4 V20 H18 V8 H14 V4 Z M8,17 V13 H10 V17 Z M11,17 V10 H13 V17 Z M14,17 V12 H16 V17 Z";

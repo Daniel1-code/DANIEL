@@ -186,7 +186,8 @@ namespace DanCI.BOQ.Tests
             {
                 ExportResult r = BoqExporter.ExportAll(Context(), dir, "test");
                 Assert.Empty(r.Errors);
-                Assert.Equal(7, r.Files.Count); // Excel, PDF, Word, planning MS Project, Power BI, 2 CSV
+                Assert.Equal(8, r.Files.Count); // Excel, PDF, Word, planning MS Project, Power BI, ferraillage (barres modélisées de l'exemple), 2 CSV
+                Assert.Contains(r.Files, f => f.EndsWith("_Ferraillage.xlsx"));
                 Assert.Single(r.Files, f => f.EndsWith("_PowerBI.xlsx"));
                 Assert.Single(r.Files, f => f.EndsWith("_Devis.docx"));
                 Assert.Single(r.Files, f => f.EndsWith("_Planning_MSProject.xml"));

@@ -1216,6 +1216,8 @@
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=3}"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Rooms}" Tag="#FF7CE0C3" Content="Carnet des pièces"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=26}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Rebar}" Tag="#FFFF9F43" Content="Ferraillage"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=27}"/>
 
                         <StackPanel Style="{StaticResource Fx.NavGroup}">
                             <Border>
@@ -8384,6 +8386,156 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                        </v:HudFrame>
+                    </Grid>
+                    </DockPanel>
+                </Grid>
+                </DockPanel>
+            </TabItem>
+            <!-- 0.228.0 : Ferraillage reel : nomenclature d'aciers faconnes des armatures modelisees (lecture seule) -->
+            <TabItem Header="Ferraillage" Tag="#FFFF9F43">
+                <DockPanel DataContext="{Binding BarSchedule}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FFFF9F43" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
+                    <StackPanel>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Sélectionner les barres à vérifier" Command="{Binding SelectProblemsCommand}" Padding="10,4" Margin="0,0,6,0"
+                                        ToolTip="Sélectionne dans Revit les jeux de barres sans repère, à longueur variable, au diamètre illisible…"/>
+                                <Button Content="Ferraillage Excel" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4"
+                                        ToolTip="Écrit « projet_Ferraillage.xlsx » : nomenclature par élément (repliable), récap par diamètre et commande en barres de 12 m, masse par niveau, ratios réels, treillis, à vérifier. Aussi créé par l'export complet."/>
+                            </StackPanel>
+                            <TextBlock Text="Ferraillage" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
+                        </DockPanel>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="La nomenclature d'aciers façonnés des armatures modélisées dans Revit : pour chaque poteau, poutre, dalle ou semelle, ses barres avec repère, forme, diamètre, nombre, longueur et cotes. Mêmes masses que le BOQ ; rien n'est inventé. Double-clic : l'élément et ses barres dans Revit." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </v:HudFrame>
+                <Grid Margin="8">
+                    <TextBlock Text="{Binding EmptyText}" TextWrapping="Wrap" MaxWidth="720"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource Fx.Muted}"
+                               Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"/>
+                    <DockPanel Visibility="{Binding HasBars, Converter={StaticResource BoolToVis}}">
+                    <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,4"><WrapPanel Margin="-1,0,0,0">
+                        <Border Style="{StaticResource Fx.Cell}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF9F43"/><TextBlock Text="Acier modélisé" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding TotalMass}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF22E4FF"/><TextBlock Text="Barres" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding BarCount}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF8B6CFF"/><TextBlock Text="Diamètres (mm)" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding DiameterText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF21E6A1"/><TextBlock Text="Commande" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding OrderText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}" ToolTip="{Binding ModelledHint}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF5CC8FF"/><TextBlock Text="Part venant de la maquette" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding ModelledText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="À vérifier" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding ProblemText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel></Border>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="5*"/>
+                            <ColumnDefinition Width="4*" MinWidth="320"/>
+                        </Grid.ColumnDefinitions>
+                        <v:HudFrame Grid.Column="0" Margin="0,0,10,0" Padding="10,9,10,10" Cut="12" Accent="#FFFF9F43" Accent2="#FF8B6CFF">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFF9F43" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Éléments ferraillés" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="{Binding ShownText}" Foreground="{DynamicResource Fx.Muted}" Margin="10,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                <TextBlock Text="Niveau" Style="{StaticResource Fx.CellLabel}" VerticalAlignment="Center" Margin="0,0,8,5"/>
+                                <ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding Level}" Width="170" Margin="0,0,10,5"/>
+                                <Border Style="{StaticResource Fx.Field}"><StackPanel Orientation="Horizontal"><TextBlock Text="Chercher" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Width="150" Margin="0,2"
+                                         ToolTip="Élément, catégorie, repère ou diamètre (ex. HA12)"/></StackPanel></Border>
+                                <CheckBox Content="À vérifier seulement" IsChecked="{Binding ProblemsOnly}" Style="{StaticResource Fx.ToggleChip}" Margin="0,0,0,5" VerticalAlignment="Center"/>
+                            </WrapPanel>
+                            <DataGrid x:Name="BarHostGrid" ItemsSource="{Binding Hosts}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Single" EnableRowVirtualization="True">
+                                <DataGrid.InputBindings>
+                                    <MouseBinding Gesture="LeftDoubleClick" Command="{Binding SelectInRevitCommand}" CommandParameter="{Binding SelectedItem, ElementName=BarHostGrid}"/>
+                                </DataGrid.InputBindings>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Niveau" Binding="{Binding Level}" Width="*"/>
+                                    <DataGridTextColumn Header="Catégorie" Binding="{Binding Category}" Width="*"/>
+                                    <DataGridTextColumn Header="Élément" Binding="{Binding Label}" Width="1.6*"/>
+                                    <DataGridTextColumn Header="Jeux" Binding="{Binding Sets}" Width="48"/>
+                                    <DataGridTextColumn Header="Acier kg" Binding="{Binding Mass}" Width="78"/>
+                                    <DataGridTextColumn Header="kg/m³ réel" Binding="{Binding Ratio}" Width="76"/>
+                                    <DataGridTemplateColumn Header="État" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal"><Rectangle Width="7" Height="7" Fill="{Binding StateColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding State}" Foreground="{Binding StateColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/></StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                        </v:HudFrame>
+                        <v:HudFrame Grid.Column="1" Padding="14,10,6,10" Cut="12" Accent="#FFFF9F43" Accent2="#FF8B6CFF">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock Text="{Binding SelectedTitle}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="19" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding SelectedHint}" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource Fx.Muted}"/>
+                                <ItemsControl ItemsSource="{Binding Bars}" Margin="0,8,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Padding="0,6" Cursor="Hand" Background="Transparent">
+                                                <Border.InputBindings>
+                                                    <MouseBinding Gesture="LeftDoubleClick" Command="{Binding DataContext.SelectInRevitCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+                                                </Border.InputBindings>
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Mass}" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Top"/>
+                                                    <Border DockPanel.Dock="Left" MinWidth="44" Height="22" CornerRadius="4" Background="#26FF9F43" BorderBrush="#88FF9F43" BorderThickness="1" Margin="0,0,10,0" VerticalAlignment="Top">
+                                                        <TextBlock Text="{Binding Mark}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}" Margin="5,0"/>
+                                                    </Border>
+                                                    <StackPanel>
+                                                        <TextBlock Foreground="{DynamicResource Fx.Chic.Text}" TextTrimming="CharacterEllipsis">
+                                                            <Run Text="{Binding Count, Mode=OneWay}"/><Run Text=" × "/><Run Text="{Binding Diameter, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  ·  "/><Run Text="{Binding Length, Mode=OneWay}"/><Run Text="  ·  forme "/><Run Text="{Binding Shape, Mode=OneWay}"/>
+                                                        </TextBlock>
+                                                        <TextBlock Text="{Binding Dimensions}" FontSize="11" Foreground="{DynamicResource Fx.Muted}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Problems}" FontSize="11" Foreground="#FFFFC233" TextWrapping="Wrap" Visibility="{Binding HasProblems, Converter={StaticResource BoolToVis}}"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Chic.Edge}" Margin="0,16,0,0" Padding="0,12,0,0"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF22E4FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Par diamètre et commande" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel></Border>
+                                <ItemsControl ItemsSource="{Binding Diameters}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,3,0,7">
+                                                <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Mass}" Foreground="{DynamicResource Fx.Chic.Title}"/><TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Text}"/><TextBlock Text="{Binding Detail}" Margin="10,0,0,0" FontSize="11" Foreground="{DynamicResource Fx.Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></DockPanel>
+                                                <Rectangle Height="3" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Left" Width="{Binding BarWidth}" Fill="#FF22E4FF" Opacity="0.85" Margin="0,3,0,0"/>
+                                                <TextBlock Text="{Binding Order}" FontSize="10.5" Foreground="{DynamicResource Fx.Muted}" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="Commande : découpe optimisée dans des barres de 12 m ; recouvrement des barres plus longues non ajouté." FontSize="10.5" TextWrapping="Wrap" Foreground="{DynamicResource Fx.Muted}" Margin="0,4,0,0"/>
                             </StackPanel>
                         </ScrollViewer>
                         </v:HudFrame>

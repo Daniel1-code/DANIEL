@@ -63,6 +63,9 @@ namespace DanCI.BOQ.Export
             // Export façon Roombook (0.224.0) : Roombook, Areabook, Buildingbook ; seulement avec des pieces.
             if (RoombookStyleWorkbook.CanWrite(ctx))
                 Try(result, basePath + "_Roombook.xlsx", p => RoombookStyleWorkbook.Write(ctx, p), "Roombook");
+            // Ferraillage reel (0.228.0) : seulement si des armatures sont modelisees dans Revit.
+            if (BarScheduleWorkbook.CanWrite(ctx))
+                Try(result, basePath + "_Ferraillage.xlsx", p => BarScheduleWorkbook.Write(ctx, p), "Ferraillage");
             // CSV bruts pour d'autres outils : virgule, point decimal.
             Try(result, basePath + "_BOQ_lignes_brut.csv", p => BoqLinesCsvWriter.WriteFile(p, ctx.Boq, CsvFormat.Invariant), "CSV lignes");
             Try(result, basePath + "_metre_brut.csv", p => QuantityCsvWriter.WriteFile(p, ctx.Quantities, CsvFormat.Invariant), "CSV métré");

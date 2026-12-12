@@ -4186,6 +4186,14 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.228.0 — Ferraillage réel (nomenclature d'aciers façonnés)
+
+- Nouvelle page **Ferraillage** (étape 2 · Métré) et nouveau classeur **projet_Ferraillage.xlsx**, créés à partir des armatures MODÉLISÉES dans Revit (jeux de barres, armatures surfaciques et linéaires, treillis soudés).
+- Pour chaque élément porteur (poteau, poutre, dalle, semelle…) : ses barres avec repère (numéro d'armature Revit), forme, diamètre, nombre, longueur d'une barre, longueur totale, masse, cotes A, B, C… et crochets.
+- Récapitulatif par diamètre et **commande en barres de 12 m** (découpe optimisée, chutes en m et en %) ; masse par niveau et par diamètre ; **ratio réel kg/m³** de chaque élément et moyenne par catégorie, pour régler les ratios des éléments non ferraillés.
+- « À vérifier » : barres sans repère, longueur variable (moyenne utilisée), diamètre hors table HA, nombre de barres non lu, barres plus longues que 12 m (recouvrement non ajouté).
+- Mêmes masses que le BOQ : aucun calcul existant n'est changé. Les éléments sans barre modélisée restent estimés par ratio, comme avant, et sont comptés à part.
+
 ### Nouveautés 0.227.0 — Bâtiment 3D : la vue que vous regardez
 
 - Le bâtiment 3D du tableau de bord suit maintenant la vue 3D ouverte dans Revit (si elle n'a pas de zone de coupe). Avant, c'était toujours la vue « {3D} » : si des murs y étaient masqués, ils manquaient au tableau de bord.

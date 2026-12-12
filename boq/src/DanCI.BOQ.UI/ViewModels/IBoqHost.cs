@@ -144,6 +144,9 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <param name="roombookStyle">true : classeur façon Roombook (Roombook, Areabook, Buildingbook, 0.224.0).</param>
         void RequestRoomBookExport(bool roombookStyle = false);
 
+        /// <summary>Ferraillage reel (0.228.0) : classeur de la nomenclature d'aciers faconnes, puis ouvert.</summary>
+        void RequestBarScheduleExport();
+
         /// <summary>Vue 3D coloree dans Revit (par lot, statut ou prix) : MODIFIE le modele (vue), apres confirmation.</summary>
         void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode);
 
