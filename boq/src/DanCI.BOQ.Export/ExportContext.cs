@@ -40,6 +40,8 @@ namespace DanCI.BOQ.Export
         public IReadOnlyList<ElementQuantity> Layers { get; set; } = new ElementQuantity[0];
         /// <summary>Inventaire de tous les materiaux modelises (element x materiau), informatif.</summary>
         public IReadOnlyList<ElementQuantity> Inventory { get; set; } = new ElementQuantity[0];
+        /// <summary>Pieces lues dans Revit (classeur « Carnet des pièces », 0.223.0) ; vide = pas de classeur.</summary>
+        public IReadOnlyList<DanCI.BOQ.Core.Rooms.RoomRecord> Rooms { get; set; } = new DanCI.BOQ.Core.Rooms.RoomRecord[0];
         /// <summary>Cote de chaque niveau Revit, en metres (affichee : « Étage 1 (+3,20 m) »).</summary>
         public IReadOnlyDictionary<string, double> LevelElevations { get; set; } = new Dictionary<string, double>();
         /// <summary>Niveaux du modele dans l'ordre des altitudes (feuille « BOQ par niveau »).</summary>

@@ -57,6 +57,9 @@ namespace DanCI.BOQ.Export
                     ctx.Configuration?.Planning, ctx.ProjectTitle, ctx.Boq.Currency.ToString()), "Planning MS Project");
             // Donnees pour Power BI : tableaux Excel nommes, sans mise en forme ni formule.
             Try(result, basePath + "_PowerBI.xlsx", p => PowerBiWorkbook.Write(ctx, p), "Power BI");
+            // Carnet des pieces (0.223.0) : seulement si des pieces ont ete lues dans Revit.
+            if (RoomBookWorkbook.CanWrite(ctx))
+                Try(result, basePath + "_Carnet_pieces.xlsx", p => RoomBookWorkbook.Write(ctx, p), "Carnet des pièces");
             // CSV bruts pour d'autres outils : virgule, point decimal.
             Try(result, basePath + "_BOQ_lignes_brut.csv", p => BoqLinesCsvWriter.WriteFile(p, ctx.Boq, CsvFormat.Invariant), "CSV lignes");
             Try(result, basePath + "_metre_brut.csv", p => QuantityCsvWriter.WriteFile(p, ctx.Quantities, CsvFormat.Invariant), "CSV métré");

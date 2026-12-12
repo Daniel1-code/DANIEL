@@ -111,6 +111,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 RevitTotals = report.RevitTotals,
                 Layers = report.Layers,
                 Inventory = report.Materials,
+                Rooms = report.Rooms,
                 LevelElevations = LevelElevations(doc),
                 ConfigurationIssues = load.Issues,
                 Configuration = load.Configuration,
@@ -338,6 +339,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 RevitTotals = previous.RevitTotals,
                 Layers = previous.Layers,
                 Inventory = previous.Inventory,
+                Rooms = previous.Rooms,
                 LevelElevations = previous.LevelElevations,
                 ConfigurationIssues = load.Issues,
                 Configuration = load.Configuration,
@@ -424,6 +426,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 RevitTotals = outcome.RevitTotals,
                 Layers = outcome.Layers,
                 Inventory = outcome.Inventory,
+                Rooms = outcome.Rooms,
                 LevelElevations = outcome.LevelElevations,
                 LevelOrder = LevelNames(doc).ToList(),
                 DocumentTitle = outcome.DocumentTitle,
@@ -474,6 +477,19 @@ namespace DanCI.BOQ.Addin.Analysis
             string path = Path.Combine(folder, stem + "_Devis_illustre.pdf");
             DanCI.BOQ.Export.Pdf.IllustratedQuotePdf.Write(ctx, path);
             BoqLog.Info("Devis illustré : " + path);
+            return path;
+        }
+
+        /// <summary>Carnet des pieces seul (0.223.0) : classeur Excel dans le dossier des exports ; renvoie son chemin.</summary>
+        public static string ExportRoomBook(Document doc, AnalysisOutcome outcome, DanCI.BOQ.Core.Model.ProjectInfo identity = null)
+        {
+            DanCI.BOQ.Export.ExportContext ctx = BuildExportContext(doc, outcome, identity, null, null);
+            string folder = OutputFolder(doc);
+            Directory.CreateDirectory(folder);
+            string stem = SafeName(doc.Title) + "_DanCI_" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+            string path = Path.Combine(folder, stem + "_Carnet_pieces.xlsx");
+            DanCI.BOQ.Export.Excel.RoomBookWorkbook.Write(ctx, path);
+            BoqLog.Info("Carnet des pièces : " + path);
             return path;
         }
 

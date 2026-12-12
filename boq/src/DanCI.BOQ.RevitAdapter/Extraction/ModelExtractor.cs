@@ -179,6 +179,8 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             new EstimatedFinishExtractor(describer, materials, settings.EstimatedFinishes, settings.SecondWork, solids, progress).Extract(report);
             // Carrelage / revetement de sol modelise : reparti piece par piece (surface de chaque piece).
             RoomFloorFinishSplitter.Apply(describer, settings.Finishes, report, start);
+            // Carnet des pieces (0.223.0) : lecture seule des pieces, hors BOQ.
+            new RoomBookReader(describer).Read(report);
             new WallTrenchExtractor(describer, settings, ground, progress).Extract(report);
             // Terrassement : volume occupe par chaque element sous le terrain naturel (hors fondations).
             new BuriedVolumeExtractor(describer, settings, ground, progress).Extract(report);
@@ -333,6 +335,7 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
             report.Quantities.RemoveAll(q => !string.IsNullOrEmpty(q.Level) && !levels.Contains(q.Level));
             report.Layers.RemoveAll(q => !string.IsNullOrEmpty(q.Level) && !levels.Contains(q.Level));
             report.Materials.RemoveAll(q => !string.IsNullOrEmpty(q.Level) && !levels.Contains(q.Level));
+            report.Rooms.RemoveAll(r => !string.IsNullOrEmpty(r.Level) && !levels.Contains(r.Level));
             int removed = before - report.Quantities.Count;
             if (removed > 0)
             {

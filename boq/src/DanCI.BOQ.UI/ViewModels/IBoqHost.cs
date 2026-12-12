@@ -140,6 +140,9 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Appel d'offres (0.168.0) : dossier DAO ou offre chiffrée, Word + Excel à côté du projet. Aucune écriture dans le modèle.</summary>
         void RequestTenderExport(DanCI.BOQ.Core.Contract.TenderExportRequest request);
 
+        /// <summary>Classeur « Carnet des pièces » (0.223.0) seul, dans le dossier des exports ; fichiers seulement.</summary>
+        void RequestRoomBookExport();
+
         /// <summary>Vue 3D coloree dans Revit (par lot, statut ou prix) : MODIFIE le modele (vue), apres confirmation.</summary>
         void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode);
 
@@ -181,6 +184,8 @@ namespace DanCI.BOQ.UI.ViewModels
         public IReadOnlyList<ElementQuantity> Layers { get; set; } = new ElementQuantity[0];
         /// <summary>Inventaire de tous les materiaux modelises (element x materiau), informatif.</summary>
         public IReadOnlyList<ElementQuantity> Inventory { get; set; } = new ElementQuantity[0];
+        /// <summary>Pieces lues dans Revit pour le carnet des pieces (0.223.0) ; vide pour un IFC.</summary>
+        public IReadOnlyList<DanCI.BOQ.Core.Rooms.RoomRecord> Rooms { get; set; } = new DanCI.BOQ.Core.Rooms.RoomRecord[0];
         /// <summary>Cote de chaque niveau Revit, en metres (affichee : « Étage 1 (+3,20 m) »).</summary>
         public IReadOnlyDictionary<string, double> LevelElevations { get; set; } = new Dictionary<string, double>();
         public IReadOnlyList<BoqIssue> ConfigurationIssues { get; set; } = new BoqIssue[0];

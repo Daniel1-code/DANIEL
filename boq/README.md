@@ -4186,6 +4186,14 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.223.0 — Carnet des pièces (inspiré de Roombook)
+
+- Nouvelle page **Carnet des pièces** (menu MÉTRÉ) : une ligne par pièce Revit avec niveau, numéro, nom, surface, périmètre, hauteur et volume **calculés par Revit**, finitions saisies dans la pièce (sol, murs, plafond, plinthe), portes et fenêtres.
+- Pour la pièce choisie : les ouvrages que DanCI a métrés sur elle (carrelage, plinthes, enduits, peintures, faïence), avec « mesuré » ou « estimé ». Ce sont les mêmes chiffres que le BOQ.
+- Totaux par niveau et par finition de sol. Les pièces non placées, non fermées ou au numéro en double sont signalées, avec ce qu'il faut faire.
+- Double-clic : la pièce est sélectionnée dans Revit. Bouton **Carnet Excel** : classeur `…_Carnet_pieces.xlsx` (pièces, ouvrages par pièce, par niveau, par finition, par service, à corriger). L'export complet l'ajoute aussi quand le modèle a des pièces.
+- Lecture seule ; rien n'est inventé ; le BOQ ne change pas.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.

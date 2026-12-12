@@ -121,6 +121,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public const int SiteReportTab = 23;
         public const int DocumentsTab = 24;
         public const int TenderTab = 25;
+        public const int RoomBookTab = 26;
 
         private int selectedTab = BoqTab;
 
@@ -184,6 +185,7 @@ namespace DanCI.BOQ.UI.ViewModels
             ("ÉTAPE 5 · CHANTIER", "Rapport de chantier", "Le point d'une période en un PDF : planning, journal, approvisionnements, réserves, sous-traitants, réunions et risques — relus dans les onglets, rien d'inventé.", "#FF5CC8FF"),
             ("ÉTAPE 5 · CHANTIER", "Plans et documents", "Registre des plans, notes de calcul et fiches techniques : indices successifs, visas (VSO, VAO, refus) et visas en retard selon VOTRE délai.", "#FF7CE0C3"),
             ("ÉTAPE 3 · PRIX & DEVIS", "Appel d'offres", "Marché public ou réglementé : préparer le dossier (DAO, BPU et DQE à prix vides) ou répondre avec une offre chiffrée aux prix du BOQ.", "#FFE0B04D"),
+            ("ÉTAPE 2 · MÉTRÉ", "Carnet des pièces", "Chaque pièce Revit : surfaces, hauteur, finitions saisies et ouvrages métrés ; totaux par niveau et par finition. Double-clic : la pièce dans Revit.", "#FF7CE0C3"),
         };
 
         private (string Group, string Title, string Hint, string Accent) Page =>
@@ -197,10 +199,10 @@ namespace DanCI.BOQ.UI.ViewModels
         private static readonly System.Windows.Media.Geometry[] PageIcons =
         {
             NavIcons.Dashboard, NavIcons.Boq, NavIcons.Audit, NavIcons.Lumpsum, NavIcons.Validation, NavIcons.Excluded, NavIcons.Materials, NavIcons.Levels,
-            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail, NavIcons.Amendments, NavIcons.Cashflow, NavIcons.Supply, NavIcons.Diary, NavIcons.Reserves, NavIcons.Subcontracts, NavIcons.Meetings, NavIcons.SiteReport, NavIcons.Documents, NavIcons.Tender
+            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail, NavIcons.Amendments, NavIcons.Cashflow, NavIcons.Supply, NavIcons.Diary, NavIcons.Reserves, NavIcons.Subcontracts, NavIcons.Meetings, NavIcons.SiteReport, NavIcons.Documents, NavIcons.Tender, NavIcons.Rooms
         };
 
-        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3 };
+        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 2 };
 
         /// <summary>Etape du travail de la page affichee : 1 maquette ... 5 chantier ; 0 pour le pilotage et le projet.</summary>
         public int PageStep => selectedTab >= 0 && selectedTab < PageSteps.Length ? PageSteps[selectedTab] : 0;
@@ -284,6 +286,15 @@ namespace DanCI.BOQ.UI.ViewModels
             }
             catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Registre des documents non chargé.", ex); }
         }
+
+        private RoomBookViewModel roomBook;
+
+        /// <summary>Onglet « Carnet des pièces » (0.223.0), inspiré de Roombook.</summary>
+        public RoomBookViewModel RoomBook => roomBook ?? (roomBook = new RoomBookViewModel(() =>
+        {
+            Status = "Écriture du carnet des pièces…";
+            host.RequestRoomBookExport();
+        }, Select));
 
         private TenderViewModel tender;
 
@@ -2454,6 +2465,8 @@ namespace DanCI.BOQ.UI.ViewModels
             LoadModelCheck(result);
             RefreshApproval();
             LoadLayers(result.Layers);
+            try { RoomBook.Load(result.Rooms ?? new DanCI.BOQ.Core.Rooms.RoomRecord[0], result.Quantities, levelOrder); }
+            catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Error("Carnet des pièces non chargé.", ex); }
             Settings.SetVrdTypes(result.Boq);
             LoadInventory(result);
             LoadLevels(result);

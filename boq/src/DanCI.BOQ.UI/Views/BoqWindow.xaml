@@ -1214,6 +1214,8 @@
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=13}"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Lumpsum}" Tag="#FFB388FF" Content="Forfaits"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=3}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Rooms}" Tag="#FF7CE0C3" Content="Carnet des pièces"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=26}"/>
 
                         <StackPanel Style="{StaticResource Fx.NavGroup}">
                             <Border>
@@ -8218,6 +8220,158 @@
                         </Grid>
                     </Grid>
                 </DockPanel>
+                </DockPanel>
+            </TabItem>
+            <!-- 0.223.0 : Carnet des pieces, inspire de Roombook / Areabook (lecture seule) -->
+            <TabItem Header="Carnet des pièces" Tag="#FF7CE0C3">
+                <DockPanel DataContext="{Binding RoomBook}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FF7CE0C3" Accent2="#FF8B6CFF" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
+                    <StackPanel>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Sélectionner les pièces à corriger" Command="{Binding SelectProblemsCommand}" Padding="10,4" Margin="0,0,6,0"
+                                        ToolTip="Sélectionne dans Revit les pièces non fermées ou au numéro en double (les pièces non placées n'ont pas de position)."/>
+                                <Button Content="Carnet Excel" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4"
+                                        ToolTip="Écrit « projet_Carnet_pieces.xlsx » dans le dossier des exports : pièces, ouvrages par pièce, totaux par niveau, par finition et par service, pièces à corriger. Aussi créé par l'export complet."/>
+                            </StackPanel>
+                            <TextBlock Text="Carnet des pièces" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
+                        </DockPanel>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Une fiche par pièce Revit, comme un « Roombook » : surface, périmètre, hauteur et volume calculés par Revit, finitions saisies dans la pièce, portes et fenêtres, et les ouvrages que DanCI a métrés sur la pièce (mêmes chiffres que le BOQ). Rien n'est inventé : une finition non saisie reste vide. Double-clic sur une ligne : la pièce dans Revit." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </v:HudFrame>
+                <Grid Margin="8">
+                    <TextBlock Text="Aucune pièce dans l'analyse. Placez des pièces dans Revit (Architecture → Pièce), puis relancez l'analyse." TextWrapping="Wrap"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource Fx.Muted}"
+                               Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"/>
+                    <DockPanel Visibility="{Binding HasRooms, Converter={StaticResource BoolToVis}}">
+                    <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,4"><WrapPanel Margin="-1,0,0,0">
+                        <Border Style="{StaticResource Fx.Cell}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF7CE0C3"/><TextBlock Text="Pièces" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding RoomCount}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF21E6A1"/><TextBlock Text="Surface des pièces (m²)" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding TotalArea}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF5CC8FF"/><TextBlock Text="Volume" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding TotalVolume}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFFC233"/><TextBlock Text="Finitions saisies" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding MissingFinishText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="À corriger" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding ProblemText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel></Border>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*"/>
+                            <ColumnDefinition Width="*" MinWidth="280"/>
+                        </Grid.ColumnDefinitions>
+                        <v:HudFrame Grid.Column="0" Margin="0,0,10,0" Padding="10,9,10,10" Cut="12" Accent="#FF7CE0C3" Accent2="#FF8B6CFF">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF7CE0C3" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Pièces" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="{Binding ShownText}" Foreground="{DynamicResource Fx.Muted}" Margin="10,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                <TextBlock Text="Niveau" Style="{StaticResource Fx.CellLabel}" VerticalAlignment="Center" Margin="0,0,8,5"/>
+                                <ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding Level}" Width="170" Margin="0,0,10,5"/>
+                                <Border Style="{StaticResource Fx.Field}"><StackPanel Orientation="Horizontal"><TextBlock Text="Chercher" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Width="150" Margin="0,2"
+                                         ToolTip="Numéro, nom, service ou finition"/></StackPanel></Border>
+                                <CheckBox Content="À corriger seulement" IsChecked="{Binding ProblemsOnly}" Style="{StaticResource Fx.ToggleChip}" Margin="0,0,0,5" VerticalAlignment="Center"/>
+                            </WrapPanel>
+                            <DataGrid x:Name="RoomBookGrid" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Single" EnableRowVirtualization="True">
+                                <DataGrid.InputBindings>
+                                    <MouseBinding Gesture="LeftDoubleClick" Command="{Binding SelectInRevitCommand}" CommandParameter="{Binding SelectedItem, ElementName=RoomBookGrid}"/>
+                                </DataGrid.InputBindings>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Niveau" Binding="{Binding Level}" Width="*"/>
+                                    <DataGridTextColumn Header="N°" Binding="{Binding Number}" Width="55"/>
+                                    <DataGridTextColumn Header="Nom" Binding="{Binding Name}" Width="1.4*"/>
+                                    <DataGridTextColumn Header="Surface m²" Binding="{Binding Area}" Width="78"/>
+                                    <DataGridTextColumn Header="Périm. m" Binding="{Binding Perimeter}" Width="70"/>
+                                    <DataGridTextColumn Header="Haut. m" Binding="{Binding Height}" Width="62"/>
+                                    <DataGridTextColumn Header="Sol" Binding="{Binding FinishFloor}" Width="*"/>
+                                    <DataGridTextColumn Header="Murs" Binding="{Binding FinishWall}" Width="*"/>
+                                    <DataGridTextColumn Header="Plafond" Binding="{Binding FinishCeiling}" Width="*"/>
+                                    <DataGridTextColumn Header="Portes / fen." Binding="{Binding Openings}" Width="80"/>
+                                    <DataGridTemplateColumn Header="État" Width="1.2*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal"><Rectangle Width="7" Height="7" Fill="{Binding StateColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding State}" Foreground="{Binding StateColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding State}"/></StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                        </v:HudFrame>
+                        <v:HudFrame Grid.Column="1" Padding="14,10,6,10" Cut="12" Accent="#FF7CE0C3" Accent2="#FF8B6CFF">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock Text="{Binding SelectedTitle}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="19" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding SelectedHint}" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource Fx.Muted}"/>
+                                <ItemsControl ItemsSource="{Binding Works}" Margin="0,8,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Fx.Chic.Edge}" Padding="0,5">
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Quantity}" FontWeight="SemiBold" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>
+                                                    <Rectangle Width="3" Height="22" Fill="{Binding ReliabilityColor, Converter={StaticResource Ink}}" Margin="0,0,8,0" ToolTip="{Binding Reliability}"/>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Work}" Foreground="{DynamicResource Fx.Chic.Text}"/>
+                                                        <TextBlock Text="{Binding Material}" FontSize="11" Foreground="{DynamicResource Fx.Muted}" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Chic.Edge}" Margin="0,16,0,0" Padding="0,12,0,0"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF21E6A1" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Surface par niveau" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel></Border>
+                                <ItemsControl ItemsSource="{Binding LevelTotals}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,3,0,5">
+                                                <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Area}" Foreground="{DynamicResource Fx.Chic.Title}"/><TextBlock Text="{Binding Key}" Foreground="{DynamicResource Fx.Chic.Text}" TextTrimming="CharacterEllipsis"/></DockPanel>
+                                                <DockPanel Margin="0,3,0,0"><TextBlock DockPanel.Dock="Right" Text="{Binding Rooms}" FontSize="10.5" Foreground="{DynamicResource Fx.Muted}" Margin="8,0,0,0"/>
+                                                    <Rectangle Height="3" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Left" Width="{Binding BarWidth}" Fill="#FF21E6A1" Opacity="0.85"/></DockPanel>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Chic.Edge}" Margin="0,12,0,0" Padding="0,12,0,0"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF5CC8FF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Sols par finition saisie" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel></Border>
+                                <ItemsControl ItemsSource="{Binding FloorFinishTotals}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,3,0,5">
+                                                <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Area}" Foreground="{DynamicResource Fx.Chic.Title}"/><TextBlock Text="{Binding Key}" Foreground="{DynamicResource Fx.Chic.Text}" TextTrimming="CharacterEllipsis"/></DockPanel>
+                                                <DockPanel Margin="0,3,0,0"><TextBlock DockPanel.Dock="Right" Text="{Binding Rooms}" FontSize="10.5" Foreground="{DynamicResource Fx.Muted}" Margin="8,0,0,0"/>
+                                                    <Rectangle Height="3" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Left" Width="{Binding BarWidth}" Fill="#FF5CC8FF" Opacity="0.85"/></DockPanel>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                        </v:HudFrame>
+                    </Grid>
+                    </DockPanel>
+                </Grid>
                 </DockPanel>
             </TabItem>
 

@@ -15,6 +15,9 @@ namespace DanCI.BOQ.RevitAdapter.Extraction
         /// <summary>Inventaire de tous les materiaux modelises, element par element (informatif, hors BOQ).</summary>
         public List<ElementQuantity> Materials { get; } = new List<ElementQuantity>();
 
+        /// <summary>Pieces lues pour le carnet des pieces (0.223.0), informatif, hors BOQ.</summary>
+        public List<DanCI.BOQ.Core.Rooms.RoomRecord> Rooms { get; } = new List<DanCI.BOQ.Core.Rooms.RoomRecord>();
+
         /// <summary>Anomalies d'extraction (element sans materiau, echec de lecture...).</summary>
         public List<BoqIssue> Notes { get; } = new List<BoqIssue>();
 
