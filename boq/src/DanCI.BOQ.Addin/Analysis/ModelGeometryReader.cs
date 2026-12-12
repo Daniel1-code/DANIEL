@@ -34,6 +34,7 @@ namespace DanCI.BOQ.Addin.Analysis
             var done = new HashSet<string>(StringComparer.Ordinal);
             int total = 0, boxes = 0, unreadable = 0;
             var options = new Options { DetailLevel = ViewDetailLevel.Medium, ComputeReferences = false, IncludeNonVisibleObjects = false };
+            var coarseOptions = new Options { DetailLevel = ViewDetailLevel.Coarse, ComputeReferences = false, IncludeNonVisibleObjects = false };
             foreach (ElementQuantity q in quantities)
             {
                 string key = ModelGeometry.KeyOf(q);
@@ -66,6 +67,15 @@ namespace DanCI.BOQ.Addin.Analysis
                         {
                             g.Positions.Clear();
                             detailed = false;
+                            // 0.222.0 : forme trop detaillee : on essaie le niveau de detail « gros » de Revit (plus
+                            // simple, mais vraie forme) avant de la remplacer par une boite (qui deformait les elements
+                            // en biais, courbes ou complexes).
+                            if (!(e is SpatialElement))
+                            {
+                                GeometryElement gc = e.get_Geometry(coarseOptions);
+                                if (gc != null && Collect(gc, t, g, ModelGeometry.MaxTrianglesPerElement * 4) && g.TriangleCount > 0) detailed = true;
+                                else g.Positions.Clear();
+                            }
                         }
                     }
                     if (!detailed)
@@ -97,6 +107,9 @@ namespace DanCI.BOQ.Addin.Analysis
 
         /// <summary>Triangles maximum par element pour le tableau de bord (au-dela : niveau de detail « gros »).</summary>
         private const int BuildingMaxTrianglesPerElement = 60000;
+
+        /// <summary>Triangles maximum pour un element hors metre (mobilier, garde-corps...) (0.222.0).</summary>
+        private const int ContextMaxTrianglesPerElement = 12000;
 
         /// <summary>Categories jamais montrees : volumes d'air, terrain et vegetation, masses, groupes (deja montres par leurs membres)...</summary>
         private static readonly HashSet<BuiltInCategory> NotBuilding = new HashSet<BuiltInCategory>
@@ -209,7 +222,7 @@ namespace DanCI.BOQ.Addin.Analysis
             var coarse = new Options { DetailLevel = ViewDetailLevel.Coarse, ComputeReferences = false, IncludeNonVisibleObjects = false };
 
             var done = new HashSet<string>(StringComparer.Ordinal);
-            int total = 0, hidden = 0, unreadable = 0, boxes = 0, context = 0;
+            int total = 0, hidden = 0, unreadable = 0, boxes = 0, context = 0, tooDetailed = 0, late = 0;
             var levelCache = new Dictionary<Document, List<(string Name, double Z)>>();
 
             void ReadOne(Document src, Element e, Transform t, string key, bool fromBoq, Options opt)
@@ -218,7 +231,26 @@ namespace DanCI.BOQ.Addin.Analysis
                 bool inTime = total < maxTotalTriangles && sw.Elapsed < limit;
                 if (inTime)
                 {
-                    if (!TryCollect(e, opt, t, g)) { g.Positions.Clear(); TryCollect(e, coarse, t, g); }
+                    // 0.222.0 : un element hors metre tres detaille (mobilier, garde-corps...) ne doit pas consommer
+                    // la place du reste du batiment : plafond plus bas pour lui.
+                    int cap = fromBoq ? BuildingMaxTrianglesPerElement : ContextMaxTrianglesPerElement;
+                    if (!TryCollect(e, opt, t, g, cap))
+                    {
+                        g.Positions.Clear();
+                        // 0.222.0 : si meme le niveau « gros » est trop detaille, la forme lue est INCOMPLETE
+                        // (lecture arretee en cours de route) : elle n'est plus dessinee (trous, morceaux).
+                        if (!TryCollect(e, coarse, t, g, cap))
+                        {
+                            g.Positions.Clear();
+                            BuiltInCategory bc = BuiltInCategory.INVALID;
+                            try { bc = e.Category?.BuiltInCategory ?? BuiltInCategory.INVALID; } catch (Exception) { }
+                            BoundingBoxXYZ fb = fromBoq && BoxableCategories.Contains(bc) && BoxIsFaithful(e) ? e.get_BoundingBox(null) : null;
+                            if (fb == null) { tooDetailed++; return; }
+                            Box(fb, t, g);
+                            g.Simplified = true;
+                            boxes++;
+                        }
+                    }
                     if (g.TriangleCount == 0)
                     {
                         unreadable++;
@@ -229,8 +261,10 @@ namespace DanCI.BOQ.Addin.Analysis
                 {
                     BuiltInCategory bic = BuiltInCategory.INVALID;
                     try { bic = e.Category?.BuiltInCategory ?? BuiltInCategory.INVALID; } catch (Exception) { }
-                    BoundingBoxXYZ bb = fromBoq && BoxableCategories.Contains(bic) ? e.get_BoundingBox(null) : null;
-                    if (bb == null) { unreadable++; return; }
+                    // 0.222.0 : la boite n'est fidele que pour un element droit et aligne sur les axes du projet ;
+                    // un mur en biais ou courbe, une poutre inclinee devenaient un gros bloc deforme.
+                    BoundingBoxXYZ bb = fromBoq && BoxableCategories.Contains(bic) && BoxIsFaithful(e) ? e.get_BoundingBox(null) : null;
+                    if (bb == null) { late++; return; }
                     Box(bb, t, g);
                     g.Simplified = true;
                     boxes++;
@@ -313,7 +347,9 @@ namespace DanCI.BOQ.Addin.Analysis
             if (context > 0) parts.Add(context + " élément(s) hors métré montré(s) (escaliers, garde-corps, menuiseries…)");
             if (hidden > 0) parts.Add(hidden + " élément(s) du métré masqué(s) dans cette vue, non dessiné(s)");
             if (unreadable > 0) parts.Add(unreadable + " sans forme lisible, non dessiné(s)");
-            if (boxes > 0) parts.Add(boxes + " en volume simplifié (temps de lecture épuisé)");
+            if (tooDetailed > 0) parts.Add(tooDetailed + " trop détaillé(s) pour l'affichage, non dessiné(s)");
+            if (boxes > 0) parts.Add(boxes + " en volume simplifié (forme trop détaillée ou temps de lecture épuisé)");
+            if (late > 0) parts.Add(late + " non dessiné(s) faute de temps ou de place");
             if (sw.Elapsed >= limit) parts.Add("lecture arrêtée après " + (int)limit.TotalSeconds + " s");
             note = string.Join(" ; ", parts) + ".";
             BoqLog.Info("Bâtiment 3D : " + note + " " + geo.Elements.Count + " éléments, " + total + " triangles, " + sw.ElapsedMilliseconds + " ms.");
@@ -321,17 +357,45 @@ namespace DanCI.BOQ.Addin.Analysis
         }
 
         /// <summary>Lit les solides ET les maillages (objets importes, DirectShape) ; faux si trop detaille.</summary>
-        private static bool TryCollect(Element e, Options opt, Transform t, ElementGeometry g)
+        private static bool TryCollect(Element e, Options opt, Transform t, ElementGeometry g, int cap)
         {
             GeometryElement ge = e.get_Geometry(opt);
-            return ge != null && CollectBuilding(ge, t, g);
+            return ge != null && CollectBuilding(ge, t, g, cap);
         }
 
-        private static bool CollectBuilding(GeometryElement ge, Transform t, ElementGeometry g)
+        /// <summary>
+        /// Vrai si la boite englobante represente bien l'element : mur ou poutre droit(e) aligne(e) sur X ou Y (a 1° pres),
+        /// poteau vertical, dalle / fondation / plafond (plats). Faux pour un element en biais, courbe ou incline.
+        /// </summary>
+        private static bool BoxIsFaithful(Element e)
+        {
+            try
+            {
+                if (e.Location is LocationCurve lc)
+                {
+                    if (!(lc.Curve is Line line)) return false;          // mur courbe, poutre en arc
+                    XYZ d = line.Direction;
+                    double ax = Math.Abs(d.X), ay = Math.Abs(d.Y), az = Math.Abs(d.Z);
+                    const double tol = 0.0175;                            // ~1 degre
+                    if (e is FamilyInstance && az > 1 - tol) return true;  // poteau vertical
+                    if (az > tol) return false;                           // poutre inclinee
+                    return ax < tol || ay < tol;                           // aligne sur X ou Y
+                }
+                if (e is FamilyInstance fi)
+                {
+                    XYZ h = fi.HandOrientation;                            // poteau, semelle : rotation dans le plan
+                    return h == null || Math.Abs(h.X) < 0.0175 || Math.Abs(h.Y) < 0.0175;
+                }
+                return true;                                               // dalle, plafond, fondation de dalle
+            }
+            catch (Exception) { return false; }
+        }
+
+        private static bool CollectBuilding(GeometryElement ge, Transform t, ElementGeometry g, int cap)
         {
             foreach (GeometryObject o in ge)
             {
-                if (g.TriangleCount > BuildingMaxTrianglesPerElement) return false;
+                if (g.TriangleCount > cap) return false;
                 if (o is Solid solid)
                 {
                     if (solid.Faces.Size == 0) continue;
@@ -349,10 +413,10 @@ namespace DanCI.BOQ.Addin.Analysis
                 else if (o is GeometryInstance gi)
                 {
                     GeometryElement inner = gi.GetInstanceGeometry();
-                    if (inner != null && !CollectBuilding(inner, t, g)) return false;
+                    if (inner != null && !CollectBuilding(inner, t, g, cap)) return false;
                 }
             }
-            return g.TriangleCount <= BuildingMaxTrianglesPerElement;
+            return g.TriangleCount <= cap;
         }
 
         private static void AddMesh(Mesh m, Transform t, ElementGeometry g)
@@ -407,11 +471,13 @@ namespace DanCI.BOQ.Addin.Analysis
             }
         }
 
-        private static bool Collect(GeometryElement ge, Transform t, ElementGeometry g)
+        private static bool Collect(GeometryElement ge, Transform t, ElementGeometry g) => Collect(ge, t, g, ModelGeometry.MaxTrianglesPerElement);
+
+        private static bool Collect(GeometryElement ge, Transform t, ElementGeometry g, int cap)
         {
             foreach (GeometryObject o in ge)
             {
-                if (g.TriangleCount > ModelGeometry.MaxTrianglesPerElement) return false;
+                if (g.TriangleCount > cap) return false;
                 if (o is Solid solid && solid.Faces.Size > 0 && solid.Volume > 1e-9)
                 {
                     foreach (Face f in solid.Faces)
@@ -431,10 +497,10 @@ namespace DanCI.BOQ.Addin.Analysis
                 else if (o is GeometryInstance gi)
                 {
                     GeometryElement inner = gi.GetInstanceGeometry();
-                    if (inner != null && !Collect(inner, t, g)) return false;
+                    if (inner != null && !Collect(inner, t, g, cap)) return false;
                 }
             }
-            return g.TriangleCount <= ModelGeometry.MaxTrianglesPerElement;
+            return g.TriangleCount <= cap;
         }
 
         private static void Box(BoundingBoxXYZ bb, Transform t, ElementGeometry g)

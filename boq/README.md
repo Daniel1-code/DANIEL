@@ -4184,6 +4184,8 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.221.0 (poids des assemblages acier)** : les assemblages acier Revit étaient comptés (U) mais leur poids (kg) restait « manquant ». Un assemblage détaillé range ses platines, boulons et soudures dans des sous-éléments : sa propre géométrie est vide. DanCI mesure maintenant la géométrie de ces sous-éléments (volume × 7 850 kg/m³, la même règle qu'avant). Un assemblage générique (simple symbole, sans platines ni boulons dessinés dans Revit) reste « manquant », avec la raison et les remèdes : rien n'est inventé.
 
+**Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
+
 ## 5. Revit 2027 : ce qui a été vérifié et ce qui reste à vérifier
 
 Consigne : *lire la doc du SDK 2027 avant d'écrire le `.addin` 2027, ne rien supposer*.
