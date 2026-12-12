@@ -5666,6 +5666,58 @@
                         <TabItem Header="Interface">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel Margin="10" MaxWidth="900" HorizontalAlignment="Left" DataContext="{Binding Interface}">
+                                    <StackPanel.Resources>
+                                        <!-- 0.233.0 / 0.235.0 : carte d'une couleur libre (DanCI et ruban de Revit). -->
+                                        <DataTemplate x:Key="ColorChoiceCard">
+                                                <Border CornerRadius="12" Padding="14,11" Margin="0,0,0,8" Background="{DynamicResource Fx.Chic.Card}" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="190"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Margin="0,0,14,0">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <Grid Width="26" Height="26" Margin="0,0,9,0" VerticalAlignment="Center">
+                                                                    <!-- Damier discret = couleurs d'origine (pas de couleur imposee). -->
+                                                                    <Border CornerRadius="7" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Sub}">
+                                                                        <Border.Background>
+                                                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                                <GradientStop Color="#FF00E5FF" Offset="0"/>
+                                                                                <GradientStop Color="#FFFFC233" Offset="0.5"/>
+                                                                                <GradientStop Color="#FFFF5CA8" Offset="1"/>
+                                                                            </LinearGradientBrush>
+                                                                        </Border.Background>
+                                                                    </Border>
+                                                                    <Border CornerRadius="7" Background="{Binding SampleBrush}" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Sub}"/>
+                                                                </Grid>
+                                                                <TextBlock Text="{Binding Title}" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="14" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding State}" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Label}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                                            <TextBlock Text="{Binding Hint}" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1">
+                                                            <ItemsControl ItemsSource="{Binding Chips}">
+                                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <Button Style="{StaticResource Hit}" Margin="0,0,5,5" ToolTip="{Binding Name}" Cursor="Hand"
+                                                                                Command="{Binding DataContext.PickCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                                                            <Border Width="22" Height="22" CornerRadius="11" Background="{Binding Brush}" BorderThickness="1" BorderBrush="#40FFFFFF"/>
+                                                                        </Button>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                            <WrapPanel Margin="0,4,0,0">
+                                                                <TextBox Width="110" FontFamily="Consolas" FontSize="13" VerticalAlignment="Center" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                                                         ToolTip="N'importe quelle couleur au format #RRGGBB, ex. #FF8A00. Vide = couleurs d'origine."/>
+                                                                <Button Content="Appliquer" Command="{Binding ApplyCommand}" Margin="8,0,0,0" Tag="primary"/>
+                                                                <Button Content="Origine" Command="{Binding ResetCommand}" Margin="6,0,0,0"/>
+                                                            </WrapPanel>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                    </StackPanel.Resources>
                                     <!-- 0.183.0 : page Interface redessinee. Chaque style est montre en petite fenetre d'apercu, la teinte
                                          choisie est cochee, la couleur personnalisee est rangee dans une carte. Memes commandes qu'avant. -->
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
@@ -5976,64 +6028,43 @@
                                     </StackPanel>
                                     <TextBlock Foreground="{DynamicResource Fx.Chic.Sub}" TextWrapping="Wrap" Margin="13,0,0,12" FontSize="11.5"
                                                Text="N'importe quelle couleur : cliquez une pastille, ou tapez un code #RRGGBB puis « Appliquer ». Le choix s'applique et s'enregistre tout de suite. « Origine » redonne les couleurs d'avant. Le PDF, Word et Excel ne changent pas."/>
-                                    <ItemsControl ItemsSource="{Binding CustomColorChoices}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border CornerRadius="12" Padding="14,11" Margin="0,0,0,8" Background="{DynamicResource Fx.Chic.Card}" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="190"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <StackPanel Margin="0,0,14,0">
-                                                            <StackPanel Orientation="Horizontal">
-                                                                <Grid Width="26" Height="26" Margin="0,0,9,0" VerticalAlignment="Center">
-                                                                    <!-- Damier discret = couleurs d'origine (pas de couleur imposee). -->
-                                                                    <Border CornerRadius="7" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Sub}">
-                                                                        <Border.Background>
-                                                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                                                <GradientStop Color="#FF00E5FF" Offset="0"/>
-                                                                                <GradientStop Color="#FFFFC233" Offset="0.5"/>
-                                                                                <GradientStop Color="#FFFF5CA8" Offset="1"/>
-                                                                            </LinearGradientBrush>
-                                                                        </Border.Background>
-                                                                    </Border>
-                                                                    <Border CornerRadius="7" Background="{Binding SampleBrush}" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Sub}"/>
-                                                                </Grid>
-                                                                <TextBlock Text="{Binding Title}" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="14" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>
-                                                            </StackPanel>
-                                                            <TextBlock Text="{Binding State}" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Label}" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                                                            <TextBlock Text="{Binding Hint}" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,3,0,0"/>
-                                                        </StackPanel>
-                                                        <StackPanel Grid.Column="1">
-                                                            <ItemsControl ItemsSource="{Binding Chips}">
-                                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                                                <ItemsControl.ItemTemplate>
-                                                                    <DataTemplate>
-                                                                        <Button Style="{StaticResource Hit}" Margin="0,0,5,5" ToolTip="{Binding Name}" Cursor="Hand"
-                                                                                Command="{Binding DataContext.PickCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
-                                                                            <Border Width="22" Height="22" CornerRadius="11" Background="{Binding Brush}" BorderThickness="1" BorderBrush="#40FFFFFF"/>
-                                                                        </Button>
-                                                                    </DataTemplate>
-                                                                </ItemsControl.ItemTemplate>
-                                                            </ItemsControl>
-                                                            <WrapPanel Margin="0,4,0,0">
-                                                                <TextBox Width="110" FontFamily="Consolas" FontSize="13" VerticalAlignment="Center" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
-                                                                         ToolTip="N'importe quelle couleur au format #RRGGBB, ex. #FF8A00. Vide = couleurs d'origine."/>
-                                                                <Button Content="Appliquer" Command="{Binding ApplyCommand}" Margin="8,0,0,0" Tag="primary"/>
-                                                                <Button Content="Origine" Command="{Binding ResetCommand}" Margin="6,0,0,0"/>
-                                                            </WrapPanel>
-                                                        </StackPanel>
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                    <ItemsControl ItemsSource="{Binding CustomColorChoices}" ItemTemplate="{StaticResource ColorChoiceCard}"/>
                                     <WrapPanel Margin="0,2,0,6">
                                         <Button Content="Tout remettre aux couleurs d'origine" Command="{Binding ResetColorsCommand}"/>
                                     </WrapPanel>
                                     <TextBlock Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,0,0,22" FontSize="10.5"
                                                Text="Ruban de Revit : DanCI redessine ses propres boutons (pastille et pictogramme). Le fond du ruban, les noms des boutons et la police de Revit appartiennent à Revit : ils suivent son thème (Options &gt; Couleurs &gt; Thème de l'interface : clair ou sombre). Si un bouton ne change pas tout de suite, redémarrez Revit."/>
+
+                                    <!-- 0.235.0 : theme du ruban de REVIT lui-meme (affichage seulement, desactive par defaut). -->
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                        <Border Width="3" Height="18" CornerRadius="1.5" Background="#FF4DA3FF" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Thème de Revit (le ruban de Revit lui-même)" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock Foreground="{DynamicResource Fx.Chic.Sub}" TextWrapping="Wrap" Margin="13,0,0,12" FontSize="11.5"
+                                               Text="Vos couleurs et votre police dans tout le ruban de Revit : fond des onglets et des panneaux, écritures, onglet actif, icônes. Rien n'est écrit dans Revit ni dans vos projets : décochez, ou redémarrez Revit, et tout redevient d'origine. Les palettes (Propriétés, Navigateur de projet), les menus et la zone de dessin restent ceux de Revit."/>
+                                    <Border CornerRadius="12" Padding="14,12" Margin="0,0,0,8" Background="{DynamicResource Fx.Chic.Card}" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1">
+                                        <StackPanel>
+                                            <CheckBox IsChecked="{Binding RevitThemeOn}" Content="Appliquer mes couleurs et ma police au ruban de Revit" FontSize="13.5"/>
+                                            <WrapPanel Margin="0,10,0,0">
+                                                <Button Content="Style DanCI pour Revit (nuit et accent)" Command="{Binding ApplyDanciToRevitCommand}" Tag="primary"
+                                                        ToolTip="Fond nuit, écritures claires, onglet actif à la couleur d'accent de DanCI, icônes bleu glacier. Tout se modifie ensuite ci-dessous."/>
+                                                <Button Content="Revit d'origine" Command="{Binding ResetRevitCommand}" Margin="8,0,0,0"
+                                                        ToolTip="Désactive le thème : le ruban de Revit reprend ses couleurs, ses icônes et sa police. Vos choix restent gardés pour plus tard."/>
+                                            </WrapPanel>
+                                            <WrapPanel Margin="0,12,0,0">
+                                                <TextBlock Text="Police du ruban de Revit" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource Fx.Chic.Text}"/>
+                                                <ComboBox Width="300" MaxDropDownHeight="440" IsTextSearchEnabled="True" ItemsSource="{Binding RevitFontChoices}" SelectedItem="{Binding RevitFont}" VerticalAlignment="Center">
+                                                    <ComboBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ComboBox.ItemsPanel>
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate><TextBlock Text="{Binding}" FontFamily="{Binding}" FontSize="13"/></DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding RevitColorChoices}" ItemTemplate="{StaticResource ColorChoiceCard}"/>
+                                    <TextBlock Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,2,0,22" FontSize="10.5"
+                                               Text="Revit ne prévoit pas officiellement ce réglage : DanCI recolore son ruban à l'ouverture et à chaque changement. Si Revit change lui-même de thème (Options &gt; Couleurs) ou si un onglet garde ses couleurs, redémarrez Revit. En cas de souci, décochez la case : Revit redevient d'origine."/>
 
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
                                         <Border Width="3" Height="18" CornerRadius="1.5" Background="#FFFFC233" Margin="0,0,10,0" VerticalAlignment="Center"/>

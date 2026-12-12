@@ -83,6 +83,7 @@ namespace DanCI.BOQ.UI.Themes
         {
             bool wasClassic = IsClassic;
             string oldIcons = settings == null ? null : settings.IconColor + "|" + settings.GlyphColor;
+            string oldRevit = settings == null ? null : RevitKey(settings);
             settings = new InterfaceSettings
             {
                 Background = BackgroundShades.Normalize(wanted.Background) ?? InterfaceSettings.DefaultBackground,
@@ -92,7 +93,13 @@ namespace DanCI.BOQ.UI.Themes
                 IconColor = CustomColors.Clean(wanted.IconColor),
                 GlyphColor = CustomColors.Clean(wanted.GlyphColor),
                 TextColor = CustomColors.Clean(wanted.TextColor),
-                TitleColor = CustomColors.Clean(wanted.TitleColor)
+                TitleColor = CustomColors.Clean(wanted.TitleColor),
+                RevitThemeOn = wanted.RevitThemeOn,
+                RevitBackground = CustomColors.Clean(wanted.RevitBackground),
+                RevitText = CustomColors.Clean(wanted.RevitText),
+                RevitAccent = CustomColors.Clean(wanted.RevitAccent),
+                RevitIcons = CustomColors.Clean(wanted.RevitIcons),
+                RevitFont = FontSet.Clean(wanted.RevitFont) ?? string.Empty
             };
             IconTint.Current.Color = settings.IconColor;
             lock (targets)
@@ -106,7 +113,14 @@ namespace DanCI.BOQ.UI.Themes
             }
             if (wasClassic != IsClassic) StyleChanged?.Invoke(null, EventArgs.Empty);
             if (oldIcons != settings.IconColor + "|" + settings.GlyphColor) IconsChanged?.Invoke(null, EventArgs.Empty);
+            if (oldRevit != RevitKey(settings)) RevitThemeChanged?.Invoke(null, EventArgs.Empty);
         }
+
+        /// <summary>0.235.0 : le theme du ruban de Revit a change (a appliquer ou a retirer dans Revit).</summary>
+        public static event EventHandler RevitThemeChanged;
+
+        private static string RevitKey(InterfaceSettings s) =>
+            s.RevitThemeOn + "|" + s.RevitBackground + "|" + s.RevitText + "|" + s.RevitAccent + "|" + s.RevitIcons + "|" + s.RevitFont;
 
         /// <summary>Enregistre (interface.json) et applique partout.</summary>
         public static void Save(string background, string style) => Save(background, style, Settings.Accent, Settings.Font);

@@ -72,6 +72,20 @@ namespace DanCI.BOQ.Addin
                 BoqLog.Warn("Panneau Diagramme : liaison différée à la première ouverture de Métré & BOQ (" + ex.Message + ").");
             }
 
+            // 0.235.0 : theme du ruban de Revit (seulement si l'utilisateur l'a active dans Reglages > Interface).
+            try
+            {
+                UI.Themes.ThemeColors.RevitThemeChanged += (s, e) => Analysis.RevitRibbonTheme.Apply(UI.Themes.ThemeColors.Settings);
+                application.ControlledApplication.ApplicationInitialized += (s, e) =>
+                {
+                    if (UI.Themes.ThemeColors.Settings.RevitThemeOn) Analysis.RevitRibbonTheme.Apply(UI.Themes.ThemeColors.Settings);
+                };
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Warn("Thème de Revit non branché : " + ex.Message);
+            }
+
             try
             {
                 CreateRibbon(application);

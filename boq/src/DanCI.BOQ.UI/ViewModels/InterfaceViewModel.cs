@@ -191,6 +191,32 @@ namespace DanCI.BOQ.UI.ViewModels
                 "Titres des pages, des cartes et des niveaux.",
                 "Origine : titres du style choisi", now.TitleColor, Save);
             CustomColorChoices = new[] { IconColor, GlyphColor, TextColor, TitleColor };
+            // 0.235.0 : theme du ruban de Revit lui-meme.
+            revitThemeOn = now.RevitThemeOn;
+            revitFont = string.IsNullOrEmpty(now.RevitFont) ? RevitFontOriginal : now.RevitFont;
+            RevitBackground = new ColorChoice("Fond du ruban", "Fond des onglets et des panneaux du ruban de Revit.", "Origine : fond du thème de Revit", now.RevitBackground, Save);
+            RevitText = new ColorChoice("Écritures du ruban", "Noms des boutons, des onglets et des panneaux de Revit.", "Origine : texte du thème de Revit", now.RevitText, Save);
+            RevitAccent = new ColorChoice("Onglet actif", "Onglet ouvert et titres des panneaux.", "Origine : couleur de Revit", now.RevitAccent, Save);
+            RevitIcons = new ColorChoice("Icônes de Revit", "Toutes les icônes de Revit dans une seule couleur (dessin d'origine, nouvelle teinte). L'onglet DanCI garde ses propres couleurs.", "Origine : icônes de Revit en couleurs", now.RevitIcons, Save);
+            RevitColorChoices = new[] { RevitBackground, RevitText, RevitAccent, RevitIcons };
+            if (FontChoices == null) FontChoices = BuildFontChoices();
+            RevitFontChoices = new[] { RevitFontOriginal }.Concat(FontChoices).ToList();
+            ApplyDanciToRevitCommand = new RelayCommand(_ =>
+            {
+                RevitBackground.Value = "#0B1426";
+                RevitText.Value = "#E6F1FF";
+                RevitAccent.Value = BackgroundShades.Normalize(accent) ?? InterfaceSettings.DefaultAccent;
+                RevitIcons.Value = "#BFEFFF";
+                revitThemeOn = true;
+                Raise(nameof(RevitThemeOn));
+                Save();
+            });
+            ResetRevitCommand = new RelayCommand(_ =>
+            {
+                revitThemeOn = false;
+                Raise(nameof(RevitThemeOn));
+                Save();
+            });
             ResetColorsCommand = new RelayCommand(_ =>
             {
                 foreach (ColorChoice c in CustomColorChoices) c.Value = string.Empty;
@@ -198,7 +224,7 @@ namespace DanCI.BOQ.UI.ViewModels
             });
             AccentSwatches = AccentShades.Presets.Select(p => new AccentSwatch { Name = p.Name, Color = p.Color }).ToList();
             ThemeCards = AccentShades.Themes.Select(t => new ThemeCard { Name = t.Name, Description = t.Description, Background = t.Background, Accent = t.Accent }).ToList();
-            FontChoices = BuildFontChoices();
+            if (FontChoices == null) FontChoices = BuildFontChoices();
             PickAccentCommand = new RelayCommand(p =>
             {
                 if (p is AccentSwatch a)
@@ -252,6 +278,40 @@ namespace DanCI.BOQ.UI.ViewModels
 
         /// <summary>0.233.0 : les quatre couleurs libres, dans l'ordre de la page.</summary>
         public IReadOnlyList<ColorChoice> CustomColorChoices { get; }
+
+        public const string RevitFontOriginal = "Police de Revit (origine)";
+        private bool revitThemeOn;
+        private string revitFont;
+
+        public ColorChoice RevitBackground { get; }
+        public ColorChoice RevitText { get; }
+        public ColorChoice RevitAccent { get; }
+        public ColorChoice RevitIcons { get; }
+        public IReadOnlyList<ColorChoice> RevitColorChoices { get; }
+        public IReadOnlyList<string> RevitFontChoices { get; }
+        public ICommand ApplyDanciToRevitCommand { get; }
+        public ICommand ResetRevitCommand { get; }
+
+        /// <summary>0.235.0 : applique le theme choisi au ruban de Revit lui-meme (decoche = Revit d'origine).</summary>
+        public bool RevitThemeOn
+        {
+            get => revitThemeOn;
+            set
+            {
+                if (Set(ref revitThemeOn, value)) Save();
+            }
+        }
+
+        /// <summary>Police du ruban de Revit (« Police de Revit (origine) » = inchangee).</summary>
+        public string RevitFont
+        {
+            get => revitFont;
+            set
+            {
+                if (string.IsNullOrEmpty(value)) return;
+                if (Set(ref revitFont, value)) Save();
+            }
+        }
 
         /// <summary>Remet icones, pictogrammes, texte et titres aux couleurs d'origine.</summary>
         public ICommand ResetColorsCommand { get; }
@@ -426,7 +486,7 @@ namespace DanCI.BOQ.UI.ViewModels
             }
             if (CustomColorChoices != null)
             {
-                foreach (ColorChoice c in CustomColorChoices)
+                foreach (ColorChoice c in CustomColorChoices.Concat(RevitColorChoices ?? new ColorChoice[0]))
                 {
                     if (!CustomColors.TryClean(c.Value, out string clean))
                     {
@@ -460,6 +520,15 @@ namespace DanCI.BOQ.UI.ViewModels
                 s.TextColor = TextColor.Value;
                 s.TitleColor = TitleColor.Value;
             }
+            if (RevitColorChoices != null)
+            {
+                s.RevitThemeOn = revitThemeOn;
+                s.RevitBackground = RevitBackground.Value;
+                s.RevitText = RevitText.Value;
+                s.RevitAccent = RevitAccent.Value;
+                s.RevitIcons = RevitIcons.Value;
+                s.RevitFont = revitFont == RevitFontOriginal ? string.Empty : revitFont;
+            }
             return s;
         }
 
@@ -477,6 +546,14 @@ namespace DanCI.BOQ.UI.ViewModels
         }
 
         private string ColorsSummary()
+        {
+            string revit = RevitColorChoices == null ? string.Empty
+                : revitThemeOn ? " Thème de Revit ACTIVÉ : le ruban de Revit est recoloré (si rien ne change, redémarrez Revit)."
+                               : string.Empty;
+            return ColorsSummaryDanci() + revit;
+        }
+
+        private string ColorsSummaryDanci()
         {
             if (CustomColorChoices == null || CustomColorChoices.All(c => c.IsOriginal)) return string.Empty;
             return " Couleurs libres : " + string.Join(", ", CustomColorChoices.Where(c => !c.IsOriginal).Select(c => c.Title.ToLowerInvariant() + " " + c.Value)) +

@@ -26,6 +26,11 @@
       <ExcludeAssets>runtime</ExcludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <!-- 0.235.0 : ruban de Revit (AdWindows) pour le theme de Revit choisi par l'utilisateur. Fourni par Revit. -->
+    <PackageReference Include="Nice3point.Revit.Api.AdWindows" Version="$(RevitVersion).*">
+      <ExcludeAssets>runtime</ExcludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DanCI.BOQ.Core\DanCI.BOQ.Core.csproj" />

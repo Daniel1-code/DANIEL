@@ -95,6 +95,36 @@ namespace DanCI.BOQ.Tests
         }
 
         [Fact]
+        public void Theme_de_Revit_desactive_par_defaut_puis_enregistre_et_relu()
+        {
+            Assert.False(InterfaceSettings.Default().RevitThemeOn);
+            string dir = Path.Combine(Path.GetTempPath(), "danci-revit-" + System.Guid.NewGuid().ToString("N"));
+            string path = Path.Combine(dir, InterfaceSettingsStore.FileName);
+            try
+            {
+                var s = InterfaceSettings.Default();
+                s.RevitThemeOn = true;
+                s.RevitBackground = "0b1426";
+                s.RevitText = "#E6F1FF";
+                s.RevitAccent = "pas une couleur";
+                s.RevitIcons = "#bfefff";
+                s.RevitFont = "Bahnschrift";
+                InterfaceSettingsStore.Save(path, s);
+                InterfaceSettings back = InterfaceSettingsStore.Load(path, new List<BoqIssue>());
+                Assert.True(back.RevitThemeOn);
+                Assert.Equal("#0B1426", back.RevitBackground);
+                Assert.Equal("#E6F1FF", back.RevitText);
+                Assert.Equal(string.Empty, back.RevitAccent);
+                Assert.Equal("#BFEFFF", back.RevitIcons);
+                Assert.Equal("Bahnschrift", back.RevitFont);
+            }
+            finally
+            {
+                if (Directory.Exists(dir)) Directory.Delete(dir, true);
+            }
+        }
+
+        [Fact]
         public void Copie_independante()
         {
             var s = InterfaceSettings.Default();

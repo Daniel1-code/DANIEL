@@ -4199,6 +4199,18 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.235.0 — vos couleurs et votre police dans le ruban de Revit lui-même
+
+- **Réglages › Interface › Thème de Revit** (désactivé par défaut) : une case « Appliquer mes couleurs et ma police au ruban de Revit », puis, au choix et dans n'importe quelle couleur :
+  - **Fond du ruban** (onglets et panneaux) ;
+  - **Écritures du ruban** (noms des boutons, des onglets, titres des panneaux) ;
+  - **Onglet actif** (onglet ouvert, titres des panneaux) ;
+  - **Icônes de Revit** : toutes les icônes de Revit redessinées dans une seule teinte (même dessin) ; l'onglet DanCI garde ses propres couleurs ;
+  - **Police du ruban de Revit** (toutes les polices installées).
+- « **Style DanCI pour Revit** » applique d'un clic : fond nuit, écritures claires, onglet actif à la couleur d'accent, icônes bleu glacier. « **Revit d'origine** » retire tout (vos choix restent gardés).
+- Appliqué tout de suite et à chaque démarrage de Revit ; les onglets qui apparaissent plus tard (sélection, édition) sont recolorés à leur arrivée.
+- **Rien n'est écrit dans Revit ni dans les projets** : décocher (ou démarrer Revit sans DanCI) rend Revit d'origine. Revit ne prévoit pas officiellement ce réglage (bibliothèque du ruban AdWindows) : chaque étape est protégée et notée dans le journal ; si Revit change lui-même de thème (Options › Couleurs), redémarrer Revit. Les palettes Propriétés / Navigateur de projet, les menus et la zone de dessin restent ceux de Revit.
+
 ### Nouveautés 0.234.0 — suivi terrain mobile (téléphone, sans internet)
 
 - **Suivi de chantier › « Relevé mobile… »** : DanCI écrit **une page web autonome** (`Releve_terrain_<projet>_<date>.html`) avec les tâches du planning, niveau par niveau, leurs ouvrages et leurs éléments (catégorie, type, n° Revit), l'avancement prévu à la date d'état et les relevés déjà faits. Envoyez-la sur le téléphone (WhatsApp, e-mail, câble) et ouvrez-la dans le navigateur : **aucune application, aucun internet**.

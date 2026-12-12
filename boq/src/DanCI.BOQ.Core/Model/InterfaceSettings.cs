@@ -48,6 +48,27 @@ namespace DanCI.BOQ.Core.Model
         /// <summary>0.233.0 : couleur des titres. Vide : titres d'origine du style.</summary>
         public string TitleColor { get; set; } = string.Empty;
 
+        /// <summary>
+        /// 0.235.0 : theme applique au ruban de REVIT lui-meme (pas seulement a DanCI). Desactive par defaut ;
+        /// desactive = Revit d'origine.
+        /// </summary>
+        public bool RevitThemeOn { get; set; }
+
+        /// <summary>0.235.0 : fond des onglets et des panneaux du ruban de Revit. Vide : origine.</summary>
+        public string RevitBackground { get; set; } = string.Empty;
+
+        /// <summary>0.235.0 : ecritures du ruban de Revit (noms des boutons, titres des panneaux, onglets). Vide : origine.</summary>
+        public string RevitText { get; set; } = string.Empty;
+
+        /// <summary>0.235.0 : onglet actif et titres des panneaux du ruban de Revit. Vide : origine.</summary>
+        public string RevitAccent { get; set; } = string.Empty;
+
+        /// <summary>0.235.0 : teinte unique des icones de Revit. Vide : icones d'origine.</summary>
+        public string RevitIcons { get; set; } = string.Empty;
+
+        /// <summary>0.235.0 : police du ruban de Revit. Vide : police de Revit.</summary>
+        public string RevitFont { get; set; } = string.Empty;
+
         public static InterfaceSettings Default() => new InterfaceSettings();
 
         /// <summary>Copie independante (apercu sans toucher aux reglages en cours).</summary>
@@ -536,6 +557,11 @@ namespace DanCI.BOQ.Core.Model
             s.GlyphColor = CustomColors.Clean(s.GlyphColor);
             s.TextColor = CustomColors.Clean(s.TextColor);
             s.TitleColor = CustomColors.Clean(s.TitleColor);
+            s.RevitBackground = CustomColors.Clean(s.RevitBackground);
+            s.RevitText = CustomColors.Clean(s.RevitText);
+            s.RevitAccent = CustomColors.Clean(s.RevitAccent);
+            s.RevitIcons = CustomColors.Clean(s.RevitIcons);
+            s.RevitFont = FontSet.Clean(s.RevitFont) ?? string.Empty;
             return s;
         }
 
