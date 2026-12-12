@@ -15,7 +15,9 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
       - name: Regle de dependance - le moteur ne connait pas Revit
         shell: pwsh
@@ -50,18 +52,11 @@ jobs:
       - name: Tests
         run: dotnet test tests/DanCI.Structural.Tests/DanCI.Structural.Tests.csproj -c Release --no-build --verbosity normal
 
-      - name: Assemble le paquet d'installation
+      - name: Assemble le paquet d'installation (Revit 2026 et 2027)
         shell: pwsh
-        run: |
-          $out = 'artifacts/DanCI-Structural-Studio-Revit2026'
-          New-Item -ItemType Directory -Path $out -Force | Out-Null
-          Copy-Item 'src/DanCI.Structural.App/bin/Release/*.dll' $out
-          Copy-Item 'install/DanCI.Structural.addin' $out
-          Copy-Item 'install/Installer.ps1' $out
-          Copy-Item 'README.md' $out
-          Get-ChildItem $out | Select-Object Name, Length
+        run: ./install/Package.ps1 -Configuration Release -Output artifacts/DanCI-Structural-Studio
 
       - uses: actions/upload-artifact@v4
         with:
-          name: DanCI-Structural-Studio-Revit2026
-          path: artifacts/DanCI-Structural-Studio-Revit2026
+          name: DanCI-Structural-Studio-Revit2026-2027
+          path: artifacts/DanCI-Structural-Studio

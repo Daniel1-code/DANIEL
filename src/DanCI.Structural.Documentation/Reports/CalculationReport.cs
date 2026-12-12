@@ -33,8 +33,8 @@ namespace DanCI.Structural.Documentation.Reports
             ProjectName = "Projet";
             StructuralCode = "EN 1992-1-1:2004+A1:2014";
             NationalAnnex = "Valeurs recommandees";
-            ApplicationVersion = "3.0.0";
-            EngineVersion = "1.0.0";
+            ApplicationVersion = DanCI.Structural.Core.ProductVersions.Application;
+            EngineVersion = DanCI.Structural.Core.ProductVersions.CalculationEngine;
         }
     }
 

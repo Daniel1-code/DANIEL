@@ -65,13 +65,16 @@ ou en test.
 
 ## A.3 Version de Revit ciblée
 
-**Revit 2026 uniquement.** API fournie par NuGet `Nice3point.Revit.Api.RevitAPI` /
-`.RevitAPIUI` 2026.4.10, en `ExcludeAssets=runtime` (compilation sans Revit installé).
-Manifest déployé dans `%APPDATA%\Autodesk\Revit\Addins\2026\`.
+**Revit 2026 et Revit 2027** (depuis 3.17.0). API fournie par NuGet
+`Nice3point.Revit.Api.RevitAPI` / `.RevitAPIUI` (2026.4.10 et 2027.4.0), en
+`ExcludeAssets=runtime` (compilation sans Revit installé). Les projets `Revit` et `App`
+importent `build/Revit.props` et se compilent deux fois (`net8.0-windows` → `REVIT2026`,
+`net10.0-windows` → `REVIT2027`). Manifest déployé dans
+`%APPDATA%\Autodesk\Revit\Addins\<version>\`.
 
 ## A.4 Version de .NET
 
-**`net8.0-windows`**, `UseWPF=true`, `PlatformTarget=x64`, C# `latest`, nullable désactivé,
+**`net8.0-windows` (Revit 2026) et `net10.0-windows` (Revit 2027)** pour les projets Revit et App, `net8.0` pour le moteur, `UseWPF=true`, `PlatformTarget=x64`, C# `latest`, nullable désactivé,
 `ImplicitUsings=false`. C'est le bon runtime pour Revit 2025/2026.
 
 ## A.5 Comment les armatures sont générées
@@ -149,7 +152,7 @@ Classés par gravité.
 
 | # | Problème |
 |---|---|
-| P13 | `Rebar.CreateFromCurves(...)` utilisé dans sa surcharge **obsolète** en 2026 (remplacée par `BarTerminationsData`). Fonctionne, mais à migrer. |
+| ~~P13~~ ✅ | ~~Surcharge obsolète de `Rebar.CreateFromCurves`.~~ Résolu en 3.17.0 : migration vers `BarTerminationsData`, indispensable car la surcharge est supprimée de Revit 2027. |
 | ~~P14~~ ✅ | ~~Paramètre mort dans le modeleur.~~ Résolu en phase 0. |
 | P15 | Pas de contrôle de congestion : rien ne vérifie que les barres + cadres tiennent physiquement une fois les crochets pris en compte. |
 | ~~P16~~ ✅ | ~~Nom du produit incohérent.~~ Résolu en phase 0. |

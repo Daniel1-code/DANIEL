@@ -3,7 +3,7 @@
 **Structural Design & Reinforcement Automation for Autodesk Revit**
 
 Plateforme de **calcul, vérification, dimensionnement, ferraillage et documentation
-automatique des structures en béton armé**, intégrée à **Autodesk Revit 2026**.
+automatique des structures en béton armé**, intégrée à **Autodesk Revit 2026 et Revit 2027**.
 
 L'objectif : transformer un modèle Revit en ferraillage justifié.
 
@@ -44,19 +44,33 @@ La feuille de route détaillée est dans [`docs/ARCHITECTURE-V3.md`](docs/ARCHIT
 1. Télécharger le `.zip` de la [dernière release](../../releases/latest).
 2. Décompresser, puis clic droit sur `Installer.ps1` → **Exécuter avec PowerShell**
    (ou `powershell -ExecutionPolicy Bypass -File .\Installer.ps1`).
-3. Redémarrer Revit 2026 → onglet **DanCI Structural Studio**.
+3. Redémarrer Revit → onglet **DanCI Structural Studio**.
 
-L'installeur n'exige aucun droit administrateur, débloque les fichiers téléchargés et
-désinstalle l'ancien plugin « Armatures de poteaux ».
+Le paquet contient **une compilation par version de Revit** (`Revit2026\` en .NET 8,
+`Revit2027\` en .NET 10). L'installeur détecte les versions de Revit présentes sur le poste
+et installe pour chacune ; pour forcer une version : `.\Installer.ps1 -RevitVersion 2027`.
+Il n'exige aucun droit administrateur, débloque les fichiers téléchargés, remplace proprement
+une installation précédente et désinstalle l'ancien plugin « Armatures de poteaux ».
 
-Désinstallation : `.\Installer.ps1 -Uninstall`
+Désinstallation (toutes versions) : `.\Installer.ps1 -Uninstall`
 
-**Compiler soi-même** (prérequis : .NET SDK 8 sur Windows ; Revit n'est pas nécessaire) :
+**Compiler soi-même** (prérequis : SDK .NET 8 **et** .NET 10 ; Revit n'est pas nécessaire) :
 
 ```powershell
 dotnet build DanCI.StructuralStudio.sln -c Release
 dotnet test tests\DanCI.Structural.Tests\DanCI.Structural.Tests.csproj -c Release
+.\install\Package.ps1          # assemble artifacts\DanCI-Structural-Studio
 ```
+
+| Version de Revit | Framework | Constante de compilation | API (NuGet) |
+|---|---|---|---|
+| 2026 | `net8.0-windows` | `REVIT2026` | `Nice3point.Revit.Api.*` 2026.4.10 |
+| 2027 | `net10.0-windows` | `REVIT2027` | `Nice3point.Revit.Api.*` 2027.4.0 |
+
+Les versions de paquets sont centralisées dans `Directory.Packages.props`, le
+multi-ciblage dans `build/Revit.props`. **Tout avertissement est une erreur de compilation** :
+une API Revit devenue obsolète casse le build tout de suite, au lieu de disparaître à la
+version suivante.
 
 ---
 
@@ -507,7 +521,7 @@ Le moteur de calcul **ne connaît pas Revit** — règle vérifiée par la CI à
 ```
 Core ← Eurocodes ← Reinforcement ← Engine ← Documentation
                                       ↑
-                           Revit ─────┤   ← seuls Revit, UI et App
+                           Revit ─────┤   ← seuls Revit et App
                            UI ────────┤     référencent RevitAPI.dll
                                      App
 ```
@@ -545,10 +559,12 @@ La priorité est l'exactitude, pas l'apparence. En pratique :
 ## 15. Versions
 
 Quatre numéros indépendants, reportés dans chaque note de calcul, pour savoir avec quel moteur
-un calcul a été produit :
+un calcul a été produit. Ils sont définis une seule fois dans
+`Core/ProductVersions.cs` ; la version de l'application est lue dans l'assembly
+(`Directory.Build.props`), jamais recopiée à la main :
 
 ```
-ApplicationVersion        3.16.0
+ApplicationVersion        3.17.0
 CalculationEngineVersion  1.16.0
 EurocodeLibraryVersion    1.16.0
 DesignDataSchemaVersion   1
@@ -560,7 +576,8 @@ DesignDataSchemaVersion   1
 
 | Symptôme | Cause / solution |
 |---|---|
-| L'onglet n'apparaît pas | DLL bloquée par Windows (Propriétés → Débloquer) ou chemin du `.addin` incorrect |
+| L'onglet n'apparaît pas | DLL bloquée par Windows (Propriétés → Débloquer), chemin du `.addin` incorrect, ou compilation d'une autre version de Revit copiée à la main : relancer `Installer.ps1` |
+| « La commande s'est interrompue sur une erreur imprévue » | Le détail (pile d'appel, versions du produit et de Revit) est écrit dans `%LOCALAPPDATA%\DanCI\Structural Studio\Logs`, accessible aussi depuis **About**. Joindre ce fichier à tout signalement |
 | « Aucun type de barre d'armature » | Insertion → Charger la famille → Structure → Armature |
 | « Cet élément ne peut pas recevoir d'armatures » | L'élément n'est pas structurel ou son matériau n'est pas du béton |
 | « Aucun poteau porté n'a été trouvé » | La semelle et le poteau ne se touchent pas dans le modèle : saisir la section du poteau à la main |

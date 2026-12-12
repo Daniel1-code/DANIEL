@@ -25,11 +25,11 @@ namespace DanCI.Structural.App.Commands
     /// fondation.
     /// </summary>
     [Transaction(TransactionMode.Manual)]
-    public sealed class GradeBeamDesignCommand : IExternalCommand
+    public sealed class GradeBeamDesignCommand : DanCICommand
     {
         private static GradeBeamDesignSettings _lastSettings = new GradeBeamDesignSettings();
 
-        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        protected override Result ExecuteCore(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
             UIDocument uiDocument = commandData.Application.ActiveUIDocument;
             if (uiDocument == null)

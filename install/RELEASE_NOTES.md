@@ -1,14 +1,16 @@
 **DanCI Structural Studio** — Structural Design & Reinforcement Automation for Autodesk Revit.
 
 Plugin de calcul, verification, dimensionnement, ferraillage et documentation des structures
-en beton arme, integre a **Revit 2026**.
+en beton arme, integre a **Revit 2026 et Revit 2027**.
 
 ## Installation
 
-1. Telecharger et decompresser `DanCI-Structural-Studio-Revit2026.zip` ci-dessous.
+1. Telecharger et decompresser `DanCI-Structural-Studio-Revit2026-2027.zip` ci-dessous.
 2. Clic droit sur `Installer.ps1` -> **Executer avec PowerShell**
    (ou : `powershell -ExecutionPolicy Bypass -File .\Installer.ps1`).
-3. Redemarrer Revit 2026 : l'onglet **DanCI Structural Studio** apparait dans le ruban.
+3. Redemarrer Revit : l'onglet **DanCI Structural Studio** apparait dans le ruban.
+   L'installeur detecte Revit 2026 et Revit 2027 et installe pour chacun
+   (`-RevitVersion 2027` pour n'en viser qu'un).
 
 L'installeur desinstalle automatiquement l'ancien plugin "Armatures de poteaux".
 
@@ -194,6 +196,28 @@ Desinstallation : `powershell -ExecutionPolicy Bypass -File .\Installer.ps1 -Uni
 
 Les plans automatiques et le carnet de ferraillage suivent la feuille de route decrite
 dans `docs/ARCHITECTURE-V3.md`.
+## Revit 2026 et Revit 2027, fiabilite de l'application (3.17.0)
+
+- **Revit 2027 pris en charge.** Le plugin est compile deux fois : .NET 8 pour Revit 2026,
+  .NET 10 pour Revit 2027. Un seul paquet, un seul installeur.
+- **Creation des armatures migree** vers `BarTerminationsData`. L'ancienne fonction a
+  crochets, obsolete en 2026, est **supprimee de l'API Revit 2027** : sans cette migration,
+  aucune armature n'aurait pu etre posee sous 2027.
+- **Notes de calcul : version corrigee.** Les notes exportees depuis les fenetres portaient
+  « Version logiciel 3.0.0 / moteur 1.0.0 » quelle que soit la version installee. Les
+  versions sont maintenant definies a un seul endroit et verifiees par test.
+- **Erreurs imprevues expliquees et journalisees.** Toutes les commandes passent par une
+  base commune : Echap reste une annulation, et une erreur imprevue affiche un message clair
+  au lieu du message brut de Revit, avec un journal dans
+  `%LOCALAPPDATA%\DanCI\Structural Studio\Logs` (ouvrable depuis **About**).
+- **Ruban robuste.** Le ruban est decrit par une table ; un bouton ou une icone defaillante
+  est signale et journalise sans priver l'utilisateur des autres modules. Le rechargement du
+  plugin ne recree plus de panneaux en double. **About** est accessible sans projet ouvert et
+  liste enfin les huit modules.
+- **Installeur** : detection des versions de Revit, remplacement propre d'une installation
+  precedente (plus de DLL perimees qui trainent), desinstallation de toutes les versions.
+- **Zero avertissement de compilation**, impose : un avertissement casse le build.
+
 ## Mode batch et couleurs dans Revit (3.16.0)
 
 LA PHASE 10 EST COMPLETE. Un bouton Batch verifie d'un coup tous les elements structurels de

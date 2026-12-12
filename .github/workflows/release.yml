@@ -18,7 +18,9 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: |
+            8.0.x
+            10.0.x
 
       - name: Build
         run: dotnet build DanCI.StructuralStudio.sln -c Release
@@ -26,16 +28,11 @@ jobs:
       - name: Tests
         run: dotnet test tests/DanCI.Structural.Tests/DanCI.Structural.Tests.csproj -c Release --no-build
 
-      - name: Assemble le paquet d'installation
+      - name: Assemble le paquet d'installation (Revit 2026 et 2027)
         shell: pwsh
         run: |
-          $out = 'artifacts/DanCI-Structural-Studio-Revit2026'
-          New-Item -ItemType Directory -Path $out -Force | Out-Null
-          Copy-Item 'src/DanCI.Structural.App/bin/Release/*.dll' $out
-          Copy-Item 'install/DanCI.Structural.addin' $out
-          Copy-Item 'install/Installer.ps1' $out
-          Copy-Item 'README.md' $out
-          Compress-Archive -Path "$out/*" -DestinationPath 'artifacts/DanCI-Structural-Studio-Revit2026.zip' -Force
+          ./install/Package.ps1 -Configuration Release -Output artifacts/DanCI-Structural-Studio
+          Compress-Archive -Path 'artifacts/DanCI-Structural-Studio/*' -DestinationPath 'artifacts/DanCI-Structural-Studio-Revit2026-2027.zip' -Force
 
       - name: Publie la release
         shell: pwsh
@@ -50,4 +47,4 @@ jobs:
             # Republication de la meme version : on remplace la release existante.
             gh release delete $tag --yes --cleanup-tag 2>$null
           }
-          gh release create $tag 'artifacts/DanCI-Structural-Studio-Revit2026.zip' --title "DanCI Structural Studio $tag - Revit 2026" --notes-file install/RELEASE_NOTES.md
+          gh release create $tag 'artifacts/DanCI-Structural-Studio-Revit2026-2027.zip' --title "DanCI Structural Studio $tag - Revit 2026 et 2027" --notes-file install/RELEASE_NOTES.md
