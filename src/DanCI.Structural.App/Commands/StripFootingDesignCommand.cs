@@ -21,11 +21,11 @@ namespace DanCI.Structural.App.Commands
     /// puis modelisation des armatures dans une transaction unique.
     /// </summary>
     [Transaction(TransactionMode.Manual)]
-    public sealed class StripFootingDesignCommand : IExternalCommand
+    public sealed class StripFootingDesignCommand : DanCICommand
     {
         private static StripFootingDesignSettings _lastSettings = new StripFootingDesignSettings();
 
-        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        protected override Result ExecuteCore(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
             UIDocument uiDocument = commandData.Application.ActiveUIDocument;
             if (uiDocument == null)

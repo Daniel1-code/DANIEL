@@ -40,12 +40,12 @@ namespace DanCI.Structural.App.Commands
     ///   d'apparence normale et faux sur tout le lot d'un seul coup.
     /// </summary>
     [Transaction(TransactionMode.Manual)]
-    public sealed class BatchDesignCommand : IExternalCommand
+    public sealed class BatchDesignCommand : DanCICommand
     {
         /// <summary>Le dernier lot calcule, pour pouvoir retirer ses couleurs.</summary>
         private static ColourPlan _lastPlan;
 
-        public Result Execute(ExternalCommandData commandData, ref string message,
+        protected override Result ExecuteCore(ExternalCommandData commandData, ref string message,
                               ElementSet elements)
         {
             UIDocument uiDocument = commandData.Application.ActiveUIDocument;

@@ -26,12 +26,12 @@ namespace DanCI.Structural.App.Commands
     /// de barres — le calcul, l'apercu, le quantitatif et la note restent utiles.
     /// </summary>
     [Transaction(TransactionMode.Manual)]
-    public sealed class StairDesignCommand : IExternalCommand
+    public sealed class StairDesignCommand : DanCICommand
     {
         private static StairDesignSettings _lastSettings = new StairDesignSettings();
         private static StairData _lastGeometry = new StairData();
 
-        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        protected override Result ExecuteCore(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
             UIDocument uiDocument = commandData.Application.ActiveUIDocument;
             if (uiDocument == null)

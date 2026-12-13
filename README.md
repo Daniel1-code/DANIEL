@@ -3,7 +3,7 @@
 **Structural Design & Reinforcement Automation for Autodesk Revit**
 
 Plateforme de **calcul, vérification, dimensionnement, ferraillage et documentation
-automatique des structures en béton armé**, intégrée à **Autodesk Revit 2026**.
+automatique des structures en béton armé et des charpentes métalliques**, intégrée à **Autodesk Revit 2026 et Revit 2027**.
 
 L'objectif : transformer un modèle Revit en ferraillage justifié.
 
@@ -32,6 +32,9 @@ SÉLECTION  →  GÉOMÉTRIE  →  MATÉRIAUX  →  EFFORTS  →  COMBINAISONS
 | **DanCI Grade Beam** — longrines | ✅ Disponible |
 | **DanCI Stair Design** — escaliers droits | ✅ Disponible |
 | **Carnet de ferraillage** — façonnage EC2 §8.3, repérage par forme | ✅ Disponible |
+| **DanCI Steel Hangar** — hangar à portiques, EN 1993-1-1 + AN France | 🧪 Nouveau (à valider dans Revit) |
+| Assemblages métalliques EN 1993-1-8 — **pied de poteau, jarret, faîtage et échantignolles faits** | Phase acier 2 — en cours |
+| Fermes treillis, ossature bois EC5 | Phase acier 3 |
 | Plans automatiques, nomenclature Revit | Phase 9 — en cours |
 | Notes de calcul complètes, dashboard | Phase 10 |
 
@@ -44,19 +47,33 @@ La feuille de route détaillée est dans [`docs/ARCHITECTURE-V3.md`](docs/ARCHIT
 1. Télécharger le `.zip` de la [dernière release](../../releases/latest).
 2. Décompresser, puis clic droit sur `Installer.ps1` → **Exécuter avec PowerShell**
    (ou `powershell -ExecutionPolicy Bypass -File .\Installer.ps1`).
-3. Redémarrer Revit 2026 → onglet **DanCI Structural Studio**.
+3. Redémarrer Revit → onglet **DanCI Structural Studio**.
 
-L'installeur n'exige aucun droit administrateur, débloque les fichiers téléchargés et
-désinstalle l'ancien plugin « Armatures de poteaux ».
+Le paquet contient **une compilation par version de Revit** (`Revit2026\` en .NET 8,
+`Revit2027\` en .NET 10). L'installeur détecte les versions de Revit présentes sur le poste
+et installe pour chacune ; pour forcer une version : `.\Installer.ps1 -RevitVersion 2027`.
+Il n'exige aucun droit administrateur, débloque les fichiers téléchargés, remplace proprement
+une installation précédente et désinstalle l'ancien plugin « Armatures de poteaux ».
 
-Désinstallation : `.\Installer.ps1 -Uninstall`
+Désinstallation (toutes versions) : `.\Installer.ps1 -Uninstall`
 
-**Compiler soi-même** (prérequis : .NET SDK 8 sur Windows ; Revit n'est pas nécessaire) :
+**Compiler soi-même** (prérequis : SDK .NET 8 **et** .NET 10 ; Revit n'est pas nécessaire) :
 
 ```powershell
 dotnet build DanCI.StructuralStudio.sln -c Release
 dotnet test tests\DanCI.Structural.Tests\DanCI.Structural.Tests.csproj -c Release
+.\install\Package.ps1          # assemble artifacts\DanCI-Structural-Studio
 ```
+
+| Version de Revit | Framework | Constante de compilation | API (NuGet) |
+|---|---|---|---|
+| 2026 | `net8.0-windows` | `REVIT2026` | `Nice3point.Revit.Api.*` 2026.4.10 |
+| 2027 | `net10.0-windows` | `REVIT2027` | `Nice3point.Revit.Api.*` 2027.4.0 |
+
+Les versions de paquets sont centralisées dans `Directory.Packages.props`, le
+multi-ciblage dans `build/Revit.props`. **Tout avertissement est une erreur de compilation** :
+une API Revit devenue obsolète casse le build tout de suite, au lieu de disparaître à la
+version suivante.
 
 ---
 
@@ -450,7 +467,77 @@ nomenclature Revit — c'est la partie de la phase 9 qui reste.
 
 ---
 
-## 12. Bases normatives
+## 12. DanCI Steel Hangar
+
+Panneau **Steel** du ruban, bouton **Hangar**. Un hangar à portiques à deux versants se
+décrit par une vingtaine de paramètres (portée, travées, hauteur, pente, pieds articulés ou
+encastrés, profilés, charges) ; le module le calcule, l'optimise et le génère dans Revit.
+
+### Ce que le moteur calcule
+
+- **Profilés** IPE, HEA, HEB : caractéristiques recalculées à partir des dimensions
+  nominales, congés compris (écart < 1 % avec les tables du producteur).
+- **Portique** par la méthode des déplacements (2D, premier ordre), imperfection globale
+  φ (art. 5.3.2), sensibilité au second ordre α_cr (art. 5.2.1(4)B) avec amplification
+  1/(1−1/α_cr) entre 3 et 10, refus en dessous de 3.
+- **Charges** : G, neige équilibrée et dissymétrique (μ₁ = 0,8), vent transversal
+  (c_pe − c_pi) avec surpression et dépression intérieures ; combinaisons ELU 6.10 et ELS.
+- **EN 1993-1-1 avec l'Annexe Nationale française** : classes de section (tab. 5.2),
+  résistances de section avec interaction M+V et M+N (6.2), flambement (6.3.1),
+  déversement cas général avec M_cr de l'annexe MB (6.3.2.2), interaction annexe B (6.3.3).
+- **Pannes** en flexion déviée simplifiée, gravité et soulèvement (semelle inférieure
+  comprimée, déversement), flèche L/200.
+- **Structure secondaire et stabilité** : lisses de bardage et potelets de pignon sous vent
+  (pression et dépression, déversement de la semelle intérieure libre, flèche L/150),
+  poutre au vent de toiture et palées de long-pan en ronds tendus (section filetée), avec
+  les forces de stabilisation des traverses (EN 1993-1-1 5.3.3), sablières comprimées.
+- **Optimiseur** : profilé le plus léger qui passe toutes les vérifications, pour toutes les
+  barres, et plus petit rond de contreventement.
+- **Pied de poteau** (EN 1993-1-8) articulé ou encastré : béton et calage en compression
+  (f_jd, aire efficace), platine en flexion et tiges tendues par tronçons en T (avec ou sans
+  effet de levier), flexion composée par le tableau 6.7, glissement (frottement et tiges),
+  cordons de soudure, scellement des tiges (EN 1992-1-1 8.4). Diamètre, classe et épaisseur
+  choisis automatiquement.
+- **Jarret boulonné** (EN 1993-1-8, 6.2.7.2) : platine d'about débordante, rangées seules et
+  en groupes dans la semelle du poteau et la platine (tableaux 6.4 et 6.6), âmes tendues,
+  limitation par la compression (âme ou raidisseur du poteau, semelle du jarret, panneau
+  d'âme), distribution triangulaire, M_j,Rd dans les deux sens de moment, effort tranchant
+  avec interaction traction, cordons. Diamètre, nombre de rangées, épaisseur et raidisseurs
+  choisis automatiquement.
+- **Faîtage boulonné** (EN 1993-1-8, 6.2.7.2) : deux platines identiques, débord inférieur,
+  jarret de faîtage optionnel, rangées seules et en groupes, âme tendue, limitation par la
+  semelle comprimée, M_j,Rd sous gravité et en soulèvement, interaction M + N, effort
+  tranchant, cordons. Dimensionné automatiquement.
+- **Échantignolles** (EN 1993-1-8) : plat soudé sur la traverse, fourrure et boulons à travers
+  l'âme de la panne ; réactions des pannes perpendiculaires et parallèles au versant,
+  boulons (cisaillement réduit par la fourrure β_p, traction, interaction), pression
+  diamétrale, flexion du plat, cordons. Dimensionnées automatiquement.
+
+### Ce qui est généré dans Revit
+
+Quadrillage, poteaux, traverses, pannes, sablières, lisses de bardage, potelets de pignon,
+croix de Saint-André en long-pan et en toiture, semelles isolées, et **pieds de poteaux**.
+
+Le pied de poteau est une **famille paramétrique générée par DanCI** (`DanCI_PiedDePoteau_…`,
+catégorie Connexions structurelles) : platine, tiges et plaquettes. L'épaisseur, le calage,
+le scellement et le dépassement des tiges sont des paramètres de type qui pilotent la
+géométrie ; la configuration calculée (platine, tiges, soudure, taux) est portée par des
+paramètres texte, utilisables en étiquettes et en nomenclatures. Une famille par
+configuration : ce qui est dessiné est toujours ce qui a été vérifié.
+
+Le jarret suit le même principe (`DanCI_Jarret_…`) : platine d'about, boulons, âme et
+semelle du jarret, raidisseurs du poteau, posé à chaque angle sur la face du poteau. Le faîtage
+(`DanCI_Faitage_…`) : deux platines dos à dos, boulons et jarret de faîtage éventuel, posé
+au sommet de chaque portique. L'échantignolle (`DanCI_Echantignolle_…`) : plat, fourrure et
+boulons, dessinée à la pente du toit, posée à chaque croisement panne-traverse. Les familles de profilés
+doivent être chargées dans le projet : le module dit lesquelles manquent.
+
+**Pas encore couvert** : têtes et pieds de potelets, attaches des lisses et des ronds, cône de béton des
+tiges (EN 1992-4), effet des jarrets sur la raideur. Fiches de validation STEEL-01 à STEEL-07.
+
+---
+
+## 13. Bases normatives
 
 **EN 1992-1-1:2004+A1:2014**, valeurs recommandées par défaut, Annexe Nationale sélectionnable.
 
@@ -500,14 +587,14 @@ Tous les paramètres modifiables par une Annexe Nationale (γ_c, γ_s, α_cc, co
 
 ---
 
-## 13. Architecture
+## 14. Architecture
 
 Le moteur de calcul **ne connaît pas Revit** — règle vérifiée par la CI à chaque push.
 
 ```
 Core ← Eurocodes ← Reinforcement ← Engine ← Documentation
                                       ↑
-                           Revit ─────┤   ← seuls Revit, UI et App
+                           Revit ─────┤   ← seuls Revit et App
                            UI ────────┤     référencent RevitAPI.dll
                                      App
 ```
@@ -530,7 +617,7 @@ ensuite aux poutres, semelles, dalles et voiles.
 
 ---
 
-## 14. Fiabilité du calcul
+## 15. Fiabilité du calcul
 
 La priorité est l'exactitude, pas l'apparence. En pratique :
 
@@ -542,25 +629,28 @@ La priorité est l'exactitude, pas l'apparence. En pratique :
 
 ---
 
-## 15. Versions
+## 16. Versions
 
 Quatre numéros indépendants, reportés dans chaque note de calcul, pour savoir avec quel moteur
-un calcul a été produit :
+un calcul a été produit. Ils sont définis une seule fois dans
+`Core/ProductVersions.cs` ; la version de l'application est lue dans l'assembly
+(`Directory.Build.props`), jamais recopiée à la main :
 
 ```
-ApplicationVersion        3.16.0
-CalculationEngineVersion  1.16.0
-EurocodeLibraryVersion    1.16.0
+ApplicationVersion        3.18.0
+CalculationEngineVersion  1.17.0
+EurocodeLibraryVersion    1.17.0
 DesignDataSchemaVersion   1
 ```
 
 ---
 
-## 16. En cas de problème
+## 17. En cas de problème
 
 | Symptôme | Cause / solution |
 |---|---|
-| L'onglet n'apparaît pas | DLL bloquée par Windows (Propriétés → Débloquer) ou chemin du `.addin` incorrect |
+| L'onglet n'apparaît pas | DLL bloquée par Windows (Propriétés → Débloquer), chemin du `.addin` incorrect, ou compilation d'une autre version de Revit copiée à la main : relancer `Installer.ps1` |
+| « La commande s'est interrompue sur une erreur imprévue » | Le détail (pile d'appel, versions du produit et de Revit) est écrit dans `%LOCALAPPDATA%\DanCI\Structural Studio\Logs`, accessible aussi depuis **About**. Joindre ce fichier à tout signalement |
 | « Aucun type de barre d'armature » | Insertion → Charger la famille → Structure → Armature |
 | « Cet élément ne peut pas recevoir d'armatures » | L'élément n'est pas structurel ou son matériau n'est pas du béton |
 | « Aucun poteau porté n'a été trouvé » | La semelle et le poteau ne se touchent pas dans le modèle : saisir la section du poteau à la main |

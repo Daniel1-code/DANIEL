@@ -21,11 +21,11 @@ namespace DanCI.Structural.App.Commands
     /// puis modelisation des nappes et des attentes dans une transaction unique.
     /// </summary>
     [Transaction(TransactionMode.Manual)]
-    public sealed class FootingDesignCommand : IExternalCommand
+    public sealed class FootingDesignCommand : DanCICommand
     {
         private static FootingDesignSettings _lastSettings = new FootingDesignSettings();
 
-        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        protected override Result ExecuteCore(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
             UIDocument uiDocument = commandData.Application.ActiveUIDocument;
             if (uiDocument == null)

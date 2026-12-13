@@ -21,12 +21,12 @@ namespace DanCI.Structural.App.Commands
     /// modelisation des armatures dans une transaction unique.
     /// </summary>
     [Transaction(TransactionMode.Manual)]
-    public sealed class ColumnDesignCommand : IExternalCommand
+    public sealed class ColumnDesignCommand : DanCICommand
     {
         /// <summary>Derniers reglages utilises, reproposes a l'ouverture suivante.</summary>
         private static ColumnDesignSettings _lastSettings = new ColumnDesignSettings();
 
-        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        protected override Result ExecuteCore(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
             UIDocument uiDocument = commandData.Application.ActiveUIDocument;
             if (uiDocument == null)

@@ -21,11 +21,11 @@ namespace DanCI.Structural.App.Commands
     /// modelisation des armatures dans une transaction unique.
     /// </summary>
     [Transaction(TransactionMode.Manual)]
-    public sealed class BeamDesignCommand : IExternalCommand
+    public sealed class BeamDesignCommand : DanCICommand
     {
         private static BeamDesignSettings _lastSettings = new BeamDesignSettings();
 
-        public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        protected override Result ExecuteCore(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
             UIDocument uiDocument = commandData.Application.ActiveUIDocument;
             if (uiDocument == null)

@@ -1,0 +1,34 @@
+<Project>
+  <!--
+    Importe par les seuls projets qui referencent l'API Revit (Revit, App).
+    Une compilation par version de Revit :
+
+      net8.0-windows   -> Revit 2026  (constante REVIT2026)
+      net10.0-windows  -> Revit 2027  (constante REVIT2027)
+
+    Les constantes REVIT2027_OR_GREATER permettent d'isoler, s'il le faut, un appel d'API
+    propre a une version sans dupliquer de code.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net8.0-windows;net10.0-windows</TargetFrameworks>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0-windows'">
+    <RevitVersion>2026</RevitVersion>
+    <DefineConstants>$(DefineConstants);REVIT2026</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
+    <RevitVersion>2027</RevitVersion>
+    <DefineConstants>$(DefineConstants);REVIT2027;REVIT2027_OR_GREATER</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI">
+      <ExcludeAssets>runtime</ExcludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI">
+      <ExcludeAssets>runtime</ExcludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>

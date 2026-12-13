@@ -31,6 +31,7 @@ le calcul manuel et le moteur est expliqué.
 | `GRADE-` | Longrines |
 | `STAIR-` | Escaliers |
 | `BBS-` | Faconnage et carnet de ferraillage |
+| `STEEL-` | Charpente métallique (EN 1993-1-1, EN 1993-1-8) |
 
 ## État
 
@@ -64,6 +65,13 @@ le calcul manuel et le moteur est expliqué.
 | DASH-01 | Synthèse | Le tableau de bord de projet : ce qui ne passe pas, pourquoi, combien — et aucune moyenne de taux | 24 |
 | DASH-02 | Synthèse | Les couleurs de contrôle : bandes, primauté du statut, palette lisible en vision dichromate | 14 |
 | DASH-03 | Synthèse | Le mode batch et les couleurs dans Revit : ce que le classement refuse de deviner | 16 |
+| STEEL-01 | Profilé IPE 300 S235 : caractéristiques, flambement, déversement | ✅ Validé |
+| STEEL-02 | Hangar 20 × 30 m : réactions, poussée, dimensionnement | ✅ Validé |
+| STEEL-03 | Pieds de poteaux EN 1993-1-8 : articulé IPE 450, encastré HEA 260 | ✅ Validé |
+| STEEL-04 | Jarret boulonné IPE 450 / IPE 360 : rangées, groupes, compression, M_j,Rd | ✅ Validé |
+| STEEL-05 | Faîtage boulonné IPE 360, deux platines : rangées, compression, M_j,Rd dans les deux sens | ✅ Validé |
+| STEEL-06 | Échantignolle IPE 120 / IPE 360 : boulons avec fourrure, pression diamétrale, plat, cordons | ✅ Validé |
+| STEEL-07 | Structure secondaire : lisses, potelets, poutre au vent, palées, sablières | ✅ Validé |
 
 Toutes les fiches sont adossées à des tests automatisés exécutés par la CI : si le moteur
 s'écarte d'un calcul manuel, le build casse.

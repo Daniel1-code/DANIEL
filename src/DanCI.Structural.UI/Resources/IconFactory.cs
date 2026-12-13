@@ -351,6 +351,44 @@ namespace DanCI.Structural.UI.Resources
             return bitmap;
         }
 
+        /// <summary>Icone representant un portique metallique a deux versants.</summary>
+        public static ImageSource CreateHangarIcon(int size)
+        {
+            var visual = new DrawingVisual();
+            using (DrawingContext dc = visual.RenderOpen())
+            {
+                double s = size;
+                var steel = new Pen(new SolidColorBrush(Color.FromRgb(46, 84, 140)), s * 0.09)
+                {
+                    StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round
+                };
+                var purlin = new SolidColorBrush(Color.FromRgb(196, 46, 34));
+                double left = s * 0.12, right = s * 0.88, ground = s * 0.92, eaves = s * 0.42, apex = s * 0.12;
+                var frame = new StreamGeometry();
+                using (StreamGeometryContext g = frame.Open())
+                {
+                    g.BeginFigure(new Point(left, ground), false, false);
+                    g.LineTo(new Point(left, eaves), true, true);
+                    g.LineTo(new Point(s / 2, apex), true, true);
+                    g.LineTo(new Point(right, eaves), true, true);
+                    g.LineTo(new Point(right, ground), true, true);
+                }
+                frame.Freeze();
+                dc.DrawGeometry(null, steel, frame);
+                for (int i = 1; i <= 2; i++)
+                {
+                    double t = i / 3.0;
+                    double r = s * 0.05;
+                    dc.DrawEllipse(purlin, null, new Point(left + (s / 2 - left) * t, eaves + (apex - eaves) * t - r * 1.6), r, r);
+                    dc.DrawEllipse(purlin, null, new Point(right - (right - s / 2) * t, eaves + (apex - eaves) * t - r * 1.6), r, r);
+                }
+            }
+            var bitmap = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(visual);
+            bitmap.Freeze();
+            return bitmap;
+        }
+
         /// <summary>Icone du bouton "A propos".</summary>
         public static ImageSource CreateInfoIcon(int size)
         {

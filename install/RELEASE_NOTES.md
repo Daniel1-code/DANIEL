@@ -1,14 +1,16 @@
 **DanCI Structural Studio** — Structural Design & Reinforcement Automation for Autodesk Revit.
 
 Plugin de calcul, verification, dimensionnement, ferraillage et documentation des structures
-en beton arme, integre a **Revit 2026**.
+en beton arme et des charpentes metalliques, integre a **Revit 2026 et Revit 2027**.
 
 ## Installation
 
-1. Telecharger et decompresser `DanCI-Structural-Studio-Revit2026.zip` ci-dessous.
+1. Telecharger et decompresser `DanCI-Structural-Studio-Revit2026-2027.zip` ci-dessous.
 2. Clic droit sur `Installer.ps1` -> **Executer avec PowerShell**
    (ou : `powershell -ExecutionPolicy Bypass -File .\Installer.ps1`).
-3. Redemarrer Revit 2026 : l'onglet **DanCI Structural Studio** apparait dans le ruban.
+3. Redemarrer Revit : l'onglet **DanCI Structural Studio** apparait dans le ruban.
+   L'installeur detecte Revit 2026 et Revit 2027 et installe pour chacun
+   (`-RevitVersion 2027` pour n'en viser qu'un).
 
 L'installeur desinstalle automatiquement l'ancien plugin "Armatures de poteaux".
 
@@ -194,6 +196,62 @@ Desinstallation : `powershell -ExecutionPolicy Bypass -File .\Installer.ps1 -Uni
 
 Les plans automatiques et le carnet de ferraillage suivent la feuille de route decrite
 dans `docs/ARCHITECTURE-V3.md`.
+## Module acier : hangar a portiques (3.18.0)
+
+- **Nouveau panneau Steel, bouton Hangar.** Hangar a portiques a deux versants : geometrie,
+  charges, calcul, optimisation des profiles, note de calcul et generation dans Revit
+  (quadrillage, portiques, pannes, sablieres, lisses, potelets, contreventements, semelles).
+- **EN 1993-1-1 avec l'Annexe Nationale francaise** : classes de section, resistances
+  (M+V, M+N), flambement, deversement (M_cr de l'annexe MB), interaction annexe B.
+- **Portique calcule** par la methode des deplacements, imperfections globales et
+  verification de la sensibilite au second ordre (alpha_cr).
+- **Catalogue IPE, HEA, HEB** dont les caracteristiques sont recalculees et testees contre
+  les tables publiees.
+- **Pied de poteau EN 1993-1-8**, articule ou encastre, dimensionne automatiquement
+  (platine, tiges, soudures, scellement) et pose dans Revit sous forme d'une **famille
+  parametrique generee par DanCI** : epaisseurs et longueurs pilotees par parametres,
+  caracteristiques calculees lisibles en nomenclature.
+- **Jarret boulonne EN 1993-1-8** : platine d'about, rangees seules et en groupes,
+  limitation par la compression et le panneau d'ame, moment resistant dans les deux sens,
+  dimensionnement automatique (boulons, rangees, platine, raidisseurs) ; famille
+  parametrique generee et posee a chaque angle du portique.
+- **Faitage boulonne EN 1993-1-8** : deux platines d'about, jarret de faitage optionnel,
+  moment resistant sous gravite et en soulevement, interaction avec l'effort normal ;
+  famille parametrique generee et posee au sommet de chaque portique.
+- **Echantignolles EN 1993-1-8** : plat soude, fourrure et boulons a travers l'ame de la
+  panne, reactions des pannes dans les deux directions, reduction des boulons par la
+  fourrure ; famille generee a la pente du toit et posee a chaque croisement panne-traverse.
+- **Structure secondaire calculee** : lisses, potelets de pignon, poutre au vent, palees de
+  long-pan (avec la stabilisation des traverses, EN 1993-1-1 5.3.3) et sablieres ;
+  l'optimiseur choisit aussi ces profiles et le diametre des ronds.
+- **Sept fiches de validation** (STEEL-01 a STEEL-07) : un profile IPE 300 et un hangar
+  20 x 30 m confrontes a des calculs manuels independants.
+- **A savoir** : la pose dans Revit (orientation des profiles, rotation des pannes) n'a pas
+  encore ete eprouvee sur un projet reel ; controlez la premiere generation. Les
+  attaches des potelets, des lisses et des ronds ne sont pas encore calculees.
+
+## Revit 2026 et Revit 2027, fiabilite de l'application (3.17.0)
+
+- **Revit 2027 pris en charge.** Le plugin est compile deux fois : .NET 8 pour Revit 2026,
+  .NET 10 pour Revit 2027. Un seul paquet, un seul installeur.
+- **Creation des armatures migree** vers `BarTerminationsData`. L'ancienne fonction a
+  crochets, obsolete en 2026, est **supprimee de l'API Revit 2027** : sans cette migration,
+  aucune armature n'aurait pu etre posee sous 2027.
+- **Notes de calcul : version corrigee.** Les notes exportees depuis les fenetres portaient
+  « Version logiciel 3.0.0 / moteur 1.0.0 » quelle que soit la version installee. Les
+  versions sont maintenant definies a un seul endroit et verifiees par test.
+- **Erreurs imprevues expliquees et journalisees.** Toutes les commandes passent par une
+  base commune : Echap reste une annulation, et une erreur imprevue affiche un message clair
+  au lieu du message brut de Revit, avec un journal dans
+  `%LOCALAPPDATA%\DanCI\Structural Studio\Logs` (ouvrable depuis **About**).
+- **Ruban robuste.** Le ruban est decrit par une table ; un bouton ou une icone defaillante
+  est signale et journalise sans priver l'utilisateur des autres modules. Le rechargement du
+  plugin ne recree plus de panneaux en double. **About** est accessible sans projet ouvert et
+  liste enfin les huit modules.
+- **Installeur** : detection des versions de Revit, remplacement propre d'une installation
+  precedente (plus de DLL perimees qui trainent), desinstallation de toutes les versions.
+- **Zero avertissement de compilation**, impose : un avertissement casse le build.
+
 ## Mode batch et couleurs dans Revit (3.16.0)
 
 LA PHASE 10 EST COMPLETE. Un bouton Batch verifie d'un coup tous les elements structurels de

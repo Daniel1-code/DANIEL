@@ -167,33 +167,45 @@ namespace DanCI.Structural.Revit.Bars
         /// crochet afin de ne jamais perdre l'ensemble du ferraillage.
         /// </summary>
         /// <remarks>
-        /// La surcharge utilisee est marquee obsolete dans Revit 2026 au profit de celle
-        /// prenant un BarTerminationsData ; elle reste fonctionnelle et couvre le besoin
-        /// actuel (un crochet identique aux deux extremites).
+        /// Les extremites passent par <see cref="BarTerminationsData"/>, seule voie disponible
+        /// a partir de Revit 2027 (l'ancienne surcharge a crochets y est supprimee). Les
+        /// orientations reprennent celles de l'ancienne surcharge : droite au depart, gauche
+        /// a l'arrivee.
         /// </remarks>
         private Rebar Create(RebarStyle style, RebarBarType barType, RebarHookType startHook,
                              RebarHookType endHook, Element host, XYZ normal, IList<Curve> curves)
         {
             try
             {
-                return Rebar.CreateFromCurves(_document, style, barType, startHook, endHook, host,
-                                              normal, curves, RebarHookOrientation.Right,
-                                              RebarHookOrientation.Left, true, true);
+                return Rebar.CreateFromCurves(_document, style, barType, host, normal, curves,
+                                              Terminations(startHook, endHook), true, true);
             }
             catch (Exception)
             {
                 if (startHook == null && endHook == null) return null;
                 try
                 {
-                    return Rebar.CreateFromCurves(_document, style, barType, null, null, host,
-                                                  normal, curves, RebarHookOrientation.Right,
-                                                  RebarHookOrientation.Left, true, true);
+                    return Rebar.CreateFromCurves(_document, style, barType, host, normal, curves,
+                                                  Terminations(null, null), true, true);
                 }
                 catch (Exception)
                 {
                     return null;
                 }
             }
+        }
+
+        /// <summary>Extremites de barre : crochets eventuels et leur orientation.</summary>
+        private BarTerminationsData Terminations(RebarHookType startHook, RebarHookType endHook)
+        {
+            var data = new BarTerminationsData(_document)
+            {
+                TerminationOrientationAtStart = RebarTerminationOrientation.Right,
+                TerminationOrientationAtEnd = RebarTerminationOrientation.Left
+            };
+            if (startHook != null) data.HookTypeIdAtStart = startHook.Id;
+            if (endHook != null) data.HookTypeIdAtEnd = endHook.Id;
+            return data;
         }
 
         /// <summary>Renseigne le repere et le commentaire, et rend l'armature lisible en 3D.</summary>
