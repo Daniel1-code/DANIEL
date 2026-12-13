@@ -118,6 +118,17 @@ namespace DanCI.BOQ.Core.Dashboard
                 energy.NoFactorElements.Contains(r) ? (decimal?)null : energy.PerElement.TryGetValue(r, out decimal mj) ? mj : 0m)), "Sans valeur", "#,##0' MJ'");
         }
 
+        /// <summary>0.244.0 : deperditions par paroi (W/K = U × surface) ; violet = sans U.</summary>
+        public static ColoringResult BuildHeatLoss(DanCI.BOQ.Core.Carbon.CarbonResult heat)
+        {
+            if (heat == null) throw new ArgumentNullException(nameof(heat));
+            var result = new ColoringResult();
+            var refs = new HashSet<ElementRef>(heat.PerElement.Keys);
+            refs.UnionWith(heat.NoFactorElements);
+            return Classify(result, refs.Select(r => (r.ElementId,
+                heat.NoFactorElements.Contains(r) ? (decimal?)null : heat.PerElement.TryGetValue(r, out decimal w) ? w : 0m)), "Sans U", "#,##0.0' W/K'");
+        }
+
         /// <summary>Classes d'effectif egal ; valeur null = « manquant » (violet).</summary>
         private static ColoringResult Classify(ColoringResult result, IEnumerable<(long Id, decimal? Value)> items, string missingLabel, string format)
         {

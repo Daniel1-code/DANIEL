@@ -19,6 +19,7 @@ namespace DanCI.BOQ.Addin.Analysis
         public const string TrackingViewName = "DanCI — Suivi de chantier";
         public const string CarbonViewName = "DanCI — Bilan carbone";
         public const string EnergyViewName = "DanCI — Énergie grise";
+        public const string HeatLossViewName = "DanCI — Déperditions";
 
         public static string ViewName(ColoringMode mode)
         {

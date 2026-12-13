@@ -159,6 +159,18 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Vue 3D « DanCI — Bilan carbone » : vert (peu emetteur) a rouge (tres emetteur).</summary>
         void RequestColorizeCarbon();
 
+        /// <summary>0.244.0 : ouvre (ou cree) le modele des coefficients U et du climat du projet.</summary>
+        void RequestUValues();
+
+        /// <summary>0.244.0 : relit la maquette, les coefficients U et le climat, recalcule les deperditions.</summary>
+        void RequestHeatLossReload();
+
+        /// <summary>0.244.0 : rapport Excel separe « projet_Deperditions.xlsx ».</summary>
+        void RequestHeatLossExport();
+
+        /// <summary>0.244.0 : vue 3D « DanCI — Déperditions » + legende dans la vue.</summary>
+        void RequestColorizeHeatLoss();
+
         /// <summary>0.243.0 : energie grise des materiaux, rapport Excel separe.</summary>
         void RequestEnergyExport();
 

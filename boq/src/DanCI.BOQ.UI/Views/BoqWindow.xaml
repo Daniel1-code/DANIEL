@@ -15,6 +15,13 @@
         <vm:PathGeometryConverter x:Key="PathGeo"/>
         <th:InkConverter x:Key="Ink"/>
         <!-- 0.231.0 : barre d'une repartition du bilan carbone -->
+        <DataTemplate x:Key="HeatBar">
+            <StackPanel Margin="0,3,0,7">
+                <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Foreground="{DynamicResource Fx.Chic.Title}"/><TextBlock DockPanel.Dock="Right" Text="{Binding Share}" Foreground="{DynamicResource Fx.Muted}" Margin="0,0,10,0"/><TextBlock Text="{Binding Name}" Foreground="{DynamicResource Fx.Chic.Text}" TextTrimming="CharacterEllipsis"/></DockPanel>
+                <Rectangle Height="3" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Left" Width="{Binding BarWidth}" Fill="#FFFF7A59" Opacity="0.85" Margin="0,3,0,0"/>
+                <TextBlock Text="{Binding Detail}" FontSize="10.5" Foreground="{DynamicResource Fx.Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+        </DataTemplate>
         <DataTemplate x:Key="CarbonBar">
             <StackPanel Margin="0,3,0,7">
                 <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Foreground="{DynamicResource Fx.Chic.Title}"/><TextBlock DockPanel.Dock="Right" Text="{Binding Share}" Foreground="{DynamicResource Fx.Muted}" Margin="0,0,10,0"/><TextBlock Text="{Binding Name}" Foreground="{DynamicResource Fx.Chic.Text}" TextTrimming="CharacterEllipsis"/></DockPanel>
@@ -1276,6 +1283,8 @@
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=25}"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Carbon}" Tag="#FF21E6A1" Content="Bilan carbone"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=28}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.HeatLoss}" Tag="#FFFF7A59" Content="Déperditions"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=29}"/>
 
                         <StackPanel Style="{StaticResource Fx.NavGroup}">
                             <Border>
@@ -8864,6 +8873,119 @@
                                 <ItemsControl ItemsSource="{Binding ByLot}" ItemTemplate="{StaticResource CarbonBar}"/>
                                 <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Chic.Edge}" Margin="0,12,0,0" Padding="0,10,0,0"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF8B6CFF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Par niveau" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel></Border>
                                 <ItemsControl ItemsSource="{Binding ByLevel}" ItemTemplate="{StaticResource CarbonBar}"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                        </v:HudFrame>
+                    </Grid>
+                    </DockPanel>
+                </Grid>
+                </DockPanel>
+            </TabItem>
+            <!-- 0.244.0 : Deperditions de l'enveloppe (transmission) : U × surface des parois lues dans la maquette -->
+            <TabItem Header="Déperditions" Tag="#FFFF7A59">
+                <DockPanel DataContext="{Binding HeatLoss}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FFFF7A59" Accent2="#FFFFC233" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
+                    <StackPanel>
+                        <DockPanel>
+                            <WrapPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Coefficients U (Excel)…" Command="{Binding OpenUValuesCommand}" Padding="10,4" Margin="0,0,6,0"
+                                        ToolTip="Ouvre le modèle des coefficients U de ce projet : un type de paroi par ligne avec le U de Revit, une colonne « U saisi » à remplir, et la feuille « Climat » (degrés-jours, températures). Créé la première fois, sans aucune valeur inventée. Enregistrez puis « Relire »."/>
+                                <Button Content="Relire" Command="{Binding ReloadCommand}" Padding="10,4" Margin="0,0,6,0"
+                                        ToolTip="Relit les parois de la maquette, les coefficients U et le climat, puis recalcule. Ne modifie pas le modèle."/>
+                                <Button Content="3D colorée + légende" Command="{Binding ColorizeCommand}" Tag="orange" Padding="10,4" Margin="0,0,6,0"
+                                        ToolTip="Crée ou met à jour la vue 3D « DanCI — Déperditions » : chaque paroi du vert (perd peu) au rouge (perd beaucoup, en W/K), violet = sans U. La légende et le diagramme par type de paroi et par niveau sont dessinés dans la vue. Modifie le modèle (une vue, verrouillée) : confirmation demandée, annulable."/>
+                                <Button Content="Sélectionner les sans U" Command="{Binding SelectMissingCommand}" Padding="10,4" Margin="0,0,6,0"
+                                        ToolTip="Sélectionne dans Revit les parois sans coefficient U. Ne modifie pas le modèle."/>
+                                <Button Content="Déperditions Excel" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4"
+                                        ToolTip="Écrit « projet_Deperditions.xlsx », fichier séparé : H, kWh/an, puissance de pointe, par type de paroi, par niveau, détail paroi par paroi, parois sans U."/>
+                            </WrapPanel>
+                            <TextBlock Text="Déperditions de l'enveloppe" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="Pertes de chaleur à travers les parois en contact avec l'extérieur : U × surface pour les murs de fonction « Extérieur », murs-rideaux, toitures, planchers du niveau le plus bas, fenêtres et portes des murs extérieurs. U = votre valeur saisie, sinon celle du type Revit ; sans U, la paroi n'est pas comptée. Ponts thermiques et renouvellement d'air non compris : un ordre de grandeur pour comparer des variantes." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Origin}" FontSize="11" Foreground="{DynamicResource Fx.Muted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Problems}" FontSize="11" Foreground="#FFFFC233" Margin="0,2,0,0" TextWrapping="Wrap" Visibility="{Binding HasProblems, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                </v:HudFrame>
+                <Grid Margin="8">
+                    <TextBlock Text="{Binding EmptyText}" TextWrapping="Wrap" MaxWidth="720"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource Fx.Muted}"
+                               Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"/>
+                    <DockPanel Visibility="{Binding HasData, Converter={StaticResource BoolToVis}}">
+                    <Border Style="{StaticResource Fx.Cartouche}" DockPanel.Dock="Top" Margin="0,0,0,4"><WrapPanel Margin="-1,0,0,0">
+                        <Border Style="{StaticResource Fx.Cell}" ToolTip="{Binding TotalHint}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF7A59"/><TextBlock Text="Coefficient H" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding TotalText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}" ToolTip="{Binding YearHint}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF22E4FF"/><TextBlock Text="Énergie par an" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding YearText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}" ToolTip="{Binding PeakHint}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFFC233"/><TextBlock Text="Puissance de pointe" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding PeakText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}" ToolTip="H divisé par la surface des parois comptées.">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF8B6CFF"/><TextBlock Text="U moyen" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding MeanUText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}" ToolTip="{Binding MissingHint}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="Sans U" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding MissingText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel></Border>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="5*"/>
+                            <ColumnDefinition Width="3*" MinWidth="320"/>
+                        </Grid.ColumnDefinitions>
+                        <v:HudFrame Grid.Column="0" Margin="0,0,10,0" Padding="10,9,10,10" Cut="12" Accent="#FFFF7A59" Accent2="#FFFFC233">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="2,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFF7A59" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Types de parois" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/><TextBlock Text="{Binding ShownText}" Foreground="{DynamicResource Fx.Muted}" Margin="10,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                <Border Style="{StaticResource Fx.Field}"><StackPanel Orientation="Horizontal"><TextBlock Text="Chercher" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Width="170" Margin="0,2"/></StackPanel></Border>
+                                <CheckBox Content="Sans U seulement" IsChecked="{Binding MissingOnly}" Style="{StaticResource Fx.ToggleChip}" Margin="0,0,0,5" VerticalAlignment="Center"/>
+                            </WrapPanel>
+                            <DataGrid x:Name="HeatLossGrid" ItemsSource="{Binding Types}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" SelectionMode="Single" EnableRowVirtualization="True">
+                                <DataGrid.InputBindings>
+                                    <MouseBinding Gesture="LeftDoubleClick" Command="{Binding SelectInRevitCommand}" CommandParameter="{Binding SelectedItem, ElementName=HeatLossGrid}"/>
+                                </DataGrid.InputBindings>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Paroi" Binding="{Binding Kind}" Width="110"/>
+                                    <DataGridTextColumn Header="Type Revit" Binding="{Binding TypeName}" Width="2*"/>
+                                    <DataGridTextColumn Header="Nb" Binding="{Binding Count}" Width="40"/>
+                                    <DataGridTextColumn Header="Surface" Binding="{Binding Area}" Width="90"/>
+                                    <DataGridTextColumn Header="U (W/m².K)" Binding="{Binding U}" Width="80"/>
+                                    <DataGridTextColumn Header="H" Binding="{Binding W}" Width="90"/>
+                                    <DataGridTemplateColumn Header="État" Width="1.2*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal"><Rectangle Width="7" Height="7" Fill="{Binding StateColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding State}" Foreground="{Binding StateColor, Converter={StaticResource Ink}}" VerticalAlignment="Center"/></StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                        </v:HudFrame>
+                        <v:HudFrame Grid.Column="1" Padding="14,10,6,10" Cut="12" Accent="#FFFF7A59" Accent2="#FFFFC233">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,0,8,0">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFF7A59" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Par type de paroi" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
+                                <ItemsControl ItemsSource="{Binding ByKind}" ItemTemplate="{StaticResource HeatBar}"/>
+                                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Chic.Edge}" Margin="0,12,0,0" Padding="0,10,0,0"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF8B6CFF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Par niveau" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel></Border>
+                                <ItemsControl ItemsSource="{Binding ByLevel}" ItemTemplate="{StaticResource HeatBar}"/>
                             </StackPanel>
                         </ScrollViewer>
                         </v:HudFrame>

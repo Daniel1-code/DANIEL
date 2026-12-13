@@ -34,6 +34,9 @@ namespace DanCI.BOQ.Addin.Analysis
         private DanCI.BOQ.Core.Carbon.CarbonResult lastCarbon;
         /// <summary>0.243.0 : energie grise (valeurs en MJ dans les champs « Kg »).</summary>
         private DanCI.BOQ.Core.Carbon.CarbonResult lastEnergy;
+        /// <summary>0.244.0 : deperditions de l'enveloppe (parois lues dans la maquette).</summary>
+        private DanCI.BOQ.Core.Thermal.HeatLossResult lastHeat;
+        private List<DanCI.BOQ.Core.Thermal.EnvelopeItem> lastEnvelope;
         private Document lastDocument;
         /// <summary>Fichier IFC de la derniere analyse (null : derniere analyse = maquette Revit).</summary>
         private string lastIfcPath;
@@ -1865,6 +1868,149 @@ namespace DanCI.BOQ.Addin.Analysis
             }
         }
 
+        // ------------------------------------------------------------ deperditions (0.244.0)
+
+        /// <summary>Modele des U et du climat de CE projet (a cote des exports, nom fixe).</summary>
+        private string UValuesPath()
+        {
+            string folder = AnalysisService.OutputFolder(lastDocument);
+            string name = Path.GetFileNameWithoutExtension(lastDocument.Title ?? "projet");
+            foreach (char c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+            return Path.Combine(folder, name + "_DanCI_Coefficients_U.xlsx");
+        }
+
+        /// <summary>Lit les parois de la maquette (lecture seule) puis calcule H, kWh/an et pointe avec les U et le climat saisis.</summary>
+        private void ComputeHeatLoss(AnalysisOutcome outcome, bool readModel)
+        {
+            try
+            {
+                if (lastDocument == null || !lastDocument.IsValidObject)
+                {
+                    lastHeat = null;
+                    window?.ViewModel.HeatLoss.Load(null, "Déperditions : disponibles après l'analyse d'un modèle Revit (pas pour un IFC).", null);
+                    return;
+                }
+                var notes = new List<string>();
+                if (readModel || lastEnvelope == null) lastEnvelope = EnvelopeReader.Read(lastDocument, notes);
+                string path = UValuesPath();
+                var problems = new List<string>();
+                var climate = new DanCI.BOQ.Core.Thermal.ClimateInput();
+                List<DanCI.BOQ.Core.Thermal.UValue> values = new List<DanCI.BOQ.Core.Thermal.UValue>();
+                bool own = File.Exists(path);
+                if (own)
+                {
+                    try { values = DanCI.BOQ.Export.Excel.ThermalWorkbook.ReadUValues(path, problems, out climate); }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException || ex is ArgumentException || ex is InvalidOperationException)
+                    {
+                        problems.Add("Modèle des U illisible (" + ex.Message + ") : U de Revit seulement.");
+                    }
+                }
+                double area = (outcome?.Rooms ?? new DanCI.BOQ.Core.Rooms.RoomRecord[0]).Where(r => r.AreaM2 > 0).Sum(r => r.AreaM2);
+                lastHeat = DanCI.BOQ.Core.Thermal.HeatLoss.Build(lastEnvelope, values, climate, area > 0 ? area : (double?)null);
+                int typed = values.Count(v => v.UUser.HasValue);
+                string origin = (own ? "Coefficients U : " + typed + " valeur(s) saisie(s) dans " + path + " ; les autres viennent des types Revit."
+                                     : "Coefficients U : ceux des types Revit. « Coefficients U (Excel)… » pour les compléter et saisir le climat du site.") +
+                                (climate.HasDegreeDays ? string.Empty : " Degrés-jours non saisis : kWh/an non calculés.");
+                problems.AddRange(notes);
+                foreach (string p in problems) BoqLog.Warn("Déperditions : " + p);
+                window?.ViewModel.HeatLoss.Load(lastHeat, origin, problems);
+            }
+            catch (Exception ex) when (!(ex is OutOfMemoryException))
+            {
+                BoqLog.Error("Déperditions.", ex);
+                lastHeat = null;
+                window?.ViewModel.HeatLoss.Load(null, string.Empty, new[] { "Déperditions non calculées : " + ex.Message });
+            }
+        }
+
+        public void RequestHeatLossReload() => Enqueue(app =>
+        {
+            if (lastDocument == null || !lastDocument.IsValidObject) { SetStatus("Déperditions : lancez d'abord une analyse du modèle Revit."); return; }
+            ComputeHeatLoss(last, true);
+            SetStatus(lastHeat == null ? "Déperditions non recalculées (voir le journal)."
+                : "Déperditions recalculées : H = " + lastHeat.TotalWPerK.ToString("#,##0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) + " W/K.");
+        });
+
+        public void RequestUValues() => Enqueue(app =>
+        {
+            if (lastDocument == null || !lastDocument.IsValidObject) { SetStatus("Coefficients U : lancez d'abord une analyse du modèle Revit."); return; }
+            string path = UValuesPath();
+            try
+            {
+                var problems = new List<string>();
+                var climate = new DanCI.BOQ.Core.Thermal.ClimateInput();
+                List<DanCI.BOQ.Core.Thermal.UValue> old = new List<DanCI.BOQ.Core.Thermal.UValue>();
+                if (File.Exists(path)) old = DanCI.BOQ.Export.Excel.ThermalWorkbook.ReadUValues(path, problems, out climate);
+                if (lastEnvelope == null) lastEnvelope = EnvelopeReader.Read(lastDocument, null);
+                // Les types du modele sont mis a jour ; les valeurs deja saisies et le climat sont gardes.
+                DanCI.BOQ.Export.Excel.ThermalWorkbook.WriteUValues(path, DanCI.BOQ.Core.Thermal.HeatLoss.Types(lastEnvelope, old), climate);
+                SetStatus("Modèle des coefficients U : " + path + " — remplissez « U saisi » et la feuille « Climat », enregistrez, puis « Relire ».");
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is InvalidDataException || ex is ArgumentException || ex is System.ComponentModel.Win32Exception)
+            {
+                BoqLog.Warn("Modèle des coefficients U : " + ex);
+                SetStatus("Modèle des coefficients U non ouvert : " + ex.Message + " (classeur ouvert dans Excel ? fermez-le puis recommencez) — " + path);
+            }
+        });
+
+        public void RequestHeatLossExport() => Enqueue(app =>
+        {
+            if (lastHeat == null || !lastHeat.HasData || lastDocument == null || !lastDocument.IsValidObject)
+            {
+                SetStatus("Déperditions : aucune paroi de l'enveloppe lue. Lancez une analyse du modèle Revit.");
+                return;
+            }
+            string path = ValidationFile("_Deperditions.xlsx");
+            try
+            {
+                DanCI.BOQ.Export.Excel.ThermalWorkbook.WriteReport(path, lastHeat, window?.ViewModel.ProjectIdentity?.Name ?? last?.DocumentTitle, window?.ViewModel.HeatLoss.Origin ?? string.Empty);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is ArgumentException)
+            {
+                BoqLog.Warn("Déperditions en échec : " + ex);
+                SetStatus("Déperditions non écrites : " + ex.Message);
+                return;
+            }
+            SetStatus("Déperditions écrites : " + path);
+            try
+            {
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException)
+            {
+                OpenFolder(path);
+            }
+        });
+
+        public void RequestColorizeHeatLoss() => Enqueue(app =>
+        {
+            UIDocument uidoc = app.ActiveUIDocument;
+            if (lastHeat == null || lastDocument == null || !lastDocument.IsValidObject || uidoc == null || !uidoc.Document.Equals(lastDocument))
+            {
+                SetStatus("Vue colorée impossible : le projet actif n'est pas celui de la dernière analyse. Relancez l'analyse.");
+                return;
+            }
+            var confirm = new TaskDialog("DanCI — vue 3D des déperditions")
+            {
+                MainInstruction = "Créer ou mettre à jour la vue « " + ModelColorizer.HeatLossViewName + " » ?",
+                MainContent = "Cette action MODIFIE le modèle : elle crée (ou réutilise) une vue 3D et y applique des couleurs par paroi " +
+                              "(vert = perd peu de chaleur, rouge = perd beaucoup, en W/K ; violet = sans U), puis dessine DANS cette vue, à droite du bâtiment, " +
+                              "l'échelle des couleurs et le diagramme par type de paroi et par niveau. Pour accepter ces textes, Revit demande de verrouiller la vue 3D dans son orientation. " +
+                              "Les éléments eux-mêmes ne sont pas modifiés. Une seule annulation (Ctrl+Z) défait l'ensemble.",
+                CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
+                DefaultButton = TaskDialogResult.Yes
+            };
+            if (DanCI.BOQ.Addin.DanciDialogs.Show(confirm) != TaskDialogResult.Yes)
+            {
+                SetStatus("Vue colorée annulée : modèle non modifié.");
+                return;
+            }
+            DanCI.BOQ.Core.Carbon.CarbonResult balance = DanCI.BOQ.Core.Thermal.HeatLoss.AsBalance(lastHeat);
+            ColorizeWithLegend(app, uidoc, balance, DanCI.BOQ.Core.Dashboard.ModelColoring.BuildHeatLoss(balance),
+                ModelColorizer.HeatLossViewName, DanCI.BOQ.Core.Carbon.CarbonLegend.HeatLossUnits(lastHeat));
+        });
+
         public void RequestCarbonReload() => Enqueue(app =>
         {
             if (last?.Boq == null) { SetStatus("Bilan carbone : lancez d'abord une analyse."); return; }
@@ -2063,7 +2209,8 @@ namespace DanCI.BOQ.Addin.Analysis
             string problem2 = null;
             try
             {
-                legendView = CarbonLegendView.Draw(uidoc.Document, drawing, out problem2, viewName == ModelColorizer.EnergyViewName ? CarbonLegendView.EnergyViewName : CarbonLegendView.ViewName);
+                legendView = CarbonLegendView.Draw(uidoc.Document, drawing, out problem2, viewName == ModelColorizer.EnergyViewName ? CarbonLegendView.EnergyViewName
+                    : viewName == ModelColorizer.HeatLossViewName ? CarbonLegendView.HeatLossViewName : CarbonLegendView.ViewName);
             }
             catch (Exception ex) when (ex is Autodesk.Revit.Exceptions.ApplicationException || ex is InvalidOperationException || ex is ArgumentException)
             {
@@ -3309,6 +3456,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 // Planning pour la simulation 4D : celui de la fenetre (date de l'echeancier) s'il existe.
                 window?.ViewModel.Apply(outcome);
                 ComputeCarbon(outcome);
+                ComputeHeatLoss(outcome, false);
                 // Parametres du projet > Prix unitaires : meme liste que le BPU (sauf saisie en cours non enregistree).
                 if (window != null && !window.ViewModel.Settings.PricesChanged)
                 {
@@ -3394,6 +3542,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 last = outcome;
                 lastDocument = uidoc.Document;
                 lastIfcPath = null;
+                lastEnvelope = null;   // 0.244.0 : nouvelle analyse, parois relues
             }
             window?.ViewModel.SetLevels(AnalysisService.LevelNames(uidoc.Document));
             // Reperes dans le journal (0.122.1) : en cas d'incident, la derniere etape atteinte y est visible.
@@ -3546,6 +3695,7 @@ namespace DanCI.BOQ.Addin.Analysis
             {
                 last = outcome;
                 lastDocument = null;   // la selection et la vue 3D colorée ne s'appliquent pas a un IFC
+                lastEnvelope = null;
                 lastIfcPath = path;
             }
             vm.SetLevels(outcome.LevelElevations.OrderBy(kv => kv.Value).Select(kv => kv.Key));

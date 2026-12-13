@@ -20,6 +20,7 @@ namespace DanCI.BOQ.Addin.Analysis
     {
         public const string ViewName = "DanCI — Légende bilan carbone";
         public const string EnergyViewName = "DanCI — Légende énergie grise";
+        public const string HeatLossViewName = "DanCI — Légende déperditions";
         private const double Mm = 1.0 / 304.8;
 
         /// <summary>Cree ou redessine la vue de legende. Renvoie la vue, ou null (raison dans <paramref name="problem"/>).</summary>

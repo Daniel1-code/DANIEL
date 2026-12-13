@@ -60,6 +60,8 @@ namespace DanCI.BOQ.Core.Carbon
             public Func<CarbonResult, string> Total { get; set; }
             public Func<decimal, string> Value { get; set; }
             public string Note { get; set; }
+            /// <summary>0.244.0 : titre du premier diagramme (« Par lot » par defaut).</summary>
+            public string GroupHeading { get; set; } = "Par lot";
         }
 
         public static readonly Units CarbonUnits = new Units
@@ -79,6 +81,19 @@ namespace DanCI.BOQ.Core.Carbon
                          (EnergyBalance.KWhPerM2(e).HasValue ? " — " + EnergyBalance.KWhPerM2(e).Value.ToString("#,##0.0", Fr) + " kWh/m²" : string.Empty),
             Value = mj => EnergyBalance.MWh(mj).ToString("#,##0.0", Fr) + " MWh",
             Note = "Valeurs saisies dans le modèle des facteurs (FDES ou base ICE). Énergie de fabrication des matériaux (A1-A3)."
+        };
+
+        /// <summary>0.244.0 : deperditions de l'enveloppe (W/K par paroi, kWh/an si les degres-jours sont saisis).</summary>
+        public static Units HeatLossUnits(DanCI.BOQ.Core.Thermal.HeatLossResult r) => new Units
+        {
+            Title = "Déperditions de l'enveloppe",
+            ScaleHeading = "Échelle — W/K par paroi (U × surface)",
+            GroupHeading = "Par type de paroi",
+            Total = c => "H = " + c.TotalKg.ToString("#,##0", Fr) + " W/K" +
+                         (r?.KWhPerYear.HasValue == true ? " — " + r.KWhPerYear.Value.ToString("#,##0", Fr) + " kWh/an" : string.Empty) +
+                         (r?.PeakW.HasValue == true ? " — pointe " + (r.PeakW.Value / 1000m).ToString("#,##0.0", Fr) + " kW" : string.Empty),
+            Value = w => w.ToString("#,##0", Fr) + " W/K",
+            Note = "Transmission seulement (U × surface), sans ponts thermiques ni renouvellement d'air. U du type Revit ou saisi par vous, à vérifier."
         };
 
         public static CarbonLegendDrawing Build(CarbonResult carbon, ColoringResult coloring, string projectTitle) =>
@@ -119,7 +134,7 @@ namespace DanCI.BOQ.Core.Carbon
                 y += Row;
             }
 
-            y = Bars(d, y + 5, "Par lot", carbon.ByLot, carbon.TotalKg, units.Value);
+            y = Bars(d, y + 5, units.GroupHeading ?? "Par lot", carbon.ByLot, carbon.TotalKg, units.Value);
             y = Bars(d, y + 5, "Par niveau", carbon.ByLevel, carbon.TotalKg, units.Value);
 
             d.Texts.Add(new LegendText

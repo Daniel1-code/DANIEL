@@ -4199,6 +4199,20 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.244.0 — Déperditions de l'enveloppe
+
+- **Nouvelle page « Déperditions »** (après « Bilan carbone »). DanCI lit dans la maquette, sans la modifier :
+  - les murs dont le type a la fonction « Extérieur » (aire Revit, ouvertures déduites) et les murs-rideaux extérieurs ;
+  - les toitures (aire en pente) et les sols du niveau le plus bas ;
+  - les fenêtres et portes posées dans un mur extérieur (largeur × hauteur).
+- **Calcul : H = Σ U × surface (W/K).** U = la valeur que vous saisissez pour le type, sinon le coefficient de transfert thermique du type Revit. **Une paroi sans U n'est jamais comptée à zéro** : elle est listée « Sans U ».
+- **Climat saisi par vous, jamais inventé** : degrés-jours annuels (chauffage ou climatisation selon le site) → **kWh/an** = H × DJ × 24 / 1000 ; températures intérieure et extérieure de base → **puissance de pointe**.
+- **Modèle « projet_DanCI_Coefficients_U.xlsx »** (un par projet, bouton « Coefficients U (Excel)… ») : un type de paroi par ligne, U de Revit pour mémoire, colonne « U saisi » vide à remplir, feuille « Climat ». Vos valeurs sont gardées quand le modèle est réécrit.
+- **Export séparé « projet_Deperditions.xlsx »** : Lisez-moi, Bilan (par type de paroi, par niveau), Par type, Détail, Sans U.
+- **Vue 3D « DanCI — Déperditions »** du vert au rouge (W/K par paroi), violet = sans U, avec la légende et le diagramme dessinés dans la vue.
+- Non compris : ponts thermiques, renouvellement d'air, apports solaires. C'est un ordre de grandeur pour comparer des variantes, pas une étude thermique réglementaire.
+- Le métré, les prix, le bilan carbone et l'énergie grise ne changent pas.
+
 ### Nouveautés 0.243.0 — Énergie grise des matériaux
 
 - **Page « Bilan carbone » : deux choix en haut, « CO2e » et « Énergie grise ».** L'énergie grise suit exactement la même logique que le carbone : quantité de chaque ligne du BOQ × valeur par unité de son ouvrage (mêmes ouvrages, mêmes codes d'articles, mêmes « hors bilan »).
