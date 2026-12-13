@@ -2037,6 +2037,64 @@ namespace DanCI.BOQ.Addin.Analysis
                 ModelColorizer.HeatLossViewName, DanCI.BOQ.Core.Carbon.CarbonLegend.HeatLossUnits(lastHeat));
         });
 
+        public void RequestCreateSheets(DanCI.BOQ.Core.Sheets.SheetOptions options, DanCI.BOQ.Core.Model.ProjectInfo info) => Enqueue(app =>
+        {
+            UIDocument uidoc = app.ActiveUIDocument;
+            if (uidoc == null || uidoc.Document.IsFamilyDocument)
+            {
+                SetStatus("Mise en feuille : ouvrez un projet Revit (pas une famille).");
+                return;
+            }
+            var confirm = new TaskDialog("DanCI — mise en feuille")
+            {
+                MainInstruction = "Créer les feuilles DanCI (format " + (options?.Format ?? "A3") + ") ?",
+                MainContent = "Cette action MODIFIE le modèle : elle crée des copies « DanCI — … » des vues cochées (plans cadrés sur le bâtiment, coupes, élévations), " +
+                              "au besoin deux coupes et une vue 3D, puis des feuilles où ces vues sont placées à l'échelle et centrées, avec le cadre, le cartouche DanCI et les logos. " +
+                              "Vos vues et feuilles existantes ne sont pas modifiées. Une seule annulation (Ctrl+Z) défait l'ensemble.",
+                CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
+                DefaultButton = TaskDialogResult.Yes
+            };
+            if (DanCI.BOQ.Addin.DanciDialogs.Show(confirm) != TaskDialogResult.Yes)
+            {
+                SetStatus("Mise en feuille annulée : modèle non modifié.");
+                return;
+            }
+            SheetBuildOutcome r = SheetBuilder.Create(uidoc.Document, options, info);
+            window?.ViewModel.Sheets.SetResult(r.Sheets.Count == 0 ? "Aucune feuille créée" : r.Sheets.Count + " feuille(s) créée(s)", r.Sheets, r.Problems, r.Missing);
+            if (r.FirstSheet != ElementId.InvalidElementId && uidoc.Document.GetElement(r.FirstSheet) is View first)
+            {
+                try { uidoc.RequestViewChange(first); } catch (Autodesk.Revit.Exceptions.ApplicationException ex) { BoqLog.Warn("Ouverture de la feuille : " + ex.Message); }
+            }
+            SetStatus(r.Sheets.Count == 0 ? "Mise en feuille : aucune feuille créée (voir la page « Mise en feuille »)."
+                : "Mise en feuille : " + r.Sheets.Count + " feuille(s) créée(s)" + (r.Problems.Count > 0 ? ", " + r.Problems.Count + " remarque(s)." : "."));
+        });
+
+        public void RequestUpdateTitleBlocks(DanCI.BOQ.Core.Model.ProjectInfo info) => Enqueue(app =>
+        {
+            UIDocument uidoc = app.ActiveUIDocument;
+            if (uidoc == null || uidoc.Document.IsFamilyDocument)
+            {
+                SetStatus("Cartouches : ouvrez un projet Revit (pas une famille).");
+                return;
+            }
+            var confirm = new TaskDialog("DanCI — cartouches")
+            {
+                MainInstruction = "Mettre à jour le cartouche de toutes les feuilles DanCI ?",
+                MainContent = "Cette action MODIFIE le modèle : le cadre, le cartouche et les logos dessinés par DanCI sont effacés puis redessinés avec l'identité du projet et les fiches actuelles. " +
+                              "Les vues placées et vos propres annotations ne sont pas touchées. Une seule annulation (Ctrl+Z).",
+                CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
+                DefaultButton = TaskDialogResult.Yes
+            };
+            if (DanCI.BOQ.Addin.DanciDialogs.Show(confirm) != TaskDialogResult.Yes)
+            {
+                SetStatus("Mise à jour des cartouches annulée : modèle non modifié.");
+                return;
+            }
+            SheetBuildOutcome r = SheetBuilder.UpdateTitleBlocks(uidoc.Document, info);
+            window?.ViewModel.Sheets.SetResult(r.Updated == 0 ? "Aucun cartouche mis à jour" : r.Updated + " cartouche(s) mis à jour", r.Sheets, r.Problems, r.Missing);
+            SetStatus(r.Updated == 0 ? "Cartouches : rien de mis à jour (voir la page « Mise en feuille »)." : "Cartouches mis à jour : " + r.Updated + " feuille(s).");
+        });
+
         public void RequestCarbonReload() => Enqueue(app =>
         {
             if (last?.Boq == null) { SetStatus("Bilan carbone : lancez d'abord une analyse."); return; }

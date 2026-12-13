@@ -139,6 +139,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public const int BarScheduleTab = 27;
         public const int CarbonTab = 28;
         public const int HeatLossTab = 29;
+        public const int SheetsTab = 30;
 
         private int selectedTab = BoqTab;
 
@@ -206,6 +207,7 @@ namespace DanCI.BOQ.UI.ViewModels
             ("ÉTAPE 2 · MÉTRÉ", "Ferraillage", "Nomenclature d'aciers façonnés des armatures modélisées : repère, forme, Ø, nombre, longueurs, masse ; récap par diamètre, commande en barres de 12 m, ratios réels.", "#FFFF9F43"),
             ("ÉTAPE 3 · PRIX & DEVIS", "Bilan carbone", "Carbone des matériaux (A1-A3) : quantités du BOQ × facteurs ICE ou vos FDES ; total, par m², par lot, par niveau, postes les plus émetteurs.", "#FF21E6A1"),
             ("ÉTAPE 3 · PRIX & DEVIS", "Déperditions", "Pertes de chaleur de l'enveloppe lue dans la maquette : U × surface des murs, toitures, planchers bas, fenêtres et portes ; W/K, kWh/an avec les degrés-jours de votre site.", "#FFFF7A59"),
+            ("ÉTAPE 1 · MAQUETTE", "Mise en feuille", "Plans, coupes, élévations et vue 3D placés sur des feuilles Revit, à l'échelle et centrés, avec le cartouche DanCI : projet, maître d'ouvrage, bureau d'études et leurs logos.", "#FF5CC8FF"),
         };
 
         private (string Group, string Title, string Hint, string Accent) Page =>
@@ -219,10 +221,10 @@ namespace DanCI.BOQ.UI.ViewModels
         private static readonly System.Windows.Media.Geometry[] PageIcons =
         {
             NavIcons.Dashboard, NavIcons.Boq, NavIcons.Audit, NavIcons.Lumpsum, NavIcons.Validation, NavIcons.Excluded, NavIcons.Materials, NavIcons.Levels,
-            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail, NavIcons.Amendments, NavIcons.Cashflow, NavIcons.Supply, NavIcons.Diary, NavIcons.Reserves, NavIcons.Subcontracts, NavIcons.Meetings, NavIcons.SiteReport, NavIcons.Documents, NavIcons.Tender, NavIcons.Rooms, NavIcons.Rebar, NavIcons.Carbon, NavIcons.HeatLoss
+            NavIcons.Planning, NavIcons.Tracking, NavIcons.Situations, NavIcons.Settings, NavIcons.Prices, NavIcons.Descriptive, NavIcons.Times, NavIcons.SubDetail, NavIcons.Amendments, NavIcons.Cashflow, NavIcons.Supply, NavIcons.Diary, NavIcons.Reserves, NavIcons.Subcontracts, NavIcons.Meetings, NavIcons.SiteReport, NavIcons.Documents, NavIcons.Tender, NavIcons.Rooms, NavIcons.Rebar, NavIcons.Carbon, NavIcons.HeatLoss, NavIcons.Sheets
         };
 
-        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 2, 2, 3, 3 };
+        private static readonly int[] PageSteps = { 0, 2, 1, 2, 3, 1, 1, 2, 4, 5, 5, 0, 3, 2, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 5, 3, 2, 2, 3, 3, 1 };
 
         /// <summary>Etape du travail de la page affichee : 1 maquette ... 5 chantier ; 0 pour le pilotage et le projet.</summary>
         public int PageStep => selectedTab >= 0 && selectedTab < PageSteps.Length ? PageSteps[selectedTab] : 0;
@@ -354,6 +356,28 @@ namespace DanCI.BOQ.UI.ViewModels
             Status = "Relecture des coefficients U et du climat…";
             host.RequestHeatLossReload();
         }, host.RequestColorizeHeatLoss, Select));
+
+        private SheetsViewModel sheets;
+
+        /// <summary>Onglet « Mise en feuille » (0.247.0).</summary>
+        public SheetsViewModel Sheets => sheets ?? (sheets = new SheetsViewModel(SheetInfo, (o, i) =>
+        {
+            Status = "Mise en feuille en cours…";
+            host.RequestCreateSheets(o, i);
+        }, i =>
+        {
+            Status = "Mise à jour des cartouches…";
+            host.RequestUpdateTitleBlocks(i);
+        }));
+
+        /// <summary>Identite du projet + fiche entreprise + fiche client, telles que saisies dans Parametres.</summary>
+        private ProjectInfo SheetInfo()
+        {
+            ProjectInfo i = Settings.MergedInfo();
+            i.Company = Settings.Company.Build();
+            i.ClientParty = Settings.ClientParty.Build();
+            return i;
+        }
 
         private TenderViewModel tender;
 

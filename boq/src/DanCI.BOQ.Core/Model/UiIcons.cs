@@ -43,6 +43,8 @@ namespace DanCI.BOQ.Core.Model
         /// <summary>Feuille (bilan carbone, 0.231.0).</summary>
         public const string Carbon = "M4,20 C4,10 10,4 20,4 C20,14 14,20 4,20 Z M7,17 L16,8 L16.8,8.8 L7.8,17.8 Z";
         /// <summary>Deperditions (0.244.0) : maison avec flux de chaleur sortant.</summary>
+        /// <summary>0.247.0 : feuille avec cadre, vue et cartouche en bas a droite.</summary>
+        public const string Sheets = "M2,3 H22 V21 H2 Z M3.5,4.5 V19.5 H20.5 V4.5 Z M5,6 H14 V13 H5 Z M13,15 H20.5 V19.5 H13 Z M15,7 H19 V8.5 H15 Z M15,10 H19 V11.5 H15 Z";
         public const string HeatLoss = "M1,11.5 L10,3.5 L19,11.5 H17 V20 H3 V11.5 Z M5,12.5 V18 H15 V12.5 L10,8 Z M20,9.5 H23 V11 H20 Z M20,13.5 H23 V15 H20 Z M20,17.5 H23 V19 H20 Z";
         public const string Rebar = "M5,3 H19 V21 H5 Z M7,5 V19 H17 V5 Z M8.5,7.5 A1.5,1.5 0 1 1 8.5,7.49 Z M15.5,7.5 A1.5,1.5 0 1 1 15.5,7.49 Z M8.5,16.5 A1.5,1.5 0 1 1 8.5,16.49 Z M15.5,16.5 A1.5,1.5 0 1 1 15.5,16.49 Z";
         public const string Rooms = "M3,3 H21 V21 H3 Z M5,5 V19 H19 V5 Z M11,5 H13 V11.5 H11 Z M13,11.5 H19 V13.5 H13 Z M11,15 H13 V19 H11 Z";

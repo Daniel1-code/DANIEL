@@ -4199,6 +4199,16 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.247.0 — Mise en feuille avec le cartouche DanCI
+
+- Nouvelle page **« Mise en feuille »** (étape Maquette) : DanCI place vos **plans d'étage** (un par feuille, cadrés sur le bâtiment), vos **coupes** et **élévations** (plusieurs par feuille) et une **vue 3D** isométrique ombrée sur des feuilles Revit.
+- **Échelle automatique** : la plus grande échelle normalisée (1:20, 1:50, 1:75, 1:100, 1:200…) où la vue tient ; même échelle pour tous les plans, et pour toutes les coupes. Vous pouvez aussi l'imposer. Format A0 à A4, paysage.
+- **Bien positionnées** : vues centrées, rangées en lignes, jamais sur le cartouche, avec la place de leur titre.
+- **Coupes** : si le projet n'en a aucune, DanCI crée une coupe longitudinale et une transversale par le milieu du bâtiment (option).
+- **Cartouche DanCI** dessiné sur chaque feuille (180 × 78 mm, en bas à droite, cadre avec marge de reliure) : bureau d'études / entreprise avec son **logo** et ses coordonnées, **maître d'ouvrage** avec son **logo**, projet, lieu, n° de projet, maître d'œuvre, entreprise, titre et n° de la feuille, échelle, format, date, indice, phase, dessiné, vérifié. Les informations viennent de Paramètres (identité du projet, fiche entreprise, fiche client) ; un champ vide reste « — » et la page dit lesquels compléter. Aperçu du cartouche dans la page.
+- **« Mettre à jour les cartouches »** : redessine cartouche et logos de toutes les feuilles DanCI après un changement de fiche ou de logo.
+- Vos vues ne sont pas modifiées : DanCI travaille sur des **copies « DanCI — … »**. Confirmation demandée, une seule annulation (Ctrl+Z).
+
 ### Nouveautés 0.246.0 — Apports internes et inertie
 
 - **Apports internes** (occupants, appareils, éclairage) : W/m² saisi × m² de pièces placées × durée de la période saisie (jours) × 24 / 1000. Deux nouvelles lignes dans la feuille « Climat ». Vide = non comptés, et c'est dit.

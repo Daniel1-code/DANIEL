@@ -1187,6 +1187,8 @@
                         </StackPanel>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Audit}" Tag="#FFFFC233" Content="{Binding AuditHeader}"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=2}"/>
+                        <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Sheets}" Tag="#FF5CC8FF" Content="Mise en feuille"
+                                     IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=30}"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Materials}" Tag="#FF2DD4BF" Content="{Binding MaterialsHeader}"
                                      IsChecked="{Binding SelectedTab, Converter={StaticResource TabIs}, ConverterParameter=6}"/>
                         <RadioButton Style="{StaticResource Fx.NavItem}" vm:NavIcons.Icon="{x:Static vm:NavIcons.Excluded}" Tag="#FFFF5CA8" Content="{Binding ExcludedHeader}"
@@ -9005,6 +9007,81 @@
                         </v:HudFrame>
                     </Grid>
                     </DockPanel>
+                </Grid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Mise en feuille" Tag="#FF5CC8FF">
+                <DockPanel DataContext="{Binding Sheets}">
+                <v:HudFrame DockPanel.Dock="Top" Margin="4,4,4,8" Padding="20,14,20,12" Cut="16" Sweep="True" Accent="#FF5CC8FF" Accent2="#FF21E6A1" TextElement.Foreground="{DynamicResource Fx.Chic.Text}">
+                    <StackPanel>
+                        <DockPanel>
+                            <WrapPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Actualiser l'aperçu" Command="{Binding RefreshCommand}" Padding="10,4" Margin="0,0,6,0"
+                                        ToolTip="Relit l'identité du projet, la fiche du bureau d'études et la fiche du maître d'ouvrage (Paramètres). Ne modifie pas le modèle."/>
+                                <Button Content="Mettre à jour les cartouches" Command="{Binding UpdateCommand}" Padding="10,4" Margin="0,0,6,0"
+                                        ToolTip="Redessine le cartouche et les logos de toutes les feuilles DanCI avec les informations actuelles. Les vues placées ne bougent pas. Modifie le modèle : confirmation demandée, annulable."/>
+                                <Button Content="Créer les feuilles" Command="{Binding CreateCommand}" Tag="primary" Padding="10,4"
+                                        ToolTip="Crée les feuilles : copies « DanCI — … » des vues cochées, à l'échelle normalisée la plus grande qui tient, centrées et rangées hors du cartouche. Vos vues d'origine ne sont pas modifiées. Modifie le modèle : confirmation demandée, une seule annulation."/>
+                            </WrapPanel>
+                            <TextBlock Text="Mise en feuille des plans, coupes et 3D" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <Border Style="{StaticResource Chic.Rule}"/>
+                        <TextBlock Text="DanCI place des copies de vos plans d'étage, coupes, élévations et une vue 3D sur des feuilles Revit, à l'échelle et centrées, avec le cartouche DanCI : projet, lieu, maître d'ouvrage et son logo, bureau d'études ou entreprise et son logo, numéro, échelle, date, indice, dessiné, vérifié. Les informations viennent de Paramètres (identité du projet, fiche entreprise, fiche client) ; un champ vide reste « — »." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Missing}" FontSize="11" Foreground="#FFFFC233" Margin="0,4,0,0" TextWrapping="Wrap" Visibility="{Binding HasMissing, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                </v:HudFrame>
+                <Grid Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MinWidth="320"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*" MinWidth="320"/>
+                    </Grid.ColumnDefinitions>
+                    <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Feuilles" Style="{StaticResource Fx.CellLabel}" Margin="0,0,0,6"/>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="6"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <TextBlock Text="Format" VerticalAlignment="Center"/>
+                                <ComboBox Grid.Column="2" ItemsSource="{Binding Formats}" SelectedItem="{Binding Format}" Width="90" HorizontalAlignment="Left"
+                                          ToolTip="Format de papier ISO, en paysage. Le cadre et le cartouche sont dessinés à ce format."/>
+                                <TextBlock Grid.Row="2" Text="Échelle" VerticalAlignment="Center"/>
+                                <ComboBox Grid.Row="2" Grid.Column="2" ItemsSource="{Binding Scales}" SelectedItem="{Binding Scale}" Width="90" HorizontalAlignment="Left"
+                                          ToolTip="Auto : la plus grande échelle normalisée (1:50, 1:75, 1:100…) où la vue tient sur la feuille. Même échelle pour tous les plans, et pour toutes les coupes."/>
+                            </Grid>
+                            <TextBlock Text="{Binding FormatHint}" FontSize="11" Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                            <TextBlock Text="Vues à placer" Style="{StaticResource Fx.CellLabel}" Margin="0,0,0,6"/>
+                            <CheckBox Content="Plans d'étage (un par feuille, cadrés sur le bâtiment)" IsChecked="{Binding Plans}" Margin="0,0,0,4"/>
+                            <CheckBox Content="Coupes (plusieurs par feuille)" IsChecked="{Binding Sections}" Margin="0,0,0,4"/>
+                            <CheckBox Content="Créer 2 coupes (longitudinale et transversale) si le projet n'en a aucune" IsChecked="{Binding CreateSections}" Margin="20,0,0,4"/>
+                            <CheckBox Content="Élévations (plusieurs par feuille)" IsChecked="{Binding Elevations}" Margin="0,0,0,4"/>
+                            <CheckBox Content="Vue 3D (isométrique, ombrée)" IsChecked="{Binding View3D}" Margin="0,0,0,12"/>
+                            <TextBlock Text="{Binding ResultTitle}" Style="{StaticResource Fx.CellLabel}" Margin="0,4,0,6"/>
+                            <ItemsControl ItemsSource="{Binding Results}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding}" Margin="0,0,0,3" TextWrapping="Wrap"/></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding Problems}" FontSize="11" Foreground="#FFFFC233" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="{Binding HasProblems, Converter={StaticResource BoolToVis}}"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Border Grid.Column="2" Style="{StaticResource Fx.Cartouche}" VerticalAlignment="Top">
+                        <StackPanel Margin="12,10">
+                            <TextBlock Text="Aperçu du cartouche" Style="{StaticResource Fx.CellLabel}" Margin="0,0,0,8"/>
+                            <ItemsControl ItemsSource="{Binding Preview}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,4">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Field}" Foreground="{DynamicResource Fx.Muted}" FontSize="11" VerticalAlignment="Top"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{Binding ValueColor}" TextWrapping="Wrap"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding LogosText}" FontSize="11" Foreground="{DynamicResource Fx.Muted}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
                 </Grid>
                 </DockPanel>
             </TabItem>

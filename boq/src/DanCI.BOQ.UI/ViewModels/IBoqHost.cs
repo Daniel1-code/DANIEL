@@ -171,6 +171,12 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>0.244.0 : vue 3D « DanCI — Déperditions » + legende dans la vue.</summary>
         void RequestColorizeHeatLoss();
 
+        /// <summary>0.247.0 : cree les feuilles DanCI (copies des vues, a l'echelle, cartouche DanCI). Modifie le modele.</summary>
+        void RequestCreateSheets(DanCI.BOQ.Core.Sheets.SheetOptions options, DanCI.BOQ.Core.Model.ProjectInfo info);
+
+        /// <summary>0.247.0 : redessine le cartouche et les logos des feuilles DanCI. Modifie le modele.</summary>
+        void RequestUpdateTitleBlocks(DanCI.BOQ.Core.Model.ProjectInfo info);
+
         /// <summary>0.243.0 : energie grise des materiaux, rapport Excel separe.</summary>
         void RequestEnergyExport();
 

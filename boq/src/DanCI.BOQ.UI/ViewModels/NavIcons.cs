@@ -40,6 +40,7 @@ namespace DanCI.BOQ.UI.ViewModels
         public static readonly Geometry Rebar = Make(UiIcons.Rebar);
         public static readonly Geometry Carbon = Make(UiIcons.Carbon);
         public static readonly Geometry HeatLoss = Make(UiIcons.HeatLoss);
+        public static readonly Geometry Sheets = Make(UiIcons.Sheets);
         public static readonly Geometry Settings = Make(UiIcons.Settings);
         public static readonly Geometry Eye = Make(UiIcons.Eye);
         public static readonly Geometry Download = Make(UiIcons.Download);
