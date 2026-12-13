@@ -776,21 +776,29 @@ namespace DanCI.BOQ.Addin.Analysis
             ViewDrafting view = ViewDrafting.Create(doc, type.Id);
             view.Name = Unique((st.IsTable ? TableViewPrefix : SkinPrefix) + sheet.SheetNumber, names);
             view.Scale = 1;
+            int skipped = 0;
             foreach (DrawFill f in fills)
             {
-                var loop = new CurveLoop();
-                for (int i = 0; i < f.Points.Count; i++)
+                // Sommets trop proches fusionnes (Revit refuse les bords plus courts que sa tolerance) ; un aplat refuse est omis.
+                List<(double X, double Y)> pts = SheetDesign.CleanPolygon(f.Points);
+                if (pts == null) { skipped++; continue; }
+                try
                 {
-                    var a = f.Points[i]; var b = f.Points[(i + 1) % f.Points.Count];
-                    if (Math.Abs(a.X - b.X) < 0.05 && Math.Abs(a.Y - b.Y) < 0.05) continue;
-                    loop.Append(Line.CreateBound(new XYZ(a.X * Mm, a.Y * Mm, 0), new XYZ(b.X * Mm, b.Y * Mm, 0)));
+                    var loop = new CurveLoop();
+                    for (int i = 0; i < pts.Count; i++)
+                    {
+                        var a = pts[i]; var b = pts[(i + 1) % pts.Count];
+                        loop.Append(Line.CreateBound(new XYZ(a.X * Mm, a.Y * Mm, 0), new XYZ(b.X * Mm, b.Y * Mm, 0)));
+                    }
+                    FilledRegion region = FilledRegion.Create(doc, st.Fill(f.Color), view.Id, new List<CurveLoop> { loop });
+                    if (st.InvisibleLines != ElementId.InvalidElementId)
+                    {
+                        try { region.SetLineStyleId(st.InvisibleLines); } catch (Exception) { /* contour laisse par defaut */ }
+                    }
                 }
-                FilledRegion region = FilledRegion.Create(doc, st.Fill(f.Color), view.Id, new List<CurveLoop> { loop });
-                if (st.InvisibleLines != ElementId.InvalidElementId)
-                {
-                    try { region.SetLineStyleId(st.InvisibleLines); } catch (Exception) { /* contour laisse par defaut */ }
-                }
+                catch (Autodesk.Revit.Exceptions.ApplicationException) { skipped++; }
             }
+            if (skipped > 0) DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Habillage " + view.Name + " : " + skipped + " aplat(s) trop petit(s) omis.");
             doc.Regenerate();
             double minX = fills.Min(f => f.Points.Min(q => q.X)), maxX = fills.Max(f => f.Points.Max(q => q.X));
             double minY = fills.Min(f => f.Points.Min(q => q.Y)), maxY = fills.Max(f => f.Points.Max(q => q.Y));
@@ -822,16 +830,22 @@ namespace DanCI.BOQ.Addin.Analysis
             // 2. Traits.
             foreach (DrawLine l in drawing.Lines)
             {
-                if (Math.Abs(l.X1 - l.X2) < 0.05 && Math.Abs(l.Y1 - l.Y2) < 0.05) continue;
-                DetailCurve dc = doc.Create.NewDetailCurve(sheet, Line.CreateBound(new XYZ(l.X1 * Mm, l.Y1 * Mm, 0), new XYZ(l.X2 * Mm, l.Y2 * Mm, 0)));
-                dc.LineStyle = doc.GetElement(st.Line(l.Color, l.Weight, l.PaperEdge)) as GraphicsStyle;
+                // Revit refuse les traits plus courts que sa tolerance (≈ 0,8 mm) : omis plutot que d'annuler toute la feuille.
+                if (Math.Sqrt((l.X1 - l.X2) * (l.X1 - l.X2) + (l.Y1 - l.Y2) * (l.Y1 - l.Y2)) < SheetDesign.MinEdgeMm) continue;
+                try
+                {
+                    DetailCurve dc = doc.Create.NewDetailCurve(sheet, Line.CreateBound(new XYZ(l.X1 * Mm, l.Y1 * Mm, 0), new XYZ(l.X2 * Mm, l.Y2 * Mm, 0)));
+                    dc.LineStyle = doc.GetElement(st.Line(l.Color, l.Weight, l.PaperEdge)) as GraphicsStyle;
+                }
+                catch (Autodesk.Revit.Exceptions.ApplicationException ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Trait omis sur " + sheet.SheetNumber + " : " + ex.Message); }
             }
 
             // 3. Textes.
             foreach (DrawText tx in drawing.Texts)
             {
                 var opts = new TextNoteOptions(st.Text(Math.Round(tx.SizeMm, 1), tx.Bold, tx.Color)) { HorizontalAlignment = HorizontalTextAlignment.Left, VerticalAlignment = VerticalTextAlignment.Top };
-                TextNote.Create(doc, sheet.Id, new XYZ(tx.X * Mm, tx.YTop * Mm, 0), tx.Text, opts);
+                try { TextNote.Create(doc, sheet.Id, new XYZ(tx.X * Mm, tx.YTop * Mm, 0), tx.Text, opts); }
+                catch (Autodesk.Revit.Exceptions.ApplicationException ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Texte omis sur " + sheet.SheetNumber + " : " + ex.Message); }
             }
 
             // 4. Logos, ajustes dans leur emplacement sans deformation.

@@ -181,6 +181,37 @@ namespace DanCI.BOQ.Core.Sheets
             return p;
         }
 
+        /// <summary>
+        /// Plus petit trait accepte (mm papier). Revit refuse les courbes plus courtes que sa tolerance (≈ 0,8 mm) :
+        /// tout trait ou bord d'aplat plus court est fusionne ou omis (0.249.2).
+        /// </summary>
+        public const double MinEdgeMm = 1.0;
+
+        /// <summary>Retire les sommets trop proches (bords &lt; MinEdgeMm) ; null si le polygone devient trop petit.</summary>
+        public static List<(double X, double Y)> CleanPolygon(IEnumerable<(double X, double Y)> points)
+        {
+            var pts = (points ?? Enumerable.Empty<(double X, double Y)>()).ToList();
+            bool changed = true;
+            while (changed && pts.Count >= 3)
+            {
+                changed = false;
+                for (int i = 0; i < pts.Count; i++)
+                {
+                    var a = pts[i]; var b = pts[(i + 1) % pts.Count];
+                    if (Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y)) < MinEdgeMm)
+                    {
+                        pts.RemoveAt((i + 1) % pts.Count);
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+            if (pts.Count < 3) return null;
+            double area = 0;
+            for (int i = 0; i < pts.Count; i++) area += pts[i].X * pts[(i + 1) % pts.Count].Y - pts[(i + 1) % pts.Count].X * pts[i].Y;
+            return Math.Abs(area) / 2 < MinEdgeMm * MinEdgeMm ? null : pts;
+        }
+
         /// <summary>Partie d'un polygone convexe comprise entre deux hauteurs (Sutherland-Hodgman).</summary>
         public static List<(double X, double Y)> ClipY(IList<(double X, double Y)> poly, double yLow, double yHigh)
         {
@@ -265,12 +296,17 @@ namespace DanCI.BOQ.Core.Sheets
                 if (label != null) d.Fields.Add((label, v));
                 return v;
             }
-            void Line(double x1, double y1, double x2, double y2, string color, int w, bool paper = false) =>
-                d.Lines.Add(new DrawLine { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Color = color, Weight = w, PaperEdge = paper });
+            void Line(double x1, double y1, double x2, double y2, string color, int w, bool paper = false)
+            {
+                if (Math.Sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)) >= MinEdgeMm)
+                    d.Lines.Add(new DrawLine { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Color = color, Weight = w, PaperEdge = paper });
+            }
             void Fill(string color, params (double, double)[] pts)
             {
+                List<(double X, double Y)> clean = CleanPolygon(pts.Select(q => (q.Item1, q.Item2)));
+                if (clean == null) return;
                 var f = new DrawFill { Color = color };
-                f.Points.AddRange(pts);
+                f.Points.AddRange(clean);
                 d.Fills.Add(f);
             }
             // Degrade vertical (0.249.0) : bandes horizontales de couleur, du haut (top) vers le bas (bottom) du polygone.
@@ -280,8 +316,8 @@ namespace DanCI.BOQ.Core.Sheets
                 double yMax = pts.Max(q => q.Item2), yMin = pts.Min(q => q.Item2), h = (yMax - yMin) / bands;
                 for (int i = 0; i < bands; i++)
                 {
-                    List<(double X, double Y)> part = ClipY(pts.Select(q => (q.Item1, q.Item2)).ToList(), yMax - (i + 1) * h, yMax - i * h);
-                    if (part.Count < 3) continue;
+                    List<(double X, double Y)> part = CleanPolygon(ClipY(pts.Select(q => (q.Item1, q.Item2)).ToList(), yMax - (i + 1) * h, yMax - i * h));
+                    if (part == null) continue;
                     var f = new DrawFill { Color = Mix(top, bottom, (i + 0.5) / bands) };
                     f.Points.AddRange(part);
                     d.Fills.Add(f);

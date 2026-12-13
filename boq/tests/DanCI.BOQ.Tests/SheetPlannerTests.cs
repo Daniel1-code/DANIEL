@@ -189,6 +189,39 @@ namespace DanCI.BOQ.Tests
         }
 
         [Fact]
+        public void Aucun_trait_ni_bord_trop_court_pour_Revit()
+        {
+            // Revit refuse les courbes de moins de ~0,8 mm (ShortCurveTolerance) : toute la mise en feuille etait annulee.
+            void Check(IEnumerable<DrawLine> lines, IEnumerable<DrawFill> fills, string what)
+            {
+                foreach (DrawLine l in lines)
+                    Assert.True(Math.Sqrt((l.X2 - l.X1) * (l.X2 - l.X1) + (l.Y2 - l.Y1) * (l.Y2 - l.Y1)) >= SheetDesign.MinEdgeMm, what + " : trait trop court");
+                foreach (DrawFill f in fills)
+                    for (int i = 0; i < f.Points.Count; i++)
+                    {
+                        var a = f.Points[i]; var b = f.Points[(i + 1) % f.Points.Count];
+                        Assert.True(Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y)) >= SheetDesign.MinEdgeMm, what + " : bord d'aplat trop court " + f.Color);
+                    }
+            }
+            foreach (SheetModel m in new[] { SheetModel.Holo, SheetModel.Signal, SheetModel.Epure })
+                foreach (PaperFormat f in PaperFormat.All)
+                    foreach (bool g in new[] { true, false })
+                    {
+                        SheetDrawing d = SheetDesign.Build(Info(), "P01", "Plan du rez-de-chaussée", "1:100", f, new SheetLook { Model = m, Gradient = g }, new DateTime(2026, 12, 13));
+                        Check(d.Lines, d.Fills, m + " " + f.Name + (g ? " dégradé" : string.Empty));
+                    }
+            var s = new DanCI.BOQ.Core.Reinforcement.BarScheduleResult();
+            var host = new DanCI.BOQ.Core.Reinforcement.BarHost { Key = "H", Label = "Poutre" };
+            var bar = new DanCI.BOQ.Core.Reinforcement.BarItem { Mark = "1", DiameterMm = 8, Count = 2, MassKg = 1, Sketch = DanCI.BOQ.Core.Reinforcement.BarShape.Parse("0,0 250,0 250,400 0,400 0,0 5,5") };
+            host.Bars.Add(bar); s.Items.Add(bar); s.Hosts.Add(host);
+            foreach (PaperFormat f in PaperFormat.All)
+                foreach (var page in BarSheetTable.Build(s, f, SheetDesign.Resolve(null)))
+                    Check(page.Lines, page.Fills, "aciers " + f.Name);
+            Assert.Null(SheetDesign.CleanPolygon(new[] { (0.0, 0.0), (0.5, 0.0), (0.5, 0.4) }));
+            Assert.Equal(4, SheetDesign.CleanPolygon(new[] { (0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (10.3, 10.0), (0.0, 10.0) }).Count);
+        }
+
+        [Fact]
         public void Couleurs_choisies_et_degrades()
         {
             var look = new SheetLook { Model = SheetModel.Holo, Accent = "#7b5cff", Dark = "10302A" };

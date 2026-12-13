@@ -50,16 +50,21 @@ namespace DanCI.BOQ.Core.Sheets
 
             Page page = null;
             double y = 0;
-            void Line(Page pg, double x1, double y1, double x2, double y2, string color, int w) =>
-                pg.Lines.Add(new DrawLine { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Color = color, Weight = w });
+            void Line(Page pg, double x1, double y1, double x2, double y2, string color, int w)
+            {
+                if (Math.Sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)) >= SheetDesign.MinEdgeMm)
+                    pg.Lines.Add(new DrawLine { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Color = color, Weight = w });
+            }
             void Text(Page pg, double x, double top, string t, double sz, bool bold, string color)
             {
                 if (!string.IsNullOrWhiteSpace(t)) pg.Texts.Add(new DrawText { X = x, YTop = top, Text = t, SizeMm = sz, Bold = bold, Color = color });
             }
             void Rect(Page pg, double x0, double y0, double x1, double y1, string color)
             {
+                List<(double X, double Y)> pts = SheetDesign.CleanPolygon(new[] { (x0, y0), (x1, y0), (x1, y1), (x0, y1) });
+                if (pts == null) return;
                 var f = new DrawFill { Color = color };
-                f.Points.AddRange(new[] { (x0, y0), (x1, y0), (x1, y1), (x0, y1) });
+                f.Points.AddRange(pts);
                 pg.Fills.Add(f);
             }
             void Cell(Page pg, int col, double rowTop, double rowH, string t, bool bold, string color, bool right = false)
@@ -80,7 +85,7 @@ namespace DanCI.BOQ.Core.Sheets
                 double top = area.Top;
                 Text(page, area.X, top, "Nomenclature d'aciers façonnés" + (string.IsNullOrWhiteSpace(projectTitle) ? string.Empty : " — " + projectTitle.Trim()), 4.2 * k, true, p.Text);
                 Text(page, area.X, top - 4.2 * k * 1.6, "Barres modélisées dans Revit ; croquis de façonnage non à l'échelle, cotes en mm. Treillis soudés : voir le classeur Ferraillage.", small, false, p.Muted);
-                Rect(page, area.X, top - 4.2 * k * 1.6 - small * 2.2 - 1.0 * k, area.X + 22 * k, top - 4.2 * k * 1.6 - small * 2.2 - 0.2 * k, p.Accent);
+                Rect(page, area.X, top - 4.2 * k * 1.6 - small * 2.2 - 1.6 * k, area.X + 22 * k, top - 4.2 * k * 1.6 - small * 2.2 - 0.2 * k, p.Accent);
                 y = top - 4.2 * k * 1.6 - small * 2.2 - 3 * k;
                 Rect(page, area.X, y - headH, area.Right, y, dark);
                 for (int i = 0; i < Columns.Length; i++) Cell(page, i, y, headH, Columns[i].Title, true, onDark);
@@ -194,7 +199,8 @@ namespace DanCI.BOQ.Core.Sheets
             if (double.IsInfinity(scale) || scale == double.MaxValue) return;
             double ox = x + (w - sw * scale) / 2 - shape.MinX * scale, oy = y + (h - sh * scale) / 2 - shape.MinY * scale;
             foreach (BarSegment s in shape.Segments)
-                pg.Lines.Add(new DrawLine { X1 = ox + s.X0 * scale, Y1 = oy + s.Y0 * scale, X2 = ox + s.X1 * scale, Y2 = oy + s.Y1 * scale, Color = color, Weight = 4 });
+                if (s.LengthMm * scale >= SheetDesign.MinEdgeMm)          // petits crochets trop courts pour Revit : omis
+                    pg.Lines.Add(new DrawLine { X1 = ox + s.X0 * scale, Y1 = oy + s.Y0 * scale, X2 = ox + s.X1 * scale, Y2 = oy + s.Y1 * scale, Color = color, Weight = 4 });
         }
     }
 }
