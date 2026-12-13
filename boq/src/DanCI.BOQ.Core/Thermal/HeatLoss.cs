@@ -108,6 +108,12 @@ namespace DanCI.BOQ.Core.Thermal
         public Dictionary<string, decimal?> Irradiation { get; } = new Dictionary<string, decimal?>(StringComparer.OrdinalIgnoreCase);
         /// <summary>Facteur d'ombrage (0..1) ; vide = 1 (aucun masque), dit dans les resultats.</summary>
         public decimal? ShadingFactor { get; set; }
+        /// <summary>0.246.0 : apports internes moyens (occupants, appareils, eclairage) en W par m² de pieces, saisis.</summary>
+        public decimal? InternalGainsWPerM2 { get; set; }
+        /// <summary>0.246.0 : duree de la periode de chauffage (ou de climatisation) en jours, saisie.</summary>
+        public decimal? SeasonDays { get; set; }
+        /// <summary>0.246.0 : classe d'inertie choisie (EN ISO 13790, tableau 12) ; vide = taux d'utilisation non applique.</summary>
+        public string InertiaClass { get; set; } = string.Empty;
         public bool HasDegreeDays => DegreeDays > 0m;
         public bool HasDesignTemperatures => IndoorC.HasValue && OutdoorBaseC.HasValue && IndoorC.Value != OutdoorBaseC.Value;
     }
@@ -204,12 +210,34 @@ namespace DanCI.BOQ.Core.Thermal
         public decimal? MeanU => CountedAreaM2 > 0m ? Math.Round(TransmissionWPerK / CountedAreaM2, 2) : (decimal?)null;
         /// <summary>Apports solaires par les vitrages sur la periode (kWh) ; null si aucun ensoleillement saisi.</summary>
         public decimal? SolarKWh => Solar.Any(s => s.KWh.HasValue) ? Math.Round(Solar.Sum(s => s.KWh ?? 0m), 0) : (decimal?)null;
+        /// <summary>0.246.0 : apports internes sur la periode (kWh) = W/m² × m² de pieces × jours × 24 / 1000 ; null s'il manque une donnee.</summary>
+        public decimal? InternalKWh => Climate.InternalGainsWPerM2 >= 0m && Climate.SeasonDays > 0m && FloorAreaM2 > 0
+            ? Math.Round(Climate.InternalGainsWPerM2.Value * (decimal)FloorAreaM2.Value * Climate.SeasonDays.Value * 24m / 1000m, 0) : (decimal?)null;
+        /// <summary>0.246.0 : ce qui manque pour compter les apports internes (vide si comptes).</summary>
+        public string InternalMissing => InternalKWh.HasValue ? string.Empty
+            : !Climate.InternalGainsWPerM2.HasValue ? "apports internes (W/m²) non saisis"
+            : !(Climate.SeasonDays > 0m) ? "durée de la période (jours) non saisie"
+            : "surface des pièces inconnue";
+        /// <summary>Apports totaux (solaires + internes) sur la periode (kWh) ; null si aucun n'est connu.</summary>
+        public decimal? GainsKWh => SolarKWh.HasValue || InternalKWh.HasValue ? (SolarKWh ?? 0m) + (InternalKWh ?? 0m) : (decimal?)null;
+        /// <summary>0.246.0 : capacite thermique Cm (J/K par m² de pieces) de la classe d'inertie ; null si classe vide ou inconnue.</summary>
+        public decimal? InertiaCm => HeatLoss.InertiaCmOf(Climate.InertiaClass);
+        /// <summary>0.246.0 : constante de temps τ = Cm × surface / 3600 / H (heures) ; null sans inertie, surface ou H.</summary>
+        public decimal? TimeConstantH => InertiaCm.HasValue && FloorAreaM2 > 0 && TotalWPerK > 0m
+            ? Math.Round(InertiaCm.Value * (decimal)FloorAreaM2.Value / 3600m / TotalWPerK, 1) : (decimal?)null;
         /// <summary>
-        /// Besoin estime (kWh/an) : chauffage = pertes − apports solaires (au moins 0) ; climatisation = echanges + apports.
-        /// Methode simplifiee (sans taux d'utilisation des apports ni apports internes).
+        /// 0.246.0 : taux d'utilisation des apports η (chauffage, EN ISO 13790 §12.2.1, applique a la periode entiere) :
+        /// a = 1 + τ/15 ; γ = apports / pertes ; η = (1 − γ^a) / (1 − γ^(a+1)), ou a/(a+1) si γ = 1. Null = non applique (η = 1).
+        /// </summary>
+        public decimal? Utilization => Climate.Cooling || !TimeConstantH.HasValue || !(KWhPerYear > 0m) || !(GainsKWh > 0m)
+            ? (decimal?)null : HeatLoss.UtilizationFactor((double)(GainsKWh.Value / KWhPerYear.Value), 1.0 + (double)TimeConstantH.Value / 15.0);
+        /// <summary>
+        /// Besoin estime (kWh/an) : chauffage = pertes − η × (apports solaires + internes), au moins 0 (η = 1 si l'inertie n'est pas choisie) ;
+        /// climatisation = echanges + apports solaires + internes. Methode simplifiee.
         /// </summary>
         public decimal? NeedKWh => !KWhPerYear.HasValue ? (decimal?)null
-            : Climate.Cooling ? KWhPerYear.Value + (SolarKWh ?? 0m) : Math.Max(0m, KWhPerYear.Value - (SolarKWh ?? 0m));
+            : Climate.Cooling ? KWhPerYear.Value + (GainsKWh ?? 0m)
+            : Math.Max(0m, Math.Round(KWhPerYear.Value - (Utilization ?? 1m) * (GainsKWh ?? 0m), 0));
         public int MissingPsi => Junctions.Count(j => !j.WPerK.HasValue && j.LengthM > 0m);
         public IEnumerable<long> NoUElements => Lines.Where(l => l.State == HeatLossState.NoU).Select(l => l.Item.ElementId).Distinct();
     }
@@ -229,6 +257,37 @@ namespace DanCI.BOQ.Core.Thermal
         /// <summary>Capacite thermique volumique de l'air (Wh/m³.K).</summary>
         public const decimal AirCapacity = 0.34m;
         public static readonly string[] Orientations = { "Nord", "Nord-Est", "Est", "Sud-Est", "Sud", "Sud-Ouest", "Ouest", "Nord-Ouest" };
+
+        /// <summary>
+        /// 0.246.0 : classes d'inertie et capacite thermique interne Cm en J/K par m² de surface de plancher
+        /// (valeurs normalisees EN ISO 13790:2008, tableau 12).
+        /// </summary>
+        public static readonly (string Name, decimal Cm)[] InertiaClasses =
+        {
+            ("Très légère", 80000m), ("Légère", 110000m), ("Moyenne", 165000m), ("Lourde", 260000m), ("Très lourde", 370000m)
+        };
+
+        public static decimal? InertiaCmOf(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            string n = name.Trim();
+            foreach (var c in InertiaClasses) if (string.Equals(c.Name, n, StringComparison.CurrentCultureIgnoreCase)) return c.Cm;
+            string plain = Plain(n);
+            foreach (var c in InertiaClasses) if (Plain(c.Name) == plain) return c.Cm;
+            return null;
+        }
+
+        private static string Plain(string s) => new string(s.Normalize(System.Text.NormalizationForm.FormD)
+            .Where(ch => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) != System.Globalization.UnicodeCategory.NonSpacingMark).ToArray())
+            .ToLowerInvariant().Replace("-", " ").Trim();
+
+        /// <summary>Taux d'utilisation des apports (EN ISO 13790 eq. 33-34) pour un rapport apports/pertes γ et un parametre a.</summary>
+        public static decimal UtilizationFactor(double gamma, double a)
+        {
+            if (gamma <= 0) return 1m;
+            double eta = Math.Abs(gamma - 1.0) < 1e-9 ? a / (a + 1.0) : (1.0 - Math.Pow(gamma, a)) / (1.0 - Math.Pow(gamma, a + 1.0));
+            return Math.Round((decimal)Math.Max(0.0, Math.Min(1.0, eta)), 3);
+        }
 
         public static string OrientationOf(double azimuthDeg)
         {

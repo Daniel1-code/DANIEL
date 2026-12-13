@@ -4199,6 +4199,14 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.246.0 — Apports internes et inertie
+
+- **Apports internes** (occupants, appareils, éclairage) : W/m² saisi × m² de pièces placées × durée de la période saisie (jours) × 24 / 1000. Deux nouvelles lignes dans la feuille « Climat ». Vide = non comptés, et c'est dit.
+- **Inertie du bâtiment** : vous choisissez la classe (Très légère, Légère, Moyenne, Lourde, Très lourde) dans une liste de la feuille « Climat ». DanCI prend la capacité thermique normalisée de la classe (EN ISO 13790, tableau 12), calcule la constante de temps τ = Cm × m² / 3600 / H, puis le **taux d'utilisation des apports η** (part des apports vraiment utile au chauffage).
+- **Besoin de chauffage** = pertes − η × (apports solaires + internes). Sans classe d'inertie, η n'est pas appliqué (= 1) : le résultat est identique à la 0.245.0. En climatisation : échanges + apports solaires + internes.
+- Page « Déperditions » : nouvelle case « Apports internes » ; l'info-bulle du besoin montre η. Rapport Excel : lignes « Apports internes » et « Taux d'utilisation des apports η » avec leur calcul.
+- Limite : η est appliqué à la période entière (pas mois par mois). Méthode simplifiée pour comparer des variantes, pas un justificatif réglementaire.
+
 ### Nouveautés 0.245.0 — Déperditions complètes : couches, ponts thermiques, air, soleil
 
 - **U calculé par DanCI à partir des couches** du type Revit quand le type n'a pas de U : 1 / (Rsi + Σ épaisseur/λ + Rse), EN ISO 6946 (Rsi/Rse selon mur, toiture ou plancher ; lame d'air 0,18 m².K/W). Ordre de priorité du U : votre valeur saisie, puis le U du type Revit, puis le calcul par couches.

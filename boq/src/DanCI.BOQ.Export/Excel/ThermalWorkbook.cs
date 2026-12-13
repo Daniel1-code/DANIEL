@@ -40,7 +40,8 @@ namespace DanCI.BOQ.Export.Excel
         private static readonly string[] ClimateLabels =
         {
             "Lieu du site", "Degrés-jours annuels (K.jour)", "Température intérieure (°C)", "Température extérieure de base (°C)",
-            "Mode (Chauffage ou Climatisation)", "Renouvellement d'air (volumes/heure)", "Facteur d'ombrage des vitrages (0 à 1)"
+            "Mode (Chauffage ou Climatisation)", "Renouvellement d'air (volumes/heure)", "Facteur d'ombrage des vitrages (0 à 1)",
+            "Apports internes (W/m² de pièces)", "Durée de la période (jours)", "Inertie du bâtiment (classe)"
         };
         private const string IrradiationPrefix = "Ensoleillement ";
         private const string IrradiationSuffix = " (kWh/m² sur la période)";
@@ -163,7 +164,8 @@ namespace DanCI.BOQ.Export.Excel
                 c.Range(2, 1, 2, 3).Merge().Style.Alignment.WrapText = true;
                 c.Row(2).Height = 40;
                 object[] v = { climate?.Site, climate?.DegreeDays, climate?.IndoorC, climate?.OutdoorBaseC,
-                               climate == null ? null : climate.Cooling ? "Climatisation" : "Chauffage", climate?.AirChangesPerHour, climate?.ShadingFactor };
+                               climate == null ? null : climate.Cooling ? "Climatisation" : "Chauffage", climate?.AirChangesPerHour, climate?.ShadingFactor,
+                               climate?.InternalGainsWPerM2, climate?.SeasonDays, climate?.InertiaClass };
                 for (int i = 0; i < ClimateLabels.Length; i++)
                 {
                     c.Cell(4 + i, 1).SetValue(ClimateLabels[i]);
@@ -179,6 +181,11 @@ namespace DanCI.BOQ.Export.Excel
                 c.Cell(8, 3).SetValue("« Chauffage » : les apports solaires réduisent le besoin. « Climatisation » : ils l'augmentent (et les degrés-jours sont ceux de climatisation).");
                 c.Cell(9, 3).SetValue("Volumes d'air renouvelés par heure (ventilation et infiltrations), selon votre réglementation ou votre bureau d'études. Volume = celui des pièces placées.");
                 c.Cell(10, 3).SetValue("Part du soleil qui atteint les vitrages (1 = aucun masque, 0 = tout masqué). Vide = 1.");
+                c.Cell(11, 3).SetValue("Chaleur moyenne dégagée par les occupants, appareils et éclairage, en W par m² de pièces, selon l'usage (bureau d'études, réglementation). Vide = non comptés.");
+                c.Cell(12, 3).SetValue("Nombre de jours de la période de chauffage (ou de climatisation), pour les apports internes. Vide = apports internes non comptés.");
+                c.Cell(13, 3).SetValue("Choisissez : " + string.Join(", ", HeatLoss.InertiaClasses.Select(k => k.Name)) +
+                                       " (EN ISO 13790). Sert au taux d'utilisation des apports en chauffage. Vide = tous les apports sont déduits (η = 1).");
+                c.Cell(13, 2).CreateDataValidation().List("\"" + string.Join(",", HeatLoss.InertiaClasses.Select(k => k.Name)) + "\"", true);
                 for (int i = 0; i < HeatLoss.Orientations.Length; i++)
                 {
                     int row = 4 + ClimateLabels.Length + i;
@@ -287,6 +294,14 @@ namespace DanCI.BOQ.Export.Excel
                             if (f > 1m) { problems?.Add("Climat ligne " + r + " : facteur d'ombrage > 1 refusé, laissé vide."); f = null; }
                             climate.ShadingFactor = f;
                         }
+                        else if (label == ClimateLabels[7]) climate.InternalGainsWPerM2 = Number(c.Cell(r, 2), r, ClimateSheet, "apports internes", problems);
+                        else if (label == ClimateLabels[8]) climate.SeasonDays = Number(c.Cell(r, 2), r, ClimateSheet, "durée de la période", problems);
+                        else if (label == ClimateLabels[9])
+                        {
+                            string k = c.Cell(r, 2).GetString().Trim();
+                            if (k.Length > 0 && !HeatLoss.InertiaCmOf(k).HasValue) problems?.Add("Climat ligne " + r + " : inertie « " + k + " » inconnue, laissée vide.");
+                            else climate.InertiaClass = k;
+                        }
                         else if (label.StartsWith(IrradiationPrefix, StringComparison.Ordinal))
                         {
                             string o = label.Substring(IrradiationPrefix.Length).Replace(IrradiationSuffix, string.Empty).Trim();
@@ -376,8 +391,15 @@ namespace DanCI.BOQ.Export.Excel
             Line("Apports solaires (vitrages)", h.SolarKWh.HasValue
                 ? h.SolarKWh.Value.ToString("#,##0", Fr) + " kWh sur la période" + (h.Climate.ShadingFactor.HasValue ? string.Empty : " (aucun masque : facteur d'ombrage vide = 1)")
                 : "non calculés : ensoleillement par orientation non saisi (feuille « Climat ») ou facteur g manquant");
+            Line("Apports internes", h.InternalKWh.HasValue
+                ? h.InternalKWh.Value.ToString("#,##0", Fr) + " kWh sur la période (" + h.Climate.InternalGainsWPerM2.Value.ToString("0.#", Fr) + " W/m² × " +
+                  h.FloorAreaM2.Value.ToString("#,##0", Fr) + " m² × " + h.Climate.SeasonDays.Value.ToString("0", Fr) + " jours)"
+                : "non comptés : " + h.InternalMissing);
+            Line("Taux d'utilisation des apports η", h.Climate.Cooling ? "sans objet en climatisation"
+                : h.Utilization.HasValue ? h.Utilization.Value.ToString("0.00", Fr) + " (inertie « " + h.Climate.InertiaClass + " », constante de temps " + h.TimeConstantH.Value.ToString("#,##0", Fr) + " h)"
+                : "non appliqué (η = 1) : " + (string.IsNullOrWhiteSpace(h.Climate.InertiaClass) ? "inertie non choisie (feuille « Climat »)" : !h.TimeConstantH.HasValue ? "surface des pièces ou H inconnu" : "aucun apport ou aucune perte"));
             Line(h.Climate.Cooling ? "Besoin de climatisation estimé" : "Besoin de chauffage estimé", h.NeedKWh.HasValue
-                ? h.NeedKWh.Value.ToString("#,##0", Fr) + " kWh/an (" + (h.Climate.Cooling ? "échanges + apports solaires" : "pertes − apports solaires") + ", méthode simplifiée)"
+                ? h.NeedKWh.Value.ToString("#,##0", Fr) + " kWh/an (" + (h.Climate.Cooling ? "échanges + apports" : h.Utilization.HasValue ? "pertes − η × apports" : "pertes − apports") + ", méthode simplifiée)"
                 : "non calculé : degrés-jours non saisis", true);
             Line("Par m² de pièces", h.KWhPerM2.HasValue ? h.KWhPerM2.Value.ToString("#,##0.0", Fr) + " kWh/m².an" : "non calculé");
             Line("Puissance de pointe", h.PeakW.HasValue
@@ -394,8 +416,8 @@ namespace DanCI.BOQ.Export.Excel
                 "Méthode : H = Σ U × A (parois) + Σ ψ × L (ponts thermiques) + 0,34 × n × V (air). Parois lues dans la maquette : murs de fonction « Extérieur », murs-rideaux extérieurs, toitures, planchers du niveau le plus bas, fenêtres et portes posées dans un mur extérieur.",
                 "U = valeur saisie par vous (prioritaire), sinon U du type Revit, sinon U calculé par DanCI à partir des couches du type : 1 / (Rsi + Σ épaisseur/λ + Rse), EN ISO 6946. λ : saisi, sinon celui du matériau Revit, sinon valeur normalisée de départ À VÉRIFIER. Sans U, la paroi n'est pas comptée.",
                 "Ponts thermiques : longueurs mesurées dans la maquette × ψ saisi par vous. Air : taux saisi × volume des pièces placées. Apports solaires : surface × g × facteur d'ombrage × ensoleillement saisi pour l'orientation de la fenêtre (nord géographique du projet).",
-                "Énergie annuelle = H × degrés-jours × 24 / 1000. Besoin = pertes − apports solaires (chauffage) ou échanges + apports (climatisation). Puissance de pointe = H × (température intérieure − température extérieure de base).",
-                "Non compris : apports internes (occupants, appareils), inertie, taux d'utilisation des apports, rendement des équipements. Méthode simplifiée, proche d'un calcul mensuel EN ISO 13790 sans en être un : ordre de grandeur et comparaison de variantes, pas un justificatif réglementaire (qui exige le logiciel et la méthode officiels de votre pays).",
+                "Énergie annuelle = H × degrés-jours × 24 / 1000. Apports = solaires + internes (W/m² saisi × m² de pièces × jours × 24 / 1000). Besoin = pertes − η × apports (chauffage) ou échanges + apports (climatisation). η (EN ISO 13790) : a = 1 + τ/15 h, τ = Cm × m² / 3600 / H, γ = apports / pertes, η = (1 − γ^a) / (1 − γ^(a+1)) ; Cm normalisé de la classe d'inertie choisie. Puissance de pointe = H × (température intérieure − température extérieure de base).",
+                "Non compris : rendement des équipements, calcul mois par mois (η est appliqué à la période entière). Méthode simplifiée, proche d'un calcul mensuel EN ISO 13790 sans en être un : ordre de grandeur et comparaison de variantes, pas un justificatif réglementaire (qui exige le logiciel et la méthode officiels de votre pays).",
                 "Surfaces : aire calculée par Revit pour les murs, toitures et planchers (ouvertures déduites par Revit pour les murs) ; largeur × hauteur pour les fenêtres et portes."
             })
             {

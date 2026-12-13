@@ -8931,6 +8931,12 @@
                                 <TextBlock Text="{Binding SolarText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
                             </StackPanel>
                         </Border>
+                        <Border Style="{StaticResource Fx.Cell}" ToolTip="{Binding InternalHint}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFB388FF"/><TextBlock Text="Apports internes" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding InternalText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
                         <Border Style="{StaticResource Fx.Cell}" ToolTip="{Binding PeakHint}">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFFC233"/><TextBlock Text="Puissance de pointe" Style="{StaticResource Fx.CellLabel}"/></StackPanel>

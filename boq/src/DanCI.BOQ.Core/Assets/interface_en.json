@@ -3619,5 +3619,6 @@
  "Composition de H": "Breakdown of H",
  "Pertes de chaleur de l'enveloppe lue dans la maquette : parois (U × surface), ponts thermiques (ψ × longueurs mesurées), renouvellement d'air (taux × volume des pièces), et apports solaires des fenêtres selon leur orientation. U : votre valeur, sinon celle du type Revit, sinon calculé par DanCI à partir des couches (λ du matériau Revit ou valeur normalisée à vérifier). Méthode simplifiée pour comparer des variantes, pas un justificatif réglementaire.": "Heat losses of the envelope read from the model: elements (U × area), thermal bridges (ψ × measured lengths), air change (rate × room volume), and solar gains of windows by orientation. U: your value, otherwise the Revit type's, otherwise calculated by DanCI from the layers (Revit material λ or standard value to check). Simplified method to compare options, not a regulatory compliance calculation.",
  "Besoin de chaleur / an": "Heating need / year",
- "Besoin de froid / an": "Cooling need / year"
+ "Besoin de froid / an": "Cooling need / year",
+ "Apports internes": "Internal gains"
 }

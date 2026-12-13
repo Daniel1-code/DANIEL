@@ -123,8 +123,18 @@ namespace DanCI.BOQ.UI.ViewModels
         public string NeedLabel => result.Climate.Cooling ? "Besoin de froid / an" : "Besoin de chaleur / an";
         public string NeedText => result.NeedKWh.HasValue ? result.NeedKWh.Value.ToString("#,##0", Fr) + " kWh" : "Climat à saisir";
         public string NeedHint => !result.NeedKWh.HasValue ? YearHint
-            : "Échanges " + result.KWhPerYear.Value.ToString("#,##0", Fr) + " kWh/an " + (result.Climate.Cooling ? "+" : "−") + " apports solaires " + (result.SolarKWh ?? 0m).ToString("#,##0", Fr) +
-              " kWh. Méthode simplifiée (sans apports internes ni inertie)." + (result.KWhPerM2.HasValue ? " Échanges : " + result.KWhPerM2.Value.ToString("#,##0.0", Fr) + " kWh/m².an." : string.Empty);
+            : "Échanges " + result.KWhPerYear.Value.ToString("#,##0", Fr) + " kWh/an " + (result.Climate.Cooling ? "+" : "−") +
+              (result.Utilization.HasValue ? " η " + result.Utilization.Value.ToString("0.00", Fr) + " ×" : string.Empty) +
+              " (apports solaires " + (result.SolarKWh ?? 0m).ToString("#,##0", Fr) + " + internes " + (result.InternalKWh ?? 0m).ToString("#,##0", Fr) + " kWh). " +
+              (result.Climate.Cooling ? string.Empty : result.Utilization.HasValue
+                  ? "η : part des apports utile au chauffage, d'après l'inertie « " + result.Climate.InertiaClass + " » (EN ISO 13790). "
+                  : "Inertie non choisie : tous les apports sont déduits (η = 1). ") +
+              "Méthode simplifiée." + (result.KWhPerM2.HasValue ? " Échanges : " + result.KWhPerM2.Value.ToString("#,##0.0", Fr) + " kWh/m².an." : string.Empty);
+        public string InternalText => result.InternalKWh.HasValue ? result.InternalKWh.Value.ToString("#,##0", Fr) + " kWh" : "—";
+        public string InternalHint => result.InternalKWh.HasValue
+            ? result.Climate.InternalGainsWPerM2.Value.ToString("0.#", Fr) + " W/m² × " + result.FloorAreaM2.Value.ToString("#,##0", Fr) + " m² de pièces × " +
+              result.Climate.SeasonDays.Value.ToString("0", Fr) + " jours × 24 / 1000 (occupants, appareils, éclairage)."
+            : "Non comptés : " + result.InternalMissing + ". Saisissez-les dans la feuille « Climat » du modèle des U.";
         public string SolarText => result.SolarKWh.HasValue ? result.SolarKWh.Value.ToString("#,##0", Fr) + " kWh" : "—";
         public string SolarHint => result.SolarKWh.HasValue
             ? "Surface × g × ombrage × ensoleillement de l'orientation, pour " + result.Solar.Count(x => x.KWh.HasValue) + " fenêtre(s) sur " + result.Solar.Count + "."
@@ -182,7 +192,7 @@ namespace DanCI.BOQ.UI.ViewModels
             foreach (string n in new[] { nameof(Result), nameof(Origin), nameof(Problems), nameof(HasProblems), nameof(HasData), nameof(IsEmpty),
                          nameof(TotalText), nameof(TotalHint), nameof(YearText), nameof(YearHint), nameof(PeakText), nameof(PeakHint),
                          nameof(MeanUText), nameof(MissingText), nameof(MissingHint), nameof(NeedLabel), nameof(NeedText), nameof(NeedHint),
-                         nameof(SolarText), nameof(SolarHint) }) Raise(n);
+                         nameof(SolarText), nameof(SolarHint), nameof(InternalText), nameof(InternalHint) }) Raise(n);
             CommandManager.InvalidateRequerySuggested();
         }
 
