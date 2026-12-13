@@ -4199,6 +4199,13 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Correctif 0.249.3 — Feuilles : échelles qui se tiennent et textes sans cadre
+
+- **Textes du cartouche** : les types de texte DanCI n'ont plus de cadre (« Afficher la bordure » désactivé) ni de marge interne. Le texte se pose exactement où le cartouche le prévoit, sans glisser ni chevaucher la ligne suivante.
+- **Vues qui débordaient ou se chevauchaient** : les niveaux, repères et cotes gardent la même taille sur le papier quelle que soit l'échelle. DanCI mesure maintenant chaque vue **à l'échelle choisie**, puis refait le rangement tant que les tailles changent (3 passes au plus).
+- **Coupes et élévations** : les copies DanCI sont cadrées sur le bâtiment (comme les plans), et les annotations sont rognées juste autour (25 mm à gauche et à droite, 15 mm en haut et en bas, sur papier). La place qu'elles prennent est donc connue d'avance, et l'échelle peut être plus grande. Les vues d'origine ne sont pas touchées.
+- Si deux vues se touchent encore après la pose, un message le signale et propose « Une vue par feuille ».
+
 ### Correctif 0.249.2 — Feuilles : « Curve length is too small for Revit's tolerance »
 
 - Revit refuse les traits de moins de ~0,8 mm.

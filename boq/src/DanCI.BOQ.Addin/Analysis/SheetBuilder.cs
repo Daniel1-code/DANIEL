@@ -66,9 +66,34 @@ namespace DanCI.BOQ.Addin.Analysis
                             input.HeightMm = size.H;
                             inputs.Add(input);
                         }
+                        // 0.249.3 : les annotations (niveaux, reperes, cotes) gardent leur taille sur papier quelle que soit
+                        // l'echelle. Une vue mesuree au 1:100 puis posee au 1:500 deborde donc. On remesure chaque vue A
+                        // L'ECHELLE CHOISIE et on refait le plan jusqu'a ce que les tailles ne bougent plus (3 passes au plus).
+                        SheetPlan plan = SheetPlanner.Plan(inputs, options, taken);
+                        var scaleNotes = new SheetBuildOutcome();
+                        for (int pass = 0; pass < 3; pass++)
+                        {
+                            bool changed = false;
+                            foreach (PlannedSheet ps in plan.Sheets)
+                                foreach (ViewPlacement p in ps.Views)
+                                {
+                                    View view = byKey[p.View.Key];
+                                    SetScale(view, ps.Scale, scaleNotes);
+                                    var size = Measure(doc, probe, view);
+                                    if (!(size.W > 0 && size.H > 0)) continue;
+                                    if (Math.Abs(size.W - p.View.WidthMm) > 0.02 * p.View.WidthMm || Math.Abs(size.H - p.View.HeightMm) > 0.02 * p.View.HeightMm)
+                                    {
+                                        p.View.WidthMm = size.W;
+                                        p.View.HeightMm = size.H;
+                                        changed = true;
+                                    }
+                                }
+                            if (!changed) break;
+                            plan = SheetPlanner.Plan(inputs, options, taken);
+                        }
+                        foreach (string m in scaleNotes.Problems) Note(outcome, m);
                         doc.Delete(probe.Id);
 
-                        SheetPlan plan = SheetPlanner.Plan(inputs, options, taken);
                         outcome.Problems.AddRange(plan.Problems);
                         foreach (PlannedSheet ps in plan.Sheets)
                         {
@@ -80,6 +105,7 @@ namespace DanCI.BOQ.Addin.Analysis
                                 SetScale(view, ps.Scale, outcome);
                                 Viewport.Create(doc, sheet.Id, view.Id, new XYZ(p.CenterXMm * Mm, p.CenterYMm * Mm, 0));
                             }
+                            CheckOverlaps(doc, sheet, outcome);
                             Finish(ctx, sheet, ps.ScaleText, ps.Views.Count + " vue(s)");
                         }
                     }
@@ -138,6 +164,48 @@ namespace DanCI.BOQ.Addin.Analysis
             var r = ((o.MaximumPoint.X - o.MinimumPoint.X) / Mm * scale, (o.MaximumPoint.Y - o.MinimumPoint.Y) / Mm * scale);
             doc.Delete(vp.Id);
             return r;
+        }
+
+        /// <summary>0.249.3 : signale (sans rien casser) une vue qui en chevauche une autre apres pose.</summary>
+        private static void CheckOverlaps(Document doc, ViewSheet sheet, SheetBuildOutcome outcome)
+        {
+            doc.Regenerate();
+            List<Outline> boxes = new FilteredElementCollector(doc, sheet.Id).OfClass(typeof(Viewport)).Cast<Viewport>().Select(v => v.GetBoxOutline()).ToList();
+            double tol = 1 * Mm;
+            for (int i = 0; i < boxes.Count; i++)
+                for (int j = i + 1; j < boxes.Count; j++)
+                {
+                    Outline a = boxes[i], b = boxes[j];
+                    if (a.MinimumPoint.X + tol < b.MaximumPoint.X && b.MinimumPoint.X + tol < a.MaximumPoint.X
+                        && a.MinimumPoint.Y + tol < b.MaximumPoint.Y && b.MinimumPoint.Y + tol < a.MaximumPoint.Y)
+                    {
+                        Note(outcome, sheet.SheetNumber + " : deux vues se touchent encore (annotations très étendues dans le modèle) — essayez « Une vue par feuille ».");
+                        return;
+                    }
+                }
+        }
+
+        /// <summary>
+        /// 0.249.3 : coupe les annotations (niveaux, quadrillages, cotes) juste autour du cadrage de la COPIE DanCI, pour
+        /// que leur encombrement soit connu et petit. La vue d'origine n'est pas touchee.
+        /// </summary>
+        private static void TightAnnotations(View view)
+        {
+            try
+            {
+                if (!view.CropBoxActive) return;
+                ViewCropRegionShapeManager m = view.GetCropRegionShapeManager();
+                if (m == null || !m.CanHaveAnnotationCrop) return;
+                Parameter p = view.get_Parameter(BuiltInParameter.VIEWER_ANNOTATION_CROP_ACTIVE);
+                if (p == null || p.IsReadOnly) return;
+                p.Set(1);
+                // Distances sur papier : de quoi garder les tetes de niveaux et les bulles de quadrillage.
+                m.LeftAnnotationCropOffset = 25 * Mm;
+                m.RightAnnotationCropOffset = 25 * Mm;
+                m.TopAnnotationCropOffset = 15 * Mm;
+                m.BottomAnnotationCropOffset = 15 * Mm;
+            }
+            catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Rognage des annotations de " + view.Name + " : " + ex.Message); }
         }
 
         /// <summary>Cadre, cartouche, logos et vignette 3D d'une feuille, puis compte rendu.</summary>
@@ -456,12 +524,14 @@ namespace DanCI.BOQ.Addin.Analysis
                         copy = doc.GetElement(src.Duplicate(ViewDuplicateOption.WithDetailing)) as View;
                         if (copy == null) continue;
                         copy.Name = Unique(name, names);
-                        if (crop)
-                        {
-                            try { CropToBuilding(doc, copy); }
-                            catch (Autodesk.Revit.Exceptions.ApplicationException ex) { outcome.Problems.Add("« " + copy.Name + " » : cadrage automatique refusé (" + ex.Message + "), cadrage de la vue d'origine gardé."); }
-                        }
                     }
+                    // Copie DanCI (nouvelle ou deja la) : cadree sur le batiment, annotations rognees autour.
+                    if (crop)
+                    {
+                        try { CropToBuilding(doc, copy); }
+                        catch (Autodesk.Revit.Exceptions.ApplicationException ex) { outcome.Problems.Add("« " + copy.Name + " » : cadrage automatique refusé (" + ex.Message + "), cadrage de la vue d'origine gardé."); }
+                    }
+                    TightAnnotations(copy);
                     result.Add((copy, kind, order(src)));
                 }
             }
@@ -473,15 +543,15 @@ namespace DanCI.BOQ.Addin.Analysis
             if (o.Sections)
             {
                 List<View> sections = all.OfType<ViewSection>().Where(v => v.ViewType == ViewType.Section && v.CanBePrinted && !Mine(v)).Cast<View>().ToList();
-                Copies(sections, SheetViewKind.Section, v => 0, false);
+                Copies(sections, SheetViewKind.Section, v => 0, true);
                 bool anyDanciSection = all.OfType<ViewSection>().Any(v => v.ViewType == ViewType.Section && Mine(v));
                 if (sections.Count == 0 && !anyDanciSection && o.CreateSections)
-                    foreach (View s in CreateSections(doc, names, outcome)) result.Add((s, SheetViewKind.Section, 0));
+                    foreach (View s in CreateSections(doc, names, outcome)) { TightAnnotations(s); result.Add((s, SheetViewKind.Section, 0)); }
                 else if (sections.Count == 0 && !anyDanciSection)
                     outcome.Problems.Add("Le projet n'a aucune coupe (cochez « Créer 2 coupes » pour que DanCI les crée).");
             }
             if (o.Elevations)
-                Copies(all.OfType<ViewSection>().Where(v => v.ViewType == ViewType.Elevation && v.CanBePrinted && !Mine(v)), SheetViewKind.Elevation, v => 0, false);
+                Copies(all.OfType<ViewSection>().Where(v => v.ViewType == ViewType.Elevation && v.CanBePrinted && !Mine(v)), SheetViewKind.Elevation, v => 0, true);
             if (o.View3D)
             {
                 View3D v3 = all.OfType<View3D>().FirstOrDefault(v => v.Name == View3DName);
@@ -693,6 +763,10 @@ namespace DanCI.BOQ.Addin.Analysis
                 SetP(type, BuiltInParameter.TEXT_SIZE, sizeMm * Mm);
                 SetP(type, BuiltInParameter.TEXT_STYLE_BOLD, bold ? 1 : 0);
                 SetP(type, BuiltInParameter.TEXT_BACKGROUND, 1);
+                // 0.249.3 : pas de cadre autour du texte, et pas de marge interne (sinon le texte glisse de 2 mm et se chevauche).
+                SetP(type, BuiltInParameter.TEXT_BOX_VISIBILITY, 0);
+                try { SetP(type, BuiltInParameter.LEADER_OFFSET_SHEET, 0.0); }
+                catch (Autodesk.Revit.Exceptions.ApplicationException) { try { SetP(type, BuiltInParameter.LEADER_OFFSET_SHEET, 0.1 * Mm); } catch (Autodesk.Revit.Exceptions.ApplicationException) { } }
                 Color c = ToRevit(hex);
                 SetP(type, BuiltInParameter.LINE_COLOR, c.Red + c.Green * 256 + c.Blue * 65536);
                 SetP(type, BuiltInParameter.TEXT_WIDTH_SCALE, 1.0);
