@@ -11,6 +11,9 @@ namespace DanCI.Structural.Engine.Steel
         public bool CreateBracing { get; set; } = true;
         public bool CreateFootings { get; set; } = true;
 
+        /// <summary>Pieds de poteaux : famille parametrique DanCI generee et posee sous chaque poteau.</summary>
+        public bool CreateColumnBases { get; set; } = true;
+
         /// <summary>Type de semelle isolee a placer (« Famille : Type ») ; null = aucun.</summary>
         public string FootingType { get; set; }
 

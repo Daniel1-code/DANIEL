@@ -12,6 +12,7 @@ using DanCI.Structural.Core.Steel;
 using DanCI.Structural.Documentation.Reports;
 using DanCI.Structural.Engine.Analysis;
 using DanCI.Structural.Engine.Steel;
+using DanCI.Structural.Eurocodes.EC3;
 
 namespace DanCI.Structural.UI.Views
 {
@@ -83,6 +84,8 @@ namespace DanCI.Structural.UI.Views
             Combo(grdSections, "rail", "Lisses de bardage", ipe);
             Combo(grdSections, "post", "Potelets de pignon", sections);
             Text(grdSections, "rod", "Tirants de contreventement (mm)");
+            Combo(grdSections, "anchor", "Classe des tiges d'ancrage", AnchorGrades);
+            Text(grdSections, "fck", "Beton de fondation f_ck (MPa)");
 
             Text(grdLoads, "g", "Couverture et pannes G");
             Text(grdLoads, "sk", "Neige au sol s_k");
@@ -100,6 +103,8 @@ namespace DanCI.Structural.UI.Views
             Text(grdLayout, "colInner", "Maintien interieur poteau (mm, 0 = aucun)");
             Text(grdLayout, "haunch", "Longueur de jarret (% portee)");
         }
+
+        private static readonly string[] AnchorGrades = { "4.6", "5.6", "8.8" };
 
         private void Text(Grid grid, string key, string label) => AddRow(grid, key, label, new TextBox());
 
@@ -140,6 +145,8 @@ namespace DanCI.Structural.UI.Views
             Set("rail", s.SideRailSection);
             Set("post", s.GablePostSection);
             Set("rod", s.BracingRodDiameterMm);
+            ((ComboBox)_fields["anchor"]).SelectedIndex = (int)s.AnchorGrade;
+            Set("fck", s.FoundationConcreteFckMPa);
             Set("g", s.RoofDeadLoadKNm2);
             Set("sk", s.SnowGroundKNm2);
             Set("qp", s.WindPeakPressureKNm2);
@@ -162,6 +169,7 @@ namespace DanCI.Structural.UI.Views
             chkPosts.IsChecked = o.CreateGablePosts;
             chkBracing.IsChecked = o.CreateBracing;
             chkFootings.IsChecked = o.CreateFootings;
+            chkBases.IsChecked = o.CreateColumnBases;
             txtFootingDepth.Text = o.FootingTopDepthMm.ToString("0", Fr);
             if (o.FootingType != null) cmbFooting.SelectedItem = o.FootingType;
             if (cmbFooting.SelectedItem == null && cmbFooting.Items.Count > 0) cmbFooting.SelectedIndex = 0;
@@ -185,6 +193,8 @@ namespace DanCI.Structural.UI.Views
             s.SideRailSection = Choice("rail");
             s.GablePostSection = Choice("post");
             s.BracingRodDiameterMm = Number("rod", "Tirants", errors);
+            s.AnchorGrade = (AnchorBoltGrade)Math.Max(0, ((ComboBox)_fields["anchor"]).SelectedIndex);
+            s.FoundationConcreteFckMPa = Number("fck", "Beton de fondation", errors);
             s.RoofDeadLoadKNm2 = Number("g", "G", errors);
             s.SnowGroundKNm2 = Number("sk", "s_k", errors);
             s.WindPeakPressureKNm2 = Number("qp", "q_p", errors);
@@ -207,6 +217,7 @@ namespace DanCI.Structural.UI.Views
             o.CreateGablePosts = chkPosts.IsChecked == true;
             o.CreateBracing = chkBracing.IsChecked == true;
             o.CreateFootings = chkFootings.IsChecked == true && cmbFooting.SelectedItem != null;
+            o.CreateColumnBases = chkBases.IsChecked == true;
             o.FootingType = cmbFooting.SelectedItem as string;
             o.FootingTopDepthMm = ParseNumber(txtFootingDepth.Text, "Arase des semelles", errors);
 
@@ -278,12 +289,15 @@ namespace DanCI.Structural.UI.Views
             AddRows(rows, "Poteaux", Result.Columns.Checks);
             AddRows(rows, "Traverses", Result.Rafters.Checks);
             AddRows(rows, "Pannes", Result.Purlins.Checks);
+            if (Result.ColumnBase != null) AddRows(rows, "Pied de poteau", Result.ColumnBase.Checks);
             grdChecks.ItemsSource = rows;
 
             var sb = new StringBuilder();
             sb.AppendLine(string.Format(Fr, "Poteaux {0} : taux {1:N2}", Result.Columns.Section, Result.Columns.MaxUtilization));
             sb.AppendLine(string.Format(Fr, "Traverses {0} : taux {1:N2}", Result.Rafters.Section, Result.Rafters.MaxUtilization));
             sb.AppendLine(string.Format(Fr, "Pannes {0} : taux {1:N2}", Result.Purlins.Section, Result.Purlins.MaxUtilization));
+            if (Result.ColumnBase != null)
+                sb.AppendLine("Pied : " + Result.ColumnBase.Geometry.Description);
             sb.AppendLine(string.Format(Fr, "alpha_cr = {0:N1}", Result.AlphaCr));
             sb.AppendLine(string.Format(Fr, "Acier portiques + pannes : {0:N0} kg ({1:N1} kg/m2)",
                 Result.SteelMassKg, Result.SteelMassKg / (Settings.SpanMm * Settings.LengthMm / 1e6)));
@@ -329,6 +343,7 @@ namespace DanCI.Structural.UI.Views
             if (!string.IsNullOrEmpty(c.Equation)) sb.AppendLine(c.Equation);
             if (!string.IsNullOrEmpty(c.GoverningCombination)) sb.AppendLine("Combinaison : " + c.GoverningCombination);
             if (!string.IsNullOrEmpty(c.Comment)) sb.AppendLine(c.Comment);
+            foreach (var input in c.Inputs) sb.AppendLine("  " + input.Key + " = " + input.Value);
             txtDetail.Text = sb.ToString();
         }
 

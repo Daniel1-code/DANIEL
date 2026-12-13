@@ -60,6 +60,16 @@ namespace DanCI.Structural.Revit.Steel
         /// <summary>A appeler dans une transaction ouverte.</summary>
         public HangarBuildOutcome Write(HangarDesignResult result, HangarGenerationOptions options)
         {
+            return Write(result, options, null);
+        }
+
+        /// <summary>
+        /// A appeler dans une transaction ouverte. <paramref name="columnBase"/> : type de la
+        /// famille de pied de poteau, genere au prealable HORS transaction par
+        /// <see cref="ColumnBaseFamilyBuilder.Ensure"/> ; null = pas de pieds.
+        /// </summary>
+        public HangarBuildOutcome Write(HangarDesignResult result, HangarGenerationOptions options, FamilySymbol columnBase)
+        {
             HangarSettings s = result.Settings;
             HangarLayout layout = result.Layout;
             SteelSection rafter = SectionCatalog.Get(s.RafterSection);
@@ -95,6 +105,7 @@ namespace DanCI.Structural.Revit.Steel
             }
 
             if (options.CreateFootings && !string.IsNullOrEmpty(options.FootingType)) WriteFootings(layout, options);
+            if (columnBase != null) WriteColumnBases(layout, columnBase);
 
             if (_types.MissingColumns.Count > 0)
             {
@@ -279,6 +290,33 @@ namespace DanCI.Structural.Revit.Steel
             catch (Exception ex)
             {
                 _outcome.Messages.Add("File « " + name + " » non creee : " + ex.Message);
+            }
+        }
+
+        // ------------------------------------------------------- pieds de poteaux
+
+        /// <summary>
+        /// Pose la famille de pied de poteau sous chaque poteau de portique. L'axe X local de la
+        /// famille (hauteur du profile) est tourne selon Y, plan des portiques.
+        /// </summary>
+        private void WriteColumnBases(HangarLayout layout, FamilySymbol symbol)
+        {
+            if (!symbol.IsActive) symbol.Activate();
+            foreach (HangarMember m in layout.OfRole(HangarMemberRole.Column))
+            {
+                try
+                {
+                    XYZ at = ToXyz(m.Start);
+                    FamilyInstance fi = _doc.Create.NewFamilyInstance(at, symbol, _level, StructuralType.NonStructural);
+                    ElementTransformUtils.RotateElement(_doc, fi.Id, Line.CreateBound(at, at + XYZ.BasisZ), Math.PI / 2);
+                    SetString(fi, BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS, CommentPrefix + " - Pied de poteau");
+                    _outcome.Created.Add(fi.Id);
+                    _outcome.Count("Pied de poteau");
+                }
+                catch (Exception ex)
+                {
+                    _outcome.Messages.Add("Pied de poteau non pose : " + ex.Message);
+                }
             }
         }
 

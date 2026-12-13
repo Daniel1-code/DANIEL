@@ -56,6 +56,7 @@ namespace DanCI.Structural.Engine.Steel
             var cases = BuildLoadCases(s, frame, column, rafter);
             DesignFrame(s, steel, column, rafter, frame, cases, layout, p, result);
             DesignPurlins(s, steel, purlin, layout, p, result);
+            DesignColumnBase(s, column, p, result);
 
             int frames = s.BayCount + 1;
             result.SteelMassKg = frames * (2 * s.EavesHeightMm * column.MassKgPerM + 2 * s.RafterLengthMm * rafter.MassKgPerM) / 1000.0
@@ -328,6 +329,24 @@ namespace DanCI.Structural.Engine.Steel
                 Description = "Deplacement horizontal en tete de poteau",
                 GoverningCombination = "ELS caracteristique W"
             }.Verify(Quantity.Length(sway), Quantity.Length(s.EavesHeightMm / s.SwayLimit)));
+        }
+
+        /// <summary>
+        /// Pied de poteau sous les reactions ELU des deux pieds : articule (tiges entre les
+        /// semelles) ou encastre (tiges a l'exterieur), proportions et diametres choisis par
+        /// ColumnBaseDesign.Size.
+        /// </summary>
+        private static void DesignColumnBase(HangarSettings s, SteelSection column, Ec3Parameters p, HangarDesignResult result)
+        {
+            var actions = result.BaseReactions.Where(b => b.IsDesign).Select(b => new ColumnBaseAction
+            {
+                Combination = b.Case + " (" + b.Base.ToLowerInvariant() + ")",
+                CompressionKN = b.VerticalKN,
+                ShearKN = b.HorizontalKN,
+                MomentKNm = b.MomentKNm
+            }).ToList();
+            var layout = s.BaseKind == SupportKind.Fixed ? AnchorLayout.OutsideFlanges : AnchorLayout.InsideFlanges;
+            result.ColumnBase = ColumnBaseDesign.Size(column, s.Grade, layout, s.AnchorGrade, s.FoundationConcreteFckMPa, actions, p);
         }
 
         private static SectionForces Scale(SectionForces sf, double k)

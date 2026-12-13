@@ -31,7 +31,7 @@ le calcul manuel et le moteur est expliqué.
 | `GRADE-` | Longrines |
 | `STAIR-` | Escaliers |
 | `BBS-` | Faconnage et carnet de ferraillage |
-| `STEEL-` | Charpente métallique (EN 1993-1-1) |
+| `STEEL-` | Charpente métallique (EN 1993-1-1, EN 1993-1-8) |
 
 ## État
 
@@ -67,6 +67,7 @@ le calcul manuel et le moteur est expliqué.
 | DASH-03 | Synthèse | Le mode batch et les couleurs dans Revit : ce que le classement refuse de deviner | 16 |
 | STEEL-01 | Profilé IPE 300 S235 : caractéristiques, flambement, déversement | ✅ Validé |
 | STEEL-02 | Hangar 20 × 30 m : réactions, poussée, dimensionnement | ✅ Validé |
+| STEEL-03 | Pieds de poteaux EN 1993-1-8 : articulé IPE 450, encastré HEA 260 | ✅ Validé |
 
 Toutes les fiches sont adossées à des tests automatisés exécutés par la CI : si le moteur
 s'écarte d'un calcul manuel, le build casse.

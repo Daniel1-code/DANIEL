@@ -51,6 +51,22 @@ namespace DanCI.Structural.App.Commands
                 origin = new XYZ(picked.X, picked.Y, level.Elevation);
             }
 
+            // La famille du pied de poteau se genere et se charge HORS transaction.
+            FamilySymbol columnBase = null;
+            string baseMessage = null;
+            if (window.Options.CreateColumnBases && window.Result.ColumnBase != null)
+            {
+                try
+                {
+                    columnBase = ColumnBaseFamilyBuilder.Ensure(document, window.Result.ColumnBase, out baseMessage);
+                }
+                catch (Exception ex)
+                {
+                    DanCI.Structural.App.Diagnostics.ErrorLog.Write("Famille du pied de poteau", ex);
+                    baseMessage = "Famille du pied de poteau non generee : " + ex.Message;
+                }
+            }
+
             HangarBuildOutcome outcome;
             using (var transaction = new Transaction(document, "DanCI - Hangar metallique"))
             {
@@ -61,7 +77,8 @@ namespace DanCI.Structural.App.Commands
                 transaction.SetFailureHandlingOptions(options);
 
                 var writer = new HangarWriter(document, new SteelTypeResolver(document), level, origin);
-                outcome = writer.Write(window.Result, window.Options);
+                outcome = writer.Write(window.Result, window.Options, columnBase);
+                if (baseMessage != null) outcome.Messages.Add(baseMessage);
 
                 if (outcome.Created.Count == 0) transaction.RollBack();
                 else transaction.Commit();
@@ -103,8 +120,8 @@ namespace DanCI.Structural.App.Commands
             }
             sb.AppendLine();
             sb.AppendLine(result.IsValid
-                ? "Toutes les verifications EN 1993-1-1 sont satisfaites."
-                : "ATTENTION : certaines verifications EN 1993-1-1 ne sont pas satisfaites (voir la note de calcul).");
+                ? "Toutes les verifications EN 1993-1-1 et EN 1993-1-8 sont satisfaites."
+                : "ATTENTION : certaines verifications EN 1993-1-1 / 1-8 ne sont pas satisfaites (voir la note de calcul).");
             sb.AppendLine("Semelles : lancer le module Footing avec les actions en pied de poteau de la note.");
 
             var dialog = new TaskDialog(ProductInfo.Name)

@@ -42,6 +42,12 @@ namespace DanCI.Structural.Engine.Steel
         /// <summary>Diametre des tirants de contreventement en croix de Saint-Andre (mm).</summary>
         public double BracingRodDiameterMm { get; set; } = 20;
 
+        /// <summary>Classe des tiges d'ancrage des pieds de poteaux.</summary>
+        public DanCI.Structural.Eurocodes.EC3.AnchorBoltGrade AnchorGrade { get; set; } = DanCI.Structural.Eurocodes.EC3.AnchorBoltGrade.Grade4_6;
+
+        /// <summary>Resistance du beton de fondation f_ck (MPa).</summary>
+        public double FoundationConcreteFckMPa { get; set; } = 25;
+
         // --- Disposition ---
 
         /// <summary>Longueur de jarret rapportee a la portee (0,10 = 10 %).</summary>
@@ -123,6 +129,7 @@ namespace DanCI.Structural.Engine.Steel
             if (EavesHeightMm < 2500 || EavesHeightMm > 20000) return "Hauteur des poteaux hors du domaine traite (2,5 a 20 m).";
             if (RoofPitchDeg < 3 || RoofPitchDeg > 30) return "Pente hors du domaine traite (3 a 30 degres).";
             if (PurlinSpacingMaxMm < 600) return "Espacement des pannes trop faible.";
+            if (FoundationConcreteFckMPa < 20 || FoundationConcreteFckMPa > 50) return "Beton de fondation hors du domaine traite (C20 a C50).";
             foreach (string name in new[] { ColumnSection, RafterSection, PurlinSection, SideRailSection, GablePostSection, EavesBeamSection })
             {
                 if (SectionCatalog.Find(name) == null) return "Profile inconnu du catalogue : " + name;

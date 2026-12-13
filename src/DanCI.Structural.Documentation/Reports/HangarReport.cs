@@ -75,6 +75,26 @@ namespace DanCI.Structural.Documentation.Reports
             sb.AppendLine("  les tiges d'ancrage doivent reprendre le soulevement de la combinaison ELU 5.");
             sb.AppendLine();
 
+            if (r.ColumnBase != null)
+            {
+                var cb = r.ColumnBase;
+                var g = cb.Geometry;
+                sb.AppendLine(string.Format(fr, "{0}. PIED DE POTEAU {1} - EN 1993-1-8 (taux maximal {2:N2})", section++,
+                    s.BaseKind == Engine.Analysis.SupportKind.Fixed ? "ENCASTRE" : "ARTICULE", cb.MaxUtilization));
+                sb.AppendLine("  " + g.Description);
+                sb.AppendLine(string.Format(fr, "  Tiges : entraxe {0:N0} mm{1}, scellement {2:N0} mm dans un beton C{3:0}",
+                    g.AnchorGaugeMm,
+                    g.Layout == Eurocodes.EC3.AnchorLayout.OutsideFlanges
+                        ? string.Format(fr, ", a {0:N0} mm de la face des semelles", g.AnchorOffsetMm)
+                        : g.RowsPerSide == 2 ? string.Format(fr, " x {0:N0} mm", g.AnchorPitchMm) : " de part et d'autre de l'ame",
+                    cb.AnchorEmbedmentMm, g.ConcreteFckMPa));
+                sb.AppendLine(string.Format(fr, "  N_j,Rd = {0:N0} kN ; soulevement {1:N1} kN ; F_t,Rd = {2:N1} kN par tige ; n F_vb,Rd = {3:N1} kN",
+                    cb.CompressionResistanceKN, cb.UpliftResistanceKN, cb.AnchorTensionResistanceKN, cb.AnchorShearResistanceKN));
+                foreach (string note in cb.Notes) sb.AppendLine("  " + note);
+                foreach (CheckResult c in cb.Checks) sb.Append(CalculationReport.FormatCheck(c));
+                sb.AppendLine();
+            }
+
             sb.AppendLine(section++ + ". BARRES A MODELISER");
             foreach (var g in r.Layout.Members.GroupBy(m => new { m.Role, m.Section }))
             {
@@ -85,7 +105,8 @@ namespace DanCI.Structural.Documentation.Reports
 
             sb.AppendLine(section + ". HYPOTHESES ET LIMITES");
             foreach (string note in r.Notes) sb.AppendLine("  - " + note);
-            sb.AppendLine("  - Assemblages (pieds de poteaux, jarrets, faitage, echantignolles) : a verifier selon l'EN 1993-1-8.");
+            sb.AppendLine("  - Assemblages jarret, faitage et echantignolles : a verifier selon l'EN 1993-1-8 (le pied de poteau est calcule ci-dessus).");
+            sb.AppendLine("  - Beton de fondation : cone d'arrachement des tiges (EN 1992-4) et ferraillage de la semelle a verifier.");
             sb.AppendLine();
             sb.AppendLine("Conclusion : " + (r.IsValid
                 ? "toutes les verifications sont satisfaites."

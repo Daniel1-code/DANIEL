@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using DanCI.Structural.Core.Results;
+using DanCI.Structural.Eurocodes.EC3;
 
 namespace DanCI.Structural.Engine.Steel
 {
@@ -56,6 +57,9 @@ namespace DanCI.Structural.Engine.Steel
 
         public List<BaseReaction> BaseReactions { get; } = new List<BaseReaction>();
 
+        /// <summary>Pied de poteau dimensionne (EN 1993-1-8) sous les reactions ELU.</summary>
+        public ColumnBaseResult ColumnBase { get; set; }
+
         /// <summary>Plus petit facteur d'amplification critique alpha_cr parmi les combinaisons ELU.</summary>
         public double AlphaCr { get; set; }
 
@@ -63,7 +67,8 @@ namespace DanCI.Structural.Engine.Steel
         public List<string> Notes { get; } = new List<string>();
 
         public IEnumerable<CheckResult> AllChecks =>
-            FrameChecks.Concat(Columns.Checks).Concat(Rafters.Checks).Concat(Purlins.Checks);
+            FrameChecks.Concat(Columns.Checks).Concat(Rafters.Checks).Concat(Purlins.Checks)
+                       .Concat(ColumnBase?.Checks ?? Enumerable.Empty<CheckResult>());
 
         public bool IsValid => AllChecks.All(c => c.Status != CheckStatus.Fail);
 

@@ -33,7 +33,7 @@ SÉLECTION  →  GÉOMÉTRIE  →  MATÉRIAUX  →  EFFORTS  →  COMBINAISONS
 | **DanCI Stair Design** — escaliers droits | ✅ Disponible |
 | **Carnet de ferraillage** — façonnage EC2 §8.3, repérage par forme | ✅ Disponible |
 | **DanCI Steel Hangar** — hangar à portiques, EN 1993-1-1 + AN France | 🧪 Nouveau (à valider dans Revit) |
-| Assemblages métalliques EN 1993-1-8, familles paramétriques | Phase acier 2 |
+| Assemblages métalliques EN 1993-1-8 — **pied de poteau fait** ; jarret, faîtage, échantignolles | Phase acier 2 — en cours |
 | Fermes treillis, ossature bois EC5 | Phase acier 3 |
 | Plans automatiques, nomenclature Revit | Phase 9 — en cours |
 | Notes de calcul complètes, dashboard | Phase 10 |
@@ -488,16 +488,28 @@ encastrés, profilés, charges) ; le module le calcule, l'optimise et le génèr
 - **Pannes** en flexion déviée simplifiée, gravité et soulèvement (semelle inférieure
   comprimée, déversement), flèche L/200.
 - **Optimiseur** : profilé le plus léger qui passe toutes les vérifications.
+- **Pied de poteau** (EN 1993-1-8) articulé ou encastré : béton et calage en compression
+  (f_jd, aire efficace), platine en flexion et tiges tendues par tronçons en T (avec ou sans
+  effet de levier), flexion composée par le tableau 6.7, glissement (frottement et tiges),
+  cordons de soudure, scellement des tiges (EN 1992-1-1 8.4). Diamètre, classe et épaisseur
+  choisis automatiquement.
 
 ### Ce qui est généré dans Revit
 
 Quadrillage, poteaux, traverses, pannes, sablières, lisses de bardage, potelets de pignon,
-croix de Saint-André en long-pan et en toiture, semelles isolées. Les familles de profilés
+croix de Saint-André en long-pan et en toiture, semelles isolées, et **pieds de poteaux**.
+
+Le pied de poteau est une **famille paramétrique générée par DanCI** (`DanCI_PiedDePoteau_…`,
+catégorie Connexions structurelles) : platine, tiges et plaquettes. L'épaisseur, le calage,
+le scellement et le dépassement des tiges sont des paramètres de type qui pilotent la
+géométrie ; la configuration calculée (platine, tiges, soudure, taux) est portée par des
+paramètres texte, utilisables en étiquettes et en nomenclatures. Une famille par
+configuration : ce qui est dessiné est toujours ce qui a été vérifié. Les familles de profilés
 doivent être chargées dans le projet : le module dit lesquelles manquent.
 
-**Pas encore couvert** : assemblages (pied de poteau, jarret, faîtage, échantignolles)
-selon l'EN 1993-1-8, dimensionnement des contreventements, vent sur pignon, effet des
-jarrets sur la raideur. Fiches de validation STEEL-01 et STEEL-02.
+**Pas encore couvert** : assemblages jarret, faîtage et échantignolles (EN 1993-1-8),
+cône de béton des tiges (EN 1992-4), dimensionnement des contreventements, vent sur pignon, effet des
+jarrets sur la raideur. Fiches de validation STEEL-01 à STEEL-03.
 
 ---
 

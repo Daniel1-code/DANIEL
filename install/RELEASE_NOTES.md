@@ -207,11 +207,15 @@ dans `docs/ARCHITECTURE-V3.md`.
   verification de la sensibilite au second ordre (alpha_cr).
 - **Catalogue IPE, HEA, HEB** dont les caracteristiques sont recalculees et testees contre
   les tables publiees.
-- **Deux fiches de validation** (STEEL-01, STEEL-02) : un profile IPE 300 et un hangar
+- **Pied de poteau EN 1993-1-8**, articule ou encastre, dimensionne automatiquement
+  (platine, tiges, soudures, scellement) et pose dans Revit sous forme d'une **famille
+  parametrique generee par DanCI** : epaisseurs et longueurs pilotees par parametres,
+  caracteristiques calculees lisibles en nomenclature.
+- **Trois fiches de validation** (STEEL-01 a STEEL-03) : un profile IPE 300 et un hangar
   20 x 30 m confrontes a des calculs manuels independants.
 - **A savoir** : la pose dans Revit (orientation des profiles, rotation des pannes) n'a pas
-  encore ete eprouvee sur un projet reel ; controlez la premiere generation. Les assemblages
-  ne sont pas encore calcules.
+  encore ete eprouvee sur un projet reel ; controlez la premiere generation. Les jarrets,
+  faitages et echantignolles ne sont pas encore calcules.
 
 ## Revit 2026 et Revit 2027, fiabilite de l'application (3.17.0)
 

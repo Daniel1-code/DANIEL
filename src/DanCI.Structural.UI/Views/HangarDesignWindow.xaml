@@ -87,6 +87,7 @@
                         <CheckBox x:Name="chkRails" Content="Lisses de bardage"/>
                         <CheckBox x:Name="chkPosts" Content="Potelets de pignon"/>
                         <CheckBox x:Name="chkBracing" Content="Contreventements (croix de Saint-Andre)"/>
+                        <CheckBox x:Name="chkBases" Content="Pieds de poteaux (famille DanCI generee : platine et tiges)"/>
                         <CheckBox x:Name="chkFootings" Content="Semelles isolees sous les poteaux"/>
                         <Grid IsEnabled="{Binding IsChecked, ElementName=chkFootings}">
                             <Grid.ColumnDefinitions>
