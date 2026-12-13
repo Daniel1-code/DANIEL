@@ -45,7 +45,7 @@ namespace DanCI.BOQ.Core.Carbon
     /// </summary>
     public static class CarbonLegend
     {
-        public const double SwatchWidth = 12, SwatchHeight = 5, Row = 7, BarMax = 70, LabelWidth = 50;
+        public const double SwatchWidth = 12, SwatchHeight = 5, Row = 7, BarMax = 70, LabelWidth = 62;
         public const int MaxBars = 8;
         public const string OtherLabel = "Autres";
         public const string BarColor = "#2F7FC1";
@@ -60,7 +60,8 @@ namespace DanCI.BOQ.Core.Carbon
             double y = 0;
             d.Texts.Add(new LegendText { X = 0, Y = y, Text = "Bilan carbone", Style = LegendTextStyle.Title });
             y += 9;
-            if (!string.IsNullOrWhiteSpace(projectTitle))
+            // Valeur par defaut de Revit (« Nom du projet ») : rien a afficher.
+            if (!string.IsNullOrWhiteSpace(projectTitle) && !IsRevitPlaceholder(projectTitle))
             {
                 d.Texts.Add(new LegendText { X = 0, Y = y, Text = projectTitle.Trim(), Style = LegendTextStyle.Body });
                 y += 5;
@@ -131,10 +132,32 @@ namespace DanCI.BOQ.Core.Carbon
             return kept;
         }
 
+        /// <summary>Echelles courantes (1:n) proposees pour la vue 3D sur la feuille.</summary>
+        public static readonly int[] Scales = { 1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500, 750, 1000, 1250, 1500, 2000, 2500, 5000, 10000 };
+
+        /// <summary>
+        /// 0.241.0 : echelle de la vue 3D pour qu'elle tienne dans la place laissee par la legende sur la feuille.
+        /// <paramref name="width"/>/<paramref name="height"/> = taille de la vue sur la feuille a l'echelle <paramref name="scale"/>.
+        /// Renvoie la plus petite echelle courante qui tient (la vue la plus grande possible).
+        /// </summary>
+        public static int FitScale(double width, double height, int scale, double availableWidth, double availableHeight)
+        {
+            if (width <= 0 || height <= 0 || scale <= 0 || availableWidth <= 0 || availableHeight <= 0) return scale;
+            double needed = scale * Math.Max(width / availableWidth, height / availableHeight);
+            foreach (int s in Scales) if (s >= needed - 1e-9) return s;
+            return (int)Math.Ceiling(needed);
+        }
+
         /// <summary>Masse en t (≥ 1 t) ou en kg.</summary>
         public static string Tonnes(decimal kg) =>
             Math.Abs(kg) >= 1000m ? (kg / 1000m).ToString("#,##0.0", Fr) + " t" : kg.ToString("#,##0", Fr) + " kg";
 
-        private static string Short(string s) => s.Length <= 30 ? s : s.Substring(0, 29) + "…";
+        private static string Short(string s) => s.Length <= 34 ? s : s.Substring(0, 33) + "…";
+
+        public static bool IsRevitPlaceholder(string title)
+        {
+            string t = title.Trim();
+            return string.Equals(t, "Nom du projet", StringComparison.OrdinalIgnoreCase) || string.Equals(t, "Project Name", StringComparison.OrdinalIgnoreCase);
+        }
     }
 }

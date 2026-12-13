@@ -4199,6 +4199,14 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.241.0 — La 3D carbone et sa légende sur la même feuille
+
+- **3D colorée + légende** place maintenant la vue 3D « DanCI — Bilan carbone » **et** la légende « DanCI — Légende bilan carbone » sur **une seule feuille « DanCI-CO2 — Bilan carbone »**, qui s'ouvre directement : légende en haut à droite, 3D à gauche, à une échelle courante choisie pour tenir dans la place restante.
+- Cartouche : le premier du projet (un A3 de préférence) ; sans cartouche, la feuille est prévue en A3 paysage. Les fenêtres peuvent être déplacées à la main ensuite.
+- Relancer met à jour la même feuille. Si l'une des deux vues est déjà posée sur une autre feuille, elle y reste (Revit n'autorise qu'une feuille par vue) et le message le dit. Si Revit refuse la feuille, les deux vues s'affichent côte à côte comme en 0.240.0.
+- Retouches vues sur la capture Revit : textes de la légende en noir (blancs sur le fond sombre), noms de lots plus longs avant d'être coupés, « Nom du projet » (valeur par défaut de Revit) remplacé par le nom du fichier.
+- Cela modifie le modèle (deux vues, une feuille) : confirmation demandée, une seule annulation (Ctrl+Z). Les éléments ne sont pas touchés.
+
 ### Nouveautés 0.240.0 — Légende et diagramme du bilan carbone dans Revit
 
 - Page **Bilan carbone** > **3D colorée + légende** : en plus de la vue 3D « DanCI — Bilan carbone », DanCI dessine la vue **« DanCI — Légende bilan carbone »**, dans le style de la légende de couleurs des pièces :

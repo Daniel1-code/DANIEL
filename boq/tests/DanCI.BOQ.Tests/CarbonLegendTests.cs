@@ -93,6 +93,23 @@ namespace DanCI.BOQ.Tests
             if (!string.IsNullOrEmpty(path)) System.IO.File.WriteAllText(path, sb.ToString());
         }
 
+        [Theory]
+        [InlineData(400, 300, 100, 200, 250, 200)]   // trop grande : 1:200
+        [InlineData(100, 50, 100, 220, 250, 50)]     // trop petite : agrandie a 1:50
+        [InlineData(220, 100, 100, 220, 250, 100)]   // tient juste : inchangee
+        [InlineData(10, 10, 100, 0, 250, 100)]       // pas de place : inchangee
+        public void Echelle_de_la_3D_sur_la_feuille(double w, double h, int scale, double availW, double availH, int expected)
+        {
+            Assert.Equal(expected, CarbonLegend.FitScale(w, h, scale, availW, availH));
+        }
+
+        [Fact]
+        public void Nom_de_projet_par_defaut_de_Revit_non_affiche()
+        {
+            CarbonLegendDrawing d = CarbonLegend.Build(Carbon(2), Coloring(), "Nom du projet");
+            Assert.DoesNotContain(d.Texts, t => t.Text == "Nom du projet");
+        }
+
         [Fact]
         public void Masses_en_kg_ou_en_tonnes()
         {

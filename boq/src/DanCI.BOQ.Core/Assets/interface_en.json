@@ -3554,5 +3554,13 @@
  "(à glisser sur une feuille si besoin).": "(drag it onto a sheet if needed).",
  "Légende non dessinée : ": "Legend not drawn: ",
  "Crée ou met à jour la vue 3D « DanCI — Bilan carbone » : du vert (peu émetteur) au rouge (très émetteur), violet = sans facteur. À côté, la légende des couleurs et le diagramme par lot et par niveau, comme la légende des pièces. Modifie le modèle (deux vues) : confirmation demandée, annulable.": "Creates or updates the 3D view « DanCI — Bilan carbone »: from green (low emissions) to red (high emissions), purple = no factor. Next to it, the colour legend and the chart by trade and by level, like the room colour legend. Changes the model (two views): confirmation asked, can be undone.",
- "3D colorée + légende": "Coloured 3D + legend"
+ "3D colorée + légende": "Coloured 3D + legend",
+ "Crée ou met à jour la vue 3D « DanCI — Bilan carbone » : du vert (peu émetteur) au rouge (très émetteur), violet = sans facteur. Avec la légende des couleurs et le diagramme par lot et par niveau, comme la légende des pièces, sur la même feuille que la 3D. Modifie le modèle (deux vues et une feuille) : confirmation demandée, annulable.": "Creates or updates the 3D view « DanCI — Bilan carbone »: from green (low emissions) to red (high emissions), purple = no factor. With the colour legend and the chart by trade and by level, like the room colour legend, on the same sheet as the 3D. Changes the model (two views and one sheet): confirmation asked, can be undone.",
+ "avec l'échelle des couleurs et le diagramme par lot et par niveau, placées toutes les deux sur la feuille": "with the colour scale and the chart by trade and by level, both placed on the sheet",
+ "La 3D et sa légende sont sur la feuille": "The 3D view and its legend are on the sheet",
+ "Feuille non créée (": "Sheet not created (",
+ ") : la 3D et la légende": "): the 3D view and the legend",
+ "sont affichées côte à côte.": "are shown side by side.",
+ "la légende est déjà placée sur une autre feuille": "the legend is already placed on another sheet",
+ "la vue 3D est déjà placée sur une autre feuille": "the 3D view is already placed on another sheet"
 }

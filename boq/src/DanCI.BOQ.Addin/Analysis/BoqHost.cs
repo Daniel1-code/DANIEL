@@ -1922,7 +1922,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 MainInstruction = "Créer ou mettre à jour la vue « " + ModelColorizer.CarbonViewName + " » ?",
                 MainContent = "Cette action MODIFIE le modèle : elle crée (ou réutilise) une vue 3D et y applique des couleurs par élément " +
                               "(vert = peu émetteur, rouge = très émetteur, violet = sans facteur), et une vue de dessin « " + CarbonLegendView.ViewName + " » " +
-                              "avec l'échelle des couleurs et le diagramme par lot et par niveau, affichée à côté de la vue 3D. Les éléments eux-mêmes ne sont pas modifiés. " +
+                              "avec l'échelle des couleurs et le diagramme par lot et par niveau, placées toutes les deux sur la feuille « " + CarbonLegendView.SheetNumber + " — " + CarbonLegendView.SheetName + " ». Les éléments eux-mêmes ne sont pas modifiés. " +
                               "Une seule annulation (Ctrl+Z) défait l'ensemble.",
                 CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
                 DefaultButton = TaskDialogResult.Yes
@@ -1945,8 +1945,9 @@ namespace DanCI.BOQ.Addin.Analysis
             string problem = null;
             try
             {
-                DanCI.BOQ.Core.Carbon.CarbonLegendDrawing drawing = DanCI.BOQ.Core.Carbon.CarbonLegend.Build(lastCarbon, c,
-                    window?.ViewModel.ProjectIdentity?.Name ?? last?.DocumentTitle);
+                string title = window?.ViewModel.ProjectIdentity?.Name;
+                if (string.IsNullOrWhiteSpace(title) || DanCI.BOQ.Core.Carbon.CarbonLegend.IsRevitPlaceholder(title)) title = last?.DocumentTitle;
+                DanCI.BOQ.Core.Carbon.CarbonLegendDrawing drawing = DanCI.BOQ.Core.Carbon.CarbonLegend.Build(lastCarbon, c, title);
                 legendView = CarbonLegendView.Draw(uidoc.Document, drawing, out problem);
             }
             catch (Exception ex) when (ex is Autodesk.Revit.Exceptions.ApplicationException || ex is InvalidOperationException || ex is ArgumentException)
@@ -1956,8 +1957,29 @@ namespace DanCI.BOQ.Addin.Analysis
             }
             if (legendView != null)
             {
-                CarbonLegendView.ShowSideBySide(app, view3d, legendView);
-                SetStatus(status + " Légende et diagramme : vue « " + CarbonLegendView.ViewName + " » (à glisser sur une feuille si besoin).");
+                // 0.241.0 : 3D et legende sur la meme feuille ; si Revit refuse, cote a cote comme en 0.240.0.
+                ViewSheet sheet = null;
+                string sheetNote = null;
+                try
+                {
+                    sheet = CarbonLegendView.PlaceOnSheet(uidoc.Document, view3d, legendView, out sheetNote);
+                }
+                catch (Exception ex) when (ex is Autodesk.Revit.Exceptions.ApplicationException || ex is InvalidOperationException || ex is ArgumentException)
+                {
+                    BoqLog.Warn("Feuille du bilan carbone : " + ex);
+                    sheetNote = ex.Message;
+                }
+                if (sheet != null)
+                {
+                    CarbonLegendView.ShowSheet(app, sheet);
+                    SetStatus(status + " La 3D et sa légende sont sur la feuille « " + CarbonLegendView.SheetNumber + " — " + CarbonLegendView.SheetName + " »" +
+                              (sheetNote != null ? " (" + sheetNote + ")" : string.Empty) + ".");
+                }
+                else
+                {
+                    CarbonLegendView.ShowSideBySide(app, view3d, legendView);
+                    SetStatus(status + " Feuille non créée (" + sheetNote + ") : la 3D et la légende « " + CarbonLegendView.ViewName + " » sont affichées côte à côte.");
+                }
             }
             else
             {
