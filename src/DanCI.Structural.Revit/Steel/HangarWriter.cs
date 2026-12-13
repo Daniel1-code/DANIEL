@@ -132,18 +132,19 @@ namespace DanCI.Structural.Revit.Steel
 
             if (_types.MissingColumns.Count > 0)
             {
-                _outcome.Messages.Add("Types de POTEAUX introuvables (categorie Poteaux porteurs) : " +
+                _outcome.Messages.Add("Types de POTEAUX introuvables dans le projet et dans la bibliotheque Revit (categorie Poteaux porteurs) : " +
                                       string.Join(", ", _types.MissingColumns) + ".");
             }
             if (_types.MissingFraming.Count > 0)
             {
-                _outcome.Messages.Add("Types d'OSSATURE introuvables (categorie Ossature) : " +
+                _outcome.Messages.Add("Types d'OSSATURE introuvables dans le projet et dans la bibliotheque Revit (categorie Ossature) : " +
                                       string.Join(", ", _types.MissingFraming) + ".");
             }
             if (_types.MissingColumns.Count + _types.MissingFraming.Count > 0)
             {
                 _outcome.Messages.Add("Charger les familles de profiles (Inserer > Charger la famille > Ossature " +
-                                      "et Poteaux porteurs > Acier) avec les types manquants, puis relancer : " +
+                                      "et Poteaux porteurs > Acier ; ronds : une famille d'ossature a section circulaire " +
+                                      "dont le type s'appelle par exemple « Rond 20 » ou « RD20 ») avec les types manquants, puis relancer : " +
                                       "les barres deja creees peuvent etre supprimees en filtrant sur le commentaire « " +
                                       CommentPrefix + " ».");
             }

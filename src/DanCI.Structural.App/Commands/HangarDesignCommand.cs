@@ -51,6 +51,30 @@ namespace DanCI.Structural.App.Commands
                 origin = new XYZ(picked.X, picked.Y, level.Elevation);
             }
 
+            // Profiles absents du projet : chargement depuis la bibliotheque Revit, HORS transaction.
+            var library = new SteelLibraryLoader(document);
+            try
+            {
+                var members = window.Result.Layout.Members;
+                var opts = window.Options;
+                var framing = members.Where(m =>
+                        (opts.CreateFrames && m.Role == HangarMemberRole.Rafter) ||
+                        (opts.CreatePurlins && (m.Role == HangarMemberRole.Purlin || m.Role == HangarMemberRole.EavesBeam)) ||
+                        (opts.CreateSideRails && m.Role == HangarMemberRole.SideRail) ||
+                        (opts.CreateBracing && (m.Role == HangarMemberRole.RoofBracing || m.Role == HangarMemberRole.WallBracing)))
+                    .Select(m => m.Section);
+                var columns = members.Where(m =>
+                        (opts.CreateFrames && m.Role == HangarMemberRole.Column) ||
+                        (opts.CreateGablePosts && m.Role == HangarMemberRole.GablePost))
+                    .Select(m => m.Section);
+                library.Ensure(framing.ToList(), columns.ToList());
+            }
+            catch (Exception ex)
+            {
+                DanCI.Structural.App.Diagnostics.ErrorLog.Write("Chargement des profiles", ex);
+                library.Messages.Add("Chargement automatique des profiles impossible : " + ex.Message);
+            }
+
             // La famille du pied de poteau se genere et se charge HORS transaction.
             FamilySymbol columnBase = null;
             string baseMessage = null;
@@ -126,6 +150,9 @@ namespace DanCI.Structural.App.Commands
                 var writer = new HangarWriter(document, new SteelTypeResolver(document), level, origin);
                 outcome = writer.Write(window.Result, window.Options, columnBase, eavesJoint, apexJoint, cleat, ridgeCleat);
                 if (cleatMessage != null) outcome.Messages.Add(cleatMessage);
+                if (library.Loaded.Count > 0)
+                    outcome.Messages.Insert(0, "Profiles charges depuis la bibliotheque Revit : " + string.Join(", ", library.Loaded) + ".");
+                outcome.Messages.AddRange(library.Messages);
                 if (jointMessage != null) outcome.Messages.Add(jointMessage);
                 if (apexMessage != null) outcome.Messages.Add(apexMessage);
                 if (baseMessage != null) outcome.Messages.Add(baseMessage);

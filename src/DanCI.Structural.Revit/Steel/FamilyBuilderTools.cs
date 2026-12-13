@@ -39,7 +39,9 @@ namespace DanCI.Structural.Revit.Steel
             }
 
             Document fam = app.NewFamilyDocument(template);
-            string path;
+            string path = null;
+            Family loaded = null;
+            var errors = new System.Collections.Generic.List<string>();
             try
             {
                 using (var t = new Transaction(fam, "DanCI - " + name))
@@ -60,19 +62,59 @@ namespace DanCI.Structural.Revit.Steel
                     fam.Regenerate();
                     t.Commit();
                 }
-                string folder = Path.Combine(Path.GetTempPath(), "DanCI", "Familles");
-                Directory.CreateDirectory(folder);
-                path = Path.Combine(folder, name + ".rfa");
-                fam.SaveAs(path, new SaveAsOptions { OverwriteExistingFile = true });
+
+                // Copie sur disque, pour que l'utilisateur puisse la reutiliser ; un echec ici n'empeche pas le chargement.
+                try
+                {
+                    string folder = Path.Combine(Path.GetTempPath(), "DanCI", "Familles");
+                    Directory.CreateDirectory(folder);
+                    path = Path.Combine(folder, name + ".rfa");
+                    fam.SaveAs(path, new SaveAsOptions { OverwriteExistingFile = true });
+                }
+                catch (Exception ex)
+                {
+                    path = null;
+                    errors.Add("enregistrement : " + ex.Message);
+                }
+
+                // Chargement direct du document de famille dans le projet (hors transaction du projet).
+                try
+                {
+                    loaded = fam.LoadFamily(doc, new OverwriteFamilyOptions());
+                }
+                catch (Exception ex)
+                {
+                    errors.Add("chargement direct : " + ex.Message);
+                }
             }
             finally
             {
                 fam.Close(false);
             }
 
-            if (!doc.LoadFamily(path, new OverwriteFamilyOptions(), out Family loaded) || loaded == null)
+            // Repli : chargement du fichier enregistre, dans une transaction du projet.
+            if (loaded == null && path != null)
             {
-                message = "La famille " + name + " n'a pas pu etre chargee.";
+                using (var t = new Transaction(doc, "DanCI - Charger " + name))
+                {
+                    try
+                    {
+                        t.Start();
+                        if (doc.LoadFamily(path, new OverwriteFamilyOptions(), out Family f) && f != null) loaded = f;
+                        if (loaded != null) t.Commit(); else t.RollBack();
+                    }
+                    catch (Exception ex)
+                    {
+                        if (t.HasStarted() && !t.HasEnded()) t.RollBack();
+                        errors.Add("chargement du fichier : " + ex.Message);
+                    }
+                }
+            }
+
+            loaded = loaded ?? new FilteredElementCollector(doc).OfClass(typeof(Family)).Cast<Family>().FirstOrDefault(f => f.Name == name);
+            if (loaded == null)
+            {
+                message = "La famille " + name + " n'a pas pu etre chargee" + (errors.Count > 0 ? " (" + string.Join(" ; ", errors) + ")." : ".");
                 return null;
             }
             return FirstSymbol(doc, loaded);
