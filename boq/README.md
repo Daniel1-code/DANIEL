@@ -4199,6 +4199,16 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Correctif 0.249.1 — Feuilles : « Filled regions can't be created in this document or view »
+
+- Revit refuse les régions remplies directement sur une feuille : la mise en feuille était annulée en entier (0.248.0 et 0.249.0).
+- Les aplats de couleur (blocs foncés, dégradés, bandeaux du tableau d'aciers) sont maintenant dessinés dans une **vue de dessin au 1:1 propre à chaque feuille** :
+  - « DanCI — Habillage P01 » pour le cartouche ;
+  - « DanCI — Tableau aciers F01 » pour le tableau d'aciers.
+- Cette vue est posée sans titre et calée au millimètre sous le cartouche. Traits, textes et logo restent sur la feuille.
+- Si les aplats échouent malgré tout, les feuilles sont quand même créées avec traits et textes, et DanCI le signale.
+- « Mettre à jour les cartouches » refait l'habillage ; ces vues ne sont jamais déplacées comme des vues du projet.
+
 ### Nouveautés 0.249.0 — Couleurs, dégradés, vue 3D dans le cartouche, vues DanCI, nomenclatures et aciers sur les feuilles
 
 - **Vos couleurs** :

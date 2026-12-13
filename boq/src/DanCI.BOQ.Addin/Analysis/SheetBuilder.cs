@@ -401,10 +401,11 @@ namespace DanCI.BOQ.Addin.Analysis
                         ClearDrawing(doc, sheet);
                         DeleteVignettes(doc, sheet);
                         Rearrange(doc, sheet, format, outcome);
-                        var scales = sheet.GetAllPlacedViews().Select(id => doc.GetElement(id) as View).Where(v => v != null).Select(v => v.Scale).Distinct().ToList();
+                        var scales = sheet.GetAllPlacedViews().Select(id => doc.GetElement(id) as View).Where(v => v != null && !IsDecor(v)).Select(v => v.Scale).Distinct().ToList();
                         string scaleText = scales.Count == 1 ? "1:" + scales[0].ToString(CultureInfo.InvariantCulture) : scales.Count == 0 ? string.Empty : "Diverses";
                         bool table = new FilteredElementCollector(doc, sheet.Id).OfClass(typeof(ScheduleSheetInstance)).Any()
-                                     || DanciCurves(doc, sheet).Any(c => c.LineStyle.Name.StartsWith(TablePrefix, StringComparison.Ordinal));
+                                     || DanciCurves(doc, sheet).Any(c => c.LineStyle.Name.StartsWith(TablePrefix, StringComparison.Ordinal))
+                                     || sheet.GetAllPlacedViews().Any(id => (doc.GetElement(id) as View)?.Name.StartsWith(TableViewPrefix, StringComparison.Ordinal) == true);
                         if (table) scaleText = string.Empty;
                         SheetDrawing drawing = SheetDesign.Build(info, sheet.SheetNumber, sheet.Name, scaleText, format, look.Look, DateTime.Today);
                         Collect(outcome, drawing);
@@ -617,7 +618,8 @@ namespace DanCI.BOQ.Addin.Analysis
         /// <summary>Replace les vues d'une feuille DanCI dans la zone libre a gauche de la bande du cartouche (meme echelle).</summary>
         private static void Rearrange(Document doc, ViewSheet sheet, PaperFormat format, SheetBuildOutcome outcome)
         {
-            List<Viewport> vps = new FilteredElementCollector(doc, sheet.Id).OfClass(typeof(Viewport)).Cast<Viewport>().ToList();
+            List<Viewport> vps = new FilteredElementCollector(doc, sheet.Id).OfClass(typeof(Viewport)).Cast<Viewport>()
+                .Where(v => !IsDecor(doc.GetElement(v.ViewId) as View)).ToList();
             if (vps.Count == 0) return;
             var views = vps.Select(v => doc.GetElement(v.ViewId) as View).ToList();
             if (views.Any(v => v == null) || views.Select(v => v.Scale).Distinct().Count() != 1) return;
@@ -667,6 +669,7 @@ namespace DanCI.BOQ.Addin.Analysis
             }
 
             public bool CanFill => regionSource != null && solid != null;
+            public bool IsTable => table;
 
             public ElementId Line(string hex, int weight, bool paper)
             {
@@ -738,6 +741,8 @@ namespace DanCI.BOQ.Addin.Analysis
                 .Where(x => doc.GetElement(x.GetTypeId())?.Name.StartsWith(FillPrefix, StringComparison.Ordinal) == true).Select(x => x.Id));
             ids.AddRange(new FilteredElementCollector(doc, sheet.Id).OfClass(typeof(ImageInstance)).Cast<ImageInstance>()
                 .Where(x => doc.GetElement(x.GetTypeId())?.Name.StartsWith(LogoPrefix, StringComparison.Ordinal) == true).Select(x => x.Id));
+            ids.AddRange(sheet.GetAllPlacedViews().Select(id => doc.GetElement(id) as View)
+                .Where(v => v != null && v.Name.StartsWith(SkinPrefix, StringComparison.Ordinal)).Select(v => v.Id));
             if (ids.Count > 0) doc.Delete(ids);
         }
 
@@ -750,27 +755,67 @@ namespace DanCI.BOQ.Addin.Analysis
             return PaperFormat.All.OrderBy(f => Math.Abs(f.WidthMm - w)).First();
         }
 
+        /// <summary>
+        /// 0.249.1 : Revit refuse les regions remplies directement sur une feuille. Les aplats sont donc dessines dans une
+        /// vue de dessin au 1:1 propre a la feuille (« DanCI — Habillage P01 », ou « DanCI — Tableau aciers F01 » pour le
+        /// tableau d'aciers), coordonnees = millimetres du papier, posee sans titre et calee exactement sur la feuille.
+        /// </summary>
+        public const string SkinPrefix = Prefix + "Habillage ", TableViewPrefix = Prefix + "Tableau aciers ";
+
+        /// <summary>Vues posees par DanCI pour l'habillage (aplats, vignette 3D) : jamais rangees comme des vues de projet.</summary>
+        private static bool IsDecor(View v) =>
+            v != null && (v.Name.StartsWith(SkinPrefix, StringComparison.Ordinal) || v.Name.StartsWith(TableViewPrefix, StringComparison.Ordinal) || v.Name.StartsWith(VignettePrefix, StringComparison.Ordinal));
+
+        private static void DrawFills(Document doc, ViewSheet sheet, SheetDrawing drawing, Styles st, SheetBuildOutcome outcome)
+        {
+            var fills = drawing.Fills.Where(f => f.Points.Count >= 3).ToList();
+            if (fills.Count == 0) return;
+            ViewFamilyType type = new FilteredElementCollector(doc).OfClass(typeof(ViewFamilyType)).Cast<ViewFamilyType>().FirstOrDefault(x => x.ViewFamily == ViewFamily.Drafting);
+            if (type == null) { Note(outcome, "Pas de type de vue de dessin dans le projet : feuilles dessinées sans aplats de couleur."); return; }
+            var names = new HashSet<string>(new FilteredElementCollector(doc).OfClass(typeof(View)).Cast<View>().Select(v => v.Name), StringComparer.OrdinalIgnoreCase);
+            ViewDrafting view = ViewDrafting.Create(doc, type.Id);
+            view.Name = Unique((st.IsTable ? TableViewPrefix : SkinPrefix) + sheet.SheetNumber, names);
+            view.Scale = 1;
+            foreach (DrawFill f in fills)
+            {
+                var loop = new CurveLoop();
+                for (int i = 0; i < f.Points.Count; i++)
+                {
+                    var a = f.Points[i]; var b = f.Points[(i + 1) % f.Points.Count];
+                    if (Math.Abs(a.X - b.X) < 0.05 && Math.Abs(a.Y - b.Y) < 0.05) continue;
+                    loop.Append(Line.CreateBound(new XYZ(a.X * Mm, a.Y * Mm, 0), new XYZ(b.X * Mm, b.Y * Mm, 0)));
+                }
+                FilledRegion region = FilledRegion.Create(doc, st.Fill(f.Color), view.Id, new List<CurveLoop> { loop });
+                if (st.InvisibleLines != ElementId.InvalidElementId)
+                {
+                    try { region.SetLineStyleId(st.InvisibleLines); } catch (Exception) { /* contour laisse par defaut */ }
+                }
+            }
+            doc.Regenerate();
+            double minX = fills.Min(f => f.Points.Min(q => q.X)), maxX = fills.Max(f => f.Points.Max(q => q.X));
+            double minY = fills.Min(f => f.Points.Min(q => q.Y)), maxY = fills.Max(f => f.Points.Max(q => q.Y));
+            Viewport vp = Viewport.Create(doc, sheet.Id, view.Id, new XYZ((minX + maxX) / 2 * Mm, (minY + maxY) / 2 * Mm, 0));
+            NoTitle(doc, vp);
+            doc.Regenerate();
+            // Calage exact : un point du dessin (mm du papier) doit tomber au meme endroit de la feuille.
+            try
+            {
+                XYZ reference = new XYZ(fills[0].Points[0].X * Mm, fills[0].Points[0].Y * Mm, 0);
+                Transform toProjection = view.GetModelToProjectionTransforms().First().GetModelToProjectionTransform();
+                XYZ actual = vp.GetProjectionToSheetTransform().OfPoint(toProjection.OfPoint(reference));
+                XYZ delta = new XYZ(reference.X - actual.X, reference.Y - actual.Y, 0);
+                if (delta.GetLength() > 1e-6) vp.SetBoxCenter(vp.GetBoxCenter() + delta);
+            }
+            catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Calage de l'habillage " + view.Name + " : " + ex.Message); }
+        }
+
         private static void Draw(Document doc, ViewSheet sheet, SheetDrawing drawing, Styles st, Dictionary<string, ElementId> logos, SheetBuildOutcome outcome)
         {
-            // 1. Aplats (dessous), sans contour.
+            // 1. Aplats (dessous), sans contour, dans la vue d'habillage de la feuille.
             if (st.CanFill)
             {
-                foreach (DrawFill f in drawing.Fills)
-                {
-                    if (f.Points.Count < 3) continue;
-                    var loop = new CurveLoop();
-                    for (int i = 0; i < f.Points.Count; i++)
-                    {
-                        var a = f.Points[i]; var b = f.Points[(i + 1) % f.Points.Count];
-                        if (Math.Abs(a.X - b.X) < 0.05 && Math.Abs(a.Y - b.Y) < 0.05) continue;
-                        loop.Append(Line.CreateBound(new XYZ(a.X * Mm, a.Y * Mm, 0), new XYZ(b.X * Mm, b.Y * Mm, 0)));
-                    }
-                    FilledRegion region = FilledRegion.Create(doc, st.Fill(f.Color), sheet.Id, new List<CurveLoop> { loop });
-                    if (st.InvisibleLines != ElementId.InvalidElementId)
-                    {
-                        try { region.SetLineStyleId(st.InvisibleLines); } catch (Exception) { /* contour laisse par defaut */ }
-                    }
-                }
+                try { DrawFills(doc, sheet, drawing, st, outcome); }
+                catch (Autodesk.Revit.Exceptions.ApplicationException ex) { Note(outcome, "Aplats de couleur non dessinés (" + ex.Message + ") : feuilles faites avec traits et textes seulement."); }
             }
             else Note(outcome, "Le projet n'a pas de motif plein ou de type de région remplie : feuilles dessinées sans aplats de couleur.");
 
