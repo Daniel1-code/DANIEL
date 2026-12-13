@@ -506,6 +506,44 @@ namespace DanCI.BOQ.Addin.Analysis
             return path;
         }
 
+        /// <summary>Glossaire anglais de l'utilisateur : Documents\DanCI\BOQ\glossaire_anglais.json.</summary>
+        public static string EnglishGlossaryPath =>
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "DanCI", "BOQ", DanCI.BOQ.Core.Localization.EnglishGlossary.UserFileName);
+
+        /// <summary>Textes restes en francais lors du dernier BOQ anglais (pour le glossaire de l'utilisateur).</summary>
+        public static IReadOnlyList<string> LastUntranslated { get; private set; } = new string[0];
+
+        /// <summary>
+        /// BOQ en anglais (0.238.0) : classeur + PDF separes, dans le dossier des exports. Memes montants que le devis
+        /// francais ; seuls les textes changent. Renvoie les deux chemins ; problem = glossaire illisible.
+        /// </summary>
+        public static (string Xlsx, string Pdf, int Untranslated) ExportEnglish(DanCI.BOQ.Export.ExportContext ctx, string folder, string stem, out string problem)
+        {
+            var g = DanCI.BOQ.Core.Localization.EnglishGlossary.Load(EnglishGlossaryPath, out problem);
+            var en = DanCI.BOQ.Core.Localization.EnglishBoq.Build(ctx.Boq, ctx.Configuration?.Settings, g, ctx.LevelOrder, ctx.LevelElevations, ctx.Configuration?.Extraction);
+            Directory.CreateDirectory(folder);
+            string xlsx = Path.Combine(folder, stem + "_BOQ_English.xlsx");
+            string pdf = Path.Combine(folder, stem + "_BOQ_English.pdf");
+            DanCI.BOQ.Export.Excel.BoqWorkbookEnglish.Write(ctx, en, xlsx);
+            DanCI.BOQ.Export.Pdf.BoqPdfEnglish.Write(ctx, en, pdf);
+            LastUntranslated = en.Untranslated;
+            BoqLog.Info("BOQ en anglais : " + xlsx + " ; " + pdf + " (" + en.Untranslated.Count + " texte(s) gardé(s) en français).");
+            return (xlsx, pdf, en.Untranslated.Count);
+        }
+
+        public static (string Xlsx, string Pdf, int Untranslated) ExportEnglish(Document doc, AnalysisOutcome outcome, DanCI.BOQ.Core.Model.ProjectInfo identity, CoverSettings cover, out string problem)
+        {
+            DanCI.BOQ.Export.ExportContext ctx = BuildExportContext(doc, outcome, identity, cover, null);
+            return ExportEnglish(ctx, OutputFolder(doc), SafeName(doc.Title) + "_DanCI_" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture), out problem);
+        }
+
+        public static (string Xlsx, string Pdf, int Untranslated) ExportIfcEnglish(string ifcPath, AnalysisOutcome outcome, DanCI.BOQ.Core.Model.ProjectInfo identity, CoverSettings cover, out string problem)
+        {
+            DanCI.BOQ.Export.ExportContext ctx = BuildIfcExportContext(outcome, identity, cover, null);
+            string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "DanCI", "BOQ");
+            return ExportEnglish(ctx, folder, SafeName(Path.GetFileNameWithoutExtension(ifcPath)) + "_DanCI_IFC_" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture), out problem);
+        }
+
         /// <summary>Devis illustre d'une analyse IFC : a cote du fichier IFC s'il est inscriptible, sinon Documents\DanCI\BOQ.</summary>
         public static string ExportIfcIllustrated(string ifcPath, AnalysisOutcome outcome, DanCI.BOQ.Core.Model.ProjectInfo identity, CoverSettings cover,
             DanCI.BOQ.Core.Planning.ProjectSchedule schedule)

@@ -14,6 +14,7 @@
     <EmbeddedResource Include="Assets\releve_terrain.html" LogicalName="DanCI.BOQ.Core.releve_terrain.html" />
     <!-- 0.237.0 : page « Métré sur plan » (PDF ou DWG) et pdf.js 3.11.174 (Apache 2.0) pour lire les PDF sans internet. -->
     <EmbeddedResource Include="Assets\metre_plan.html" LogicalName="DanCI.BOQ.Core.metre_plan.html" />
+    <EmbeddedResource Include="Assets\glossaire_en.json" LogicalName="DanCI.BOQ.Core.glossaire_en.json" />
     <EmbeddedResource Include="Assets\pdfjs\pdf.min.js" LogicalName="DanCI.BOQ.Core.pdfjs.pdf.min.js" />
     <EmbeddedResource Include="Assets\pdfjs\pdf.worker.min.js" LogicalName="DanCI.BOQ.Core.pdfjs.pdf.worker.min.js" />
   </ItemGroup>

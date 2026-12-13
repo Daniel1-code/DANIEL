@@ -343,6 +343,9 @@ namespace DanCI.BOQ.UI.Diagnostics
             public void RequestSelectionForTracking(Action<IReadOnlyCollection<ElementRef>, string> onSelection) { }
             public void RequestTrackingView(IReadOnlyDictionary<ElementRef, string> colors, string legend) { }
             public void RequestCadDrawing(Action<DanCI.BOQ.Core.Takeoff.PlanDrawing, string> onDrawing) { }
+            public void RequestExportEnglish() { }
+            public void RequestEnglishGlossary() { }
+            public void RequestMercuriale(string path, Action<DanCI.BOQ.Core.Pricing.MercurialeTable, string> onRead) { }
         }
     }
 }

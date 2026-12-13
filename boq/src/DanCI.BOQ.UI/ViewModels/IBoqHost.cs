@@ -188,6 +188,15 @@ namespace DanCI.BOQ.UI.ViewModels
         /// polylignes et blocs par calque, en metres. Rappel avec le dessin, ou null et la raison.
         /// </summary>
         void RequestCadDrawing(Action<DanCI.BOQ.Core.Takeoff.PlanDrawing, string> onDrawing);
+
+        /// <summary>0.238.0 : BOQ en anglais (classeur + PDF separes, memes montants) ; ouvre le PDF.</summary>
+        void RequestExportEnglish();
+
+        /// <summary>0.238.0 : ouvre le glossaire anglais de l'utilisateur, complete des textes restes en francais.</summary>
+        void RequestEnglishGlossary();
+
+        /// <summary>0.238.0 : lit une mercuriale (Excel ou CSV) ; rien n'est applique ici.</summary>
+        void RequestMercuriale(string path, Action<DanCI.BOQ.Core.Pricing.MercurialeTable, string> onRead);
     }
 
     /// <summary>Resultat d'une analyse, transmis a la fenetre.</summary>

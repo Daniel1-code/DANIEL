@@ -2146,6 +2146,84 @@ namespace DanCI.BOQ.Addin.Analysis
             onDrawing?.Invoke(drawing, problem);
         });
 
+        /// <summary>0.238.0 : BOQ en anglais (Excel + PDF), apres une analyse Revit ou IFC.</summary>
+        public void RequestExportEnglish() => Enqueue(app =>
+        {
+            (string Xlsx, string Pdf, int Untranslated) r;
+            string problem;
+            try
+            {
+                if (last != null && lastIfcPath != null && lastDocument == null)
+                {
+                    if (last.Boq == null) { SetStatus("Rien à exporter : le BOQ n'a pas été calculé (voir l'onglet Audit)."); return; }
+                    DanCI.BOQ.Core.Model.ProjectInfo id = window?.ViewModel.ProjectIdentity ?? new DanCI.BOQ.Core.Model.ProjectInfo();
+                    id.Name = id.Name ?? last.DocumentTitle;
+                    r = AnalysisService.ExportIfcEnglish(lastIfcPath, last, id, window?.ViewModel.ProjectCover, out problem);
+                }
+                else
+                {
+                    if (last == null || lastDocument == null || !lastDocument.IsValidObject) { SetStatus("Rien à exporter : lancez d'abord une analyse."); return; }
+                    if (last.Boq == null) { SetStatus("Rien à exporter : le BOQ n'a pas été calculé (configuration invalide, voir l'onglet Audit)."); return; }
+                    r = AnalysisService.ExportEnglish(lastDocument, last, window?.ViewModel.ProjectIdentity, window?.ViewModel.ProjectCover, out problem);
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is ArgumentException)
+            {
+                BoqLog.Warn("BOQ en anglais en échec : " + ex);
+                SetStatus("BOQ en anglais en échec : " + ex.Message + " (fichier ouvert dans Excel ou un lecteur PDF ? fermez-le puis recommencez).");
+                return;
+            }
+            SetStatus((problem != null ? problem + " " : string.Empty) + "BOQ en anglais écrit : " + r.Xlsx + " et " + Path.GetFileName(r.Pdf) +
+                      (r.Untranslated > 0 ? " — " + r.Untranslated + " texte(s) du modèle gardé(s) en français : « Glossaire anglais… » pour les traduire." : " — tout est traduit."));
+            try
+            {
+                Process.Start(new ProcessStartInfo(r.Pdf) { UseShellExecute = true });
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException)
+            {
+                OpenFolder(r.Pdf);
+            }
+        });
+
+        /// <summary>0.238.0 : glossaire anglais de l'utilisateur, complete des textes manquants du dernier BOQ anglais, ouvert dans le Bloc-notes.</summary>
+        public void RequestEnglishGlossary() => Enqueue(app =>
+        {
+            string path = AnalysisService.EnglishGlossaryPath;
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                string existing = File.Exists(path) ? File.ReadAllText(path, System.Text.Encoding.UTF8) : null;
+                if (existing != null && File.Exists(path)) File.Copy(path, path + ".bak", true);
+                File.WriteAllText(path, DanCI.BOQ.Core.Localization.EnglishGlossary.UserTemplate(AnalysisService.LastUntranslated, existing), new System.Text.UTF8Encoding(false));
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                SetStatus("Glossaire anglais non écrit : " + ex.Message);
+                return;
+            }
+            SetStatus("Glossaire anglais : " + path + " — écrivez l'anglais à droite de chaque texte, enregistrez, puis relancez « BOQ en anglais ».");
+            try { Process.Start(new ProcessStartInfo("notepad.exe", "\"" + path + "\"") { UseShellExecute = true }); }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException) { OpenFolder(path); }
+        });
+
+        /// <summary>0.238.0 : lecture d'une mercuriale (rien n'est applique ici : la fenetre propose, l'utilisateur coche).</summary>
+        public void RequestMercuriale(string path, Action<DanCI.BOQ.Core.Pricing.MercurialeTable, string> onRead) => Enqueue(app =>
+        {
+            DanCI.BOQ.Core.Pricing.MercurialeTable table = null;
+            string problem;
+            try
+            {
+                table = DanCI.BOQ.Export.Excel.MercurialeWorkbook.Read(path, out problem);
+                if (table != null) BoqLog.Info("Mercuriale « " + table.Name + " » : " + table.Lines.Count + " prix, colonnes " + string.Join(", ", table.PriceColumns) + ".");
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Warn("Mercuriale illisible : " + ex);
+                problem = "Mercuriale illisible : " + ex.Message + " (fichier ouvert dans Excel ? fermez-le puis recommencez).";
+            }
+            onRead?.Invoke(table, problem);
+        });
+
         public void RequestTrackingView(IReadOnlyDictionary<ElementRef, string> colors, string legend) => Enqueue(app =>
         {
             UIDocument uidoc = app.ActiveUIDocument;

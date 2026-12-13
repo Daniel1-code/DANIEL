@@ -4199,6 +4199,29 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.238.0 — Mercuriales de prix et BOQ en anglais
+
+**Mercuriales officielles de prix.** Plutôt que de saisir les prix à la main, vous pouvez importer la mercuriale publiée par le ministère, la province ou la ville (fichier Excel ou CSV).
+
+- Dans l'onglet **Paramètres**, carte « Bibliothèque de prix », cliquez **Mercuriale…** et choisissez le fichier. Toutes les feuilles du classeur sont lues. Les lignes de titre (sections) sont reconnues.
+- DanCI cherche, pour chaque article de vos prix unitaires et chaque matériau du sous-détail, la ligne de la mercuriale qui lui ressemble le plus (code identique, ou mots de la désignation : « parpaing » et « agglo » = bloc, « fer » = acier…).
+- Les unités sont converties : un « sac de 50 kg » donne un prix au kg, une tonne donne un prix au kg, etc. La conversion est écrite à côté du prix.
+- Une carte **« Mercuriale importée : prix proposés »** apparaît en haut de l'onglet « Prix unitaires ». Vous y choisissez la colonne de prix (souvent une par ville) et la devise de la mercuriale.
+- Les rapprochements **sûrs** sont déjà cochés. Les autres sont **à vérifier** : choisissez la bonne ligne dans la liste puis cochez. Rien n'est modifié tant que vous n'avez pas cliqué **Appliquer les prix cochés**.
+- Les prix appliqués gardent leur source (« Mercuriale … , colonne …, ligne … ») et la date du jour. Cliquez ensuite **Enregistrer les paramètres du projet** comme d'habitude (et enregistrez le sous-détail pour les prix des matériaux).
+- Les prix des matériaux du sous-détail ne sont proposés que si la mercuriale est dans la devise du devis.
+
+**BOQ en anglais.** Pour l'Afrique anglophone et les bailleurs (Banque mondiale, BAD…), le bouton **BOQ en anglais** de la barre d'export crée deux fichiers séparés, à côté des autres exports :
+
+- `…_BOQ_English.xlsx` : « Grand Summary », « Bill of Quantities » (un bill par niveau, ou par lot), « Schedule of Rates », avec des formules vivantes ;
+- `…_BOQ_English.pdf` : le même contenu, prêt à joindre à une offre.
+
+Les quantités, les prix et les totaux sont **exactement ceux du devis français** : seuls les textes changent. Les unités suivent l'usage anglais (U → No., ml → m, Ff → LS) et le montant est écrit en lettres en anglais.
+
+Les lots et les articles du catalogue sont traduits. Les désignations venant de votre maquette (noms de types Revit) ne peuvent pas l'être d'avance : elles restent en français et sont listées dans la feuille « To translate ». Le bouton **Glossaire anglais…** ouvre votre fichier `Documents\DanCI\BOQ\glossaire_anglais.json`, déjà rempli avec ces textes : écrivez la traduction une fois, elle sert pour tous les projets suivants.
+
+L'interface de DanCI reste en français dans cette version ; sa traduction complète en anglais est une étape suivante.
+
 ### Nouveautés 0.237.0 — Métré sur plans PDF ou DWG
 
 DanCI permet maintenant de mesurer directement sur un plan, comme avec CostX ou Bluebeam, puis d'envoyer les quantités dans le même BOQ.

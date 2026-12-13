@@ -1018,6 +1018,8 @@
                                 ToolTip="Crée seulement le devis Word (.docx), modifiable, et l'ouvre aussitôt dans Word. Même contenu que le PDF : page de garde, note de méthode, BOQ, BPU, hypothèses, récapitulatifs, totaux, visas."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Descriptive}"/><TextBlock Text="Devis Word" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
                         <Button Command="{Binding ExportIllustratedCommand}" Tag="violet" Margin="0,0,4,0"
                                 ToolTip="Devis illustré : un PDF court prêt à envoyer au client (page de garde à votre logo, bâtiment étage par étage, résumé par corps d'état, détail avec vos prix unitaires). Il s'ouvre aussitôt."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Levels}"/><TextBlock Text="Devis illustré" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
+                        <Button Command="{Binding ExportEnglishCommand}" Margin="0,0,4,0"
+                                ToolTip="Bill of Quantities en anglais (Afrique anglophone, bailleurs) : un classeur Excel à formules vivantes et un PDF, fichiers séparés. Mêmes quantités, mêmes prix et mêmes totaux que le devis français ; les textes non traduits sont listés dans la feuille « To translate »."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Descriptive}"/><TextBlock Text="BOQ en anglais" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
                         <Button Command="{Binding ExportCommand}" Tag="green" FontWeight="SemiBold"
                                 ToolTip="Classeur Excel (page de garde, BOQ à formules vivantes, récapitulatif, détail du métré, audit, hypothèses), PDF prêt à signer, devis Word modifiable, planning MS Project et CSV bruts."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Download}"/><TextBlock Text="Exporter Excel / PDF / Word" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
                     </WrapPanel>
@@ -1397,6 +1399,12 @@
                                 </UniformGrid>
                                 <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,3,0,0" Content="Modèle Excel des prix…" Command="{Binding PriceTemplateCommand}"
                                         ToolTip="Exporte tous les articles (PU vides s'il n'y a pas de prix) dans un classeur à remplir, puis à réimporter avec « Choisir… »."/>
+                                <UniformGrid Columns="2" Margin="0,3,0,0">
+                                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Mercuriale…" Command="{Binding ImportMercurialeCommand}" Margin="0,0,3,0"
+                                            ToolTip="Importer une mercuriale officielle de prix (Excel ou CSV publié par le ministère, la province…). DanCI propose un prix pour chaque article et matériau ; vous cochez ce que vous gardez dans l'onglet « Prix unitaires »."/>
+                                    <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Content="Glossaire anglais…" Command="{Binding EnglishGlossaryCommand}" Margin="3,0,0,0"
+                                            ToolTip="Ouvre votre glossaire anglais (Documents\DanCI\BOQ\glossaire_anglais.json) avec les textes encore en français du dernier BOQ anglais, pour les traduire une fois pour toutes."/>
+                                </UniformGrid>
                             </StackPanel>
                         </Border>
 
@@ -5272,6 +5280,52 @@
                         <TabItem Header="Prix unitaires">
                             <DockPanel Margin="6">
                                 <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <!-- 0.238.0 : revue de la mercuriale importee (rien n'est applique sans case cochee) -->
+                                    <Border Margin="0,0,0,8" CornerRadius="10" Padding="12,8" BorderBrush="#FF2BD9C5" BorderThickness="1" Background="{DynamicResource Fx.Chic.Card}"
+                                            DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            Visibility="{Binding HasMercuriale, Converter={StaticResource BoolToVis}}">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                    <Button Content="Cocher les sûrs" Command="{Binding CheckConfidentCommand}"/>
+                                                    <Button Content="Tout décocher" Command="{Binding UncheckAllCommand}" Margin="4,0,0,0"/>
+                                                    <Button Content="Appliquer les prix cochés" Command="{Binding ApplyMercurialeCommand}" Tag="primary" FontWeight="SemiBold" Margin="4,0,0,0"
+                                                            ToolTip="Recopie les prix cochés dans la grille ci-dessous (source et date remplies). Ensuite, « Enregistrer les paramètres du projet » pour les garder."/>
+                                                    <Button Content="Fermer" Command="{Binding CloseMercurialeCommand}" Margin="4,0,0,0"/>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,2"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF2BD9C5" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Mercuriale importée : prix proposés" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
+                                            </DockPanel>
+                                            <WrapPanel Margin="0,4,0,4">
+                                                <TextBlock Text="Colonne de prix :" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <ComboBox ItemsSource="{Binding MercurialeColumns}" SelectedItem="{Binding MercurialeColumn}" MinWidth="160" Margin="0,0,14,0"
+                                                          ToolTip="Une mercuriale a souvent une colonne par ville ou par zone : choisissez celle de votre chantier."/>
+                                                <TextBlock Text="Devise de la mercuriale :" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <ComboBox ItemsSource="{Binding Settings.Currencies}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding MercurialeCurrency}" Width="210"/>
+                                            </WrapPanel>
+                                            <TextBlock Text="{Binding MercurialeInfo}" Foreground="{DynamicResource Fx.Chic.Text}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                            <DataGrid ItemsSource="{Binding MercurialeRows}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" MaxHeight="300"
+                                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+                                                <DataGrid.Columns>
+                                                    <DataGridTemplateColumn Header="Garder" Width="52">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate><CheckBox IsChecked="{Binding Apply, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding HasChoices}" HorizontalAlignment="Center"/></DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                    <DataGridTextColumn Header="Avis" Binding="{Binding ConfidenceText}" IsReadOnly="True" Width="82"/>
+                                                    <DataGridTextColumn Header="Quoi" Binding="{Binding KindText}" IsReadOnly="True" Width="90"/>
+                                                    <DataGridTextColumn Header="Désignation DanCI" Binding="{Binding Designation}" IsReadOnly="True" Width="2*"/>
+                                                    <DataGridTextColumn Header="Unité" Binding="{Binding Unit}" IsReadOnly="True" Width="48"/>
+                                                    <DataGridTextColumn Header="Prix actuel" Binding="{Binding CurrentText}" IsReadOnly="True" Width="90"/>
+                                                    <DataGridTemplateColumn Header="Ligne de la mercuriale" Width="3*">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate><ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" DisplayMemberPath="Label" IsEnabled="{Binding HasChoices}"/></DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                    <DataGridTextColumn Header="Nouveau prix" Binding="{Binding NewPriceText}" IsReadOnly="True" Width="100" FontWeight="SemiBold"/>
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                        </StackPanel>
+                                    </Border>
                                     <!-- Bibliotheque de prix de l'entreprise (partagee) -->
                                     <Border Margin="0,0,0,8" CornerRadius="10" Padding="12,8" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1" Background="{DynamicResource Fx.Chic.Card}"
                                             DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
