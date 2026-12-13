@@ -334,7 +334,11 @@ namespace DanCI.BOQ.UI.ViewModels
         {
             Status = "Relecture des facteurs carbone…";
             host.RequestCarbonReload();
-        }, host.RequestColorizeCarbon, Select));
+        }, host.RequestColorizeCarbon, Select, () =>
+        {
+            Status = "Écriture de l'énergie grise…";
+            host.RequestEnergyExport();
+        }, host.RequestColorizeEnergy));
 
         private TenderViewModel tender;
 

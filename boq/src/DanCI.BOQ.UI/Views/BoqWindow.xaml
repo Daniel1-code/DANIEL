@@ -8761,16 +8761,23 @@
                                 <Button Content="Relire" Command="{Binding ReloadCommand}" Padding="10,4" Margin="0,0,6,0"
                                         ToolTip="Relit le modèle des facteurs et recalcule le bilan, sans relancer l'analyse."/>
                                 <Button Content="3D colorée + légende" Command="{Binding ColorizeCommand}" Tag="orange" Padding="10,4" Margin="0,0,6,0"
-                                        ToolTip="Crée ou met à jour la vue 3D « DanCI — Bilan carbone » : du vert (peu émetteur) au rouge (très émetteur), violet = sans facteur. La légende des couleurs et le diagramme par lot et par niveau sont dessinés dans la vue 3D, à droite du bâtiment, comme la légende des pièces. Modifie le modèle (une vue, verrouillée) : confirmation demandée, annulable."/>
+                                        ToolTip="Crée ou met à jour la vue 3D « DanCI — Bilan carbone » (ou « DanCI — Énergie grise » si l'énergie grise est choisie) : du vert (peu émetteur) au rouge (très émetteur), violet = sans facteur. La légende des couleurs et le diagramme par lot et par niveau sont dessinés dans la vue 3D, à droite du bâtiment, comme la légende des pièces. Modifie le modèle (une vue, verrouillée) : confirmation demandée, annulable."/>
                                 <Button Content="Sélectionner les sans facteur" Command="{Binding SelectMissingCommand}" Padding="10,4" Margin="0,0,6,0"
                                         ToolTip="Sélectionne dans Revit les éléments dont un ouvrage n'a pas de facteur carbone. Ne modifie pas le modèle."/>
-                                <Button Content="Bilan carbone Excel" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4"
-                                        ToolTip="Écrit « projet_Carbone.xlsx » : total, par m², par lot, par niveau, par ouvrage, 10 postes les plus émetteurs, détail ligne par ligne, lignes sans facteur, facteurs utilisés."/>
+                                <Button Content="{Binding ExportText}" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4"
+                                        ToolTip="Carbone : écrit « projet_Carbone.xlsx » (total, par m², par lot, par niveau, par ouvrage, postes les plus émetteurs, détail, lignes sans facteur, facteurs utilisés). Énergie grise : écrit « projet_Energie_grise.xlsx », fichier séparé."/>
                             </WrapPanel>
-                            <TextBlock Text="Bilan carbone" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding TitleText}" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True" VerticalAlignment="Center"/>
+                                <!-- 0.243.0 : meme page pour le carbone et l'energie grise (affichage seulement). -->
+                                <CheckBox Content="CO2e" IsChecked="{Binding ShowCarbon, Mode=TwoWay}" Style="{StaticResource Fx.ToggleChip}" Margin="16,0,6,0" VerticalAlignment="Center"
+                                          ToolTip="Bilan carbone des matériaux (kg CO2e)."/>
+                                <CheckBox Content="Énergie grise" IsChecked="{Binding ShowEnergyChip, Mode=TwoWay}" Style="{StaticResource Fx.ToggleChip}" VerticalAlignment="Center"
+                                          ToolTip="Énergie pour fabriquer les matériaux (MJ, MWh, kWh/m²), avec les mêmes ouvrages que le carbone. Valeurs à saisir dans la colonne « MJ / unité » du modèle des facteurs."/>
+                            </StackPanel>
                         </DockPanel>
                         <Border Style="{StaticResource Chic.Rule}"/>
-                        <TextBlock Text="Le carbone des matériaux, de l'extraction à la sortie d'usine (A1-A3) : quantité de chaque ligne du BOQ × facteur de son ouvrage. Les facteurs de départ sont des valeurs génériques ICE à vérifier ; remplacez-les par vos FDES dans le modèle Excel. Une ligne sans facteur n'est jamais comptée à zéro en silence." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding SubtitleText}" Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding Origin}" FontSize="11" Foreground="{DynamicResource Fx.Muted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding Problems}" FontSize="11" Foreground="#FFFFC233" Margin="0,2,0,0" TextWrapping="Wrap" Visibility="{Binding HasProblems, Converter={StaticResource BoolToVis}}"/>
                     </StackPanel>
@@ -8801,7 +8808,7 @@
                         </Border>
                         <Border Style="{StaticResource Fx.Cell}" ToolTip="Lignes du BOQ sans facteur : non comptées. Ajoutez-les au modèle des facteurs.">
                             <StackPanel>
-                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="Sans facteur" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFF4D6D"/><TextBlock Text="{Binding MissingLabel}" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
                                 <TextBlock Text="{Binding MissingText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
                             </StackPanel>
                         </Border>
@@ -8834,8 +8841,8 @@
                                     <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="62"/>
                                     <DataGridTextColumn Header="Désignation" Binding="{Binding Designation}" Width="2*"/>
                                     <DataGridTextColumn Header="Quantité" Binding="{Binding Quantity}" Width="90"/>
-                                    <DataGridTextColumn Header="Facteur kg CO2e" Binding="{Binding Factor}" Width="100"/>
-                                    <DataGridTextColumn Header="kg CO2e" Binding="{Binding Kg}" Width="80"/>
+                                    <DataGridTextColumn Header="Facteur / unité" Binding="{Binding Factor}" Width="100"/>
+                                    <DataGridTextColumn Header="Résultat" Binding="{Binding Kg}" Width="100"/>
                                     <DataGridTemplateColumn Header="État" Width="1.2*">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>

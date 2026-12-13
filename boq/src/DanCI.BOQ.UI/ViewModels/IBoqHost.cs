@@ -159,6 +159,12 @@ namespace DanCI.BOQ.UI.ViewModels
         /// <summary>Vue 3D « DanCI — Bilan carbone » : vert (peu emetteur) a rouge (tres emetteur).</summary>
         void RequestColorizeCarbon();
 
+        /// <summary>0.243.0 : energie grise des materiaux, rapport Excel separe.</summary>
+        void RequestEnergyExport();
+
+        /// <summary>0.243.0 : vue 3D « DanCI — Énergie grise » avec sa legende.</summary>
+        void RequestColorizeEnergy();
+
         /// <summary>Vue 3D coloree dans Revit (par lot, statut ou prix) : MODIFIE le modele (vue), apres confirmation.</summary>
         void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode);
 

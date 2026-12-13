@@ -25,8 +25,12 @@ namespace DanCI.BOQ.Export.Excel
         private static readonly string[] FactorHead =
         {
             "Clé", "Désignation", "Natures du métré", "Codes articles", "Mot-clé matériau", "Unité", "kg CO2e / unité",
-            "Hors bilan (Oui/Non)", "Calcul", "Source", "Vérifié (Oui/Non)"
+            "Hors bilan (Oui/Non)", "Calcul", "Source", "Vérifié (Oui/Non)",
+            "MJ / unité (énergie grise)", "Source énergie", "Énergie vérifiée (Oui/Non)"
         };
+
+        /// <summary>0.243.0 : colonnes de l'energie grise (L, M, N), ajoutees apres celles du carbone.</summary>
+        public const int EnergyColumn = 12;
 
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
         private const string Navy = "#16324F";
@@ -85,10 +89,15 @@ namespace DanCI.BOQ.Export.Excel
                     ws.Cell(r, 10).SetValue(f.Source);
                     ws.Cell(r, 11).SetValue(f.Verified ? "Oui" : "Non");
                     if (!f.Verified) ws.Cell(r, 11).Style.Font.FontColor = XLColor.FromHtml(Warn);
+                    if (f.MjPerUnit.HasValue) Num(ws.Cell(r, 12), f.MjPerUnit.Value, "#,##0.000");
+                    ws.Cell(r, 13).SetValue(f.EnergySource);
+                    ws.Cell(r, 14).SetValue(f.OutOfScope ? string.Empty : f.EnergyVerified ? "Oui" : "Non");
                 }
                 ws.Range(4, 7, Math.Max(4, r), 7).Style.Fill.BackgroundColor = XLColor.FromHtml("#FFF7D6");
+                ws.Range(4, 12, Math.Max(4, r), 12).Style.Fill.BackgroundColor = XLColor.FromHtml("#E3F1FF");
                 ws.Column(1).Width = 18; ws.Column(2).Width = 42; ws.Column(3).Width = 24; ws.Column(4).Width = 14; ws.Column(5).Width = 12;
                 ws.Column(6).Width = 7; ws.Column(7).Width = 12; ws.Column(8).Width = 10; ws.Column(9).Width = 70; ws.Column(10).Width = 50; ws.Column(11).Width = 10;
+                ws.Column(12).Width = 14; ws.Column(13).Width = 40; ws.Column(14).Width = 12;
                 ws.SheetView.FreezeRows(3);
 
                 IXLWorksheet help = wb.AddWorksheet("Natures du métré");
@@ -104,6 +113,7 @@ namespace DanCI.BOQ.Export.Excel
                 h += 2;
                 help.Cell(h++, 1).SetValue("Règles : un code d'article (colonne « Codes articles ») passe avant une nature ; à nature égale, une ligne avec mot-clé passe avant une ligne sans mot-clé.");
                 help.Cell(h++, 1).SetValue("L'unité doit être celle du métré (m³, m², kg, m, U). Valeur vide = « sans facteur » : la ligne est signalée, jamais comptée à zéro en silence.");
+                help.Cell(h++, 1).SetValue("Énergie grise (colonnes L à N) : MJ d'énergie primaire par unité du métré, VIDE au départ. Prenez la valeur de la FDES (indicateur « utilisation totale des ressources d'énergie primaire », modules A1-A3) ou de la base ICE, convertie à l'unité du métré. Vide = « sans facteur ».");
                 help.Cell(h, 1).SetValue("Les valeurs de départ sont des valeurs génériques ICE (Circular Ecology / Univ. de Bath) et des hypothèses de conversion : à vérifier avant tout usage officiel.");
                 foreach (IXLWorksheet sheet in wb.Worksheets)
                 {
@@ -175,8 +185,11 @@ namespace DanCI.BOQ.Export.Excel
                         OutOfScope = YesNo(ws.Cell(r, 8).GetString()),
                         Calculation = ws.Cell(r, 9).GetString().Trim(),
                         Source = ws.Cell(r, 10).GetString().Trim(),
-                        Verified = YesNo(ws.Cell(r, 11).GetString())
+                        Verified = YesNo(ws.Cell(r, 11).GetString()),
+                        EnergySource = ws.Cell(r, 13).GetString().Trim(),
+                        EnergyVerified = YesNo(ws.Cell(r, 14).GetString())
                     };
+                    f.MjPerUnit = Number(ws.Cell(r, EnergyColumn), r, key, "énergie grise", problems);
                     IXLCell v = ws.Cell(r, 7);
                     if (v.DataType == XLDataType.Number)
                     {
@@ -201,6 +214,52 @@ namespace DanCI.BOQ.Export.Excel
                 }
             }
             return list;
+        }
+
+        /// <summary>Valeur numerique positive d'une cellule ; null si vide ou illisible (signale).</summary>
+        private static decimal? Number(IXLCell v, int r, string key, string what, List<string> problems)
+        {
+            decimal? d = null;
+            if (v.DataType == XLDataType.Number) d = (decimal)v.GetDouble();
+            else if (!v.IsEmpty())
+            {
+                string t = v.GetString().Trim().Replace(" ", string.Empty).Replace("\u00A0", string.Empty).Replace("\u202F", string.Empty);
+                if (decimal.TryParse(t.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out decimal x)) d = x;
+                else problems?.Add("Ligne " + r + " (" + key + ") : " + what + " « " + v.GetString() + " » illisible, laissée vide.");
+            }
+            if (d < 0m)
+            {
+                problems?.Add("Ligne " + r + " (" + key + ") : " + what + " négative refusée, laissée vide.");
+                d = null;
+            }
+            return d;
+        }
+
+        /// <summary>
+        /// 0.243.0 : un modele cree avant l'energie grise recoit seulement les trois en-tetes L, M, N (cellules vides).
+        /// Rien d'autre n'est change. Faux si le modele a deja ces colonnes ou n'a pas d'en-tete « Clé ».
+        /// </summary>
+        public static bool AddEnergyColumns(string path)
+        {
+            using (var wb = new XLWorkbook(path))
+            {
+                IXLWorksheet ws = wb.Worksheets.FirstOrDefault(w => w.Name == FactorsSheet) ?? wb.Worksheet(1);
+                int headerRow = 0;
+                for (int r = 1; r <= 10 && headerRow == 0; r++)
+                    if (string.Equals(ws.Cell(r, 1).GetString().Trim(), "Clé", StringComparison.OrdinalIgnoreCase)) headerRow = r;
+                if (headerRow == 0 || !ws.Cell(headerRow, EnergyColumn).IsEmpty()) return false;
+                for (int c = EnergyColumn; c <= FactorHead.Length; c++)
+                {
+                    ws.Cell(headerRow, c).SetValue(FactorHead[c - 1]);
+                    ws.Cell(headerRow, c).Style.Font.Bold = true;
+                    ws.Cell(headerRow, c).Style.Font.FontColor = XLColor.White;
+                    ws.Cell(headerRow, c).Style.Fill.BackgroundColor = XLColor.FromHtml(Navy);
+                    ws.Cell(headerRow, c).Style.Alignment.WrapText = true;
+                }
+                ws.Column(12).Width = 14; ws.Column(13).Width = 40; ws.Column(14).Width = 12;
+                wb.Save();
+            }
+            return true;
         }
 
         private static bool YesNo(string s)

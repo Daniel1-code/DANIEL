@@ -4199,6 +4199,15 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.243.0 — Énergie grise des matériaux
+
+- **Page « Bilan carbone » : deux choix en haut, « CO2e » et « Énergie grise ».** L'énergie grise suit exactement la même logique que le carbone : quantité de chaque ligne du BOQ × valeur par unité de son ouvrage (mêmes ouvrages, mêmes codes d'articles, mêmes « hors bilan »).
+- **DanCI ne donne aucune valeur d'énergie de départ.** Le modèle des facteurs (« Facteurs (Excel)… ») a trois nouvelles colonnes : **L « MJ / unité (énergie grise) »**, **M « Source énergie »**, **N « Énergie vérifiée (Oui/Non) »**. Tant qu'elles sont vides, les lignes sont « sans valeur » et rien n'est compté à zéro. Un ancien modèle reçoit seulement ces trois en-têtes, vides ; le reste n'est pas touché.
+- Résultats : total en **MWh** (1 kWh = 3,6 MJ), **kWh/m²** de pièces placées, par lot, par niveau, par ouvrage.
+- **Export séparé « projet_Energie_grise.xlsx »** (Lisez-moi, Bilan, Détail, Sans valeur). Le classeur carbone ne change pas.
+- **Vue 3D « DanCI — Énergie grise »** colorée du vert au rouge (violet = sans valeur), avec la légende et le diagramme dessinés dans la vue, comme pour le carbone.
+- Les calculs et exports carbone ne changent pas.
+
 ### Nouveautés 0.242.0 — La légende du bilan carbone DANS la vue 3D
 
 - **3D colorée + légende** dessine maintenant l'échelle des couleurs et le diagramme par lot et par niveau **dans la vue 3D « DanCI — Bilan carbone » elle-même, à droite du bâtiment** (plus de feuille séparée).

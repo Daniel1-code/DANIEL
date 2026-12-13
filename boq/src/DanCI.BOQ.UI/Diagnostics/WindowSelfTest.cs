@@ -320,6 +320,8 @@ namespace DanCI.BOQ.UI.Diagnostics
             public void RequestCarbonFactors() { }
             public void RequestCarbonReload() { }
             public void RequestColorizeCarbon() { }
+            public void RequestEnergyExport() { }
+            public void RequestColorizeEnergy() { }
             public void RequestFreezeRevision() { }
             public void RequestColorize(DanCI.BOQ.Core.Dashboard.ColoringMode mode) { }
             public void RequestSaveProject(ProjectFile project) { }

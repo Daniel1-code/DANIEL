@@ -34,6 +34,15 @@ namespace DanCI.BOQ.Core.Carbon
         /// <summary>Coche par l'utilisateur apres verification sur la base officielle ou la FDES.</summary>
         public bool Verified { get; set; }
 
+        /// <summary>
+        /// 0.243.0 : energie grise (energie primaire totale de fabrication, A1-A3) en MJ par unite du metre ;
+        /// null = a renseigner (aucune valeur de depart : a prendre dans la FDES, indicateur « utilisation totale
+        /// des ressources d'energie primaire », ou dans la base ICE).
+        /// </summary>
+        public decimal? MjPerUnit { get; set; }
+        public string EnergySource { get; set; }
+        public bool EnergyVerified { get; set; }
+
         public IEnumerable<string> NatureList => Split(Natures);
         public IEnumerable<string> ArticleList => Split(Articles);
 

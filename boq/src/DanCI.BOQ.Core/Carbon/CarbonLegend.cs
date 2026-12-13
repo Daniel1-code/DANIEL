@@ -52,13 +52,46 @@ namespace DanCI.BOQ.Core.Carbon
 
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
 
-        public static CarbonLegendDrawing Build(CarbonResult carbon, ColoringResult coloring, string projectTitle)
+        /// <summary>0.243.0 : textes et unites de la legende (carbone par defaut, energie grise).</summary>
+        public sealed class Units
         {
+            public string Title { get; set; }
+            public string ScaleHeading { get; set; }
+            public Func<CarbonResult, string> Total { get; set; }
+            public Func<decimal, string> Value { get; set; }
+            public string Note { get; set; }
+        }
+
+        public static readonly Units CarbonUnits = new Units
+        {
+            Title = "Bilan carbone",
+            ScaleHeading = "Échelle — kg CO2e par élément",
+            Total = c => "Total : " + Tonnes(c.TotalKg) + " CO2e" + (c.KgPerM2.HasValue ? " — " + c.KgPerM2.Value.ToString("#,##0.0", Fr) + " kg CO2e/m²" : string.Empty),
+            Value = Tonnes,
+            Note = "Facteurs indicatifs (modifiables dans le classeur du bilan carbone). Ordre de grandeur à vérifier."
+        };
+
+        public static readonly Units EnergyUnits = new Units
+        {
+            Title = "Énergie grise",
+            ScaleHeading = "Échelle — MJ par élément",
+            Total = e => "Total : " + EnergyBalance.MWh(e.TotalKg).ToString("#,##0.0", Fr) + " MWh" +
+                         (EnergyBalance.KWhPerM2(e).HasValue ? " — " + EnergyBalance.KWhPerM2(e).Value.ToString("#,##0.0", Fr) + " kWh/m²" : string.Empty),
+            Value = mj => EnergyBalance.MWh(mj).ToString("#,##0.0", Fr) + " MWh",
+            Note = "Valeurs saisies dans le modèle des facteurs (FDES ou base ICE). Énergie de fabrication des matériaux (A1-A3)."
+        };
+
+        public static CarbonLegendDrawing Build(CarbonResult carbon, ColoringResult coloring, string projectTitle) =>
+            Build(carbon, coloring, projectTitle, CarbonUnits);
+
+        public static CarbonLegendDrawing Build(CarbonResult carbon, ColoringResult coloring, string projectTitle, Units units)
+        {
+            units = units ?? CarbonUnits;
             if (carbon == null) throw new ArgumentNullException(nameof(carbon));
             if (coloring == null) throw new ArgumentNullException(nameof(coloring));
             var d = new CarbonLegendDrawing();
             double y = 0;
-            d.Texts.Add(new LegendText { X = 0, Y = y, Text = "Bilan carbone", Style = LegendTextStyle.Title });
+            d.Texts.Add(new LegendText { X = 0, Y = y, Text = units.Title, Style = LegendTextStyle.Title });
             y += 9;
             // Valeur par defaut de Revit (« Nom du projet ») : rien a afficher.
             if (!string.IsNullOrWhiteSpace(projectTitle) && !IsRevitPlaceholder(projectTitle))
@@ -66,13 +99,12 @@ namespace DanCI.BOQ.Core.Carbon
                 d.Texts.Add(new LegendText { X = 0, Y = y, Text = projectTitle.Trim(), Style = LegendTextStyle.Body });
                 y += 5;
             }
-            string total = "Total : " + Tonnes(carbon.TotalKg) + " CO2e" +
-                           (carbon.KgPerM2.HasValue ? " — " + carbon.KgPerM2.Value.ToString("#,##0.0", Fr) + " kg CO2e/m²" : string.Empty);
+            string total = units.Total(carbon);
             d.Texts.Add(new LegendText { X = 0, Y = y, Text = total, Style = LegendTextStyle.Body });
             y += 9;
 
             // Echelle : meme ordre et memes couleurs que la vue 3D.
-            d.Texts.Add(new LegendText { X = 0, Y = y, Text = "Échelle — kg CO2e par élément", Style = LegendTextStyle.Heading });
+            d.Texts.Add(new LegendText { X = 0, Y = y, Text = units.ScaleHeading, Style = LegendTextStyle.Heading });
             y += 6;
             foreach (var (label, color, count) in coloring.Legend)
             {
@@ -87,13 +119,13 @@ namespace DanCI.BOQ.Core.Carbon
                 y += Row;
             }
 
-            y = Bars(d, y + 5, "Par lot", carbon.ByLot, carbon.TotalKg);
-            y = Bars(d, y + 5, "Par niveau", carbon.ByLevel, carbon.TotalKg);
+            y = Bars(d, y + 5, "Par lot", carbon.ByLot, carbon.TotalKg, units.Value);
+            y = Bars(d, y + 5, "Par niveau", carbon.ByLevel, carbon.TotalKg, units.Value);
 
             d.Texts.Add(new LegendText
             {
                 X = 0, Y = y + 3,
-                Text = "Facteurs indicatifs (modifiables dans le classeur du bilan carbone). Ordre de grandeur à vérifier. Légende DanCI " + ProductInfo.ApplicationVersion + ".",
+                Text = units.Note + " Légende DanCI " + ProductInfo.ApplicationVersion + ".",
                 Style = LegendTextStyle.Note
             });
             d.Height = y + 8;
@@ -102,7 +134,7 @@ namespace DanCI.BOQ.Core.Carbon
         }
 
         /// <summary>Diagramme en barres horizontales ; au-dela de <see cref="MaxBars"/> groupes, le reste est regroupe en « Autres ».</summary>
-        private static double Bars(CarbonLegendDrawing d, double y, string heading, IReadOnlyList<CarbonGroup> groups, decimal totalKg)
+        private static double Bars(CarbonLegendDrawing d, double y, string heading, IReadOnlyList<CarbonGroup> groups, decimal totalKg, Func<decimal, string> value)
         {
             List<(string Label, decimal Kg)> rows = Rows(groups);
             if (rows.Count == 0) return y;
@@ -115,7 +147,7 @@ namespace DanCI.BOQ.Core.Carbon
                 d.Texts.Add(new LegendText { X = 0, Y = y, Text = Short(label), Style = LegendTextStyle.Body });
                 d.Boxes.Add(new LegendBox { X = LabelWidth + 4, Y = y, Width = length, Height = SwatchHeight, Color = BarColor });
                 string share = totalKg > 0 ? " — " + (kg / totalKg).ToString("0 %", Fr) : string.Empty;
-                d.Texts.Add(new LegendText { X = LabelWidth + 4 + length + 3, Y = y, Text = Tonnes(kg) + share, Style = LegendTextStyle.Body });
+                d.Texts.Add(new LegendText { X = LabelWidth + 4 + length + 3, Y = y, Text = value(kg) + share, Style = LegendTextStyle.Body });
                 y += Row;
             }
             return y;

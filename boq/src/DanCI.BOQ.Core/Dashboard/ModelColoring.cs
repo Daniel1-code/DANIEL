@@ -106,6 +106,18 @@ namespace DanCI.BOQ.Core.Dashboard
                 carbon.NoFactorElements.Contains(r) ? (decimal?)null : carbon.PerElement.TryGetValue(r, out decimal kg) ? kg : 0m)), "Sans facteur", "#,##0' kg'");
         }
 
+        /// <summary>0.243.0 : energie grise par element (MJ), memes classes et memes couleurs que le carbone.</summary>
+        public static ColoringResult BuildEnergy(DanCI.BOQ.Core.Carbon.CarbonResult energy)
+        {
+            if (energy == null) throw new ArgumentNullException(nameof(energy));
+            var result = new ColoringResult();
+            var refs = new HashSet<ElementRef>(energy.PerElement.Keys);
+            refs.UnionWith(energy.NoFactorElements);
+            result.LinkedElements = refs.Count(r => r.IsLinked);
+            return Classify(result, refs.Where(r => !r.IsLinked).Select(r => (r.ElementId,
+                energy.NoFactorElements.Contains(r) ? (decimal?)null : energy.PerElement.TryGetValue(r, out decimal mj) ? mj : 0m)), "Sans valeur", "#,##0' MJ'");
+        }
+
         /// <summary>Classes d'effectif egal ; valeur null = « manquant » (violet).</summary>
         private static ColoringResult Classify(ColoringResult result, IEnumerable<(long Id, decimal? Value)> items, string missingLabel, string format)
         {

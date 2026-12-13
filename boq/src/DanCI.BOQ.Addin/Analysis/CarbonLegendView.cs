@@ -19,10 +19,11 @@ namespace DanCI.BOQ.Addin.Analysis
     internal static class CarbonLegendView
     {
         public const string ViewName = "DanCI — Légende bilan carbone";
+        public const string EnergyViewName = "DanCI — Légende énergie grise";
         private const double Mm = 1.0 / 304.8;
 
         /// <summary>Cree ou redessine la vue de legende. Renvoie la vue, ou null (raison dans <paramref name="problem"/>).</summary>
-        public static ViewDrafting Draw(Document doc, CarbonLegendDrawing drawing, out string problem)
+        public static ViewDrafting Draw(Document doc, CarbonLegendDrawing drawing, out string problem, string viewName = ViewName)
         {
             problem = null;
             FillPatternElement solid = new FilteredElementCollector(doc).OfClass(typeof(FillPatternElement)).Cast<FillPatternElement>()
@@ -39,15 +40,15 @@ namespace DanCI.BOQ.Addin.Analysis
             }
 
             ViewDrafting view;
-            using (var t = new Transaction(doc, "DanCI BOQ — " + ViewName))
+            using (var t = new Transaction(doc, "DanCI BOQ — " + viewName))
             {
                 t.Start();
                 view = new FilteredElementCollector(doc).OfClass(typeof(ViewDrafting)).Cast<ViewDrafting>()
-                    .FirstOrDefault(v => !v.IsTemplate && v.Name == ViewName);
+                    .FirstOrDefault(v => !v.IsTemplate && v.Name == viewName);
                 if (view == null)
                 {
                     view = ViewDrafting.Create(doc, draftingType.Id);
-                    view.Name = ViewName;
+                    view.Name = viewName;
                 }
                 else
                 {

@@ -32,6 +32,8 @@ namespace DanCI.BOQ.Addin.Analysis
         private BoqWindow window;
         private AnalysisOutcome last;
         private DanCI.BOQ.Core.Carbon.CarbonResult lastCarbon;
+        /// <summary>0.243.0 : energie grise (valeurs en MJ dans les champs « Kg »).</summary>
+        private DanCI.BOQ.Core.Carbon.CarbonResult lastEnergy;
         private Document lastDocument;
         /// <summary>Fichier IFC de la derniere analyse (null : derniere analyse = maquette Revit).</summary>
         private string lastIfcPath;
@@ -1837,12 +1839,29 @@ namespace DanCI.BOQ.Addin.Analysis
                     : "Facteurs de départ ICE (valeurs génériques indicatives, à vérifier). « Facteurs (Excel)… » pour les corriger ou ajouter vos FDES.";
                 window?.ViewModel.Carbon.Load(lastCarbon, origin, problems);
                 foreach (string p in problems) BoqLog.Warn("Facteurs carbone : " + p);
+                // 0.243.0 : energie grise, memes ouvrages, valeurs « MJ / unité » du meme modele (aucune valeur de depart).
+                try
+                {
+                    lastEnergy = DanCI.BOQ.Core.Carbon.EnergyBalance.Build(outcome.Boq, factors, area > 0 ? area : (double?)null);
+                    int filled = DanCI.BOQ.Core.Carbon.EnergyBalance.Filled(factors);
+                    window?.ViewModel.Carbon.LoadEnergy(lastEnergy, filled == 0
+                        ? "Aucune valeur d'énergie grise : ouvrez « Facteurs (Excel)… » et remplissez la colonne « MJ / unité (énergie grise) » (FDES ou base ICE), puis « Relire »."
+                        : "Énergie grise : " + filled + " ouvrage(s) avec une valeur dans " + (own ? "votre modèle " + DanCI.BOQ.Export.Excel.CarbonWorkbook.FactorsPath : "le modèle des facteurs") + ".");
+                }
+                catch (Exception ex)
+                {
+                    BoqLog.Error("Énergie grise.", ex);
+                    lastEnergy = null;
+                    window?.ViewModel.Carbon.LoadEnergy(null, "Énergie grise non calculée : " + ex.Message);
+                }
             }
             catch (Exception ex)
             {
                 BoqLog.Error("Bilan carbone.", ex);
                 lastCarbon = null;
+                lastEnergy = null;
                 window?.ViewModel.Carbon.Load(null, string.Empty, new[] { "Bilan carbone non calculé : " + ex.Message });
+                window?.ViewModel.Carbon.LoadEnergy(null, string.Empty);
             }
         }
 
@@ -1868,7 +1887,15 @@ namespace DanCI.BOQ.Addin.Analysis
                 }
                 else
                 {
-                    SetStatus("Modèle des facteurs carbone : " + path + " — après modification, enregistrez puis « Relire ».");
+                    // 0.243.0 : un ancien modele recoit seulement les en-tetes des colonnes d'energie grise (L, M, N).
+                    bool added = false;
+                    try { added = DanCI.BOQ.Export.Excel.CarbonWorkbook.AddEnergyColumns(path); }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException || ex is ArgumentException || ex is InvalidOperationException)
+                    {
+                        BoqLog.Warn("Colonnes d'énergie grise non ajoutées : " + ex.Message);
+                    }
+                    SetStatus("Modèle des facteurs carbone : " + path + (added ? " — colonnes « énergie grise » (L à N) ajoutées, vides" : string.Empty) +
+                              " — après modification, enregistrez puis « Relire ».");
                 }
                 Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
             }
@@ -1889,7 +1916,7 @@ namespace DanCI.BOQ.Addin.Analysis
             string path = ValidationFile("_Carbone.xlsx");
             try
             {
-                string origin = window?.ViewModel.Carbon.Origin ?? string.Empty;
+                string origin = window?.ViewModel.Carbon.CarbonOrigin ?? string.Empty;
                 DanCI.BOQ.Export.Excel.CarbonWorkbook.WriteReport(path, lastCarbon, window?.ViewModel.ProjectIdentity?.Name ?? last.DocumentTitle, origin);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is ArgumentException)
@@ -1907,6 +1934,69 @@ namespace DanCI.BOQ.Addin.Analysis
             {
                 OpenFolder(path);
             }
+        });
+
+        public void RequestEnergyExport() => Enqueue(app =>
+        {
+            if (last == null || lastDocument == null || !lastDocument.IsValidObject || lastEnergy == null || !lastEnergy.HasData)
+            {
+                SetStatus("Énergie grise : lancez d'abord une analyse du modèle Revit.");
+                return;
+            }
+            string path = ValidationFile("_Energie_grise.xlsx");
+            try
+            {
+                DanCI.BOQ.Export.Excel.EnergyWorkbook.WriteReport(path, lastEnergy, window?.ViewModel.ProjectIdentity?.Name ?? last.DocumentTitle,
+                    window?.ViewModel.Carbon.EnergyOrigin ?? string.Empty);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is ArgumentException)
+            {
+                BoqLog.Warn("Énergie grise en échec : " + ex);
+                SetStatus("Énergie grise non écrite : " + ex.Message);
+                return;
+            }
+            SetStatus("Énergie grise écrite : " + path);
+            try
+            {
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException)
+            {
+                OpenFolder(path);
+            }
+        });
+
+        /// <summary>0.243.0 : vue 3D « DanCI — Énergie grise » + legende dans la vue, comme le carbone.</summary>
+        public void RequestColorizeEnergy() => Enqueue(app =>
+        {
+            UIDocument uidoc = app.ActiveUIDocument;
+            if (lastEnergy == null || lastDocument == null || !lastDocument.IsValidObject || uidoc == null || !uidoc.Document.Equals(lastDocument))
+            {
+                SetStatus("Vue colorée impossible : le projet actif n'est pas celui de la dernière analyse. Relancez l'analyse.");
+                return;
+            }
+            if (lastEnergy.PerElement.Count == 0)
+            {
+                SetStatus("Énergie grise : aucune valeur « MJ / unité » dans le modèle des facteurs, rien à colorer. Remplissez-la, enregistrez puis « Relire ».");
+                return;
+            }
+            var confirm = new TaskDialog("DanCI — vue 3D de l'énergie grise")
+            {
+                MainInstruction = "Créer ou mettre à jour la vue « " + ModelColorizer.EnergyViewName + " » ?",
+                MainContent = "Cette action MODIFIE le modèle : elle crée (ou réutilise) une vue 3D et y applique des couleurs par élément " +
+                              "(vert = peu d'énergie grise, rouge = beaucoup, violet = sans valeur), puis dessine DANS cette vue, à droite du bâtiment, " +
+                              "l'échelle des couleurs et le diagramme par lot et par niveau. Pour accepter ces textes, Revit demande de verrouiller la vue 3D dans son orientation. " +
+                              "Les éléments eux-mêmes ne sont pas modifiés. Une seule annulation (Ctrl+Z) défait l'ensemble.",
+                CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
+                DefaultButton = TaskDialogResult.Yes
+            };
+            if (DanCI.BOQ.Addin.DanciDialogs.Show(confirm) != TaskDialogResult.Yes)
+            {
+                SetStatus("Vue colorée annulée : modèle non modifié.");
+                return;
+            }
+            ColorizeWithLegend(app, uidoc, lastEnergy, DanCI.BOQ.Core.Dashboard.ModelColoring.BuildEnergy(lastEnergy),
+                ModelColorizer.EnergyViewName, DanCI.BOQ.Core.Carbon.CarbonLegend.EnergyUnits);
         });
 
         public void RequestColorizeCarbon() => Enqueue(app =>
@@ -1933,9 +2023,16 @@ namespace DanCI.BOQ.Addin.Analysis
                 SetStatus("Vue colorée annulée : modèle non modifié.");
                 return;
             }
-            DanCI.BOQ.Core.Dashboard.ColoringResult c = DanCI.BOQ.Core.Dashboard.ModelColoring.BuildCarbon(lastCarbon);
+            ColorizeWithLegend(app, uidoc, lastCarbon, DanCI.BOQ.Core.Dashboard.ModelColoring.BuildCarbon(lastCarbon),
+                ModelColorizer.CarbonViewName, DanCI.BOQ.Core.Carbon.CarbonLegend.CarbonUnits);
+        });
+
+        /// <summary>Vue 3D coloree + legende dans la vue (0.242.0) ; repli : vue de dessin a cote. Carbone et energie grise (0.243.0).</summary>
+        private void ColorizeWithLegend(UIApplication app, UIDocument uidoc, DanCI.BOQ.Core.Carbon.CarbonResult balance,
+            DanCI.BOQ.Core.Dashboard.ColoringResult c, string viewName, DanCI.BOQ.Core.Carbon.CarbonLegend.Units units)
+        {
             string legend = string.Join(" · ", c.Legend.Select(l => l.Label + " (" + l.Count + ")"));
-            string status = ModelColorizer.ApplyColors(uidoc, ModelColorizer.CarbonViewName, c.Colors, legend, c.LinkedElements, false, out View3D view3d);
+            string status = ModelColorizer.ApplyColors(uidoc, viewName, c.Colors, legend, c.LinkedElements, false, out View3D view3d);
             if (view3d == null)
             {
                 SetStatus(status);
@@ -1944,7 +2041,7 @@ namespace DanCI.BOQ.Addin.Analysis
             // 0.242.0 : legende + diagramme DANS la vue 3D, a droite du batiment. Repli : vue de dessin a cote (0.240.0).
             string title = window?.ViewModel.ProjectIdentity?.Name;
             if (string.IsNullOrWhiteSpace(title) || DanCI.BOQ.Core.Carbon.CarbonLegend.IsRevitPlaceholder(title)) title = last?.DocumentTitle;
-            DanCI.BOQ.Core.Carbon.CarbonLegendDrawing drawing = DanCI.BOQ.Core.Carbon.CarbonLegend.Build(lastCarbon, c, title);
+            DanCI.BOQ.Core.Carbon.CarbonLegendDrawing drawing = DanCI.BOQ.Core.Carbon.CarbonLegend.Build(balance, c, title, units);
             string problem = null;
             bool inside = false;
             try
@@ -1966,7 +2063,7 @@ namespace DanCI.BOQ.Addin.Analysis
             string problem2 = null;
             try
             {
-                legendView = CarbonLegendView.Draw(uidoc.Document, drawing, out problem2);
+                legendView = CarbonLegendView.Draw(uidoc.Document, drawing, out problem2, viewName == ModelColorizer.EnergyViewName ? CarbonLegendView.EnergyViewName : CarbonLegendView.ViewName);
             }
             catch (Exception ex) when (ex is Autodesk.Revit.Exceptions.ApplicationException || ex is InvalidOperationException || ex is ArgumentException)
             {
@@ -1976,14 +2073,14 @@ namespace DanCI.BOQ.Addin.Analysis
             if (legendView != null)
             {
                 CarbonLegendView.ShowSideBySide(app, view3d, legendView);
-                SetStatus(status + " Légende impossible dans la 3D (" + problem + ") : elle est dans la vue « " + CarbonLegendView.ViewName + " », affichée à côté.");
+                SetStatus(status + " Légende impossible dans la 3D (" + problem + ") : elle est dans la vue « " + legendView.Name + " », affichée à côté.");
             }
             else
             {
                 try { uidoc.RequestViewChange(view3d); } catch (Autodesk.Revit.Exceptions.ApplicationException) { }
                 SetStatus(status + " Légende non dessinée : " + (problem ?? problem2));
             }
-        });
+        }
 
         public void RequestBarScheduleExport() => Enqueue(app =>
         {
