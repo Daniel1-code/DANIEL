@@ -130,6 +130,21 @@ namespace DanCI.Structural.Documentation.Reports
                 sb.AppendLine();
             }
 
+            if (r.PurlinCleat != null)
+            {
+                var pc = r.PurlinCleat;
+                var g = pc.Geometry;
+                sb.AppendLine(string.Format(fr, "{0}. ECHANTIGNOLLES - EN 1993-1-8 (taux maximal {1:N2})", section++, pc.MaxUtilization));
+                sb.AppendLine("  " + g.Description);
+                sb.AppendLine(string.Format(fr, "  Boulons a {0} mm au-dessus de la traverse, a +/- {1:N0} mm du milieu du plat ; panne {2}",
+                    string.Join(" / ", g.BoltHeightsMm.Select(z => z.ToString("N0", fr))), g.BoltOffsetMm, g.Purlin.Name));
+                foreach (var a in r.PurlinCleatActions)
+                    sb.AppendLine(string.Format(fr, "  {0} : perpendiculaire au versant {1:N2} kN, parallele {2:N2} kN", a.Combination, a.NormalKN, a.SlopeKN));
+                foreach (string note in pc.Notes) sb.AppendLine("  " + note);
+                foreach (CheckResult c in pc.Checks) sb.Append(CalculationReport.FormatCheck(c));
+                sb.AppendLine();
+            }
+
             sb.AppendLine(section++ + ". BARRES A MODELISER");
             foreach (var g in r.Layout.Members.GroupBy(m => new { m.Role, m.Section }))
             {
@@ -140,7 +155,7 @@ namespace DanCI.Structural.Documentation.Reports
 
             sb.AppendLine(section + ". HYPOTHESES ET LIMITES");
             foreach (string note in r.Notes) sb.AppendLine("  - " + note);
-            sb.AppendLine("  - Echantignolles et attaches de pannes : a verifier selon l'EN 1993-1-8 (pied de poteau, jarret et faitage calcules ci-dessus).");
+            sb.AppendLine("  - Assemblages calcules ci-dessus : pied de poteau, jarret, faitage, echantignolles. Tetes et pieds de potelets, attaches des lisses et des contreventements : a verifier.");
             sb.AppendLine("  - Jarret : moment au noeud du portique (prudent) ; la resistance de la traverse a jarret le long du jarret n'est pas verifiee.");
             sb.AppendLine("  - Beton de fondation : cone d'arrachement des tiges (EN 1992-4) et ferraillage de la semelle a verifier.");
             sb.AppendLine();

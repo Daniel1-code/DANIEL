@@ -74,12 +74,21 @@ namespace DanCI.Structural.Revit.Steel
             return Write(result, options, columnBase, eavesJoint, null);
         }
 
+        /// <summary>A appeler dans une transaction ouverte, avec les familles d'assemblage generees au prealable.</summary>
+        public HangarBuildOutcome Write(HangarDesignResult result, HangarGenerationOptions options, FamilySymbol columnBase,
+                                        FamilySymbol eavesJoint, FamilySymbol apexJoint)
+        {
+            return Write(result, options, columnBase, eavesJoint, apexJoint, null, null);
+        }
+
         /// <summary>
         /// A appeler dans une transaction ouverte. Les types de familles (pied de poteau, jarret,
         /// faitage) sont generes au prealable HORS transaction ; null = element non pose.
         /// </summary>
+        /// <param name="cleat">Echantignolle des versants (geometrie inclinee de la pente).</param>
+        /// <param name="ridgeCleat">Echantignolle de la panne faitiere (pente nulle).</param>
         public HangarBuildOutcome Write(HangarDesignResult result, HangarGenerationOptions options, FamilySymbol columnBase,
-                                        FamilySymbol eavesJoint, FamilySymbol apexJoint)
+                                        FamilySymbol eavesJoint, FamilySymbol apexJoint, FamilySymbol cleat, FamilySymbol ridgeCleat)
         {
             HangarSettings s = result.Settings;
             HangarLayout layout = result.Layout;
@@ -119,6 +128,7 @@ namespace DanCI.Structural.Revit.Steel
             if (columnBase != null) WriteColumnBases(layout, columnBase);
             if (eavesJoint != null && result.EavesJoint != null) WriteEavesJoints(layout, s, result.EavesJoint.Geometry, eavesJoint);
             if (apexJoint != null && result.ApexJoint != null) WriteApexJoints(layout, result.ApexJoint.Geometry, apexJoint);
+            if (cleat != null && result.PurlinCleat != null) WritePurlinCleats(layout, s, rafter, cleat, ridgeCleat);
 
             if (_types.MissingColumns.Count > 0)
             {
@@ -390,6 +400,41 @@ namespace DanCI.Structural.Revit.Steel
                 catch (Exception ex)
                 {
                     _outcome.Messages.Add("Faitage non pose : " + ex.Message);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Pose une echantignolle a chaque croisement panne-traverse : origine sur le dessus de la
+        /// traverse, sous l'axe de la panne. La famille a son bas de pente vers +Y local : versant
+        /// droit tel quel, versant gauche tourne de 180 degres ; faitiere avec la famille a pente nulle.
+        /// </summary>
+        private void WritePurlinCleats(HangarLayout layout, HangarSettings s, SteelSection rafter, FamilySymbol cleat, FamilySymbol ridgeCleat)
+        {
+            if (!cleat.IsActive) cleat.Activate();
+            if (ridgeCleat != null && !ridgeCleat.IsActive) ridgeCleat.Activate();
+            double sin = Math.Sin(s.PitchRad), cos = Math.Cos(s.PitchRad);
+            double half = rafter.HeightMm / 2;
+            foreach (HangarConnection c in layout.Connections.Where(x => x.Kind == ConnectionKind.PurlinCleat))
+            {
+                bool ridge = Math.Abs(c.Location.Y - s.SpanMm / 2) < 1.0;
+                if (ridge && ridgeCleat == null) continue;
+                bool left = c.Location.Y < s.SpanMm / 2;
+                try
+                {
+                    double ny = ridge ? 0 : left ? -sin : sin, nz = ridge ? 1 : cos;
+                    var p = new Point3(c.Location.X, c.Location.Y + ny * half, c.Location.Z + nz * half);
+                    XYZ at = ToXyz(p);
+                    FamilyInstance fi = _doc.Create.NewFamilyInstance(at, ridge ? ridgeCleat : cleat, _level, StructuralType.NonStructural);
+                    SetOffset(fi, at.Z - _level.Elevation);
+                    if (left) ElementTransformUtils.RotateElement(_doc, fi.Id, Line.CreateBound(at, at + XYZ.BasisZ), Math.PI);
+                    SetString(fi, BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS, CommentPrefix + " - Echantignolle");
+                    _outcome.Created.Add(fi.Id);
+                    _outcome.Count("Echantignolle");
+                }
+                catch (Exception ex)
+                {
+                    _outcome.Messages.Add("Echantignolle non posee : " + ex.Message);
                 }
             }
         }

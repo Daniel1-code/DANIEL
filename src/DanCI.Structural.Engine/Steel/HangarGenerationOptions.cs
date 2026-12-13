@@ -20,6 +20,9 @@ namespace DanCI.Structural.Engine.Steel
         /// <summary>Faitages boulonnes : famille parametrique DanCI generee et posee au faitage de chaque portique.</summary>
         public bool CreateApexJoints { get; set; } = true;
 
+        /// <summary>Echantignolles : famille parametrique DanCI generee et posee a chaque croisement panne-traverse.</summary>
+        public bool CreatePurlinCleats { get; set; } = true;
+
         /// <summary>Type de semelle isolee a placer (« Famille : Type ») ; null = aucun.</summary>
         public string FootingType { get; set; }
 

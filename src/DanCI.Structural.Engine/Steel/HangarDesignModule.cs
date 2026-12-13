@@ -58,6 +58,7 @@ namespace DanCI.Structural.Engine.Steel
             DesignPurlins(s, steel, purlin, layout, p, result);
             DesignColumnBase(s, column, p, result);
             DesignEavesJoint(s, column, rafter, p, result);
+            DesignPurlinCleat(s, purlin, rafter, layout, p, result);
             result.ApexJoint = ApexJointDesign.Size(rafter, s.Grade, s.RoofPitchDeg, s.ApexHaunchDepthMm, s.JointBoltGrade, result.ApexActions, p);
 
             int frames = s.BayCount + 1;
@@ -482,6 +483,35 @@ namespace DanCI.Structural.Engine.Steel
                 Comment = text,
                 Status = CheckStatus.NotApplicable
             };
+        }
+
+        // ----------------------------------------------------------- echantignolles
+
+        /// <summary>
+        /// Reaction de deux pannes isostatiques sur une traverse intermediaire : q L pour chaque
+        /// composante. Perpendiculaire au versant comme pour les pannes ; parallele au versant,
+        /// G sin a et 0,8 s_k cos a sin a (le vent est perpendiculaire au versant).
+        /// </summary>
+        private static void DesignPurlinCleat(HangarSettings s, SteelSection purlin, SteelSection rafter, HangarLayout layout,
+                                              Ec3Parameters p, HangarDesignResult result)
+        {
+            double l = s.BaySpacingMm / 1000.0;
+            double e = layout.PurlinSpacingMm / 1000.0;
+            double cos = Math.Cos(s.PitchRad), sin = Math.Sin(s.PitchRad);
+            const double g = 9.81e-3;
+            double gv = s.RoofDeadLoadKNm2 * e + purlin.MassKgPerM * g;
+            double gn = gv * cos, gs = gv * sin;
+            double sn = 0.8 * s.SnowGroundKNm2 * e * cos * cos, ss = 0.8 * s.SnowGroundKNm2 * e * cos * sin;
+            double wn = (s.CpeRoof - s.CpiPositive) * s.WindPeakPressureKNm2 * e;
+            result.PurlinCleatActions.Add(new PurlinCleatAction
+            {
+                Combination = "ELU : 1,35 G + 1,5 S", NormalKN = (GammaG * gn + GammaQ * sn) * l, SlopeKN = (GammaG * gs + GammaQ * ss) * l
+            });
+            result.PurlinCleatActions.Add(new PurlinCleatAction
+            {
+                Combination = "ELU : G + 1,5 W (soulevement)", NormalKN = (gn + GammaQ * wn) * l, SlopeKN = gs * l
+            });
+            result.PurlinCleat = PurlinCleatDesign.Size(purlin, rafter, s.Grade, s.RoofPitchDeg, s.JointBoltGrade, result.PurlinCleatActions, p);
         }
 
         // ----------------------------------------------------------------- pannes

@@ -178,6 +178,7 @@ namespace DanCI.Structural.UI.Views
             chkBases.IsChecked = o.CreateColumnBases;
             chkJoints.IsChecked = o.CreateEavesJoints;
             chkApex.IsChecked = o.CreateApexJoints;
+            chkCleats.IsChecked = o.CreatePurlinCleats;
             txtFootingDepth.Text = o.FootingTopDepthMm.ToString("0", Fr);
             if (o.FootingType != null) cmbFooting.SelectedItem = o.FootingType;
             if (cmbFooting.SelectedItem == null && cmbFooting.Items.Count > 0) cmbFooting.SelectedIndex = 0;
@@ -231,6 +232,7 @@ namespace DanCI.Structural.UI.Views
             o.CreateColumnBases = chkBases.IsChecked == true;
             o.CreateEavesJoints = chkJoints.IsChecked == true;
             o.CreateApexJoints = chkApex.IsChecked == true;
+            o.CreatePurlinCleats = chkCleats.IsChecked == true;
             o.FootingType = cmbFooting.SelectedItem as string;
             o.FootingTopDepthMm = ParseNumber(txtFootingDepth.Text, "Arase des semelles", errors);
 
@@ -305,6 +307,7 @@ namespace DanCI.Structural.UI.Views
             if (Result.ColumnBase != null) AddRows(rows, "Pied de poteau", Result.ColumnBase.Checks);
             if (Result.EavesJoint != null) AddRows(rows, "Jarret", Result.EavesJoint.Checks);
             if (Result.ApexJoint != null) AddRows(rows, "Faitage", Result.ApexJoint.Checks);
+            if (Result.PurlinCleat != null) AddRows(rows, "Echantignolle", Result.PurlinCleat.Checks);
             grdChecks.ItemsSource = rows;
 
             var sb = new StringBuilder();
@@ -317,6 +320,8 @@ namespace DanCI.Structural.UI.Views
                 sb.AppendLine(string.Format(Fr, "Jarret : {0} ; M_j,Rd = {1:N0} kN.m", Result.EavesJoint.Geometry.Description, Result.EavesJoint.MjRdHoggingKNm));
             if (Result.ApexJoint != null)
                 sb.AppendLine(string.Format(Fr, "Faitage : {0} ; M_j,Rd = {1:N0} kN.m", Result.ApexJoint.Geometry.Description, Result.ApexJoint.MjRdGravityKNm));
+            if (Result.PurlinCleat != null)
+                sb.AppendLine("Echantignolle : " + Result.PurlinCleat.Geometry.Description);
             sb.AppendLine(string.Format(Fr, "alpha_cr = {0:N1}", Result.AlphaCr));
             sb.AppendLine(string.Format(Fr, "Acier portiques + pannes : {0:N0} kg ({1:N1} kg/m2)",
                 Result.SteelMassKg, Result.SteelMassKg / (Settings.SpanMm * Settings.LengthMm / 1e6)));

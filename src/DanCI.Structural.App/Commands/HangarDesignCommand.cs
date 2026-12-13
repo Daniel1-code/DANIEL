@@ -97,6 +97,23 @@ namespace DanCI.Structural.App.Commands
                 }
             }
 
+            FamilySymbol cleat = null, ridgeCleat = null;
+            string cleatMessage = null;
+            if (window.Options.CreatePurlinCleats && window.Result.PurlinCleat != null)
+            {
+                try
+                {
+                    cleat = PurlinCleatFamilyBuilder.Ensure(document, window.Result.PurlinCleat, window.Result.Settings.RoofPitchDeg, out cleatMessage);
+                    ridgeCleat = PurlinCleatFamilyBuilder.Ensure(document, window.Result.PurlinCleat, 0, out string ridgeMessage);
+                    cleatMessage = cleatMessage ?? ridgeMessage;
+                }
+                catch (Exception ex)
+                {
+                    DanCI.Structural.App.Diagnostics.ErrorLog.Write("Famille de l'echantignolle", ex);
+                    cleatMessage = "Famille de l'echantignolle non generee : " + ex.Message;
+                }
+            }
+
             HangarBuildOutcome outcome;
             using (var transaction = new Transaction(document, "DanCI - Hangar metallique"))
             {
@@ -107,7 +124,8 @@ namespace DanCI.Structural.App.Commands
                 transaction.SetFailureHandlingOptions(options);
 
                 var writer = new HangarWriter(document, new SteelTypeResolver(document), level, origin);
-                outcome = writer.Write(window.Result, window.Options, columnBase, eavesJoint, apexJoint);
+                outcome = writer.Write(window.Result, window.Options, columnBase, eavesJoint, apexJoint, cleat, ridgeCleat);
+                if (cleatMessage != null) outcome.Messages.Add(cleatMessage);
                 if (jointMessage != null) outcome.Messages.Add(jointMessage);
                 if (apexMessage != null) outcome.Messages.Add(apexMessage);
                 if (baseMessage != null) outcome.Messages.Add(baseMessage);
@@ -160,7 +178,7 @@ namespace DanCI.Structural.App.Commands
             {
                 MainInstruction = "DanCI Steel Hangar",
                 MainContent = sb.ToString(),
-                FooterText = "Pieds de poteaux, jarrets et faitages : familles DanCI generees. Echantignolles : etape suivante."
+                FooterText = "Pieds de poteaux, jarrets, faitages et echantignolles : familles DanCI generees."
             };
             dialog.Show();
         }

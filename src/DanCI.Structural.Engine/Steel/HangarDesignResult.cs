@@ -72,6 +72,12 @@ namespace DanCI.Structural.Engine.Steel
         /// <summary>Assemblage de faitage (EN 1993-1-8).</summary>
         public ApexJointResult ApexJoint { get; set; }
 
+        /// <summary>Reactions des pannes sur une traverse intermediaire, par combinaison ELU.</summary>
+        public List<PurlinCleatAction> PurlinCleatActions { get; } = new List<PurlinCleatAction>();
+
+        /// <summary>Echantignolle (EN 1993-1-8).</summary>
+        public PurlinCleatResult PurlinCleat { get; set; }
+
         /// <summary>Plus petit facteur d'amplification critique alpha_cr parmi les combinaisons ELU.</summary>
         public double AlphaCr { get; set; }
 
@@ -82,7 +88,8 @@ namespace DanCI.Structural.Engine.Steel
             FrameChecks.Concat(Columns.Checks).Concat(Rafters.Checks).Concat(Purlins.Checks)
                        .Concat(ColumnBase?.Checks ?? Enumerable.Empty<CheckResult>())
                        .Concat(EavesJoint?.Checks ?? Enumerable.Empty<CheckResult>())
-                       .Concat(ApexJoint?.Checks ?? Enumerable.Empty<CheckResult>());
+                       .Concat(ApexJoint?.Checks ?? Enumerable.Empty<CheckResult>())
+                       .Concat(PurlinCleat?.Checks ?? Enumerable.Empty<CheckResult>());
 
         public bool IsValid => AllChecks.All(c => c.Status != CheckStatus.Fail);
 
