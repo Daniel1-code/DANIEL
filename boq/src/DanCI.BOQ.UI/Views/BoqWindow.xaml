@@ -8760,8 +8760,8 @@
                                         ToolTip="Ouvre votre modèle des facteurs carbone (Facteurs_carbone_DanCI.xlsx). Créé la première fois avec les facteurs de départ ICE, à vérifier. Corrigez, ajoutez vos FDES par code d'article, enregistrez, puis « Relire »."/>
                                 <Button Content="Relire" Command="{Binding ReloadCommand}" Padding="10,4" Margin="0,0,6,0"
                                         ToolTip="Relit le modèle des facteurs et recalcule le bilan, sans relancer l'analyse."/>
-                                <Button Content="Colorer la 3D" Command="{Binding ColorizeCommand}" Tag="orange" Padding="10,4" Margin="0,0,6,0"
-                                        ToolTip="Crée ou met à jour la vue 3D « DanCI — Bilan carbone » : du vert (peu émetteur) au rouge (très émetteur), violet = sans facteur. Modifie le modèle (une vue) : confirmation demandée, annulable."/>
+                                <Button Content="3D colorée + légende" Command="{Binding ColorizeCommand}" Tag="orange" Padding="10,4" Margin="0,0,6,0"
+                                        ToolTip="Crée ou met à jour la vue 3D « DanCI — Bilan carbone » : du vert (peu émetteur) au rouge (très émetteur), violet = sans facteur. À côté, la légende des couleurs et le diagramme par lot et par niveau, comme la légende des pièces. Modifie le modèle (deux vues) : confirmation demandée, annulable."/>
                                 <Button Content="Sélectionner les sans facteur" Command="{Binding SelectMissingCommand}" Padding="10,4" Margin="0,0,6,0"
                                         ToolTip="Sélectionne dans Revit les éléments dont un ouvrage n'a pas de facteur carbone. Ne modifie pas le modèle."/>
                                 <Button Content="Bilan carbone Excel" Command="{Binding ExportCommand}" Tag="primary" Padding="10,4"

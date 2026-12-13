@@ -4199,6 +4199,17 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.240.0 — Légende et diagramme du bilan carbone dans Revit
+
+- Page **Bilan carbone** > **3D colorée + légende** : en plus de la vue 3D « DanCI — Bilan carbone », DanCI dessine la vue **« DanCI — Légende bilan carbone »**, dans le style de la légende de couleurs des pièces :
+  - le titre, le total (t CO2e) et, si la surface est connue, les kg CO2e/m² ;
+  - l'**échelle** : une pastille de couleur et son libellé par classe (kg CO2e par élément), avec le nombre d'éléments. Ce sont exactement les couleurs et les classes de la vue 3D ; violet = sans facteur ;
+  - le **diagramme** en barres **par lot** et **par niveau** (t CO2e et part du total ; au-delà de 8, le reste est regroupé en « Autres »).
+- Les deux vues s'affichent **côte à côte** (mosaïque). La légende est une vue de dessin : elle peut être glissée sur une feuille.
+- Pourquoi une vue à part : Revit n'accepte pas de pastilles de couleur (régions remplies) dans une vue 3D.
+- Cela **modifie le modèle** (deux vues, leurs textes et pastilles, et quelques types « DanCI légende » / « DanCI CO2 ») : confirmation demandée, une seule annulation (Ctrl+Z). Les éléments du modèle ne sont pas touchés. Relancer redessine la légende avec les valeurs du dernier bilan.
+- Toutes les valeurs viennent du bilan carbone calculé : rien n'est ajouté. Les textes de la légende restent en français, comme les noms des vues écrits dans Revit.
+
 ### Nouveautés 0.239.0 — Interface en anglais
 
 - **Choisir la langue** : Paramètres du projet > Interface > « Langue de l'interface » : **Français** ou **English**. Le choix est gardé sur ce poste (fichier `interface.json`, comme les couleurs).

@@ -3546,5 +3546,13 @@
  "Interface en anglais. Les fichiers, les calculs et les exports français ne changent pas. Ruban de Revit : en anglais au prochain démarrage de Revit.": "Interface in English. Files, calculations and French exports do not change. Revit ribbon: in English at the next Revit start.",
  "Interface remise en français : fermez puis rouvrez la fenêtre DanCI. Ruban de Revit : en français au prochain démarrage de Revit.": "Interface set back to French: close and reopen the DanCI window. Revit ribbon: in French at the next Revit start.",
  "Français": "Français",
- "English": "English"
+ "English": "English",
+ "(vert = peu émetteur, rouge = très émetteur, violet = sans facteur), et une vue de dessin": "(green = low emissions, red = high emissions, purple = no factor), and a drafting view",
+ "avec l'échelle des couleurs et le diagramme par lot et par niveau, affichée à côté de la vue 3D.": "with the colour scale and the chart by trade and by level, shown next to the 3D view.",
+ "Les éléments eux-mêmes ne sont pas modifiés.": "The elements themselves are not modified.",
+ "Légende et diagramme : vue": "Legend and chart: view",
+ "(à glisser sur une feuille si besoin).": "(drag it onto a sheet if needed).",
+ "Légende non dessinée : ": "Legend not drawn: ",
+ "Crée ou met à jour la vue 3D « DanCI — Bilan carbone » : du vert (peu émetteur) au rouge (très émetteur), violet = sans facteur. À côté, la légende des couleurs et le diagramme par lot et par niveau, comme la légende des pièces. Modifie le modèle (deux vues) : confirmation demandée, annulable.": "Creates or updates the 3D view « DanCI — Bilan carbone »: from green (low emissions) to red (high emissions), purple = no factor. Next to it, the colour legend and the chart by trade and by level, like the room colour legend. Changes the model (two views): confirmation asked, can be undone.",
+ "3D colorée + légende": "Coloured 3D + legend"
 }

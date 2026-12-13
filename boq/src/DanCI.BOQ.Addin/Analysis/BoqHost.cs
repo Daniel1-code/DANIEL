@@ -1921,7 +1921,8 @@ namespace DanCI.BOQ.Addin.Analysis
             {
                 MainInstruction = "Créer ou mettre à jour la vue « " + ModelColorizer.CarbonViewName + " » ?",
                 MainContent = "Cette action MODIFIE le modèle : elle crée (ou réutilise) une vue 3D et y applique des couleurs par élément " +
-                              "(vert = peu émetteur, rouge = très émetteur, violet = sans facteur). Les éléments eux-mêmes ne sont pas modifiés. " +
+                              "(vert = peu émetteur, rouge = très émetteur, violet = sans facteur), et une vue de dessin « " + CarbonLegendView.ViewName + " » " +
+                              "avec l'échelle des couleurs et le diagramme par lot et par niveau, affichée à côté de la vue 3D. Les éléments eux-mêmes ne sont pas modifiés. " +
                               "Une seule annulation (Ctrl+Z) défait l'ensemble.",
                 CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
                 DefaultButton = TaskDialogResult.Yes
@@ -1933,7 +1934,36 @@ namespace DanCI.BOQ.Addin.Analysis
             }
             DanCI.BOQ.Core.Dashboard.ColoringResult c = DanCI.BOQ.Core.Dashboard.ModelColoring.BuildCarbon(lastCarbon);
             string legend = string.Join(" · ", c.Legend.Select(l => l.Label + " (" + l.Count + ")"));
-            SetStatus(ModelColorizer.ApplyColors(uidoc, ModelColorizer.CarbonViewName, c.Colors, legend, c.LinkedElements));
+            string status = ModelColorizer.ApplyColors(uidoc, ModelColorizer.CarbonViewName, c.Colors, legend, c.LinkedElements, false, out View3D view3d);
+            if (view3d == null)
+            {
+                SetStatus(status);
+                return;
+            }
+            // 0.240.0 : legende + diagramme a l'ecran, a cote de la vue 3D (style legende de couleurs des pieces).
+            ViewDrafting legendView = null;
+            string problem = null;
+            try
+            {
+                DanCI.BOQ.Core.Carbon.CarbonLegendDrawing drawing = DanCI.BOQ.Core.Carbon.CarbonLegend.Build(lastCarbon, c,
+                    window?.ViewModel.ProjectIdentity?.Name ?? last?.DocumentTitle);
+                legendView = CarbonLegendView.Draw(uidoc.Document, drawing, out problem);
+            }
+            catch (Exception ex) when (ex is Autodesk.Revit.Exceptions.ApplicationException || ex is InvalidOperationException || ex is ArgumentException)
+            {
+                BoqLog.Warn("Légende du bilan carbone : " + ex);
+                problem = ex.Message;
+            }
+            if (legendView != null)
+            {
+                CarbonLegendView.ShowSideBySide(app, view3d, legendView);
+                SetStatus(status + " Légende et diagramme : vue « " + CarbonLegendView.ViewName + " » (à glisser sur une feuille si besoin).");
+            }
+            else
+            {
+                try { uidoc.RequestViewChange(view3d); } catch (Autodesk.Revit.Exceptions.ApplicationException) { }
+                SetStatus(status + " Légende non dessinée : " + problem);
+            }
         });
 
         public void RequestBarScheduleExport() => Enqueue(app =>

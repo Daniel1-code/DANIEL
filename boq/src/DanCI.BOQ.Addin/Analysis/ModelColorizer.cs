@@ -39,7 +39,12 @@ namespace DanCI.BOQ.Addin.Analysis
 
         /// <summary>Vue 3D nommee : elements colores (id hote → couleur), reste du modele estompe.</summary>
         public static string ApplyColors(UIDocument uidoc, string name, IReadOnlyDictionary<long, string> colors, string legend, int linkedElements)
+            => ApplyColors(uidoc, name, colors, legend, linkedElements, true, out _);
+
+        /// <summary>Idem ; <paramref name="activate"/> = false laisse l'appelant ouvrir la vue (0.240.0 : mosaique avec la legende).</summary>
+        public static string ApplyColors(UIDocument uidoc, string name, IReadOnlyDictionary<long, string> colors, string legend, int linkedElements, bool activate, out View3D made)
         {
+            made = null;
             Document doc = uidoc.Document;
             FillPatternElement solid = new FilteredElementCollector(doc).OfClass(typeof(FillPatternElement)).Cast<FillPatternElement>()
                 .FirstOrDefault(f => f.GetFillPattern().IsSolidFill);
@@ -104,6 +109,8 @@ namespace DanCI.BOQ.Addin.Analysis
                 }
                 t.Commit();
             }
+            made = view;
+            if (activate)
             try
             {
                 uidoc.RequestViewChange(view);
