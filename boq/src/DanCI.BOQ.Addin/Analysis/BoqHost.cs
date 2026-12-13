@@ -36,7 +36,7 @@ namespace DanCI.BOQ.Addin.Analysis
         private DanCI.BOQ.Core.Carbon.CarbonResult lastEnergy;
         /// <summary>0.244.0 : deperditions de l'enveloppe (parois lues dans la maquette).</summary>
         private DanCI.BOQ.Core.Thermal.HeatLossResult lastHeat;
-        private List<DanCI.BOQ.Core.Thermal.EnvelopeItem> lastEnvelope;
+        private DanCI.BOQ.Core.Thermal.EnvelopeModel lastEnvelope;
         private Document lastDocument;
         /// <summary>Fichier IFC de la derniere analyse (null : derniere analyse = maquette Revit).</summary>
         private string lastIfcPath;
@@ -1891,26 +1891,33 @@ namespace DanCI.BOQ.Addin.Analysis
                     return;
                 }
                 var notes = new List<string>();
-                if (readModel || lastEnvelope == null) lastEnvelope = EnvelopeReader.Read(lastDocument, notes);
+                if (readModel || lastEnvelope == null) lastEnvelope = ReadEnvelope(outcome, notes);
                 string path = UValuesPath();
                 var problems = new List<string>();
                 var climate = new DanCI.BOQ.Core.Thermal.ClimateInput();
                 List<DanCI.BOQ.Core.Thermal.UValue> values = new List<DanCI.BOQ.Core.Thermal.UValue>();
+                List<DanCI.BOQ.Core.Thermal.MaterialLambda> lambdas = new List<DanCI.BOQ.Core.Thermal.MaterialLambda>();
+                List<DanCI.BOQ.Core.Thermal.JunctionPsi> psis = new List<DanCI.BOQ.Core.Thermal.JunctionPsi>();
                 bool own = File.Exists(path);
                 if (own)
                 {
-                    try { values = DanCI.BOQ.Export.Excel.ThermalWorkbook.ReadUValues(path, problems, out climate); }
+                    try { values = DanCI.BOQ.Export.Excel.ThermalWorkbook.ReadUValues(path, problems, out climate, out lambdas, out psis); }
                     catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is InvalidDataException || ex is ArgumentException || ex is InvalidOperationException)
                     {
                         problems.Add("Modèle des U illisible (" + ex.Message + ") : U de Revit seulement.");
                     }
                 }
                 double area = (outcome?.Rooms ?? new DanCI.BOQ.Core.Rooms.RoomRecord[0]).Where(r => r.AreaM2 > 0).Sum(r => r.AreaM2);
-                lastHeat = DanCI.BOQ.Core.Thermal.HeatLoss.Build(lastEnvelope, values, climate, area > 0 ? area : (double?)null);
+                // λ : ceux du classeur, completes des valeurs normalisees de depart pour les materiaux du modele.
+                List<DanCI.BOQ.Core.Thermal.MaterialLambda> allLambdas = DanCI.BOQ.Core.Thermal.ThermalLambdas.Materials(lastEnvelope.Items, lambdas);
+                lastHeat = DanCI.BOQ.Core.Thermal.HeatLoss.Build(lastEnvelope, values, allLambdas, psis, climate, area > 0 ? area : (double?)null);
                 int typed = values.Count(v => v.UUser.HasValue);
-                string origin = (own ? "Coefficients U : " + typed + " valeur(s) saisie(s) dans " + path + " ; les autres viennent des types Revit."
-                                     : "Coefficients U : ceux des types Revit. « Coefficients U (Excel)… » pour les compléter et saisir le climat du site.") +
-                                (climate.HasDegreeDays ? string.Empty : " Degrés-jours non saisis : kWh/an non calculés.");
+                int layered = lastHeat.Lines.Count(l => l.UOrigin == DanCI.BOQ.Core.Thermal.HeatLoss.FromLayers);
+                string origin = (own ? "Classeur thermique : " + path + " (" + typed + " U saisi(s))." : "U des types Revit, sinon calculés par les couches avec des λ normalisés à vérifier. « Coefficients U (Excel)… » pour corriger et saisir le climat.") +
+                                (layered > 0 ? " " + layered + " paroi(s) avec un U calculé par les couches." : string.Empty) +
+                                (climate.HasDegreeDays ? string.Empty : " Degrés-jours non saisis : kWh/an non calculés.") +
+                                (lastHeat.MissingPsi > 0 ? " Ponts thermiques : ψ à saisir." : string.Empty) +
+                                (lastHeat.AirWPerK.HasValue ? string.Empty : " Air : taux de renouvellement à saisir.");
                 problems.AddRange(notes);
                 foreach (string p in problems) BoqLog.Warn("Déperditions : " + p);
                 window?.ViewModel.HeatLoss.Load(lastHeat, origin, problems);
@@ -1921,6 +1928,20 @@ namespace DanCI.BOQ.Addin.Analysis
                 lastHeat = null;
                 window?.ViewModel.HeatLoss.Load(null, string.Empty, new[] { "Déperditions non calculées : " + ex.Message });
             }
+        }
+
+        /// <summary>Parois et liaisons de la maquette + volume des pieces placees (lecture seule).</summary>
+        private DanCI.BOQ.Core.Thermal.EnvelopeModel ReadEnvelope(AnalysisOutcome outcome, List<string> notes)
+        {
+            DanCI.BOQ.Core.Thermal.EnvelopeModel model = EnvelopeReader.ReadModel(lastDocument, notes);
+            var rooms = (outcome?.Rooms ?? new DanCI.BOQ.Core.Rooms.RoomRecord[0]).Where(r => r.AreaM2 > 0 && !r.LinkInstanceId.HasValue).ToList();
+            double volume = rooms.Sum(r => r.VolumeM3 > 0 ? r.VolumeM3 : r.AreaM2 * Math.Max(0, r.HeightM));
+            if (volume > 0)
+            {
+                model.VolumeM3 = Math.Round(volume, 1);
+                model.VolumeSource = rooms.Count + " pièce(s) placée(s)" + (rooms.Any(r => r.VolumeM3 <= 0) ? ", surface × hauteur quand Revit ne calcule pas le volume" : string.Empty);
+            }
+            return model;
         }
 
         public void RequestHeatLossReload() => Enqueue(app =>
@@ -1940,10 +1961,15 @@ namespace DanCI.BOQ.Addin.Analysis
                 var problems = new List<string>();
                 var climate = new DanCI.BOQ.Core.Thermal.ClimateInput();
                 List<DanCI.BOQ.Core.Thermal.UValue> old = new List<DanCI.BOQ.Core.Thermal.UValue>();
-                if (File.Exists(path)) old = DanCI.BOQ.Export.Excel.ThermalWorkbook.ReadUValues(path, problems, out climate);
-                if (lastEnvelope == null) lastEnvelope = EnvelopeReader.Read(lastDocument, null);
-                // Les types du modele sont mis a jour ; les valeurs deja saisies et le climat sont gardes.
-                DanCI.BOQ.Export.Excel.ThermalWorkbook.WriteUValues(path, DanCI.BOQ.Core.Thermal.HeatLoss.Types(lastEnvelope, old), climate);
+                List<DanCI.BOQ.Core.Thermal.MaterialLambda> oldLambdas = new List<DanCI.BOQ.Core.Thermal.MaterialLambda>();
+                List<DanCI.BOQ.Core.Thermal.JunctionPsi> oldPsis = new List<DanCI.BOQ.Core.Thermal.JunctionPsi>();
+                if (File.Exists(path)) old = DanCI.BOQ.Export.Excel.ThermalWorkbook.ReadUValues(path, problems, out climate, out oldLambdas, out oldPsis);
+                if (lastEnvelope == null) lastEnvelope = ReadEnvelope(last, null);
+                // Les types et materiaux du modele sont mis a jour ; les valeurs deja saisies et le climat sont gardes.
+                List<DanCI.BOQ.Core.Thermal.MaterialLambda> lambdas = DanCI.BOQ.Core.Thermal.ThermalLambdas.Materials(lastEnvelope.Items, oldLambdas);
+                var byName = lambdas.ToDictionary(m => m.Name, m => m, StringComparer.OrdinalIgnoreCase);
+                DanCI.BOQ.Export.Excel.ThermalWorkbook.WriteUValues(path, DanCI.BOQ.Core.Thermal.HeatLoss.Types(lastEnvelope.Items, old, byName),
+                    lambdas, lastEnvelope.Junctions, oldPsis, climate);
                 SetStatus("Modèle des coefficients U : " + path + " — remplissez « U saisi » et la feuille « Climat », enregistrez, puis « Relire ».");
                 Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
             }

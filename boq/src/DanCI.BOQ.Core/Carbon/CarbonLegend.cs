@@ -89,11 +89,11 @@ namespace DanCI.BOQ.Core.Carbon
             Title = "Déperditions de l'enveloppe",
             ScaleHeading = "Échelle — W/K par paroi (U × surface)",
             GroupHeading = "Par type de paroi",
-            Total = c => "H = " + c.TotalKg.ToString("#,##0", Fr) + " W/K" +
+            Total = c => "H = " + (r?.TotalWPerK ?? c.TotalKg).ToString("#,##0", Fr) + " W/K" +
                          (r?.KWhPerYear.HasValue == true ? " — " + r.KWhPerYear.Value.ToString("#,##0", Fr) + " kWh/an" : string.Empty) +
                          (r?.PeakW.HasValue == true ? " — pointe " + (r.PeakW.Value / 1000m).ToString("#,##0.0", Fr) + " kW" : string.Empty),
             Value = w => w.ToString("#,##0", Fr) + " W/K",
-            Note = "Transmission seulement (U × surface), sans ponts thermiques ni renouvellement d'air. U du type Revit ou saisi par vous, à vérifier."
+            Note = "Couleurs : transmission par paroi (U × surface). H total = parois + ponts thermiques + air. U et λ de Revit, saisis ou normalisés, à vérifier."
         };
 
         public static CarbonLegendDrawing Build(CarbonResult carbon, ColoringResult coloring, string projectTitle) =>

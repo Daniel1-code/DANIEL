@@ -148,7 +148,7 @@ namespace DanCI.BOQ.Tests
                 {
                     Assert.Equal(DanCI.BOQ.Export.Excel.ThermalWorkbook.ReportSheets, wb.Worksheets.Select(w => w.Name).ToArray());
                     Assert.Contains("W/K", wb.Worksheet("Lisez-moi").Cell(3, 2).GetString());
-                    Assert.Contains("kWh/an", wb.Worksheet("Lisez-moi").Cell(4, 2).GetString());
+                    Assert.Contains(Enumerable.Range(3, 14), r => wb.Worksheet("Lisez-moi").Cell(r, 2).GetString().Contains("kWh/an"));
                 }
             }
             finally

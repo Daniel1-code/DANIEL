@@ -8902,7 +8902,7 @@
                             <TextBlock Text="Déperditions de l'enveloppe" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True" VerticalAlignment="Center"/>
                         </DockPanel>
                         <Border Style="{StaticResource Chic.Rule}"/>
-                        <TextBlock Text="Pertes de chaleur à travers les parois en contact avec l'extérieur : U × surface pour les murs de fonction « Extérieur », murs-rideaux, toitures, planchers du niveau le plus bas, fenêtres et portes des murs extérieurs. U = votre valeur saisie, sinon celle du type Revit ; sans U, la paroi n'est pas comptée. Ponts thermiques et renouvellement d'air non compris : un ordre de grandeur pour comparer des variantes." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
+                        <TextBlock Text="Pertes de chaleur de l'enveloppe lue dans la maquette : parois (U × surface), ponts thermiques (ψ × longueurs mesurées), renouvellement d'air (taux × volume des pièces), et apports solaires des fenêtres selon leur orientation. U : votre valeur, sinon celle du type Revit, sinon calculé par DanCI à partir des couches (λ du matériau Revit ou valeur normalisée à vérifier). Méthode simplifiée pour comparer des variantes, pas un justificatif réglementaire." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding Origin}" FontSize="11" Foreground="{DynamicResource Fx.Muted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding Problems}" FontSize="11" Foreground="#FFFFC233" Margin="0,2,0,0" TextWrapping="Wrap" Visibility="{Binding HasProblems, Converter={StaticResource BoolToVis}}"/>
                     </StackPanel>
@@ -8919,10 +8919,16 @@
                                 <TextBlock Text="{Binding TotalText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Fx.Cell}" ToolTip="{Binding YearHint}">
+                        <Border Style="{StaticResource Fx.Cell}" ToolTip="{Binding NeedHint}">
                             <StackPanel>
-                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF22E4FF"/><TextBlock Text="Énergie par an" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
-                                <TextBlock Text="{Binding YearText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FF22E4FF"/><TextBlock Text="{Binding NeedLabel}" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding NeedText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Fx.Cell}" ToolTip="{Binding SolarHint}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Rectangle Style="{StaticResource Fx.CellMark}" Fill="#FFFFD54F"/><TextBlock Text="Apports solaires" Style="{StaticResource Fx.CellLabel}"/></StackPanel>
+                                <TextBlock Text="{Binding SolarText}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="21"/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Fx.Cell}" ToolTip="{Binding PeakHint}">
@@ -8982,7 +8988,9 @@
                         <v:HudFrame Grid.Column="1" Padding="14,10,6,10" Cut="12" Accent="#FFFF7A59" Accent2="#FFFFC233">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="0,0,8,0">
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFF7A59" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Par type de paroi" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFFC233" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Composition de H" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel>
+                                <ItemsControl ItemsSource="{Binding Composition}" ItemTemplate="{StaticResource HeatBar}"/>
+                                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Chic.Edge}" Margin="0,12,0,0" Padding="0,10,0,0"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFF7A59" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Par type de paroi" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel></Border>
                                 <ItemsControl ItemsSource="{Binding ByKind}" ItemTemplate="{StaticResource HeatBar}"/>
                                 <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Fx.Chic.Edge}" Margin="0,12,0,0" Padding="0,10,0,0"><StackPanel Orientation="Horizontal" Margin="0,0,0,6"><Border Width="3" Height="14" CornerRadius="1.5" Background="#FF8B6CFF" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Par niveau" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/></StackPanel></Border>
                                 <ItemsControl ItemsSource="{Binding ByLevel}" ItemTemplate="{StaticResource HeatBar}"/>

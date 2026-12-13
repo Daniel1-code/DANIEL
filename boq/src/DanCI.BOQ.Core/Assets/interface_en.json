@@ -3597,7 +3597,6 @@
  "Ouvre le modèle des coefficients U de ce projet : un type de paroi par ligne avec le U de Revit, une colonne « U saisi » à remplir, et la feuille « Climat » (degrés-jours, températures). Créé la première fois, sans aucune valeur inventée. Enregistrez puis « Relire ».": "Opens this project's U-value template: one envelope type per row with the Revit U-value, a « U saisi » column to fill in, and the « Climat » sheet (degree-days, temperatures). Created the first time, with no invented value. Save, then « Reload ».",
  "Par type de paroi": "By element type",
  "Paroi": "Element",
- "Pertes de chaleur à travers les parois en contact avec l'extérieur : U × surface pour les murs de fonction « Extérieur », murs-rideaux, toitures, planchers du niveau le plus bas, fenêtres et portes des murs extérieurs. U = votre valeur saisie, sinon celle du type Revit ; sans U, la paroi n'est pas comptée. Ponts thermiques et renouvellement d'air non compris : un ordre de grandeur pour comparer des variantes.": "Heat lost through the elements in contact with the outside: U × area for walls with the « Exterior » function, curtain walls, roofs, floors of the lowest level, windows and doors in exterior walls. U = your entered value, otherwise the Revit type's; without a U-value the element is not counted. Thermal bridges and air change not included: an order of magnitude to compare options.",
  "Puissance de pointe": "Peak load",
  "Relit les parois de la maquette, les coefficients U et le climat, puis recalcule. Ne modifie pas le modèle.": "Rereads the model's envelope, the U-values and the climate, then recalculates. Does not modify the model.",
  "Sans U": "No U-value",
@@ -3615,5 +3614,10 @@
  "Déperditions non écrites : ": "Heat losses not written: ",
  "Écriture des déperditions…": "Writing heat losses…",
  "Relecture des coefficients U et du climat…": "Rereading U-values and climate…",
- "DanCI — vue 3D des déperditions": "DanCI — heat losses 3D view"
+ "DanCI — vue 3D des déperditions": "DanCI — heat losses 3D view",
+ "Apports solaires": "Solar gains",
+ "Composition de H": "Breakdown of H",
+ "Pertes de chaleur de l'enveloppe lue dans la maquette : parois (U × surface), ponts thermiques (ψ × longueurs mesurées), renouvellement d'air (taux × volume des pièces), et apports solaires des fenêtres selon leur orientation. U : votre valeur, sinon celle du type Revit, sinon calculé par DanCI à partir des couches (λ du matériau Revit ou valeur normalisée à vérifier). Méthode simplifiée pour comparer des variantes, pas un justificatif réglementaire.": "Heat losses of the envelope read from the model: elements (U × area), thermal bridges (ψ × measured lengths), air change (rate × room volume), and solar gains of windows by orientation. U: your value, otherwise the Revit type's, otherwise calculated by DanCI from the layers (Revit material λ or standard value to check). Simplified method to compare options, not a regulatory compliance calculation.",
+ "Besoin de chaleur / an": "Heating need / year",
+ "Besoin de froid / an": "Cooling need / year"
 }

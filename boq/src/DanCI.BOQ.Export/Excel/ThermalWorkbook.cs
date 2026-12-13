@@ -18,18 +18,32 @@ namespace DanCI.BOQ.Export.Excel
     {
         public const string USheet = "Coefficients U";
         public const string ClimateSheet = "Climat";
-        public static readonly string[] ReportSheets = { "Lisez-moi", "Bilan", "Par type", "Détail", "Sans U" };
+        public const string LambdaSheet = "Matériaux λ";
+        public const string PsiSheet = "Ponts thermiques";
+        public static readonly string[] ReportSheets = { "Lisez-moi", "Bilan", "Par type", "Détail", "Sans U", "Ponts et air", "Apports solaires" };
 
         private static readonly string[] UHead =
         {
-            "Clé", "Paroi", "Type Revit", "Surface du modèle (m²)", "U de Revit (W/m².K)", "U saisi (W/m².K)", "Source du U", "Vérifié (Oui/Non)"
+            "Clé", "Paroi", "Type Revit", "Surface du modèle (m²)", "U de Revit (W/m².K)", "U saisi (W/m².K)", "Source du U", "Vérifié (Oui/Non)",
+            "U calculé par les couches (W/m².K)", "g de Revit (fenêtres)", "g saisi (fenêtres, 0 à 1)"
         };
+        public const int GUserColumn = 11;
+
+        private static readonly string[] LambdaHead =
+        {
+            "Matériau Revit", "λ de Revit (W/m.K)", "Reconnu comme", "λ normalisé (W/m.K)", "Source de la valeur normalisée", "λ saisi (W/m.K)", "Source du λ saisi", "Vérifié (Oui/Non)"
+        };
+
+        private static readonly string[] PsiHead = { "Liaison", "Longueur mesurée (m)", "Comment", "ψ saisi (W/m.K)", "Source du ψ", "Vérifié (Oui/Non)" };
         public const int UUserColumn = 6;
 
         private static readonly string[] ClimateLabels =
         {
-            "Lieu du site", "Degrés-jours annuels (K.jour)", "Température intérieure (°C)", "Température extérieure de base (°C)"
+            "Lieu du site", "Degrés-jours annuels (K.jour)", "Température intérieure (°C)", "Température extérieure de base (°C)",
+            "Mode (Chauffage ou Climatisation)", "Renouvellement d'air (volumes/heure)", "Facteur d'ombrage des vitrages (0 à 1)"
         };
+        private const string IrradiationPrefix = "Ensoleillement ";
+        private const string IrradiationSuffix = " (kWh/m² sur la période)";
 
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
         private const string Navy = "#16324F";
@@ -39,7 +53,12 @@ namespace DanCI.BOQ.Export.Excel
         private const string Warn = "#B4232A";
 
         // ------------------------------------------------------------------ modele des U + climat
-        public static void WriteUValues(string path, IReadOnlyList<UValue> values, ClimateInput climate)
+        public static void WriteUValues(string path, IReadOnlyList<UValue> values, ClimateInput climate) =>
+            WriteUValues(path, values, null, null, null, climate);
+
+        /// <summary>0.245.0 : U, λ des materiaux, ponts thermiques (longueurs de la maquette) et climat.</summary>
+        public static void WriteUValues(string path, IReadOnlyList<UValue> values, IReadOnlyList<MaterialLambda> lambdas,
+            IReadOnlyList<ThermalJunction> junctions, IReadOnlyList<JunctionPsi> psis, ClimateInput climate)
         {
             using (var wb = new XLWorkbook())
             {
@@ -64,18 +83,87 @@ namespace DanCI.BOQ.Export.Excel
                     ws.Cell(r, UUserColumn).Style.Fill.BackgroundColor = XLColor.FromHtml(Input);
                     ws.Cell(r, 7).SetValue(u.Source ?? string.Empty);
                     ws.Cell(r, 8).SetValue(u.Verified ? "Oui" : "Non");
+                    if (u.ULayers.HasValue) Num(ws.Cell(r, 9), u.ULayers.Value, "0.000");
+                    bool glazing = u.Kind == EnvelopeKind.Window;
+                    if (glazing)
+                    {
+                        if (u.GRevit.HasValue) Num(ws.Cell(r, 10), u.GRevit.Value, "0.00"); else ws.Cell(r, 10).SetValue("—");
+                        if (u.GUser.HasValue) Num(ws.Cell(r, GUserColumn), u.GUser.Value, "0.00");
+                        ws.Cell(r, GUserColumn).Style.Fill.BackgroundColor = XLColor.FromHtml(Input);
+                    }
                 }
+                ws.Column(9).Width = 16; ws.Column(10).Width = 12; ws.Column(11).Width = 14;
                 ws.Column(1).Width = 40; ws.Column(2).Width = 18; ws.Column(3).Width = 44; ws.Column(4).Width = 14;
                 ws.Column(5).Width = 14; ws.Column(6).Width = 14; ws.Column(7).Width = 40; ws.Column(8).Width = 12;
                 ws.Column(1).Style.Font.FontColor = XLColor.FromHtml("#7A8794");
                 ws.SheetView.FreezeRows(3);
+
+                // Materiaux : λ de Revit, valeur normalisee de depart (a verifier), λ saisi (prioritaire).
+                IXLWorksheet lw = wb.AddWorksheet(LambdaSheet);
+                Title(lw, "Conductivité thermique λ des matériaux des parois", LambdaHead.Length);
+                lw.Cell(2, 1).SetValue("Sert à calculer le U des murs, toitures et sols à partir de leurs couches quand le type Revit n'a pas de U. λ retenu : « λ saisi » (cellules jaunes) s'il est rempli, sinon le λ du matériau Revit, sinon la valeur normalisée de départ (EN ISO 10456 ou valeur courante, À VÉRIFIER sur la fiche du produit). Lame d'air : R = 0,18 m².K/W.");
+                lw.Range(2, 1, 2, LambdaHead.Length).Merge().Style.Alignment.WrapText = true;
+                lw.Row(2).Height = 42;
+                int lr = Header(lw, 3, LambdaHead);
+                foreach (MaterialLambda m in lambdas ?? new MaterialLambda[0])
+                {
+                    lr++;
+                    lw.Cell(lr, 1).SetValue(m.Name);
+                    if (m.LambdaRevit.HasValue) Num(lw.Cell(lr, 2), m.LambdaRevit.Value, "0.000"); else lw.Cell(lr, 2).SetValue("—");
+                    lw.Cell(lr, 3).SetValue(m.IsAirGap ? "Lame d'air (R = 0,18)" : string.IsNullOrEmpty(m.DefaultLabel) ? "non reconnu : λ à saisir" : m.DefaultLabel);
+                    if (!m.IsAirGap && string.IsNullOrEmpty(m.DefaultLabel) && !m.LambdaRevit.HasValue) lw.Cell(lr, 3).Style.Font.FontColor = XLColor.FromHtml(Warn);
+                    if (m.LambdaDefault.HasValue) Num(lw.Cell(lr, 4), m.LambdaDefault.Value, "0.000");
+                    lw.Cell(lr, 5).SetValue(m.IsAirGap ? ThermalLambdas.Iso6946 : m.DefaultSource);
+                    if (m.LambdaUser.HasValue) Num(lw.Cell(lr, 6), m.LambdaUser.Value, "0.000");
+                    lw.Cell(lr, 6).Style.Fill.BackgroundColor = XLColor.FromHtml(Input);
+                    lw.Cell(lr, 7).SetValue(m.Source ?? string.Empty);
+                    lw.Cell(lr, 8).SetValue(m.Verified ? "Oui" : "Non");
+                }
+                lw.Column(1).Width = 40; lw.Column(2).Width = 12; lw.Column(3).Width = 34; lw.Column(4).Width = 12; lw.Column(5).Width = 56;
+                lw.Column(6).Width = 12; lw.Column(7).Width = 36; lw.Column(8).Width = 12;
+                lw.SheetView.FreezeRows(3);
+
+                // Ponts thermiques : longueurs mesurees, ψ a saisir (aucune valeur de depart).
+                IXLWorksheet pw = wb.AddWorksheet(PsiSheet);
+                Title(pw, "Ponts thermiques linéiques", PsiHead.Length);
+                pw.Cell(2, 1).SetValue("DanCI mesure les longueurs dans la maquette. Saisissez ψ (W/m.K) pour chaque liaison (catalogue de ponts thermiques, EN ISO 14683, bureau d'études). Sans ψ, la liaison n'est pas comptée.");
+                pw.Range(2, 1, 2, PsiHead.Length).Merge().Style.Alignment.WrapText = true;
+                pw.Row(2).Height = 30;
+                int pr = Header(pw, 3, PsiHead);
+                var lengths = (junctions ?? new ThermalJunction[0]).GroupBy(j => j.Kind).ToDictionary(g => g.Key, g => g.ToList());
+                var psiByKind = (psis ?? new JunctionPsi[0]).GroupBy(p => p.Kind).ToDictionary(g => g.Key, g => g.First());
+                foreach (JunctionKind k in Enum.GetValues(typeof(JunctionKind)))
+                {
+                    pr++;
+                    pw.Cell(pr, 1).SetValue(HeatLoss.JunctionLabel(k));
+                    if (lengths.TryGetValue(k, out List<ThermalJunction> js))
+                    {
+                        Num(pw.Cell(pr, 2), (decimal)Math.Round(js.Sum(j => j.LengthM), 1), "#,##0.0");
+                        pw.Cell(pr, 3).SetValue(string.Join(" ; ", js.Select(j => j.Source).Distinct()));
+                    }
+                    else
+                    {
+                        pw.Cell(pr, 2).SetValue(0);
+                        pw.Cell(pr, 3).SetValue("aucune longueur trouvée dans la maquette");
+                    }
+                    if (psiByKind.TryGetValue(k, out JunctionPsi p))
+                    {
+                        if (p.PsiUser.HasValue) Num(pw.Cell(pr, 4), p.PsiUser.Value, "0.000");
+                        pw.Cell(pr, 5).SetValue(p.Source ?? string.Empty);
+                        pw.Cell(pr, 6).SetValue(p.Verified ? "Oui" : "Non");
+                    }
+                    else pw.Cell(pr, 6).SetValue("Non");
+                    pw.Cell(pr, 4).Style.Fill.BackgroundColor = XLColor.FromHtml(Input);
+                }
+                pw.Column(1).Width = 42; pw.Column(2).Width = 14; pw.Column(3).Width = 60; pw.Column(4).Width = 12; pw.Column(5).Width = 36; pw.Column(6).Width = 12;
 
                 IXLWorksheet c = wb.AddWorksheet(ClimateSheet);
                 Title(c, "Climat du site (à saisir)", 3);
                 c.Cell(2, 1).SetValue("DanCI ne fournit aucune donnée climatique : saisissez les valeurs de votre site (station météo, réglementation locale, bureau d'études). Degrés-jours de chauffage OU de climatisation selon le climat.");
                 c.Range(2, 1, 2, 3).Merge().Style.Alignment.WrapText = true;
                 c.Row(2).Height = 40;
-                object[] v = { climate?.Site, climate?.DegreeDays, climate?.IndoorC, climate?.OutdoorBaseC };
+                object[] v = { climate?.Site, climate?.DegreeDays, climate?.IndoorC, climate?.OutdoorBaseC,
+                               climate == null ? null : climate.Cooling ? "Climatisation" : "Chauffage", climate?.AirChangesPerHour, climate?.ShadingFactor };
                 for (int i = 0; i < ClimateLabels.Length; i++)
                 {
                     c.Cell(4 + i, 1).SetValue(ClimateLabels[i]);
@@ -88,15 +176,33 @@ namespace DanCI.BOQ.Export.Excel
                 c.Cell(5, 3).SetValue("Somme annuelle des écarts journaliers entre la température de base et la température extérieure. Sert au calcul des kWh/an.");
                 c.Cell(6, 3).SetValue("Consigne intérieure, pour la puissance de pointe (facultatif).");
                 c.Cell(7, 3).SetValue("Température extérieure la plus défavorable du site, pour la puissance de pointe (facultatif).");
+                c.Cell(8, 3).SetValue("« Chauffage » : les apports solaires réduisent le besoin. « Climatisation » : ils l'augmentent (et les degrés-jours sont ceux de climatisation).");
+                c.Cell(9, 3).SetValue("Volumes d'air renouvelés par heure (ventilation et infiltrations), selon votre réglementation ou votre bureau d'études. Volume = celui des pièces placées.");
+                c.Cell(10, 3).SetValue("Part du soleil qui atteint les vitrages (1 = aucun masque, 0 = tout masqué). Vide = 1.");
+                for (int i = 0; i < HeatLoss.Orientations.Length; i++)
+                {
+                    int row = 4 + ClimateLabels.Length + i;
+                    c.Cell(row, 1).SetValue(IrradiationPrefix + HeatLoss.Orientations[i] + IrradiationSuffix);
+                    c.Cell(row, 1).Style.Font.Bold = true;
+                    if (climate != null && climate.Irradiation.TryGetValue(HeatLoss.Orientations[i], out decimal? irr) && irr.HasValue) Num(c.Cell(row, 2), irr.Value, "#,##0");
+                    c.Cell(row, 2).Style.Fill.BackgroundColor = XLColor.FromHtml(Input);
+                    c.Cell(row, 3).SetValue(i == 0 ? "Énergie solaire reçue par un vitrage vertical orienté ainsi, sur la période de chauffage (ou de climatisation) : station météo, atlas solaire, bureau d'études." : string.Empty);
+                }
                 c.Column(1).Width = 36; c.Column(2).Width = 16; c.Column(3).Width = 90;
                 wb.SaveAs(path);
             }
         }
 
-        public static List<UValue> ReadUValues(string path, List<string> problems, out ClimateInput climate)
+        public static List<UValue> ReadUValues(string path, List<string> problems, out ClimateInput climate) =>
+            ReadUValues(path, problems, out climate, out _, out _);
+
+        public static List<UValue> ReadUValues(string path, List<string> problems, out ClimateInput climate,
+            out List<MaterialLambda> lambdas, out List<JunctionPsi> psis)
         {
             var result = new List<UValue>();
             climate = new ClimateInput();
+            lambdas = new List<MaterialLambda>();
+            psis = new List<JunctionPsi>();
             using (var wb = new XLWorkbook(path))
             {
                 IXLWorksheet ws = wb.Worksheets.FirstOrDefault(w => w.Name == USheet) ?? wb.Worksheet(1);
@@ -120,25 +226,72 @@ namespace DanCI.BOQ.Export.Excel
                     decimal? user = Number(ws.Cell(r, UUserColumn), r, key, "U saisi", problems);
                     if (user == 0m) { problems?.Add("Ligne " + r + " (" + key + ") : U = 0 refusé, laissé vide."); user = null; }
                     if (user > 10m) problems?.Add("Ligne " + r + " (" + key + ") : U = " + user.Value.ToString("0.###", Fr) + " W/m².K semble très élevé, à vérifier.");
+                    decimal? g = Number(ws.Cell(r, GUserColumn), r, key, "g saisi", problems);
+                    if (g > 1m || g == 0m) { problems?.Add("Ligne " + r + " (" + key + ") : g doit être entre 0 et 1, laissé vide."); g = null; }
                     result.Add(new UValue
                     {
                         Key = key, Kind = k, TypeName = type,
                         URevit = ws.Cell(r, 5).DataType == XLDataType.Number ? (decimal)ws.Cell(r, 5).GetDouble() : (decimal?)null,
                         UUser = user,
                         Source = ws.Cell(r, 7).GetString().Trim(),
-                        Verified = YesNo(ws.Cell(r, 8).GetString())
+                        Verified = YesNo(ws.Cell(r, 8).GetString()),
+                        GUser = g
                     });
+                }
+                IXLWorksheet lw = wb.Worksheets.FirstOrDefault(w => w.Name == LambdaSheet);
+                if (lw != null)
+                {
+                    int lastL = lw.LastRowUsed()?.RowNumber() ?? 3;
+                    for (int r = 4; r <= lastL; r++)
+                    {
+                        string name = lw.Cell(r, 1).GetString().Trim();
+                        if (name.Length == 0) continue;
+                        decimal? lu = Number(lw.Cell(r, 6), r, name, "λ saisi", problems);
+                        if (lu == 0m) { problems?.Add("Matériaux λ ligne " + r + " (" + name + ") : λ = 0 refusé, laissé vide."); lu = null; }
+                        lambdas.Add(new MaterialLambda
+                        {
+                            Name = name, LambdaUser = lu, Source = lw.Cell(r, 7).GetString().Trim(), Verified = YesNo(lw.Cell(r, 8).GetString()),
+                            LambdaRevit = lw.Cell(r, 2).DataType == XLDataType.Number ? (decimal)lw.Cell(r, 2).GetDouble() : (decimal?)null
+                        });
+                    }
+                }
+                IXLWorksheet pw = wb.Worksheets.FirstOrDefault(w => w.Name == PsiSheet);
+                if (pw != null)
+                {
+                    for (int r = 4; r <= 12; r++)
+                    {
+                        if (!HeatLoss.TryParseJunction(pw.Cell(r, 1).GetString(), out JunctionKind k)) continue;
+                        psis.Add(new JunctionPsi
+                        {
+                            Kind = k, PsiUser = Number(pw.Cell(r, 4), r, HeatLoss.JunctionLabel(k), "ψ saisi", problems),
+                            Source = pw.Cell(r, 5).GetString().Trim(), Verified = YesNo(pw.Cell(r, 6).GetString())
+                        });
+                    }
                 }
                 IXLWorksheet c = wb.Worksheets.FirstOrDefault(w => w.Name == ClimateSheet);
                 if (c != null)
                 {
-                    for (int r = 3; r <= 12; r++)
+                    for (int r = 3; r <= 30; r++)
                     {
                         string label = c.Cell(r, 1).GetString().Trim();
                         if (label == ClimateLabels[0]) climate.Site = c.Cell(r, 2).GetString().Trim();
                         else if (label == ClimateLabels[1]) climate.DegreeDays = Positive(Number(c.Cell(r, 2), r, ClimateSheet, "degrés-jours", problems, true), r, problems);
                         else if (label == ClimateLabels[2]) climate.IndoorC = Number(c.Cell(r, 2), r, ClimateSheet, "température intérieure", problems, true);
                         else if (label == ClimateLabels[3]) climate.OutdoorBaseC = Number(c.Cell(r, 2), r, ClimateSheet, "température extérieure", problems, true);
+                        else if (label == ClimateLabels[4]) climate.Cooling = c.Cell(r, 2).GetString().Trim().StartsWith("clim", StringComparison.OrdinalIgnoreCase)
+                                                                            || c.Cell(r, 2).GetString().Trim().StartsWith("cool", StringComparison.OrdinalIgnoreCase);
+                        else if (label == ClimateLabels[5]) climate.AirChangesPerHour = Number(c.Cell(r, 2), r, ClimateSheet, "renouvellement d'air", problems);
+                        else if (label == ClimateLabels[6])
+                        {
+                            decimal? f = Number(c.Cell(r, 2), r, ClimateSheet, "facteur d'ombrage", problems);
+                            if (f > 1m) { problems?.Add("Climat ligne " + r + " : facteur d'ombrage > 1 refusé, laissé vide."); f = null; }
+                            climate.ShadingFactor = f;
+                        }
+                        else if (label.StartsWith(IrradiationPrefix, StringComparison.Ordinal))
+                        {
+                            string o = label.Substring(IrradiationPrefix.Length).Replace(IrradiationSuffix, string.Empty).Trim();
+                            if (HeatLoss.Orientations.Contains(o)) climate.Irradiation[o] = Number(c.Cell(r, 2), r, ClimateSheet, "ensoleillement " + o, problems);
+                        }
                     }
                 }
             }
@@ -188,6 +341,8 @@ namespace DanCI.BOQ.Export.Excel
                 ByType(wb.AddWorksheet(ReportSheets[2]), h, projectTitle);
                 Detail(wb.AddWorksheet(ReportSheets[3]), h, projectTitle);
                 Missing(wb.AddWorksheet(ReportSheets[4]), h, projectTitle);
+                BridgesAndAir(wb.AddWorksheet(ReportSheets[5]), h, projectTitle);
+                SolarSheet(wb.AddWorksheet(ReportSheets[6]), h, projectTitle);
                 foreach (IXLWorksheet ws in wb.Worksheets)
                 {
                     ws.PageSetup.PageOrientation = XLPageOrientation.Landscape;
@@ -208,10 +363,22 @@ namespace DanCI.BOQ.Export.Excel
                 if (bold) ws.Range(r, 1, r, 2).Style.Font.Bold = true;
                 r++;
             }
-            Line("Coefficient H (transmission)", h.TotalWPerK.ToString("#,##0.0", Fr) + " W/K", true);
+            Line("Coefficient H total", h.TotalWPerK.ToString("#,##0.0", Fr) + " W/K", true);
+            Line("   dont parois (U × surface)", h.TransmissionWPerK.ToString("#,##0.0", Fr) + " W/K");
+            Line("   dont ponts thermiques (ψ × longueur)", h.Junctions.Count == 0 ? "aucune liaison mesurée"
+                : h.BridgesWPerK.ToString("#,##0.0", Fr) + " W/K" + (h.MissingPsi > 0 ? " (" + h.MissingPsi + " liaison(s) sans ψ, non comptée(s))" : string.Empty));
+            Line("   dont renouvellement d'air", h.AirWPerK.HasValue
+                ? h.AirWPerK.Value.ToString("#,##0.0", Fr) + " W/K (0,34 × " + h.Climate.AirChangesPerHour.Value.ToString("0.##", Fr) + " vol/h × " + h.VolumeM3.Value.ToString("#,##0", Fr) + " m³)"
+                : "non compté : " + (h.VolumeM3 > 0 ? "taux de renouvellement d'air non saisi (feuille « Climat »)" : "volume des pièces inconnu"));
             Line("Énergie annuelle", h.KWhPerYear.HasValue
                 ? h.KWhPerYear.Value.ToString("#,##0", Fr) + " kWh/an (" + h.Climate.DegreeDays.Value.ToString("#,##0", Fr) + " degrés-jours" + (string.IsNullOrWhiteSpace(h.Climate.Site) ? "" : ", " + h.Climate.Site) + ")"
                 : "non calculée : degrés-jours du site non saisis (feuille « Climat » du modèle des U)");
+            Line("Apports solaires (vitrages)", h.SolarKWh.HasValue
+                ? h.SolarKWh.Value.ToString("#,##0", Fr) + " kWh sur la période" + (h.Climate.ShadingFactor.HasValue ? string.Empty : " (aucun masque : facteur d'ombrage vide = 1)")
+                : "non calculés : ensoleillement par orientation non saisi (feuille « Climat ») ou facteur g manquant");
+            Line(h.Climate.Cooling ? "Besoin de climatisation estimé" : "Besoin de chauffage estimé", h.NeedKWh.HasValue
+                ? h.NeedKWh.Value.ToString("#,##0", Fr) + " kWh/an (" + (h.Climate.Cooling ? "échanges + apports solaires" : "pertes − apports solaires") + ", méthode simplifiée)"
+                : "non calculé : degrés-jours non saisis", true);
             Line("Par m² de pièces", h.KWhPerM2.HasValue ? h.KWhPerM2.Value.ToString("#,##0.0", Fr) + " kWh/m².an" : "non calculé");
             Line("Puissance de pointe", h.PeakW.HasValue
                 ? (h.PeakW.Value / 1000m).ToString("#,##0.0", Fr) + " kW (écart " + Math.Abs(h.Climate.IndoorC.Value - h.Climate.OutdoorBaseC.Value).ToString("0.#", Fr) + " K)"
@@ -224,10 +391,11 @@ namespace DanCI.BOQ.Export.Excel
             r++;
             foreach (string t in new[]
             {
-                "Méthode : H = Σ U × A sur les parois en contact avec l'extérieur lues dans la maquette : murs de fonction « Extérieur », murs-rideaux extérieurs, toitures, planchers du niveau le plus bas, fenêtres et portes posées dans un mur extérieur.",
-                "U = valeur saisie par vous dans le modèle des U (prioritaire), sinon « coefficient de transfert thermique » du type dans Revit (propriétés thermiques / analytiques). Sans U, la paroi n'est pas comptée (jamais à zéro en silence).",
-                "Énergie annuelle = H × degrés-jours × 24 / 1000. Puissance de pointe = H × (température intérieure − température extérieure de base).",
-                "Non compris : ponts thermiques, renouvellement d'air et infiltrations, apports solaires et internes, rendement des équipements. Ordre de grandeur pour comparer des variantes, pas une étude thermique réglementaire.",
+                "Méthode : H = Σ U × A (parois) + Σ ψ × L (ponts thermiques) + 0,34 × n × V (air). Parois lues dans la maquette : murs de fonction « Extérieur », murs-rideaux extérieurs, toitures, planchers du niveau le plus bas, fenêtres et portes posées dans un mur extérieur.",
+                "U = valeur saisie par vous (prioritaire), sinon U du type Revit, sinon U calculé par DanCI à partir des couches du type : 1 / (Rsi + Σ épaisseur/λ + Rse), EN ISO 6946. λ : saisi, sinon celui du matériau Revit, sinon valeur normalisée de départ À VÉRIFIER. Sans U, la paroi n'est pas comptée.",
+                "Ponts thermiques : longueurs mesurées dans la maquette × ψ saisi par vous. Air : taux saisi × volume des pièces placées. Apports solaires : surface × g × facteur d'ombrage × ensoleillement saisi pour l'orientation de la fenêtre (nord géographique du projet).",
+                "Énergie annuelle = H × degrés-jours × 24 / 1000. Besoin = pertes − apports solaires (chauffage) ou échanges + apports (climatisation). Puissance de pointe = H × (température intérieure − température extérieure de base).",
+                "Non compris : apports internes (occupants, appareils), inertie, taux d'utilisation des apports, rendement des équipements. Méthode simplifiée, proche d'un calcul mensuel EN ISO 13790 sans en être un : ordre de grandeur et comparaison de variantes, pas un justificatif réglementaire (qui exige le logiciel et la méthode officiels de votre pays).",
                 "Surfaces : aire calculée par Revit pour les murs, toitures et planchers (ouvertures déduites par Revit pour les murs) ; largeur × hauteur pour les fenêtres et portes."
             })
             {
@@ -300,7 +468,7 @@ namespace DanCI.BOQ.Export.Excel
 
         private static void Detail(IXLWorksheet ws, HeatLossResult h, string project)
         {
-            string[] head = { "Id Revit", "Paroi", "Type Revit", "Niveau", "Surface (m²)", "Surface obtenue par", "U (W/m².K)", "H (W/K)", "État" };
+            string[] head = { "Id Revit", "Paroi", "Type Revit", "Niveau", "Surface (m²)", "Surface obtenue par", "U (W/m².K)", "H (W/K)", "État", "Calcul du U" };
             Title(ws, "Détail paroi par paroi — " + project, head.Length);
             int r = Header(ws, 3, head);
             foreach (HeatLossLine l in h.Lines)
@@ -316,12 +484,13 @@ namespace DanCI.BOQ.Export.Excel
                 if (l.WPerK.HasValue) Num(ws.Cell(r, 8), l.WPerK.Value, "#,##0.00");
                 ws.Cell(r, 9).SetValue(l.StateText);
                 if (l.State == HeatLossState.NoU) ws.Cell(r, 9).Style.Font.FontColor = XLColor.FromHtml(Warn);
+                ws.Cell(r, 10).SetValue(l.UDetail ?? string.Empty);
             }
             r++;
             ws.Cell(r, 1).SetValue("Total");
             Num(ws.Cell(r, 8), h.TotalWPerK, "#,##0.00");
             Fill(ws, r, head.Length, TotalFill, true);
-            ws.Column(2).Width = 18; ws.Column(3).Width = 44; ws.Column(4).Width = 16; ws.Column(6).Width = 30; ws.Column(9).Width = 22;
+            ws.Column(2).Width = 18; ws.Column(3).Width = 44; ws.Column(4).Width = 16; ws.Column(6).Width = 30; ws.Column(9).Width = 22; ws.Column(10).Width = 90;
             ws.SheetView.FreezeRows(3);
             ws.Range(3, 1, r - 1, head.Length).SetAutoFilter();
         }
@@ -343,6 +512,72 @@ namespace DanCI.BOQ.Export.Excel
                 ws.Cell(r, 5).SetValue("Saisir « U saisi » de « " + g.Key + " » dans le modèle des U, ou renseigner les propriétés thermiques du type dans Revit");
             }
             ws.Column(1).Width = 18; ws.Column(2).Width = 48; ws.Column(5).Width = 90;
+        }
+
+        private static void BridgesAndAir(IXLWorksheet ws, HeatLossResult h, string project)
+        {
+            string[] head = { "Liaison", "Longueur (m)", "ψ (W/m.K)", "H (W/K)", "Mesure", "État" };
+            Title(ws, "Ponts thermiques et renouvellement d'air — " + project, head.Length);
+            int r = Header(ws, 3, head);
+            if (h.Junctions.Count == 0) ws.Cell(++r, 1).SetValue("Aucune liaison mesurée dans la maquette.");
+            foreach (JunctionLine j in h.Junctions)
+            {
+                r++;
+                ws.Cell(r, 1).SetValue(HeatLoss.JunctionLabel(j.Kind));
+                Num(ws.Cell(r, 2), j.LengthM, "#,##0.0");
+                if (j.Psi.HasValue) Num(ws.Cell(r, 3), j.Psi.Value, "0.000");
+                if (j.WPerK.HasValue) Num(ws.Cell(r, 4), j.WPerK.Value, "#,##0.0");
+                ws.Cell(r, 5).SetValue(j.Source);
+                ws.Cell(r, 6).SetValue(j.WPerK.HasValue ? (j.Verified ? "ψ saisi, vérifié" : "ψ saisi, à vérifier") : "Sans ψ : non compté");
+                if (!j.WPerK.HasValue) ws.Cell(r, 6).Style.Font.FontColor = XLColor.FromHtml(Warn);
+            }
+            r++;
+            ws.Cell(r, 1).SetValue("Total ponts thermiques");
+            Num(ws.Cell(r, 4), h.BridgesWPerK, "#,##0.0");
+            Fill(ws, r, head.Length, TotalFill, true);
+            r += 2;
+            ws.Cell(r, 1).SetValue("Renouvellement d'air");
+            ws.Cell(r, 1).Style.Font.Bold = true;
+            ws.Cell(++r, 1).SetValue("Volume");
+            ws.Cell(r, 2).SetValue(h.VolumeM3 > 0 ? h.VolumeM3.Value.ToString("#,##0.0", Fr) + " m³ (" + h.VolumeSource + ")" : "inconnu (aucune pièce placée)");
+            ws.Cell(++r, 1).SetValue("Taux saisi");
+            ws.Cell(r, 2).SetValue(h.Climate.AirChangesPerHour.HasValue ? h.Climate.AirChangesPerHour.Value.ToString("0.##", Fr) + " vol/h" : "non saisi");
+            ws.Cell(++r, 1).SetValue("H air = 0,34 × n × V");
+            ws.Cell(r, 2).SetValue(h.AirWPerK.HasValue ? h.AirWPerK.Value.ToString("#,##0.0", Fr) + " W/K" : "non compté");
+            ws.Column(1).Width = 42; ws.Column(2).Width = 40; ws.Column(5).Width = 60; ws.Column(6).Width = 24;
+        }
+
+        private static void SolarSheet(IXLWorksheet ws, HeatLossResult h, string project)
+        {
+            string[] head = { "Id Revit", "Fenêtre", "Niveau", "Orientation", "Surface (m²)", "g", "Origine de g", "Ensoleillement (kWh/m²)", "Apports (kWh)", "Manque" };
+            Title(ws, "Apports solaires par les fenêtres — " + project, head.Length);
+            ws.Cell(2, 1).SetValue("Apports = surface × g × facteur d'ombrage (" + (h.Climate.ShadingFactor.HasValue ? h.Climate.ShadingFactor.Value.ToString("0.##", Fr) : "vide = 1") +
+                                   ") × ensoleillement de l'orientation. Orientation : face extérieure du mur hôte, par rapport au nord géographique du projet (Gérer > Emplacement).");
+            ws.Range(2, 1, 2, head.Length).Merge().Style.Alignment.WrapText = true;
+            ws.Row(2).Height = 28;
+            int r = Header(ws, 3, head);
+            if (h.Solar.Count == 0) ws.Cell(++r, 1).SetValue("Aucune fenêtre dans un mur extérieur.");
+            foreach (SolarLine sl in h.Solar)
+            {
+                r++;
+                ws.Cell(r, 1).SetValue(sl.Item.ElementId);
+                ws.Cell(r, 2).SetValue(sl.Item.TypeName);
+                ws.Cell(r, 3).SetValue(sl.Item.Level);
+                ws.Cell(r, 4).SetValue(sl.Orientation.Length > 0 ? sl.Orientation + " (" + sl.Item.AzimuthDeg.Value.ToString("0", Fr) + "°)" : "—");
+                Num(ws.Cell(r, 5), sl.AreaM2, "#,##0.00");
+                if (sl.G.HasValue) Num(ws.Cell(r, 6), sl.G.Value, "0.00");
+                ws.Cell(r, 7).SetValue(sl.GOrigin);
+                if (sl.Irradiation.HasValue) Num(ws.Cell(r, 8), sl.Irradiation.Value, "#,##0");
+                if (sl.KWh.HasValue) Num(ws.Cell(r, 9), sl.KWh.Value, "#,##0.0");
+                ws.Cell(r, 10).SetValue(sl.Missing);
+                if (sl.Missing.Length > 0) ws.Cell(r, 10).Style.Font.FontColor = XLColor.FromHtml(Warn);
+            }
+            r++;
+            ws.Cell(r, 1).SetValue("Total");
+            if (h.SolarKWh.HasValue) Num(ws.Cell(r, 9), h.SolarKWh.Value, "#,##0");
+            Fill(ws, r, head.Length, TotalFill, true);
+            ws.Column(2).Width = 40; ws.Column(3).Width = 14; ws.Column(4).Width = 18; ws.Column(7).Width = 12; ws.Column(10).Width = 30;
+            ws.SheetView.FreezeRows(3);
         }
 
         private static void Num(IXLCell c, decimal v, string format)

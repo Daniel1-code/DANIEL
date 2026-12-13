@@ -19,8 +19,8 @@ namespace DanCI.BOQ.UI.ViewModels
             Name = g.Label;
             Value = g.WPerK.ToString("#,##0", Fr) + " W/K";
             Share = (g.Share * 100m).ToString("0", Fr) + " %";
-            Detail = g.AreaM2.ToString("#,##0.0", Fr) + " m²" + (g.MeanU.HasValue ? " · U moyen " + g.MeanU.Value.ToString("0.00", Fr) : string.Empty) +
-                     (g.NoU > 0 ? " · " + g.NoU + " sans U" : string.Empty);
+            Detail = (g.AreaM2 > 0m ? g.AreaM2.ToString("#,##0.0", Fr) + " m²" : string.Empty) + (g.MeanU.HasValue ? " · U moyen " + g.MeanU.Value.ToString("0.00", Fr) : string.Empty) +
+                     (g.NoU > 0 ? " · " + g.NoU + " sans valeur" : string.Empty);
             BarWidth = max > 0m ? (double)(g.WPerK / max) * 260.0 : 0.0;
         }
         public string Name { get; }
@@ -102,6 +102,8 @@ namespace DanCI.BOQ.UI.ViewModels
 
         public ObservableCollection<HeatLossBarRow> ByKind { get; } = new ObservableCollection<HeatLossBarRow>();
         public ObservableCollection<HeatLossBarRow> ByLevel { get; } = new ObservableCollection<HeatLossBarRow>();
+        /// <summary>0.245.0 : composition de H (parois, ponts thermiques, air).</summary>
+        public ObservableCollection<HeatLossBarRow> Composition { get; } = new ObservableCollection<HeatLossBarRow>();
         public ObservableCollection<HeatLossTypeRow> Types { get; } = new ObservableCollection<HeatLossTypeRow>();
 
         public HeatLossResult Result => result;
@@ -113,7 +115,20 @@ namespace DanCI.BOQ.UI.ViewModels
         public string EmptyText => "Lancez une analyse : DanCI lit dans la maquette les murs extérieurs, toitures, planchers bas, fenêtres et portes extérieures. Aucune paroi trouvée ? Vérifiez la fonction « Extérieur » des types de murs.";
 
         public string TotalText => result.TotalWPerK.ToString("#,##0", Fr) + " W/K";
-        public string TotalHint => "H = Σ U × surface sur " + result.CountedAreaM2.ToString("#,##0.0", Fr) + " m² de parois avec un U.";
+        public string TotalHint => "H = parois " + result.TransmissionWPerK.ToString("#,##0", Fr) + " + ponts thermiques " + result.BridgesWPerK.ToString("#,##0", Fr) +
+                                   " + air " + (result.AirWPerK ?? 0m).ToString("#,##0", Fr) + " W/K. Parois : Σ U × surface sur " + result.CountedAreaM2.ToString("#,##0.0", Fr) + " m²" +
+                                   (result.MeanU.HasValue ? ", U moyen " + result.MeanU.Value.ToString("0.00", Fr) + " W/m².K." : ".") +
+                                   (result.MissingPsi > 0 ? " " + result.MissingPsi + " liaison(s) sans ψ non comptée(s)." : string.Empty) +
+                                   (result.AirWPerK.HasValue ? string.Empty : " Air non compté (taux à saisir).");
+        public string NeedLabel => result.Climate.Cooling ? "Besoin de froid / an" : "Besoin de chaleur / an";
+        public string NeedText => result.NeedKWh.HasValue ? result.NeedKWh.Value.ToString("#,##0", Fr) + " kWh" : "Climat à saisir";
+        public string NeedHint => !result.NeedKWh.HasValue ? YearHint
+            : "Échanges " + result.KWhPerYear.Value.ToString("#,##0", Fr) + " kWh/an " + (result.Climate.Cooling ? "+" : "−") + " apports solaires " + (result.SolarKWh ?? 0m).ToString("#,##0", Fr) +
+              " kWh. Méthode simplifiée (sans apports internes ni inertie)." + (result.KWhPerM2.HasValue ? " Échanges : " + result.KWhPerM2.Value.ToString("#,##0.0", Fr) + " kWh/m².an." : string.Empty);
+        public string SolarText => result.SolarKWh.HasValue ? result.SolarKWh.Value.ToString("#,##0", Fr) + " kWh" : "—";
+        public string SolarHint => result.SolarKWh.HasValue
+            ? "Surface × g × ombrage × ensoleillement de l'orientation, pour " + result.Solar.Count(x => x.KWh.HasValue) + " fenêtre(s) sur " + result.Solar.Count + "."
+            : "Saisissez l'ensoleillement par orientation (feuille « Climat ») et le facteur solaire g des fenêtres si Revit ne l'a pas.";
         public string YearText => result.KWhPerYear.HasValue ? result.KWhPerYear.Value.ToString("#,##0", Fr) + " kWh/an" : "Climat à saisir";
         public string YearHint => result.KWhPerYear.HasValue
             ? "H × " + result.Climate.DegreeDays.Value.ToString("#,##0", Fr) + " degrés-jours × 24 / 1000" + (string.IsNullOrWhiteSpace(result.Climate.Site) ? "." : " (" + result.Climate.Site + ").") +
@@ -151,10 +166,23 @@ namespace DanCI.BOQ.UI.ViewModels
             foreach (HeatLossGroup g in result.ByKind) ByKind.Add(new HeatLossBarRow(g, result.ByKind.Max(x => x.WPerK)));
             ByLevel.Clear();
             foreach (HeatLossGroup g in result.ByLevel) ByLevel.Add(new HeatLossBarRow(g, result.ByLevel.Max(x => x.WPerK)));
+            Composition.Clear();
+            var parts = new List<HeatLossGroup>
+            {
+                new HeatLossGroup { Label = "Parois (U × surface)", WPerK = result.TransmissionWPerK, AreaM2 = result.CountedAreaM2, MeanU = result.MeanU, NoU = result.NoULines },
+                new HeatLossGroup { Label = "Ponts thermiques (ψ × longueur)", WPerK = result.BridgesWPerK, NoU = result.MissingPsi },
+                new HeatLossGroup { Label = "Renouvellement d'air", WPerK = result.AirWPerK ?? 0m }
+            };
+            foreach (HeatLossGroup g in parts)
+            {
+                g.Share = result.TotalWPerK > 0m ? g.WPerK / result.TotalWPerK : 0m;
+                Composition.Add(new HeatLossBarRow(g, parts.Max(x => x.WPerK)));
+            }
             Filter();
             foreach (string n in new[] { nameof(Result), nameof(Origin), nameof(Problems), nameof(HasProblems), nameof(HasData), nameof(IsEmpty),
                          nameof(TotalText), nameof(TotalHint), nameof(YearText), nameof(YearHint), nameof(PeakText), nameof(PeakHint),
-                         nameof(MeanUText), nameof(MissingText), nameof(MissingHint) }) Raise(n);
+                         nameof(MeanUText), nameof(MissingText), nameof(MissingHint), nameof(NeedLabel), nameof(NeedText), nameof(NeedHint),
+                         nameof(SolarText), nameof(SolarHint) }) Raise(n);
             CommandManager.InvalidateRequerySuggested();
         }
 

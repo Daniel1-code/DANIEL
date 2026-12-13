@@ -4199,6 +4199,17 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.245.0 — Déperditions complètes : couches, ponts thermiques, air, soleil
+
+- **U calculé par DanCI à partir des couches** du type Revit quand le type n'a pas de U : 1 / (Rsi + Σ épaisseur/λ + Rse), EN ISO 6946 (Rsi/Rse selon mur, toiture ou plancher ; lame d'air 0,18 m².K/W). Ordre de priorité du U : votre valeur saisie, puis le U du type Revit, puis le calcul par couches.
+- **λ des matériaux** : celui que vous saisissez, sinon celui de l'actif thermique du matériau Revit, sinon une **valeur normalisée de départ** reconnue par le nom du matériau (béton, béton armé, parpaing, brique, BTC, enduit, plâtre, isolants, bois, acier, verre… — EN ISO 10456 ou valeur courante), **toujours marquée « à vérifier »**. Un matériau non reconnu reste sans λ : la paroi est « Sans U », jamais comptée à zéro. Nouvelle feuille **« Matériaux λ »**.
+- **Ponts thermiques** : DanCI **mesure les longueurs** dans la maquette (tour des fenêtres et portes, plancher bas / murs, planchers intermédiaires / murs, toiture / murs) ; vous saisissez ψ (feuille **« Ponts thermiques »**, aucune valeur de départ).
+- **Renouvellement d'air** : 0,34 × taux saisi × volume des pièces placées.
+- **Apports solaires** : surface × g × facteur d'ombrage × ensoleillement saisi pour l'**orientation de chaque fenêtre** (nord géographique du projet) ; g de la famille Revit ou saisi.
+- **Besoin estimé** : chauffage = pertes − apports solaires ; climatisation = échanges + apports (choix « Mode » dans la feuille « Climat »).
+- Page : H total avec sa composition (parois, ponts thermiques, air), besoin, apports solaires. Rapport : nouvelles feuilles « Ponts et air », « Apports solaires », et le détail du calcul du U de chaque paroi.
+- Toujours une méthode simplifiée (sans apports internes ni inertie) : utile pour comparer des variantes, pas un justificatif réglementaire.
+
 ### Nouveautés 0.244.0 — Déperditions de l'enveloppe
 
 - **Nouvelle page « Déperditions »** (après « Bilan carbone »). DanCI lit dans la maquette, sans la modifier :
