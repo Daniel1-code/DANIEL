@@ -127,6 +127,7 @@ namespace DanCI.BOQ.Addin.Analysis
             Set(type, BuiltInParameter.TEXT_STYLE_BOLD, bold ? 1 : 0);
             Set(type, BuiltInParameter.TEXT_BACKGROUND, 1); // transparent
             Set(type, BuiltInParameter.LINE_COLOR, 0);      // noir (blanc sur le fond sombre de Revit), quelle que soit la couleur du type d'origine
+            TextTypeClean.NoBorder(type);
             return type.Id;
         }
 

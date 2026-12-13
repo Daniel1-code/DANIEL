@@ -166,6 +166,32 @@ namespace DanCI.BOQ.Addin.Analysis
             return r;
         }
 
+        /// <summary>0.249.4 : masque quadrillages et niveaux dans une vue 3D DanCI (pas dans les vues de l'utilisateur).</summary>
+        private static void HideDatums(View v)
+        {
+            foreach (BuiltInCategory bic in new[] { BuiltInCategory.OST_Grids, BuiltInCategory.OST_Levels, BuiltInCategory.OST_SectionBox })
+            {
+                try
+                {
+                    Category c = Category.GetCategory(v.Document, bic);
+                    if (c != null && v.CanCategoryBeHidden(c.Id)) v.SetCategoryHidden(c.Id, true);
+                }
+                catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Masquage " + bic + " dans " + v.Name + " : " + ex.Message); }
+            }
+        }
+
+        /// <summary>Change l'echelle d'une vue 3D DanCI et redispose la legende qui y est dessinee (taille papier gardee).</summary>
+        private static void ScaleWithLegend(Document doc, View v, int scale, List<TextNote> legendNotes, SheetBuildOutcome outcome)
+        {
+            int old = v.Scale;
+            SetScale(v, scale, outcome);
+            if (v.Scale != old && legendNotes.Count > 0)
+            {
+                try { CarbonLegend3D.Rescale(doc, v, legendNotes, old, v.Scale); }
+                catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Légende 3D de " + v.Name + " non redisposée : " + ex.Message); }
+            }
+        }
+
         /// <summary>0.249.3 : signale (sans rien casser) une vue qui en chevauche une autre apres pose.</summary>
         private static void CheckOverlaps(Document doc, ViewSheet sheet, SheetBuildOutcome outcome)
         {
@@ -236,6 +262,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 try { v.DisplayStyle = DisplayStyle.ShadingWithEdges; } catch (Exception) { }
                 try { v.DetailLevel = ViewDetailLevel.Coarse; } catch (Exception) { }
                 try { CropToBuilding(doc, v); } catch (Exception) { /* vue entiere */ }
+                HideDatums(v);
                 doc.Regenerate();
                 XYZ center = new XYZ((slot.X + slot.W / 2) * Mm, (slot.Y + slot.H / 2) * Mm, 0);
                 if (!Viewport.CanAddViewToSheet(doc, sheet.Id, v.Id)) { doc.Delete(v.Id); return; }
@@ -320,13 +347,28 @@ namespace DanCI.BOQ.Addin.Analysis
                     }
                     else lp.SetBoxCenter(new XYZ((area.X + lw / 2) * Mm, (area.Top - lh / 2) * Mm, 0));
                 }
+                // 0.249.4 : quadrillages et niveaux masques dans cette vue DanCI (ils s'etalaient hors de la feuille), puis
+                // echelle cherchee en MESURANT la vue a chaque echelle (la legende dessinee dans la 3D garde sa taille
+                // papier et est redisposee a la nouvelle echelle, au lieu de se tasser).
+                HideDatums(v);
+                List<TextNote> legendNotes = CarbonLegend3D.Notes(doc, v);
                 var probe = ViewSheet.Create(doc, ElementId.InvalidElementId);
-                var size = Measure(doc, probe, v);
+                int? scale = null;
+                IEnumerable<int> candidates = ctx.Options.Scale > 0 ? new[] { ctx.Options.Scale.Value } : SheetPlanner.StandardScales.Where(s => s >= 20);
+                foreach (int s in candidates)
+                {
+                    ScaleWithLegend(doc, v, s, legendNotes, ctx.Outcome);
+                    var size = Measure(doc, probe, v);
+                    if (size.W > 0 && size.W / v.Scale * SheetPlanner.Safety <= free && size.H / v.Scale * SheetPlanner.Safety + SheetPlanner.TitleSpace <= area.H) { scale = v.Scale; break; }
+                }
                 doc.Delete(probe.Id);
-                int? scale = ctx.Options.Scale > 0 ? ctx.Options.Scale : SheetPlanner.FitScale(size.W, size.H, free, area.H);
-                if (scale.HasValue) SetScale(v, scale.Value, ctx.Outcome);
-                else Note(ctx.Outcome, "« " + viewName + " » : trop grande pour le format " + ctx.Format.Name + ", échelle laissée.");
-                Viewport.Create(doc, sheet.Id, v.Id, new XYZ((area.X + free / 2) * Mm, (area.Y + area.H / 2 + SheetPlanner.TitleSpace / 2) * Mm, 0));
+                if (!scale.HasValue) Note(ctx.Outcome, "« " + viewName + " » : trop grande pour le format " + ctx.Format.Name + " (prenez un format plus grand).");
+                Viewport vp3 = Viewport.Create(doc, sheet.Id, v.Id, new XYZ((area.X + free / 2) * Mm, (area.Y + area.H / 2 + SheetPlanner.TitleSpace / 2) * Mm, 0));
+                // Recentrage sur la boite reelle de la vue dans la zone libre.
+                doc.Regenerate();
+                Outline ob = vp3.GetBoxOutline();
+                XYZ want = new XYZ((area.X + free / 2) * Mm, (area.Y + area.H / 2 + SheetPlanner.TitleSpace / 2) * Mm, 0);
+                vp3.SetBoxCenter(vp3.GetBoxCenter() + (want - (ob.MinimumPoint + ob.MaximumPoint) / 2));
                 Finish(ctx, sheet, "1:" + v.Scale.ToString(CultureInfo.InvariantCulture), legend != null ? "vue colorée + légende" : "vue colorée");
             }
             if (found == 0)
@@ -570,7 +612,7 @@ namespace DanCI.BOQ.Addin.Analysis
                             try { v3.DetailLevel = ViewDetailLevel.Medium; } catch (Exception) { }
                         }
                     }
-                    if (v3 != null) result.Add((v3, SheetViewKind.ThreeD, 0));
+                    if (v3 != null) { HideDatums(v3); result.Add((v3, SheetViewKind.ThreeD, 0)); }
                 }
             }
             return result;
@@ -764,9 +806,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 SetP(type, BuiltInParameter.TEXT_STYLE_BOLD, bold ? 1 : 0);
                 SetP(type, BuiltInParameter.TEXT_BACKGROUND, 1);
                 // 0.249.3 : pas de cadre autour du texte, et pas de marge interne (sinon le texte glisse de 2 mm et se chevauche).
-                SetP(type, BuiltInParameter.TEXT_BOX_VISIBILITY, 0);
-                try { SetP(type, BuiltInParameter.LEADER_OFFSET_SHEET, 0.0); }
-                catch (Autodesk.Revit.Exceptions.ApplicationException) { try { SetP(type, BuiltInParameter.LEADER_OFFSET_SHEET, 0.1 * Mm); } catch (Autodesk.Revit.Exceptions.ApplicationException) { } }
+                TextTypeClean.NoBorder(type);
                 Color c = ToRevit(hex);
                 SetP(type, BuiltInParameter.LINE_COLOR, c.Red + c.Green * 256 + c.Blue * 65536);
                 SetP(type, BuiltInParameter.TEXT_WIDTH_SCALE, 1.0);

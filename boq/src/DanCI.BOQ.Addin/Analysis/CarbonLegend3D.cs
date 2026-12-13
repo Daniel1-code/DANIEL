@@ -100,6 +100,35 @@ namespace DanCI.BOQ.Addin.Analysis
             return true;
         }
 
+        /// <summary>0.249.4 : textes de legende poses par DanCI dans cette vue 3D (vide s'il n'y en a pas).</summary>
+        public static List<TextNote> Notes(Document doc, View view) =>
+            new FilteredElementCollector(doc, view.Id).OfClass(typeof(TextNote)).Cast<TextNote>()
+                .Where(x => { string tn = doc.GetElement(x.GetTypeId())?.Name ?? string.Empty; return tn.StartsWith(TypePrefix, StringComparison.Ordinal) || tn.StartsWith(ColorPrefix, StringComparison.Ordinal); })
+                .ToList();
+
+        /// <summary>
+        /// 0.249.4 : apres un changement d'echelle de la vue, remet la legende comme si elle avait ete dessinee a la nouvelle
+        /// echelle : memes distances sur papier entre ses lignes, et meme ecart de 25 mm papier a droite du batiment.
+        /// Le coin haut gauche de la legende est le titre (x = 0, y = 0 du dessin).
+        /// </summary>
+        public static void Rescale(Document doc, View view, List<TextNote> notes, int oldScale, int newScale)
+        {
+            if (notes.Count == 0 || oldScale <= 0 || newScale <= 0 || oldScale == newScale) return;
+            TextNote title = notes.FirstOrDefault(n => (doc.GetElement(n.GetTypeId())?.Name ?? string.Empty) == TypePrefix + " — titre");
+            if (title == null) return;
+            XYZ right = view.RightDirection;
+            XYZ origin = title.Coord;
+            XYZ originNew = origin + right * (25 * Mm * (newScale - oldScale));
+            double k = (double)newScale / oldScale;
+            foreach (TextNote n in notes)
+            {
+                XYZ p = n.Coord;
+                XYZ target = originNew + (p - origin) * k;
+                XYZ delta = target - p;
+                if (delta.GetLength() > 1e-9) ElementTransformUtils.MoveElement(doc, n.Id, delta);
+            }
+        }
+
         private static void Note(Document doc, View view, ElementId type, XYZ at, string text)
         {
             var o = new TextNoteOptions(type) { HorizontalAlignment = HorizontalTextAlignment.Left, VerticalAlignment = VerticalTextAlignment.Top };
@@ -125,6 +154,7 @@ namespace DanCI.BOQ.Addin.Analysis
             Set(type, BuiltInParameter.LINE_COLOR, color);
             Parameter font = type.get_Parameter(BuiltInParameter.TEXT_FONT);
             if (font != null && !font.IsReadOnly) font.Set("Arial"); // contient le caractere plein « █ »
+            TextTypeClean.NoBorder(type);
             return type.Id;
         }
 

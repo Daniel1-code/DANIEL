@@ -4199,6 +4199,13 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Correctif 0.249.4 — Feuilles des vues 3D colorées : légende qui ne se tasse plus
+
+- **Légende dessinée dans la vue 3D** (déperditions, carbone, énergie grise) : ses lignes sont posées pour l'échelle de la vue. Quand la mise en feuille changeait l'échelle, les textes gardaient leur taille mais leurs places rapetissaient, d'où les textes empilés. DanCI redispose maintenant la légende à la nouvelle échelle : mêmes écarts sur le papier, et toujours 25 mm à droite du bâtiment.
+- **Échelle des vues 3D colorées** : elle est trouvée en mesurant la vue à chaque échelle, légende comprise. La vue est ensuite recentrée sur sa vraie boîte dans la zone libre, et ne sort plus de la feuille.
+- **Quadrillages et niveaux** masqués dans les vues 3D DanCI (vues colorées, vue 3D DanCI, petite vue 3D du cartouche). Ils s'étalaient loin du bâtiment. Les vues de l'utilisateur ne sont pas touchées.
+- **Cadres autour des textes** : aussi retirés des légendes (dans la 3D et en vue de dessin). Les types de texte DanCI ont toujours une largeur de 1.
+
 ### Correctif 0.249.3 — Feuilles : échelles qui se tiennent et textes sans cadre
 
 - **Textes du cartouche** : les types de texte DanCI n'ont plus de cadre (« Afficher la bordure » désactivé) ni de marge interne. Le texte se pose exactement où le cartouche le prévoit, sans glisser ni chevaucher la ligne suivante.
