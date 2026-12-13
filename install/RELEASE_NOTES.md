@@ -221,11 +221,13 @@ dans `docs/ARCHITECTURE-V3.md`.
 - **Echantignolles EN 1993-1-8** : plat soude, fourrure et boulons a travers l'ame de la
   panne, reactions des pannes dans les deux directions, reduction des boulons par la
   fourrure ; famille generee a la pente du toit et posee a chaque croisement panne-traverse.
-- **Six fiches de validation** (STEEL-01 a STEEL-06) : un profile IPE 300 et un hangar
+- **Structure secondaire calculee** : lisses, potelets de pignon, poutre au vent, palees de
+  long-pan et sablieres ; l'optimiseur choisit aussi ces profiles et le diametre des ronds.
+- **Sept fiches de validation** (STEEL-01 a STEEL-07) : un profile IPE 300 et un hangar
   20 x 30 m confrontes a des calculs manuels independants.
 - **A savoir** : la pose dans Revit (orientation des profiles, rotation des pannes) n'a pas
   encore ete eprouvee sur un projet reel ; controlez la premiere generation. Les
-  tetes de potelets et attaches de lisses ne sont pas encore calculees.
+  attaches des potelets, des lisses et des ronds ne sont pas encore calculees.
 
 ## Revit 2026 et Revit 2027, fiabilite de l'application (3.17.0)
 

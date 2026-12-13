@@ -59,6 +59,7 @@ namespace DanCI.Structural.Engine.Steel
             DesignColumnBase(s, column, p, result);
             DesignEavesJoint(s, column, rafter, p, result);
             DesignPurlinCleat(s, purlin, rafter, layout, p, result);
+            HangarSecondaryDesign.Design(s, layout, p, result);
             result.ApexJoint = ApexJointDesign.Size(rafter, s.Grade, s.RoofPitchDeg, s.ApexHaunchDepthMm, s.JointBoltGrade, result.ApexActions, p);
 
             int frames = s.BayCount + 1;
@@ -67,7 +68,7 @@ namespace DanCI.Structural.Engine.Steel
 
             result.Notes.Add("Effort du vent : vent transversal (perpendiculaire au faitage) de gauche a droite ; " +
                              "le portique etant symetrique, le vent de droite donne les memes efforts en miroir. " +
-                             "Le vent longitudinal sollicite les contreventements, non dimensionnes ici.");
+                             "Le vent sur pignon est repris par les potelets, la poutre au vent et les palees de long-pan (voir structure secondaire).");
             result.Notes.Add("Coefficients de pression c_pe saisis ou par defaut (D = +0,7, E = -0,3, toiture = -0,6) : " +
                              "a confirmer selon l'EN 1991-1-4 tableaux 7.1 et 7.4a pour la geometrie reelle.");
             result.Notes.Add("Les jarrets ne sont pas pris en compte dans la raideur ni dans la resistance : " +
@@ -111,6 +112,7 @@ namespace DanCI.Structural.Engine.Steel
                 final.PurlinSection = pu.Name;
                 if (Design(final, p).Purlins.IsValid) break;
             }
+            HangarSecondaryDesign.Optimize(final, HangarLayout.Build(final), p);
             return Design(final, p);
         }
 

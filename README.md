@@ -487,7 +487,12 @@ encastrés, profilés, charges) ; le module le calcule, l'optimise et le génèr
   déversement cas général avec M_cr de l'annexe MB (6.3.2.2), interaction annexe B (6.3.3).
 - **Pannes** en flexion déviée simplifiée, gravité et soulèvement (semelle inférieure
   comprimée, déversement), flèche L/200.
-- **Optimiseur** : profilé le plus léger qui passe toutes les vérifications.
+- **Structure secondaire et stabilité** : lisses de bardage et potelets de pignon sous vent
+  (pression et dépression, déversement de la semelle intérieure libre, flèche L/150),
+  poutre au vent de toiture et palées de long-pan en ronds tendus (section filetée),
+  sablières comprimées.
+- **Optimiseur** : profilé le plus léger qui passe toutes les vérifications, pour toutes les
+  barres, et plus petit rond de contreventement.
 - **Pied de poteau** (EN 1993-1-8) articulé ou encastré : béton et calage en compression
   (f_jd, aire efficace), platine en flexion et tiges tendues par tronçons en T (avec ou sans
   effet de levier), flexion composée par le tableau 6.7, glissement (frottement et tiges),
@@ -527,9 +532,9 @@ au sommet de chaque portique. L'échantignolle (`DanCI_Echantignolle_…`) : pla
 boulons, dessinée à la pente du toit, posée à chaque croisement panne-traverse. Les familles de profilés
 doivent être chargées dans le projet : le module dit lesquelles manquent.
 
-**Pas encore couvert** : têtes et pieds de potelets, attaches des lisses et des contreventements,
-cône de béton des tiges (EN 1992-4), dimensionnement des contreventements, vent sur pignon, effet des
-jarrets sur la raideur. Fiches de validation STEEL-01 à STEEL-06.
+**Pas encore couvert** : têtes et pieds de potelets, attaches des lisses et des ronds,
+efforts de stabilisation des traverses dans la poutre au vent (5.3.3), cône de béton des
+tiges (EN 1992-4), effet des jarrets sur la raideur. Fiches de validation STEEL-01 à STEEL-07.
 
 ---
 

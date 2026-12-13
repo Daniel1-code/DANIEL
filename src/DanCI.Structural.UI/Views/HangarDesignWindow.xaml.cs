@@ -304,6 +304,7 @@ namespace DanCI.Structural.UI.Views
             AddRows(rows, "Poteaux", Result.Columns.Checks);
             AddRows(rows, "Traverses", Result.Rafters.Checks);
             AddRows(rows, "Pannes", Result.Purlins.Checks);
+            foreach (var m in Result.SecondaryMembers) AddRows(rows, m.Role, m.Checks);
             if (Result.ColumnBase != null) AddRows(rows, "Pied de poteau", Result.ColumnBase.Checks);
             if (Result.EavesJoint != null) AddRows(rows, "Jarret", Result.EavesJoint.Checks);
             if (Result.ApexJoint != null) AddRows(rows, "Faitage", Result.ApexJoint.Checks);
@@ -314,6 +315,8 @@ namespace DanCI.Structural.UI.Views
             sb.AppendLine(string.Format(Fr, "Poteaux {0} : taux {1:N2}", Result.Columns.Section, Result.Columns.MaxUtilization));
             sb.AppendLine(string.Format(Fr, "Traverses {0} : taux {1:N2}", Result.Rafters.Section, Result.Rafters.MaxUtilization));
             sb.AppendLine(string.Format(Fr, "Pannes {0} : taux {1:N2}", Result.Purlins.Section, Result.Purlins.MaxUtilization));
+            foreach (var m in Result.SecondaryMembers)
+                sb.AppendLine(string.Format(Fr, "{0} {1} : taux {2:N2}", m.Role, m.Section, m.MaxUtilization));
             if (Result.ColumnBase != null)
                 sb.AppendLine("Pied : " + Result.ColumnBase.Geometry.Description);
             if (Result.EavesJoint != null)

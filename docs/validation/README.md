@@ -71,6 +71,7 @@ le calcul manuel et le moteur est expliqué.
 | STEEL-04 | Jarret boulonné IPE 450 / IPE 360 : rangées, groupes, compression, M_j,Rd | ✅ Validé |
 | STEEL-05 | Faîtage boulonné IPE 360, deux platines : rangées, compression, M_j,Rd dans les deux sens | ✅ Validé |
 | STEEL-06 | Échantignolle IPE 120 / IPE 360 : boulons avec fourrure, pression diamétrale, plat, cordons | ✅ Validé |
+| STEEL-07 | Structure secondaire : lisses, potelets, poutre au vent, palées, sablières | ✅ Validé |
 
 Toutes les fiches sont adossées à des tests automatisés exécutés par la CI : si le moteur
 s'écarte d'un calcul manuel, le build casse.

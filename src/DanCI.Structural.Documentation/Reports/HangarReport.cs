@@ -56,7 +56,7 @@ namespace DanCI.Structural.Documentation.Reports
             sb.AppendLine();
 
             int section = 5;
-            foreach (MemberDesign md in new[] { r.Columns, r.Rafters, r.Purlins })
+            foreach (MemberDesign md in new[] { r.Columns, r.Rafters, r.Purlins }.Concat(r.SecondaryMembers))
             {
                 sb.AppendLine(string.Format(fr, "{0}. {1} - {2} (taux maximal {3:N2})", section++,
                     md.Role.ToUpperInvariant(), md.Section, md.MaxUtilization));

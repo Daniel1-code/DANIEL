@@ -78,6 +78,17 @@ namespace DanCI.Structural.Engine.Steel
         /// <summary>Echantignolle (EN 1993-1-8).</summary>
         public PurlinCleatResult PurlinCleat { get; set; }
 
+        /// <summary>Structure secondaire et stabilite longitudinale.</summary>
+        public MemberDesign SideRails { get; set; }
+        public MemberDesign GablePosts { get; set; }
+        public MemberDesign EavesBeams { get; set; }
+        public MemberDesign BracingRods { get; set; }
+        public BracingForces Bracing { get; set; }
+
+        /// <summary>Elements secondaires calcules (non nuls).</summary>
+        public IEnumerable<MemberDesign> SecondaryMembers =>
+            new[] { SideRails, GablePosts, EavesBeams, BracingRods }.Where(m => m != null);
+
         /// <summary>Plus petit facteur d'amplification critique alpha_cr parmi les combinaisons ELU.</summary>
         public double AlphaCr { get; set; }
 
@@ -89,11 +100,12 @@ namespace DanCI.Structural.Engine.Steel
                        .Concat(ColumnBase?.Checks ?? Enumerable.Empty<CheckResult>())
                        .Concat(EavesJoint?.Checks ?? Enumerable.Empty<CheckResult>())
                        .Concat(ApexJoint?.Checks ?? Enumerable.Empty<CheckResult>())
-                       .Concat(PurlinCleat?.Checks ?? Enumerable.Empty<CheckResult>());
+                       .Concat(PurlinCleat?.Checks ?? Enumerable.Empty<CheckResult>())
+                       .Concat(SecondaryMembers.SelectMany(m => m.Checks));
 
         public bool IsValid => AllChecks.All(c => c.Status != CheckStatus.Fail);
 
-        public double MaxUtilization => new[] { Columns.MaxUtilization, Rafters.MaxUtilization, Purlins.MaxUtilization }.Max();
+        public double MaxUtilization => new[] { Columns, Rafters, Purlins }.Concat(SecondaryMembers).Max(m => m.MaxUtilization);
 
         /// <summary>Masse d'acier des portiques et des pannes (kg).</summary>
         public double SteelMassKg { get; set; }

@@ -116,6 +116,9 @@ namespace DanCI.Structural.Engine.Steel
         /// <summary>Fleche admissible des pannes : portee / valeur.</summary>
         public double PurlinDeflectionLimit { get; set; } = 200;
 
+        /// <summary>Fleche des lisses et potelets sous vent : L / valeur (a confirmer selon les DPM et le bardage).</summary>
+        public double CladdingDeflectionLimit { get; set; } = 150;
+
         // --- Grandeurs derivees ---
 
         public double LengthMm => BayCount * BaySpacingMm;
