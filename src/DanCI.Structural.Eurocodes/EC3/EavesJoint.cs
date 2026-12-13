@@ -210,9 +210,9 @@ namespace DanCI.Structural.Eurocodes.EC3
         public static (double fyb, double fub) BoltStrengths(BoltGrade g) =>
             g == BoltGrade.Grade8_8 ? (640.0, 800.0) : (900.0, 1000.0);
 
-        private enum Role { Inner, End, AdjacentStiffener, EndAdjacentStiffener, Outside }
+        internal enum Role { Inner, End, AdjacentStiffener, EndAdjacentStiffener, Outside }
 
-        private sealed class Component
+        internal sealed class Component
         {
             public string Name;
             public double M, E, T, Fy, Fu;
@@ -221,25 +221,25 @@ namespace DanCI.Structural.Eurocodes.EC3
             public bool IsPlate;
         }
 
-        private sealed class Row
+        internal sealed class Row
         {
             public double Y, H;
         }
 
         // ------------------------------------------------------------------ T-stubs
 
-        private static double PunchingShear(double d, double t, double fu, Ec3Parameters p)
+        internal static double PunchingShear(double d, double t, double fu, Ec3Parameters p)
         {
             double s = NutAcrossFlats.TryGetValue((int)d, out double v) ? v : 1.5 * d;
             double dm = (s + s / Math.Cos(Math.PI / 6)) / 2;
             return 0.6 * Math.PI * dm * t * fu / p.GammaM2;
         }
 
-        private static double BoltTension(EavesJointGeometry g, Ec3Parameters p) =>
+        internal static double BoltTension(EavesJointGeometry g, Ec3Parameters p) =>
             0.9 * BoltStrengths(g.BoltGrade).fub * ColumnBaseDesign.TensileStressAreas[(int)g.BoltDiameterMm] / p.GammaM2;
 
         /// <summary>Tableau 6.2, modes 1 (methode 1), 2 et 3, avec effet de levier.</summary>
-        private static double TStub(double l1, double l2, double m, double e, double t, double fy, int bolts, double ft, Ec3Parameters p)
+        internal static double TStub(double l1, double l2, double m, double e, double t, double fy, int bolts, double ft, Ec3Parameters p)
         {
             double n = Math.Min(e, 1.25 * m);
             double mpl1 = 0.25 * l1 * t * t * fy / p.GammaM0;
@@ -255,7 +255,7 @@ namespace DanCI.Structural.Eurocodes.EC3
         /// pouvant qu'augmenter la resistance, la valeur avec alpha = 4,45 n'est jamais retenue
         /// en dessous de celle de la rangee non raidie.
         /// </summary>
-        private static (double cp, double nc) Individual(Role role, double m, double e, double e1)
+        internal static (double cp, double nc) Individual(Role role, double m, double e, double e1)
         {
             double cpFree = 2 * Math.PI * m, ncFree = 4 * m + 1.25 * e;
             double cpEnd = Math.Min(cpFree, Math.PI * m + 2 * e1), ncEnd = Math.Min(ncFree, 2 * m + 0.625 * e + e1);
@@ -273,7 +273,7 @@ namespace DanCI.Structural.Eurocodes.EC3
         }
 
         /// <summary>Contribution (cp, nc) d'une rangee de bord de groupe, p = entraxe avec sa voisine.</summary>
-        private static (double cp, double nc) GroupEnd(Role role, double m, double e, double e1, double p)
+        internal static (double cp, double nc) GroupEnd(Role role, double m, double e, double e1, double p)
         {
             double cpOther = Math.PI * m + p, ncOther = 2 * m + 0.625 * e + 0.5 * p;
             switch (role)
@@ -289,9 +289,9 @@ namespace DanCI.Structural.Eurocodes.EC3
         }
 
         /// <summary>Ce qui borne une rangee d'un cote : une autre rangee, un raidisseur, l'extremite libre, ou rien.</summary>
-        private enum Bound { Row, Stiffener, FreeEnd, None }
+        internal enum Bound { Row, Stiffener, FreeEnd, None }
 
-        private static Bound Side(Component c, List<Row> byY, Row r, bool above)
+        internal static Bound Side(Component c, List<Row> byY, Row r, bool above)
         {
             double y = r.Y;
             var rowsSide = byY.Where(x => x != r && (above ? x.Y < y : x.Y > y)).Select(x => x.Y).ToList();
@@ -306,7 +306,7 @@ namespace DanCI.Structural.Eurocodes.EC3
         }
 
         /// <summary>Role physique d'une rangee seule pour une composante.</summary>
-        private static Role RoleOf(Component c, List<Row> byY, int i)
+        internal static Role RoleOf(Component c, List<Row> byY, int i)
         {
             Row r = byY[i];
             Bound up = Side(c, byY, r, true), down = Side(c, byY, r, false);
@@ -318,7 +318,7 @@ namespace DanCI.Structural.Eurocodes.EC3
             return Role.Inner;
         }
 
-        private static bool SameZone(Component c, double y1, double y2) =>
+        internal static bool SameZone(Component c, double y1, double y2) =>
             !c.Stiffeners.Any(s => s > Math.Min(y1, y2) && s < Math.Max(y1, y2));
 
         // -------------------------------------------------------- distribution
@@ -401,7 +401,7 @@ namespace DanCI.Structural.Eurocodes.EC3
             return result;
         }
 
-        private static (double cp, double nc) GroupLeff(Component c, List<Row> byY, List<Row> group)
+        internal static (double cp, double nc) GroupLeff(Component c, List<Row> byY, List<Row> group)
         {
             var sorted = group.OrderBy(r => r.Y).ToList();
             double cp = 0, nc = 0;

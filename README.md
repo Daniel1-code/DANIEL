@@ -33,7 +33,7 @@ SÉLECTION  →  GÉOMÉTRIE  →  MATÉRIAUX  →  EFFORTS  →  COMBINAISONS
 | **DanCI Stair Design** — escaliers droits | ✅ Disponible |
 | **Carnet de ferraillage** — façonnage EC2 §8.3, repérage par forme | ✅ Disponible |
 | **DanCI Steel Hangar** — hangar à portiques, EN 1993-1-1 + AN France | 🧪 Nouveau (à valider dans Revit) |
-| Assemblages métalliques EN 1993-1-8 — **pied de poteau et jarret faits** ; faîtage, échantignolles | Phase acier 2 — en cours |
+| Assemblages métalliques EN 1993-1-8 — **pied de poteau, jarret et faîtage faits** ; échantignolles | Phase acier 2 — en cours |
 | Fermes treillis, ossature bois EC5 | Phase acier 3 |
 | Plans automatiques, nomenclature Revit | Phase 9 — en cours |
 | Notes de calcul complètes, dashboard | Phase 10 |
@@ -499,6 +499,10 @@ encastrés, profilés, charges) ; le module le calcule, l'optimise et le génèr
   d'âme), distribution triangulaire, M_j,Rd dans les deux sens de moment, effort tranchant
   avec interaction traction, cordons. Diamètre, nombre de rangées, épaisseur et raidisseurs
   choisis automatiquement.
+- **Faîtage boulonné** (EN 1993-1-8, 6.2.7.2) : deux platines identiques, débord inférieur,
+  jarret de faîtage optionnel, rangées seules et en groupes, âme tendue, limitation par la
+  semelle comprimée, M_j,Rd sous gravité et en soulèvement, interaction M + N, effort
+  tranchant, cordons. Dimensionné automatiquement.
 
 ### Ce qui est généré dans Revit
 
@@ -513,12 +517,14 @@ paramètres texte, utilisables en étiquettes et en nomenclatures. Une famille p
 configuration : ce qui est dessiné est toujours ce qui a été vérifié.
 
 Le jarret suit le même principe (`DanCI_Jarret_…`) : platine d'about, boulons, âme et
-semelle du jarret, raidisseurs du poteau, posé à chaque angle sur la face du poteau. Les familles de profilés
+semelle du jarret, raidisseurs du poteau, posé à chaque angle sur la face du poteau. Le faîtage
+(`DanCI_Faitage_…`) : deux platines dos à dos, boulons et jarret de faîtage éventuel, posé
+au sommet de chaque portique. Les familles de profilés
 doivent être chargées dans le projet : le module dit lesquelles manquent.
 
-**Pas encore couvert** : assemblages de faîtage et échantignolles (EN 1993-1-8),
+**Pas encore couvert** : échantignolles (EN 1993-1-8),
 cône de béton des tiges (EN 1992-4), dimensionnement des contreventements, vent sur pignon, effet des
-jarrets sur la raideur. Fiches de validation STEEL-01 à STEEL-04.
+jarrets sur la raideur. Fiches de validation STEEL-01 à STEEL-05.
 
 ---
 

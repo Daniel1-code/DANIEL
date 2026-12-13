@@ -48,6 +48,9 @@ namespace DanCI.Structural.Engine.Steel
         /// <summary>Classe des boulons des jarrets.</summary>
         public DanCI.Structural.Eurocodes.EC3.BoltGrade JointBoltGrade { get; set; } = DanCI.Structural.Eurocodes.EC3.BoltGrade.Grade8_8;
 
+        /// <summary>Jarret de faitage : hauteur ajoutee sous les traverses au faitage (0 = aucun).</summary>
+        public double ApexHaunchDepthMm { get; set; }
+
         /// <summary>Hauteur de jarret effectivement retenue (mm).</summary>
         public double EffectiveHaunchDepthMm => HaunchDepthMm > 0 ? HaunchDepthMm : SectionCatalog.Get(RafterSection).HeightMm;
 
@@ -135,6 +138,7 @@ namespace DanCI.Structural.Engine.Steel
             if (EavesHeightMm < 2500 || EavesHeightMm > 20000) return "Hauteur des poteaux hors du domaine traite (2,5 a 20 m).";
             if (RoofPitchDeg < 3 || RoofPitchDeg > 30) return "Pente hors du domaine traite (3 a 30 degres).";
             if (PurlinSpacingMaxMm < 600) return "Espacement des pannes trop faible.";
+            if (ApexHaunchDepthMm < 0 || ApexHaunchDepthMm > 1000) return "Jarret de faitage hors du domaine traite (0 a 1000 mm).";
             if (HaunchDepthMm < 0 || HaunchDepthMm > 1500) return "Hauteur de jarret hors du domaine traite (0 a 1500 mm).";
             if (FoundationConcreteFckMPa < 20 || FoundationConcreteFckMPa > 50) return "Beton de fondation hors du domaine traite (C20 a C50).";
             foreach (string name in new[] { ColumnSection, RafterSection, PurlinSection, SideRailSection, GablePostSection, EavesBeamSection })

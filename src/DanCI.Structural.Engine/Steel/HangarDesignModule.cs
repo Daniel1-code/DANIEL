@@ -58,6 +58,7 @@ namespace DanCI.Structural.Engine.Steel
             DesignPurlins(s, steel, purlin, layout, p, result);
             DesignColumnBase(s, column, p, result);
             DesignEavesJoint(s, column, rafter, p, result);
+            result.ApexJoint = ApexJointDesign.Size(rafter, s.Grade, s.RoofPitchDeg, s.ApexHaunchDepthMm, s.JointBoltGrade, result.ApexActions, p);
 
             int frames = s.BayCount + 1;
             result.SteelMassKg = frames * (2 * s.EavesHeightMm * column.MassKgPerM + 2 * s.RafterLengthMm * rafter.MassKgPerM) / 1000.0
@@ -253,6 +254,13 @@ namespace DanCI.Structural.Engine.Steel
 
                 AddReactions(result, r, f, name, true);
                 AddEavesActions(result, r, f, name, amplification);
+                var apexL = r.At(f.RafterL, f.RafterL.Length);
+                var apexR = r.At(f.RafterR, 0);
+                result.ApexActions.Add(new ApexJointAction
+                {
+                    Combination = name, MomentKNm = apexL.M * amplification / 1e6, AxialKN = -apexL.N * amplification / 1e3,
+                    ShearKN = Math.Max(Math.Abs(apexL.V), Math.Abs(apexR.V)) * amplification / 1e3
+                });
             }
             foreach (FrameLoadCase c in new[] { lc.G, lc.S, lc.W1, lc.W2 })
             {

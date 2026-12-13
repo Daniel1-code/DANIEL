@@ -60,7 +60,7 @@ namespace DanCI.Structural.Revit.Steel
         /// <summary>A appeler dans une transaction ouverte.</summary>
         public HangarBuildOutcome Write(HangarDesignResult result, HangarGenerationOptions options)
         {
-            return Write(result, options, null, null);
+            return Write(result, options, null, null, null);
         }
 
         /// <summary>
@@ -70,6 +70,16 @@ namespace DanCI.Structural.Revit.Steel
         /// </summary>
         public HangarBuildOutcome Write(HangarDesignResult result, HangarGenerationOptions options, FamilySymbol columnBase,
                                         FamilySymbol eavesJoint)
+        {
+            return Write(result, options, columnBase, eavesJoint, null);
+        }
+
+        /// <summary>
+        /// A appeler dans une transaction ouverte. Les types de familles (pied de poteau, jarret,
+        /// faitage) sont generes au prealable HORS transaction ; null = element non pose.
+        /// </summary>
+        public HangarBuildOutcome Write(HangarDesignResult result, HangarGenerationOptions options, FamilySymbol columnBase,
+                                        FamilySymbol eavesJoint, FamilySymbol apexJoint)
         {
             HangarSettings s = result.Settings;
             HangarLayout layout = result.Layout;
@@ -108,6 +118,7 @@ namespace DanCI.Structural.Revit.Steel
             if (options.CreateFootings && !string.IsNullOrEmpty(options.FootingType)) WriteFootings(layout, options);
             if (columnBase != null) WriteColumnBases(layout, columnBase);
             if (eavesJoint != null && result.EavesJoint != null) WriteEavesJoints(layout, s, result.EavesJoint.Geometry, eavesJoint);
+            if (apexJoint != null && result.ApexJoint != null) WriteApexJoints(layout, result.ApexJoint.Geometry, apexJoint);
 
             if (_types.MissingColumns.Count > 0)
             {
@@ -351,6 +362,34 @@ namespace DanCI.Structural.Revit.Steel
                 catch (Exception ex)
                 {
                     _outcome.Messages.Add("Jarret non pose : " + ex.Message);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Pose le faitage de chaque portique : origine de la famille au haut des platines, sur le
+        /// plan de contact ; X local tourne le long des traverses (Y du batiment).
+        /// </summary>
+        private void WriteApexJoints(HangarLayout layout, Eurocodes.EC3.ApexJointGeometry g, FamilySymbol symbol)
+        {
+            if (!symbol.IsActive) symbol.Activate();
+            double rise = g.RafterDepthVerticalMm / 2 + g.TopExtensionMm;
+            foreach (HangarConnection c in layout.Connections.Where(x => x.Kind == ConnectionKind.Apex))
+            {
+                try
+                {
+                    var p = new Point3(c.Location.X, c.Location.Y, c.Location.Z + rise);
+                    XYZ at = ToXyz(p);
+                    FamilyInstance fi = _doc.Create.NewFamilyInstance(at, symbol, _level, StructuralType.NonStructural);
+                    SetOffset(fi, at.Z - _level.Elevation);
+                    ElementTransformUtils.RotateElement(_doc, fi.Id, Line.CreateBound(at, at + XYZ.BasisZ), Math.PI / 2);
+                    SetString(fi, BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS, CommentPrefix + " - Faitage");
+                    _outcome.Created.Add(fi.Id);
+                    _outcome.Count("Faitage");
+                }
+                catch (Exception ex)
+                {
+                    _outcome.Messages.Add("Faitage non pose : " + ex.Message);
                 }
             }
         }

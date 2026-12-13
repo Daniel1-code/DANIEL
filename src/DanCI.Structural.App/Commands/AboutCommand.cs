@@ -31,7 +31,7 @@ namespace DanCI.Structural.App.Commands
                     "  - Column, Beam, Slab, Wall, Stair (elements en elevation) ;" + nl +
                     "  - Footing, Strip, Grade Beam (fondations) ;" + nl +
                     "  - Batch : verification de la vue active et couleurs de controle ;" + nl +
-                    "  - Steel Hangar : hangar a portiques metalliques, pieds de poteaux et jarrets." + nl + nl +
+                    "  - Steel Hangar : hangar a portiques metalliques, pieds de poteaux, jarrets et faitages." + nl + nl +
                     "Referentiel : EN 1990, EN 1992-1-1:2004+A1:2014, EN 1993-1-1 et EN 1993-1-8 avec leurs AN francaises, EN 1997-1 (sol), " +
                     "EN 1998-1 et EN 1998-5 en option ; ACI 318-19 pour les poteaux hors Europe." +
                     nl + nl +

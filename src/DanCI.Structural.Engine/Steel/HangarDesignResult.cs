@@ -66,6 +66,12 @@ namespace DanCI.Structural.Engine.Steel
         /// <summary>Assemblage d'angle a jarret (EN 1993-1-8).</summary>
         public EavesJointResult EavesJoint { get; set; }
 
+        /// <summary>Efforts au faitage par combinaison ELU.</summary>
+        public List<ApexJointAction> ApexActions { get; } = new List<ApexJointAction>();
+
+        /// <summary>Assemblage de faitage (EN 1993-1-8).</summary>
+        public ApexJointResult ApexJoint { get; set; }
+
         /// <summary>Plus petit facteur d'amplification critique alpha_cr parmi les combinaisons ELU.</summary>
         public double AlphaCr { get; set; }
 
@@ -75,7 +81,8 @@ namespace DanCI.Structural.Engine.Steel
         public IEnumerable<CheckResult> AllChecks =>
             FrameChecks.Concat(Columns.Checks).Concat(Rafters.Checks).Concat(Purlins.Checks)
                        .Concat(ColumnBase?.Checks ?? Enumerable.Empty<CheckResult>())
-                       .Concat(EavesJoint?.Checks ?? Enumerable.Empty<CheckResult>());
+                       .Concat(EavesJoint?.Checks ?? Enumerable.Empty<CheckResult>())
+                       .Concat(ApexJoint?.Checks ?? Enumerable.Empty<CheckResult>());
 
         public bool IsValid => AllChecks.All(c => c.Status != CheckStatus.Fail);
 

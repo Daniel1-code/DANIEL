@@ -82,6 +82,21 @@ namespace DanCI.Structural.App.Commands
                 }
             }
 
+            FamilySymbol apexJoint = null;
+            string apexMessage = null;
+            if (window.Options.CreateApexJoints && window.Result.ApexJoint != null)
+            {
+                try
+                {
+                    apexJoint = ApexJointFamilyBuilder.Ensure(document, window.Result.ApexJoint, out apexMessage);
+                }
+                catch (Exception ex)
+                {
+                    DanCI.Structural.App.Diagnostics.ErrorLog.Write("Famille du faitage", ex);
+                    apexMessage = "Famille du faitage non generee : " + ex.Message;
+                }
+            }
+
             HangarBuildOutcome outcome;
             using (var transaction = new Transaction(document, "DanCI - Hangar metallique"))
             {
@@ -92,8 +107,9 @@ namespace DanCI.Structural.App.Commands
                 transaction.SetFailureHandlingOptions(options);
 
                 var writer = new HangarWriter(document, new SteelTypeResolver(document), level, origin);
-                outcome = writer.Write(window.Result, window.Options, columnBase, eavesJoint);
+                outcome = writer.Write(window.Result, window.Options, columnBase, eavesJoint, apexJoint);
                 if (jointMessage != null) outcome.Messages.Add(jointMessage);
+                if (apexMessage != null) outcome.Messages.Add(apexMessage);
                 if (baseMessage != null) outcome.Messages.Add(baseMessage);
 
                 if (outcome.Created.Count == 0) transaction.RollBack();
@@ -144,7 +160,7 @@ namespace DanCI.Structural.App.Commands
             {
                 MainInstruction = "DanCI Steel Hangar",
                 MainContent = sb.ToString(),
-                FooterText = "Assemblages (platines, jarrets, faitage) : etape suivante du module acier."
+                FooterText = "Pieds de poteaux, jarrets et faitages : familles DanCI generees. Echantignolles : etape suivante."
             };
             dialog.Show();
         }

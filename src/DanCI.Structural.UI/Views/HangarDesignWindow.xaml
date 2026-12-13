@@ -89,6 +89,7 @@
                         <CheckBox x:Name="chkBracing" Content="Contreventements (croix de Saint-Andre)"/>
                         <CheckBox x:Name="chkBases" Content="Pieds de poteaux (famille DanCI generee : platine et tiges)"/>
                         <CheckBox x:Name="chkJoints" Content="Jarrets boulonnes (famille DanCI generee : platine, boulons, raidisseurs)"/>
+                        <CheckBox x:Name="chkApex" Content="Faitages boulonnes (famille DanCI generee : deux platines, boulons)"/>
                         <CheckBox x:Name="chkFootings" Content="Semelles isolees sous les poteaux"/>
                         <Grid IsEnabled="{Binding IsChecked, ElementName=chkFootings}">
                             <Grid.ColumnDefinitions>

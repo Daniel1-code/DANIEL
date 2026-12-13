@@ -88,6 +88,7 @@ namespace DanCI.Structural.UI.Views
             Text(grdSections, "fck", "Beton de fondation f_ck (MPa)");
             Combo(grdSections, "bolts", "Classe des boulons des jarrets", new[] { "8.8", "10.9" });
             Text(grdLayout, "haunchDepth", "Hauteur de jarret (mm, 0 = traverse)");
+            Text(grdLayout, "apexHaunch", "Jarret de faitage (mm, 0 = aucun)");
 
             Text(grdLoads, "g", "Couverture et pannes G");
             Text(grdLoads, "sk", "Neige au sol s_k");
@@ -151,6 +152,7 @@ namespace DanCI.Structural.UI.Views
             Set("fck", s.FoundationConcreteFckMPa);
             ((ComboBox)_fields["bolts"]).SelectedIndex = (int)s.JointBoltGrade;
             Set("haunchDepth", s.HaunchDepthMm);
+            Set("apexHaunch", s.ApexHaunchDepthMm);
             Set("g", s.RoofDeadLoadKNm2);
             Set("sk", s.SnowGroundKNm2);
             Set("qp", s.WindPeakPressureKNm2);
@@ -175,6 +177,7 @@ namespace DanCI.Structural.UI.Views
             chkFootings.IsChecked = o.CreateFootings;
             chkBases.IsChecked = o.CreateColumnBases;
             chkJoints.IsChecked = o.CreateEavesJoints;
+            chkApex.IsChecked = o.CreateApexJoints;
             txtFootingDepth.Text = o.FootingTopDepthMm.ToString("0", Fr);
             if (o.FootingType != null) cmbFooting.SelectedItem = o.FootingType;
             if (cmbFooting.SelectedItem == null && cmbFooting.Items.Count > 0) cmbFooting.SelectedIndex = 0;
@@ -202,6 +205,7 @@ namespace DanCI.Structural.UI.Views
             s.FoundationConcreteFckMPa = Number("fck", "Beton de fondation", errors);
             s.JointBoltGrade = (BoltGrade)Math.Max(0, ((ComboBox)_fields["bolts"]).SelectedIndex);
             s.HaunchDepthMm = Number("haunchDepth", "Hauteur de jarret", errors);
+            s.ApexHaunchDepthMm = Number("apexHaunch", "Jarret de faitage", errors);
             s.RoofDeadLoadKNm2 = Number("g", "G", errors);
             s.SnowGroundKNm2 = Number("sk", "s_k", errors);
             s.WindPeakPressureKNm2 = Number("qp", "q_p", errors);
@@ -226,6 +230,7 @@ namespace DanCI.Structural.UI.Views
             o.CreateFootings = chkFootings.IsChecked == true && cmbFooting.SelectedItem != null;
             o.CreateColumnBases = chkBases.IsChecked == true;
             o.CreateEavesJoints = chkJoints.IsChecked == true;
+            o.CreateApexJoints = chkApex.IsChecked == true;
             o.FootingType = cmbFooting.SelectedItem as string;
             o.FootingTopDepthMm = ParseNumber(txtFootingDepth.Text, "Arase des semelles", errors);
 
@@ -299,6 +304,7 @@ namespace DanCI.Structural.UI.Views
             AddRows(rows, "Pannes", Result.Purlins.Checks);
             if (Result.ColumnBase != null) AddRows(rows, "Pied de poteau", Result.ColumnBase.Checks);
             if (Result.EavesJoint != null) AddRows(rows, "Jarret", Result.EavesJoint.Checks);
+            if (Result.ApexJoint != null) AddRows(rows, "Faitage", Result.ApexJoint.Checks);
             grdChecks.ItemsSource = rows;
 
             var sb = new StringBuilder();
@@ -309,6 +315,8 @@ namespace DanCI.Structural.UI.Views
                 sb.AppendLine("Pied : " + Result.ColumnBase.Geometry.Description);
             if (Result.EavesJoint != null)
                 sb.AppendLine(string.Format(Fr, "Jarret : {0} ; M_j,Rd = {1:N0} kN.m", Result.EavesJoint.Geometry.Description, Result.EavesJoint.MjRdHoggingKNm));
+            if (Result.ApexJoint != null)
+                sb.AppendLine(string.Format(Fr, "Faitage : {0} ; M_j,Rd = {1:N0} kN.m", Result.ApexJoint.Geometry.Description, Result.ApexJoint.MjRdGravityKNm));
             sb.AppendLine(string.Format(Fr, "alpha_cr = {0:N1}", Result.AlphaCr));
             sb.AppendLine(string.Format(Fr, "Acier portiques + pannes : {0:N0} kg ({1:N1} kg/m2)",
                 Result.SteelMassKg, Result.SteelMassKg / (Settings.SpanMm * Settings.LengthMm / 1e6)));

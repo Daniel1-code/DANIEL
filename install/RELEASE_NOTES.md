@@ -215,11 +215,14 @@ dans `docs/ARCHITECTURE-V3.md`.
   limitation par la compression et le panneau d'ame, moment resistant dans les deux sens,
   dimensionnement automatique (boulons, rangees, platine, raidisseurs) ; famille
   parametrique generee et posee a chaque angle du portique.
-- **Quatre fiches de validation** (STEEL-01 a STEEL-04) : un profile IPE 300 et un hangar
+- **Faitage boulonne EN 1993-1-8** : deux platines d'about, jarret de faitage optionnel,
+  moment resistant sous gravite et en soulevement, interaction avec l'effort normal ;
+  famille parametrique generee et posee au sommet de chaque portique.
+- **Cinq fiches de validation** (STEEL-01 a STEEL-05) : un profile IPE 300 et un hangar
   20 x 30 m confrontes a des calculs manuels independants.
 - **A savoir** : la pose dans Revit (orientation des profiles, rotation des pannes) n'a pas
-  encore ete eprouvee sur un projet reel ; controlez la premiere generation. Les faitages
-  et echantignolles ne sont pas encore calcules.
+  encore ete eprouvee sur un projet reel ; controlez la premiere generation. Les
+  echantignolles ne sont pas encore calculees.
 
 ## Revit 2026 et Revit 2027, fiabilite de l'application (3.17.0)
 
