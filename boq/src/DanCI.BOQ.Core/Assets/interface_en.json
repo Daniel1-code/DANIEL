@@ -3562,5 +3562,12 @@
  ") : la 3D et la légende": "): the 3D view and the legend",
  "sont affichées côte à côte.": "are shown side by side.",
  "la légende est déjà placée sur une autre feuille": "the legend is already placed on another sheet",
- "la vue 3D est déjà placée sur une autre feuille": "the 3D view is already placed on another sheet"
+ "la vue 3D est déjà placée sur une autre feuille": "the 3D view is already placed on another sheet",
+ "Crée ou met à jour la vue 3D « DanCI — Bilan carbone » : du vert (peu émetteur) au rouge (très émetteur), violet = sans facteur. La légende des couleurs et le diagramme par lot et par niveau sont dessinés dans la vue 3D, à droite du bâtiment, comme la légende des pièces. Modifie le modèle (une vue, verrouillée) : confirmation demandée, annulable.": "Creates or updates the 3D view « DanCI — Bilan carbone »: from green (low emissions) to red (high emissions), purple = no factor. The colour legend and the chart by trade and by level are drawn in the 3D view, to the right of the building, like the room colour legend. Changes the model (one view, locked): confirmation asked, can be undone.",
+ "(vert = peu émetteur, rouge = très émetteur, violet = sans facteur), puis dessine DANS cette vue, à droite du bâtiment,": "(green = low emissions, red = high emissions, purple = no factor), then draws IN that view, to the right of the building,",
+ "l'échelle des couleurs et le diagramme par lot et par niveau. Pour accepter ces textes, Revit demande de verrouiller la vue 3D dans son orientation.": "the colour scale and the chart by trade and by level. To accept these texts, Revit requires the 3D view to be locked in its orientation.",
+ "Légende et diagramme dessinés dans la vue 3D, à droite du bâtiment (vue verrouillée ; pour la tourner, déverrouillez-la puis relancez pour redessiner la légende).": "Legend and chart drawn in the 3D view, to the right of the building (view locked; to rotate it, unlock it, then run again to redraw the legend).",
+ "Légende impossible dans la 3D (": "Legend not possible in the 3D view (",
+ ") : elle est dans la vue": "): it is in the view",
+ ", affichée à côté.": ", shown alongside."
 }

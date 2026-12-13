@@ -94,13 +94,21 @@ namespace DanCI.BOQ.Tests
         }
 
         [Theory]
-        [InlineData(400, 300, 100, 200, 250, 200)]   // trop grande : 1:200
-        [InlineData(100, 50, 100, 220, 250, 50)]     // trop petite : agrandie a 1:50
-        [InlineData(220, 100, 100, 220, 250, 100)]   // tient juste : inchangee
-        [InlineData(10, 10, 100, 0, 250, 100)]       // pas de place : inchangee
-        public void Echelle_de_la_3D_sur_la_feuille(double w, double h, int scale, double availW, double availH, int expected)
+        [InlineData(20000, 150, 125)]   // batiment de 20 m, legende de 150 mm : 1:125
+        [InlineData(3000, 150, 20)]     // petit batiment : 1:20 au minimum
+        [InlineData(500000, 150, 500)]  // tres grand : 1:500 au maximum
+        [InlineData(0, 150, 100)]       // hauteur inconnue : 1:100
+        public void Echelle_de_la_legende_dans_la_3D(double buildingMm, double legendMm, int expected)
         {
-            Assert.Equal(expected, CarbonLegend.FitScale(w, h, scale, availW, availH));
+            Assert.Equal(expected, CarbonLegend.LegendScale(buildingMm, legendMm));
+        }
+
+        [Fact]
+        public void Barres_en_caracteres_pleins_proportionnelles()
+        {
+            Assert.Equal(new string('\u2588', 39), CarbonLegend.Blocks(70, 2.5));
+            Assert.Equal(1, CarbonLegend.Blocks(0.1, 2.5).Length);
+            Assert.True(CarbonLegend.Blocks(35, 2.5).Length * 2 - CarbonLegend.Blocks(70, 2.5).Length <= 1);
         }
 
         [Fact]

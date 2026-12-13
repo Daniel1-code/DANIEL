@@ -4199,6 +4199,16 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.242.0 — La légende du bilan carbone DANS la vue 3D
+
+- **3D colorée + légende** dessine maintenant l'échelle des couleurs et le diagramme par lot et par niveau **dans la vue 3D « DanCI — Bilan carbone » elle-même, à droite du bâtiment** (plus de feuille séparée).
+- Revit n'accepte pas de cases de couleur dans une vue 3D : les pastilles et les barres sont écrites en caractères pleins « █ » de la couleur de chaque classe. Mêmes couleurs, mêmes classes, mêmes chiffres qu'avant.
+- Revit n'accepte des textes en 3D que dans une vue **verrouillée** : DanCI verrouille la vue dans son orientation. Pour la tourner, déverrouillez-la (cadenas en bas de la vue), puis relancez pour redessiner la légende au bon endroit.
+- L'échelle de la vue (1:20 à 1:500) est choisie pour que la légende ait à peu près la hauteur du bâtiment.
+- Relancer efface et redessine seulement les textes posés par DanCI (types « DanCI légende 3D » / « DanCI CO2 3D »).
+- Si Revit refuse (vue en perspective, verrouillage impossible), la légende est mise dans une vue de dessin affichée à côté, comme en 0.240.0.
+- La feuille « DanCI-CO2 — Bilan carbone » créée par la 0.241.0 n'est plus créée ; si elle existe dans votre projet, vous pouvez la supprimer.
+
 ### Nouveautés 0.241.0 — La 3D carbone et sa légende sur la même feuille
 
 - **3D colorée + légende** place maintenant la vue 3D « DanCI — Bilan carbone » **et** la légende « DanCI — Légende bilan carbone » sur **une seule feuille « DanCI-CO2 — Bilan carbone »**, qui s'ouvre directement : légende en haut à droite, 3D à gauche, à une échelle courante choisie pour tenir dans la place restante.

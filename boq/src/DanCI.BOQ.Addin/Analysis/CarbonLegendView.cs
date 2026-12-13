@@ -14,7 +14,7 @@ namespace DanCI.BOQ.Addin.Analysis
     /// est donc une vue de dessin « DanCI — Légende bilan carbone », affichee en mosaique a cote de la vue 3D coloree.
     /// MODIFIE le modele : une vue de dessin, ses textes et ses regions remplies, quelques types (textes, remplissages
     /// « DanCI CO2 »). Les elements du modele ne sont pas touches. Une seule annulation (Ctrl+Z).
-    /// 0.241.0 : la 3D et la legende sont placees ensemble sur la feuille « DanCI-CO2 — Bilan carbone ».
+    /// 0.242.0 : utilisee seulement si la legende ne peut pas etre dessinee dans la vue 3D elle-meme (CarbonLegend3D).
     /// </summary>
     internal static class CarbonLegendView
     {
@@ -97,108 +97,6 @@ namespace DanCI.BOQ.Addin.Analysis
                 t.Commit();
             }
             return view;
-        }
-
-        public const string SheetNumber = "DanCI-CO2";
-        public const string SheetName = "Bilan carbone";
-        private const double Margin = 15 * Mm;
-
-        /// <summary>
-        /// 0.241.0 : la vue 3D coloree et la legende sur LA MEME FEUILLE « DanCI-CO2 — Bilan carbone » :
-        /// legende en haut a droite, 3D a gauche, mise a l'echelle pour tenir dans la place restante.
-        /// Reutilise la feuille si elle existe (relance). Cartouche : le premier du projet (A3 de preference) ;
-        /// sans cartouche, la feuille est prevue en A3 paysage. Renvoie null si Revit refuse (raison dans <paramref name="note"/>).
-        /// </summary>
-        public static ViewSheet PlaceOnSheet(Document doc, View3D view3d, ViewDrafting legend, out string note)
-        {
-            note = null;
-            ViewSheet sheet;
-            using (var t = new Transaction(doc, "DanCI BOQ — feuille " + SheetName))
-            {
-                t.Start();
-                sheet = new FilteredElementCollector(doc).OfClass(typeof(ViewSheet)).Cast<ViewSheet>()
-                    .FirstOrDefault(v => !v.IsTemplate && v.SheetNumber == SheetNumber);
-                if (sheet == null)
-                {
-                    List<FamilySymbol> blocks = new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_TitleBlocks)
-                        .WhereElementIsElementType().OfType<FamilySymbol>().ToList();
-                    FamilySymbol block = blocks.FirstOrDefault(b => (b.FamilyName + " " + b.Name).IndexOf("A3", StringComparison.OrdinalIgnoreCase) >= 0)
-                        ?? blocks.FirstOrDefault();
-                    if (block != null && !block.IsActive) block.Activate();
-                    sheet = ViewSheet.Create(doc, block?.Id ?? ElementId.InvalidElementId);
-                    sheet.SheetNumber = SheetNumber;
-                    sheet.Name = SheetName;
-                }
-                doc.Regenerate();
-
-                // Zone utile de la feuille.
-                double minU = 0, minV = 0, maxU = 420 * Mm, maxV = 297 * Mm;
-                BoundingBoxUV o = sheet.Outline;
-                if (o != null && o.Max.U - o.Min.U > 100 * Mm && o.Max.V - o.Min.V > 100 * Mm)
-                {
-                    minU = o.Min.U; minV = o.Min.V; maxU = o.Max.U; maxV = o.Max.V;
-                }
-
-                // Legende : en haut a droite.
-                Viewport legendPort = Port(doc, sheet, legend);
-                double legendLeft = maxU - Margin;
-                if (legendPort != null)
-                {
-                    doc.Regenerate();
-                    Outline lo = legendPort.GetBoxOutline();
-                    double lw = lo.MaximumPoint.X - lo.MinimumPoint.X, lh = lo.MaximumPoint.Y - lo.MinimumPoint.Y;
-                    legendPort.SetBoxCenter(new XYZ(maxU - Margin - lw / 2, maxV - Margin - lh / 2, 0));
-                    legendLeft = maxU - Margin - lw;
-                }
-                else
-                {
-                    note = "la légende est déjà placée sur une autre feuille";
-                }
-
-                // 3D : a gauche, a l'echelle qui tient dans la place restante.
-                Viewport port3d = Port(doc, sheet, view3d);
-                if (port3d != null)
-                {
-                    double availW = legendLeft - Margin - (minU + Margin), availH = maxV - minV - 2 * Margin;
-                    for (int pass = 0; pass < 2; pass++)
-                    {
-                        doc.Regenerate();
-                        Outline bo = port3d.GetBoxOutline();
-                        int scale = CarbonLegend.FitScale(bo.MaximumPoint.X - bo.MinimumPoint.X, bo.MaximumPoint.Y - bo.MinimumPoint.Y, view3d.Scale, availW, availH);
-                        if (scale == view3d.Scale) break;
-                        try { view3d.Scale = scale; }
-                        catch (Autodesk.Revit.Exceptions.ApplicationException ex) { BoqLog.Warn("Échelle de la 3D sur la feuille : " + ex.Message); break; }
-                    }
-                    doc.Regenerate();
-                    port3d.SetBoxCenter(new XYZ(minU + Margin + availW / 2, minV + Margin + availH / 2, 0));
-                }
-                else
-                {
-                    note = (note == null ? string.Empty : note + " ; ") + "la vue 3D est déjà placée sur une autre feuille";
-                }
-                t.Commit();
-            }
-            return sheet;
-        }
-
-        /// <summary>Fenetre de la vue sur la feuille (existante ou creee) ; null si la vue est deja sur une autre feuille.</summary>
-        private static Viewport Port(Document doc, ViewSheet sheet, View view)
-        {
-            Viewport found = sheet.GetAllViewports().Select(id => doc.GetElement(id) as Viewport).FirstOrDefault(p => p != null && p.ViewId == view.Id);
-            if (found != null) return found;
-            return Viewport.CanAddViewToSheet(doc, sheet.Id, view.Id) ? Viewport.Create(doc, sheet.Id, view.Id, XYZ.Zero) : null;
-        }
-
-        /// <summary>Ouvre la feuille.</summary>
-        public static void ShowSheet(UIApplication app, ViewSheet sheet)
-        {
-            UIDocument uidoc = app.ActiveUIDocument;
-            try { uidoc.ActiveView = sheet; }
-            catch (Exception ex) when (ex is Autodesk.Revit.Exceptions.ApplicationException || ex is InvalidOperationException)
-            {
-                try { uidoc.RequestViewChange(sheet); }
-                catch (Autodesk.Revit.Exceptions.ApplicationException ex2) { BoqLog.Warn("Ouverture de la feuille impossible : " + ex.Message + " / " + ex2.Message); }
-            }
         }
 
         /// <summary>Vue 3D coloree et legende cote a cote (mosaique). Si Revit refuse, la legende est ouverte seule.</summary>

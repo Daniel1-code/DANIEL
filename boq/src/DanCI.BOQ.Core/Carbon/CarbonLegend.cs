@@ -132,20 +132,31 @@ namespace DanCI.BOQ.Core.Carbon
             return kept;
         }
 
-        /// <summary>Echelles courantes (1:n) proposees pour la vue 3D sur la feuille.</summary>
-        public static readonly int[] Scales = { 1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500, 750, 1000, 1250, 1500, 2000, 2500, 5000, 10000 };
+        /// <summary>Echelles courantes (1:n).</summary>
+        public static readonly int[] Scales = { 20, 25, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500 };
+
+        /// <summary>Largeur d'un caractere plein « █ » en fraction de la taille du texte (Arial).</summary>
+        public const double BlockAdvance = 0.71;
+        public const char Block = '\u2588';
 
         /// <summary>
-        /// 0.241.0 : echelle de la vue 3D pour qu'elle tienne dans la place laissee par la legende sur la feuille.
-        /// <paramref name="width"/>/<paramref name="height"/> = taille de la vue sur la feuille a l'echelle <paramref name="scale"/>.
-        /// Renvoie la plus petite echelle courante qui tient (la vue la plus grande possible).
+        /// 0.242.0 : echelle de la vue 3D pour que la legende, dessinee a cote du batiment, ait a peu pres sa hauteur
+        /// (la plus grande echelle courante qui ne depasse pas). Entre 1:20 et 1:500 ; 1:100 si une mesure manque.
         /// </summary>
-        public static int FitScale(double width, double height, int scale, double availableWidth, double availableHeight)
+        public static int LegendScale(double buildingHeightMm, double legendHeightMm)
         {
-            if (width <= 0 || height <= 0 || scale <= 0 || availableWidth <= 0 || availableHeight <= 0) return scale;
-            double needed = scale * Math.Max(width / availableWidth, height / availableHeight);
-            foreach (int s in Scales) if (s >= needed - 1e-9) return s;
-            return (int)Math.Ceiling(needed);
+            if (!(buildingHeightMm > 0) || !(legendHeightMm > 0)) return 100;
+            double ratio = buildingHeightMm / legendHeightMm;
+            int best = Scales[0];
+            foreach (int s in Scales) if (s <= ratio + 1e-9) best = s;
+            return best;
+        }
+
+        /// <summary>Barre ou pastille ecrite en caracteres pleins « █ » (Revit refuse les regions remplies en 3D).</summary>
+        public static string Blocks(double widthMm, double textSizeMm)
+        {
+            int n = textSizeMm > 0 ? (int)Math.Round(widthMm / (textSizeMm * BlockAdvance)) : 1;
+            return new string(Block, Math.Max(1, n));
         }
 
         /// <summary>Masse en t (≥ 1 t) ou en kg.</summary>
