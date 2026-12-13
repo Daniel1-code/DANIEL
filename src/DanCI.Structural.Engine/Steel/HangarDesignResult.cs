@@ -92,6 +92,9 @@ namespace DanCI.Structural.Engine.Steel
         /// <summary>Plus petit facteur d'amplification critique alpha_cr parmi les combinaisons ELU.</summary>
         public double AlphaCr { get; set; }
 
+        /// <summary>Plus grand moment de traverse (valeur absolue, ELU, kN.m) : effort de semelle pour 5.3.3.</summary>
+        public double RafterMaxMomentKNm { get; set; }
+
         /// <summary>Hypotheses et limites a reporter dans la note.</summary>
         public List<string> Notes { get; } = new List<string>();
 

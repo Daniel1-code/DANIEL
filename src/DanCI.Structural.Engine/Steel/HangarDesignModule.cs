@@ -107,12 +107,14 @@ namespace DanCI.Structural.Engine.Steel
                 }
             }
             var final = (best?.Settings ?? settings).Clone();
+            HangarDesignResult purlinTrial = null;
             foreach (SteelSection pu in SectionCatalog.OfFamily(SectionFamily.IPE).OrderBy(x => x.MassKgPerM))
             {
                 final.PurlinSection = pu.Name;
-                if (Design(final, p).Purlins.IsValid) break;
+                purlinTrial = Design(final, p);
+                if (purlinTrial.Purlins.IsValid) break;
             }
-            HangarSecondaryDesign.Optimize(final, HangarLayout.Build(final), p);
+            HangarSecondaryDesign.Optimize(final, HangarLayout.Build(final), p, purlinTrial?.RafterMaxMomentKNm ?? 0);
             return Design(final, p);
         }
 
@@ -271,6 +273,7 @@ namespace DanCI.Structural.Engine.Steel
             }
 
             result.AlphaCr = minAlpha;
+            result.RafterMaxMomentKNm = rafterEnvelope.Count == 0 ? 0 : rafterEnvelope.Max(e => Math.Abs(e.sf.M)) / 1e6;
             var stability = new CheckResult
             {
                 Code = MemberStability.Code,

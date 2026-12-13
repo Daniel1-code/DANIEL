@@ -489,8 +489,8 @@ encastrés, profilés, charges) ; le module le calcule, l'optimise et le génèr
   comprimée, déversement), flèche L/200.
 - **Structure secondaire et stabilité** : lisses de bardage et potelets de pignon sous vent
   (pression et dépression, déversement de la semelle intérieure libre, flèche L/150),
-  poutre au vent de toiture et palées de long-pan en ronds tendus (section filetée),
-  sablières comprimées.
+  poutre au vent de toiture et palées de long-pan en ronds tendus (section filetée), avec
+  les forces de stabilisation des traverses (EN 1993-1-1 5.3.3), sablières comprimées.
 - **Optimiseur** : profilé le plus léger qui passe toutes les vérifications, pour toutes les
   barres, et plus petit rond de contreventement.
 - **Pied de poteau** (EN 1993-1-8) articulé ou encastré : béton et calage en compression
@@ -532,8 +532,7 @@ au sommet de chaque portique. L'échantignolle (`DanCI_Echantignolle_…`) : pla
 boulons, dessinée à la pente du toit, posée à chaque croisement panne-traverse. Les familles de profilés
 doivent être chargées dans le projet : le module dit lesquelles manquent.
 
-**Pas encore couvert** : têtes et pieds de potelets, attaches des lisses et des ronds,
-efforts de stabilisation des traverses dans la poutre au vent (5.3.3), cône de béton des
+**Pas encore couvert** : têtes et pieds de potelets, attaches des lisses et des ronds, cône de béton des
 tiges (EN 1992-4), effet des jarrets sur la raideur. Fiches de validation STEEL-01 à STEEL-07.
 
 ---

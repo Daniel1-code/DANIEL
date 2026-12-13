@@ -56,18 +56,39 @@ Tête de palée : 24,22 + 6,75                                = 30,97 kN
 Diagonale de palée (45°) : 30,97 × √2                       = 43,79 kN
 ```
 
-### 2.5 Ronds
+### 2.5 Stabilisation des traverses (EN 1993-1-1 5.3.3)
+
+Plus grand moment de traverse (IPE 360, ELU) : 170,11 kN·m.
+
+```
+N_Ed = 170,11 / (0,360 − 0,0127)                           = 489,8 kN par traverse
+m = ⌈6 portiques / 2 poutres au vent⌉                        = 3
+L = 2 × 10 154,3                                           = 20 308,5 mm
+α_m = √(0,5 (1 + 1/3)) = 0,816 ; e_0 = 0,816 × L / 500     = 33,16 mm
+δ_q = L / 2 500                                            = 8,12 mm (poutre au vent raide)
+q_d = 3 × 489,8 × 8 × (33,16 + 8,12) / L²                  = 1,177 kN/m
+Effort tranchant d'about : 1,177 × 20,31 / 2               = 11,95 kN
+```
+
+Cumulé au vent sur pignon (prudent) :
+
+```
+V = 24,22 + 11,95 = 36,17 kN → diagonale de toiture 36,17 / cos 40,2° = 47,4 kN
+Tête de palée : 36,17 + 6,75 = 42,92 kN → diagonale de palée 42,92 × √2 = 60,7 kN
+```
+
+### 2.6 Ronds
 
 ```
 M20 : A f_y = 314,2 × 235 = 73,8 kN ; 0,9 A_s f_u / γ_M2 = 0,9 × 245 × 360 / 1,25 = 63,5 kN
-      43,79 / 63,5 = 0,69
-M16 : 0,9 × 157 × 360 / 1,25 = 40,7 kN < 43,79 kN → l'optimiseur garde le M20
+      sans 5.3.3 : 43,79 / 63,5 = 0,69 ; avec 5.3.3 : 60,7 / 63,5 = 0,96
+M16 : 0,9 × 157 × 360 / 1,25 = 40,7 kN < 60,7 kN → l'optimiseur garde le M20
 ```
 
-### 2.6 Sablière IPE 160
+### 2.7 Sablière
 
-Compression 30,97 kN, flambement sur 6 m dans les deux plans, poids propre :
-flambement autour de z, N_b,z,Rd = 35,8 kN (taux 0,87) ; interaction 6.62 = 0,95.
+Sans 5.3.3, compression 30,97 kN : l'IPE 160 passe (N_b,z,Rd = 35,8 kN, interaction 6.62 = 0,95).
+Avec 5.3.3, compression 42,92 kN : l'optimiseur retient l'IPE 180 (taux 0,89).
 
 ## 3. Comparaison
 
@@ -84,5 +105,7 @@ Le moteur retrouve toutes les valeurs ci-dessus (tests `HangarSecondaryTests`).
 - flèche L/150 sous vent, réglable, à confirmer selon les DPM et le bardage ;
 - tout le vent sur pignon passe par une seule travée contreventée (prudent).
 
-Non couvert : efforts de stabilisation des traverses (EN 1993-1-1 5.3.3) dans la poutre au
-vent, vent longitudinal par frottement, assemblages des ronds et des potelets.
+- stabilisation 5.3.3 avec le plus grand moment de traverse, δ_q = L/2500, cumulée au vent.
+
+Non couvert : vent longitudinal par frottement, flèche réelle de la poutre au vent,
+assemblages des ronds et des potelets.

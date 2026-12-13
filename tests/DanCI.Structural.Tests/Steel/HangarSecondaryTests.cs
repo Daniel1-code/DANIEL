@@ -56,6 +56,21 @@ namespace DanCI.Structural.Tests.Steel
         }
 
         [Fact]
+        public void Stabilising_forces_follow_5_3_3()
+        {
+            // Plus grand moment de traverse IPE 360 : 170,11 kN.m.
+            var f = HangarSecondaryDesign.Forces(S, HangarLayout.Build(S), 170.11);
+            Assert.Equal(489.8, f.FlangeForceKN, 1);          // 170,11 / (360 - 12,7)
+            Assert.Equal(3, f.RestrainedFrames);              // 6 portiques, 2 poutres au vent
+            Assert.Equal(20308.5, f.GirderSpanMm, 1);         // 2 x 10 154,3
+            Assert.Equal(33.16, f.ImperfectionMm, 2);         // sqrt(0,5 (1 + 1/3)) x L / 500
+            Assert.Equal(1.177, f.StabilisingLoadKNm, 3);     // 3 x 489,8 x 8 (33,16 + 8,12) / L^2
+            Assert.Equal(11.95, f.StabilisingShearKN, 2);
+            Assert.Equal(36.17, f.GirderShearKN, 2);          // 24,22 + 11,95
+            Assert.Equal(60.69, f.WallDiagonalKN, 2);         // (36,17 + 6,75) x sqrt 2
+        }
+
+        [Fact]
         public void Rod_resistance_is_governed_by_the_thread()
         {
             double n = HangarSecondaryDesign.RodTension(20, SteelGrade.S235, Fr, out double gross, out double threaded);

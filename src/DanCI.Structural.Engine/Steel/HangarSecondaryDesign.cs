@@ -24,6 +24,18 @@ namespace DanCI.Structural.Engine.Steel
         /// <summary>Compression de la sabliere de la travee contreventee.</summary>
         public double EavesStrutKN { get; set; }
         public double RoofDiagonalAngleDeg { get; set; }
+        /// <summary>Effort de semelle comprimee d'une traverse M_Ed / (h - t_f) (kN).</summary>
+        public double FlangeForceKN { get; set; }
+        /// <summary>Nombre de traverses stabilisees par une poutre au vent (m de 5.3.3).</summary>
+        public int RestrainedFrames { get; set; }
+        /// <summary>Portee de la poutre au vent, developpee le long des deux versants (mm).</summary>
+        public double GirderSpanMm { get; set; }
+        /// <summary>Imperfection e_0 = alpha_m L / 500 (mm).</summary>
+        public double ImperfectionMm { get; set; }
+        /// <summary>Force equivalente de stabilisation q_d (kN/m).</summary>
+        public double StabilisingLoadKNm { get; set; }
+        /// <summary>Effort tranchant d'about du a q_d (kN).</summary>
+        public double StabilisingShearKN { get; set; }
         public double WallDiagonalAngleDeg { get; set; }
     }
 
@@ -142,7 +154,11 @@ namespace DanCI.Structural.Engine.Steel
         /// potelets sur la poutre au vent (travee de rive), report aux rives par les diagonales
         /// tendues, puis palee de long-pan.
         /// </summary>
-        public static BracingForces Forces(HangarSettings s, HangarLayout layout)
+        /// <summary>
+        /// Efforts de la poutre au vent et des palees. <paramref name="rafterMomentKNm"/> : plus grand
+        /// moment de traverse, pour les forces de stabilisation de 5.3.3 (0 = non prises en compte).
+        /// </summary>
+        public static BracingForces Forces(HangarSettings s, HangarLayout layout, double rafterMomentKNm = 0)
         {
             var f = new BracingForces();
             var (wp, ws) = WallWind(s);
@@ -150,6 +166,23 @@ namespace DanCI.Structural.Engine.Steel
             var (y, spacing) = GablePosts(s);
             foreach (double v in y) f.PostTopReactionsKN.Add(GammaQ * w * spacing / 1000 * PostHeightMm(s, v) / 1000 / 2);
             f.GirderShearKN = f.PostTopReactionsKN.Sum() / 2;
+
+            // 5.3.3 : stabilisation des semelles comprimees des traverses, partagee entre les deux
+            // poutres au vent (travees de rive). delta_q pris egal a L / 2500 (poutre au vent raide).
+            if (rafterMomentKNm > 0)
+            {
+                SteelSection rafter = SectionCatalog.Get(s.RafterSection);
+                f.FlangeForceKN = rafterMomentKNm * 1000 / (rafter.HeightMm - rafter.FlangeThicknessMm);
+                f.RestrainedFrames = (int)Math.Ceiling((s.BayCount + 1) / 2.0);
+                f.GirderSpanMm = 2 * s.RafterLengthMm;
+                double alphaM = Math.Sqrt(0.5 * (1 + 1.0 / f.RestrainedFrames));
+                f.ImperfectionMm = alphaM * f.GirderSpanMm / 500;
+                double deltaQ = f.GirderSpanMm / 2500;
+                double sumN = f.RestrainedFrames * f.FlangeForceKN;
+                f.StabilisingLoadKNm = sumN * 8 * (f.ImperfectionMm + deltaQ) / (f.GirderSpanMm * f.GirderSpanMm) * 1000;
+                f.StabilisingShearKN = f.StabilisingLoadKNm * f.GirderSpanMm / 1000 / 2;
+                f.GirderShearKN += f.StabilisingShearKN;
+            }
 
             // Premier panneau de la poutre au vent, a la rive : largeur selon la pente.
             int panels = Math.Max(1, (int)Math.Round(s.RafterLengthMm / s.BaySpacingMm));
@@ -192,6 +225,12 @@ namespace DanCI.Structural.Engine.Steel
                 "maximal {1:F1} kN ; palee de long-pan, effort en tete {2:F1} kN. Diagonales croisees en traction seule, la diagonale " +
                 "comprimee etant negligee. Rond filete aux extremites (M{3:F0}).",
                 string.Join(" / ", f.PostTopReactionsKN.Select(x => x.ToString("F1", CultureInfo.InvariantCulture))), f.GirderShearKN, f.WallHeadKN, d)));
+            if (f.StabilisingLoadKNm > 0)
+                md.Checks.Add(Assumption(string.Format(CultureInfo.InvariantCulture,
+                    "Stabilisation des traverses (EN 1993-1-1 5.3.3) ajoutee au vent : N_Ed = M_Ed / (h - t_f) = {0:F0} kN par traverse " +
+                    "(plus grand moment, prudent), m = {1} traverses par poutre au vent, L = {2:F0} mm, e_0 = {3:F1} mm, " +
+                    "delta_q = L / 2500 ; q_d = {4:F2} kN/m, soit {5:F1} kN d'effort tranchant d'about. Les deux actions sont cumulees (prudent).",
+                    f.FlangeForceKN, f.RestrainedFrames, f.GirderSpanMm, f.ImperfectionMm, f.StabilisingLoadKNm, f.StabilisingShearKN)));
             foreach (var (desc, n, angle) in new[]
             {
                 ("Diagonale de la poutre au vent (toiture)", f.RoofDiagonalKN, f.RoofDiagonalAngleDeg),
@@ -237,7 +276,7 @@ namespace DanCI.Structural.Engine.Steel
         public static void Design(HangarSettings s, HangarLayout layout, Ec3Parameters p, HangarDesignResult result)
         {
             p = p ?? Ec3Parameters.France;
-            result.Bracing = Forces(s, layout);
+            result.Bracing = Forces(s, layout, result.RafterMaxMomentKNm);
             result.SideRails = SideRails(s, SectionCatalog.Get(s.SideRailSection), p);
             result.GablePosts = GablePosts(s, SectionCatalog.Get(s.GablePostSection), p);
             result.EavesBeams = EavesBeams(s, SectionCatalog.Get(s.EavesBeamSection), result.Bracing, p);
@@ -245,11 +284,11 @@ namespace DanCI.Structural.Engine.Steel
         }
 
         /// <summary>Profiles IPE les plus legers et plus petit rond qui conviennent ; modifie les reglages.</summary>
-        public static void Optimize(HangarSettings s, HangarLayout layout, Ec3Parameters p)
+        public static void Optimize(HangarSettings s, HangarLayout layout, Ec3Parameters p, double rafterMomentKNm = 0)
         {
             p = p ?? Ec3Parameters.France;
             var ipe = SectionCatalog.OfFamily(SectionFamily.IPE).OrderBy(x => x.MassKgPerM).ToList();
-            var f = Forces(s, layout);
+            var f = Forces(s, layout, rafterMomentKNm);
             s.SideRailSection = (ipe.FirstOrDefault(x => SideRails(s, x, p).IsValid) ?? ipe.Last()).Name;
             s.GablePostSection = (ipe.FirstOrDefault(x => GablePosts(s, x, p).IsValid) ?? ipe.Last()).Name;
             s.EavesBeamSection = (ipe.FirstOrDefault(x => EavesBeams(s, x, f, p).IsValid) ?? ipe.Last()).Name;
