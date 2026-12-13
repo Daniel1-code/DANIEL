@@ -66,6 +66,21 @@ namespace DanCI.BOQ.Core.Sheets
         public double H { get; set; }
     }
 
+    /// <summary>
+    /// Apparence choisie (0.249.0) : modele, couleurs personnalisees (vide = couleurs du modele), degrades,
+    /// case « Vue 3D » du batiment dans le cartouche.
+    /// </summary>
+    public sealed class SheetLook
+    {
+        public SheetModel Model { get; set; } = SheetModel.Holo;
+        /// <summary>Couleur d'accent « #RRGGBB » ; vide = celle du modele.</summary>
+        public string Accent { get; set; }
+        /// <summary>Couleur foncee « #RRGGBB » (blocs, traits, textes) ; vide = celle du modele.</summary>
+        public string Dark { get; set; }
+        public bool Gradient { get; set; } = true;
+        public bool View3DBox { get; set; } = true;
+    }
+
     /// <summary>Tout ce que DanCI dessine sur une feuille (hors vues) : cadre, bande du cartouche, textes, logos.</summary>
     public sealed class SheetDrawing
     {
@@ -75,6 +90,10 @@ namespace DanCI.BOQ.Core.Sheets
         public List<DrawLine> Lines { get; } = new List<DrawLine>();
         public List<DrawText> Texts { get; } = new List<DrawText>();
         public List<LogoSlot> Logos { get; } = new List<LogoSlot>();
+        /// <summary>0.249.0 : case du cartouche ou DanCI place une petite vue 3D du batiment ; null = pas de case.</summary>
+        public PaperRect? View3DSlot { get; set; }
+        /// <summary>Couleurs effectivement utilisees.</summary>
+        public SheetPalette Palette { get; set; }
         /// <summary>Champs vides dans DanCI (affiches « — »).</summary>
         public List<string> Missing { get; } = new List<string>();
         /// <summary>Blocs omis faute de place (petit format).</summary>
@@ -86,7 +105,7 @@ namespace DanCI.BOQ.Core.Sheets
     /// <summary>
     /// Modeles de feuille DanCI (0.248.0). Cadre avec marge de reliure, coins de visee et reperes de milieu ;
     /// cartouche en BANDE VERTICALE A DROITE, du haut au bas du cadre : en-tete du bureau d'etudes (logo),
-    /// projet, maitre d'ouvrage (logo), intervenants, tableau des indices (place libre), echelle / format / date /
+    /// projet, maitre d'ouvrage, intervenants, vue 3D du batiment (0.249.0), tableau des indices (place libre), echelle / format / date /
     /// phase / dessine / verifie, titre de la feuille et grand numero. Rien n'est invente : un champ vide reste « — ».
     /// </summary>
     public static class SheetDesign
@@ -114,6 +133,76 @@ namespace DanCI.BOQ.Core.Sheets
                 Dark = null, Accent = "#0FA3A3", Line = "#2B3440", Text = "#1B2430", Muted = "#6B7785", OnDark = "#1B2430", OnDarkMuted = "#6B7785"
             }
         };
+
+        /// <summary>« #RRGGBB » valide ? (renvoie la forme normalisee en majuscules).</summary>
+        public static string NormalizeHex(string hex)
+        {
+            string h = (hex ?? string.Empty).Trim().TrimStart('#');
+            if (h.Length != 6) return null;
+            foreach (char c in h) if (!Uri.IsHexDigit(c)) return null;
+            return "#" + h.ToUpperInvariant();
+        }
+
+        /// <summary>Melange de deux couleurs : t = 0 → a, t = 1 → b.</summary>
+        public static string Mix(string a, string b, double t)
+        {
+            string ha = NormalizeHex(a) ?? "#000000", hb = NormalizeHex(b) ?? "#000000";
+            t = Math.Max(0, Math.Min(1, t));
+            int C(string h, int i) => Convert.ToInt32(h.Substring(1 + 2 * i, 2), 16);
+            var sb = new System.Text.StringBuilder("#");
+            for (int i = 0; i < 3; i++) sb.Append(((int)Math.Round(C(ha, i) + (C(hb, i) - C(ha, i)) * t)).ToString("X2", CultureInfo.InvariantCulture));
+            return sb.ToString();
+        }
+
+        /// <summary>Couleurs du modele, avec l'accent et/ou la couleur foncee choisis par l'utilisateur.</summary>
+        public static SheetPalette Resolve(SheetLook look)
+        {
+            look = look ?? new SheetLook();
+            SheetPalette b = Palettes[look.Model];
+            var p = new SheetPalette
+            {
+                Name = b.Name, Description = b.Description, Dark = b.Dark, Accent = b.Accent, Line = b.Line, Text = b.Text,
+                Muted = b.Muted, OnDark = b.OnDark, OnDarkMuted = b.OnDarkMuted
+            };
+            string accent = NormalizeHex(look.Accent), dark = NormalizeHex(look.Dark);
+            if (accent != null)
+            {
+                p.Accent = accent;
+                if (b.DarkBlocks) p.OnDarkMuted = Mix(accent, "#FFFFFF", 0.45);
+            }
+            if (dark != null)
+            {
+                if (b.DarkBlocks) p.Dark = dark;
+                else p.OnDark = dark;
+                p.Line = dark;
+                p.Text = dark;
+                p.Muted = Mix(dark, "#FFFFFF", 0.42);
+            }
+            return p;
+        }
+
+        /// <summary>Partie d'un polygone convexe comprise entre deux hauteurs (Sutherland-Hodgman).</summary>
+        public static List<(double X, double Y)> ClipY(IList<(double X, double Y)> poly, double yLow, double yHigh)
+        {
+            List<(double X, double Y)> Clip(IList<(double X, double Y)> pts, double y, bool keepAbove)
+            {
+                var res = new List<(double X, double Y)>();
+                bool In((double X, double Y) q) => keepAbove ? q.Y >= y - 1e-9 : q.Y <= y + 1e-9;
+                for (int i = 0; i < pts.Count; i++)
+                {
+                    var a = pts[i]; var c = pts[(i + 1) % pts.Count];
+                    bool ia = In(a), ic = In(c);
+                    if (ia) res.Add(a);
+                    if (ia != ic && Math.Abs(c.Y - a.Y) > 1e-12)
+                    {
+                        double t = (y - a.Y) / (c.Y - a.Y);
+                        res.Add((a.X + (c.X - a.X) * t, y));
+                    }
+                }
+                return res;
+            }
+            return Clip(Clip(poly, yLow, true), yHigh, false);
+        }
 
         public static SheetModel ParseModel(string name)
         {
@@ -157,12 +246,16 @@ namespace DanCI.BOQ.Core.Sheets
             return lines;
         }
 
-        public static SheetDrawing Build(ProjectInfo info, string sheetNumber, string sheetName, string scaleText, PaperFormat format, SheetModel model, DateTime today)
+        public static SheetDrawing Build(ProjectInfo info, string sheetNumber, string sheetName, string scaleText, PaperFormat format, SheetModel model, DateTime today) =>
+            Build(info, sheetNumber, sheetName, scaleText, format, new SheetLook { Model = model }, today);
+
+        public static SheetDrawing Build(ProjectInfo info, string sheetNumber, string sheetName, string scaleText, PaperFormat format, SheetLook look, DateTime today)
         {
             info = info ?? new ProjectInfo();
             format = format ?? PaperFormat.Find("A3");
-            SheetPalette p = Palettes[model];
-            var d = new SheetDrawing { Format = format, Model = model };
+            look = look ?? new SheetLook();
+            SheetPalette p = Resolve(look);
+            var d = new SheetDrawing { Format = format, Model = look.Model, Palette = p };
             PartyInfo company = info.Company, client = info.ClientParty;
 
             string V(string s, string field, string label)
@@ -179,6 +272,20 @@ namespace DanCI.BOQ.Core.Sheets
                 var f = new DrawFill { Color = color };
                 f.Points.AddRange(pts);
                 d.Fills.Add(f);
+            }
+            // Degrade vertical (0.249.0) : bandes horizontales de couleur, du haut (top) vers le bas (bottom) du polygone.
+            void Gradient(string top, string bottom, int bands, params (double, double)[] pts)
+            {
+                if (!look.Gradient || bands < 2) { Fill(top == bottom ? top : Mix(top, bottom, 0.5), pts); return; }
+                double yMax = pts.Max(q => q.Item2), yMin = pts.Min(q => q.Item2), h = (yMax - yMin) / bands;
+                for (int i = 0; i < bands; i++)
+                {
+                    List<(double X, double Y)> part = ClipY(pts.Select(q => (q.Item1, q.Item2)).ToList(), yMax - (i + 1) * h, yMax - i * h);
+                    if (part.Count < 3) continue;
+                    var f = new DrawFill { Color = Mix(top, bottom, (i + 0.5) / bands) };
+                    f.Points.AddRange(part);
+                    d.Fills.Add(f);
+                }
             }
             void Text(double x, double yTop, string text, double size, bool bold, string color)
             {
@@ -208,7 +315,7 @@ namespace DanCI.BOQ.Core.Sheets
             double stripe = 1.4 * k;
             double xL = st.X + stripe, x1 = st.Right, pad = 3 * k, innerW = x1 - xL - 2 * pad, tx = xL + pad;
             Line(st.X, st.Y, st.X, st.Top, p.Line, 4);
-            Fill(p.Accent, (st.X, st.Y), (st.X + stripe, st.Y), (st.X + stripe, st.Top), (st.X, st.Top));
+            Gradient(p.Accent, Mix(p.Accent, p.Line, 0.55), 10, (st.X, st.Y), (st.X + stripe, st.Y), (st.X + stripe, st.Top), (st.X, st.Top));
             double cut = 6 * k;
             string strong = p.DarkBlocks ? p.OnDark : p.Text, strongMuted = p.DarkBlocks ? p.OnDarkMuted : p.Muted;
 
@@ -227,7 +334,8 @@ namespace DanCI.BOQ.Core.Sheets
 
             // Bas de bande (de bas en haut) : numero, titre de la feuille, grille d'informations.
             double numberH = 24 * k, y0 = st.Y;
-            if (p.DarkBlocks) Fill(p.Dark, (xL, y0), (x1, y0), (x1, y0 + numberH), (xL + cut, y0 + numberH), (xL, y0 + numberH - cut));
+            string glow = Mix(p.Dark ?? p.Line, p.Accent, 0.38);
+            if (p.DarkBlocks) Gradient(glow, p.Dark, 6, (xL, y0), (x1, y0), (x1, y0 + numberH), (xL + cut, y0 + numberH), (xL, y0 + numberH - cut));
             else
             {
                 Line(xL, y0 + numberH, x1, y0 + numberH, p.Accent, 6);
@@ -289,13 +397,19 @@ namespace DanCI.BOQ.Core.Sheets
             bool companyLogo = !string.IsNullOrWhiteSpace(company?.Logo);
             double logoH = 15 * k;
             double headH = pad + (companyLogo ? logoH + 2.5 * k : 0) + 1.7 * k * 2.0 + headLines.Sum(h => h.Item2 * 1.45) + pad + cut * 0.4;
-            if (p.DarkBlocks) Fill(p.Dark, (xL, top0), (x1, top0), (x1, top0 - headH), (xL + cut, top0 - headH), (xL, top0 - headH + cut));
+            if (p.DarkBlocks) Gradient(p.Dark, glow, 8, (xL, top0), (x1, top0), (x1, top0 - headH), (xL + cut, top0 - headH), (xL, top0 - headH + cut));
             else Line(xL, top0 - headH, x1, top0 - headH, p.Accent, 6);
             yc = top0 - pad;
             if (companyLogo) { d.Logos.Add(new LogoSlot { Role = RoleCompany, Path = company.Logo, X = tx, Y = yc - logoH, W = innerW, H = logoH }); yc -= logoH + 2.5 * k; }
             yc = Label(yc, "Bureau d'études", p.DarkBlocks);
             foreach (var (l, size, bold, color) in headLines) { Text(tx, yc, l, size, bold, color); yc -= size * 1.45; }
             yc = top0 - headH;
+            // Voile degrade leger sous l'en-tete (couleur d'accent qui s'efface vers le bas), jusqu'a la grille.
+            if (look.Gradient)
+            {
+                double vTop = p.DarkBlocks ? yc : top0;
+                Gradient(Mix("#FFFFFF", p.Accent, 0.14), Mix("#FFFFFF", p.Accent, 0.015), 10, (xL, bottomTop), (x1, bottomTop), (x1, vTop), (xL, vTop));
+            }
 
             bool Fits(double h) => yc - h >= bottomTop + 4 * k;
 
@@ -328,13 +442,11 @@ namespace DanCI.BOQ.Core.Sheets
                 foreach (string s in new[] { client.AddressLine, PartyInfo.JoinPublic(", ", client.Contact, client.ContactRole) })
                     clientLines.AddRange(Wrap(s, innerW, 1.6 * k, 2).Select(l => (l, 1.6 * k, false, p.Muted)));
             }
-            bool clientLogo = !string.IsNullOrWhiteSpace(client?.Logo);
-            double clogoH = 12 * k;
-            double clientH = pad + 1.7 * k * 2.0 + (clientLogo ? clogoH + 2 * k : 0) + clientLines.Sum(c => c.Item2 * 1.45) + pad * 0.6;
+            // 0.249.0 : plus de logo du maitre d'ouvrage ; seul le logo du bureau d'etudes / de l'entreprise figure.
+            double clientH = pad + 1.7 * k * 2.0 + clientLines.Sum(c => c.Item2 * 1.45) + pad * 0.6;
             if (Fits(clientH))
             {
                 double yy = Label(yc - pad, "Maître d'ouvrage");
-                if (clientLogo) { d.Logos.Add(new LogoSlot { Role = RoleClient, Path = client.Logo, X = tx, Y = yy - clogoH, W = innerW, H = clogoH }); yy -= clogoH + 2 * k; }
                 foreach (var (l, size, bold, color) in clientLines) { Text(tx, yy, l, size, bold, color); yy -= size * 1.45; }
                 yc -= clientH;
                 Separator(yc);
@@ -362,6 +474,31 @@ namespace DanCI.BOQ.Core.Sheets
                 Separator(yc);
             }
             else d.Dropped.Add("Intervenants");
+
+            // Case « Vue 3D » (0.249.0) : DanCI y place une petite vue 3D du batiment ; la place des indices reste garantie.
+            if (look.View3DBox)
+            {
+                double keep = pad + 1.7 * k * 2.0 + 5.5 * k * 3 + 2 * k;
+                double labelSpace = pad + 1.7 * k * 2.0;
+                double boxH = Math.Min(innerW * 0.78, yc - bottomTop - keep - labelSpace - pad);
+                if (boxH >= 18 * k)
+                {
+                    double yy = Label(yc - pad, "Vue 3D du bâtiment");
+                    double bTop = yy - 0.6 * k, bBot = bTop - boxH, bl = tx, br = tx + innerW;
+                    Line(bl, bBot, br, bBot, p.Line, 1); Line(br, bBot, br, bTop, p.Line, 1);
+                    Line(br, bTop, bl, bTop, p.Line, 1); Line(bl, bTop, bl, bBot, p.Line, 1);
+                    double a = 3.2 * k;
+                    foreach (var (cx, cy, sx, sy) in new[] { (bl, bBot, 1, 1), (br, bBot, -1, 1), (br, bTop, -1, -1), (bl, bTop, 1, -1) })
+                    {
+                        Line(cx, cy, cx + sx * a, cy, p.Accent, 4);
+                        Line(cx, cy, cx, cy + sy * a, p.Accent, 4);
+                    }
+                    d.View3DSlot = new PaperRect(bl + 1.2 * k, bBot + 1.2 * k, innerW - 2.4 * k, boxH - 2.4 * k);
+                    yc = bBot - pad;
+                    Separator(yc);
+                }
+                else d.Dropped.Add("Vue 3D du bâtiment");
+            }
 
             // Tableau des indices, pose juste au-dessus de la grille ; la place restante devient la zone « Notes ».
             double free = yc - bottomTop - 2 * k;

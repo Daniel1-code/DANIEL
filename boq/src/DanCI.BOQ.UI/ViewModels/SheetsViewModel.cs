@@ -32,6 +32,15 @@ namespace DanCI.BOQ.UI.ViewModels
         public override string ToString() => Name;
     }
 
+    /// <summary>Une couleur proposee (0.249.0) ; Hex vide = couleur du modele.</summary>
+    public sealed class SheetColorChoice
+    {
+        public string Name { get; set; }
+        public string Hex { get; set; }
+        public string Swatch => string.IsNullOrEmpty(Hex) ? "#00000000" : Hex;
+        public override string ToString() => Name;
+    }
+
     /// <summary>
     /// Onglet « Mise en feuille » (0.247.0, modeles 0.248.0) : plans, coupes, elevations et vue 3D mis en feuille,
     /// a l'echelle et centres, avec le cartouche DanCI en bande a droite ; apercu dessine de la feuille.
@@ -47,13 +56,72 @@ namespace DanCI.BOQ.UI.ViewModels
         private ImageSource previewImage;
         public const string Auto = "Auto";
 
-        public SheetsViewModel(Func<ProjectInfo> info, Action<SheetOptions, ProjectInfo> create, Action<ProjectInfo, SheetModel> update)
+        // 0.249.0 : couleurs, degrades, vignette 3D, vues DanCI, nomenclatures, ferraillage.
+        private SheetColorChoice accentChoice, darkChoice;
+        private string accentHex = string.Empty, darkHex = string.Empty;
+        private bool gradient = true, titleView3D = true, danciViews, schedules, barTable;
+
+        public IReadOnlyList<SheetColorChoice> AccentChoices { get; } = new[]
+        {
+            new SheetColorChoice { Name = "Couleur du modèle" },
+            new SheetColorChoice { Name = "Cyan", Hex = "#00B4D8" }, new SheetColorChoice { Name = "Bleu électrique", Hex = "#2F6FED" },
+            new SheetColorChoice { Name = "Turquoise", Hex = "#0FA3A3" }, new SheetColorChoice { Name = "Vert néon", Hex = "#21C47B" },
+            new SheetColorChoice { Name = "Violet", Hex = "#7B5CFF" }, new SheetColorChoice { Name = "Magenta", Hex = "#E0399B" },
+            new SheetColorChoice { Name = "Orange", Hex = "#FF6A13" }, new SheetColorChoice { Name = "Rouge", Hex = "#E63946" },
+            new SheetColorChoice { Name = "Or", Hex = "#C9A227" }
+        };
+
+        public IReadOnlyList<SheetColorChoice> DarkChoices { get; } = new[]
+        {
+            new SheetColorChoice { Name = "Couleur du modèle" },
+            new SheetColorChoice { Name = "Bleu nuit", Hex = "#0E2236" }, new SheetColorChoice { Name = "Anthracite", Hex = "#1E1F24" },
+            new SheetColorChoice { Name = "Ardoise", Hex = "#2B3440" }, new SheetColorChoice { Name = "Vert forêt", Hex = "#10302A" },
+            new SheetColorChoice { Name = "Violet nuit", Hex = "#1F1640" }, new SheetColorChoice { Name = "Bordeaux", Hex = "#3A1220" },
+            new SheetColorChoice { Name = "Noir", Hex = "#000000" }
+        };
+
+        public SheetColorChoice AccentChoice
+        {
+            get => accentChoice;
+            set { if (value != null && Set(ref accentChoice, value)) AccentHex = value.Hex ?? string.Empty; }
+        }
+
+        public SheetColorChoice DarkChoice
+        {
+            get => darkChoice;
+            set { if (value != null && Set(ref darkChoice, value)) DarkHex = value.Hex ?? string.Empty; }
+        }
+
+        /// <summary>Accent libre « #RRGGBB » (vide = modele).</summary>
+        public string AccentHex { get => accentHex; set { if (Set(ref accentHex, value ?? string.Empty)) { RefreshPreview(); Raise(nameof(ColorHint)); } } }
+        public string DarkHex { get => darkHex; set { if (Set(ref darkHex, value ?? string.Empty)) { RefreshPreview(); Raise(nameof(ColorHint)); } } }
+
+        public string ColorHint
+        {
+            get
+            {
+                var bad = new List<string>();
+                if (!string.IsNullOrWhiteSpace(accentHex) && SheetDesign.NormalizeHex(accentHex) == null) bad.Add("accent");
+                if (!string.IsNullOrWhiteSpace(darkHex) && SheetDesign.NormalizeHex(darkHex) == null) bad.Add("foncée");
+                return bad.Count == 0 ? string.Empty : "Couleur " + string.Join(" et ", bad) + " illisible : écrivez-la sous la forme #RRGGBB (ex. #00B4D8). Couleur du modèle utilisée.";
+            }
+        }
+
+        public bool Gradient { get => gradient; set { if (Set(ref gradient, value)) RefreshPreview(); } }
+        public bool TitleView3D { get => titleView3D; set { if (Set(ref titleView3D, value)) RefreshPreview(); } }
+        public bool DanciViews { get => danciViews; set => Set(ref danciViews, value); }
+        public bool Schedules { get => schedules; set => Set(ref schedules, value); }
+        public bool BarTable { get => barTable; set => Set(ref barTable, value); }
+
+        public SheetsViewModel(Func<ProjectInfo> info, Action<SheetOptions, ProjectInfo> create, Action<ProjectInfo, SheetOptions> update)
         {
             this.info = info;
             Models = SheetDesign.Palettes.Select(kv => new SheetModelChoice { Model = kv.Key, Name = kv.Value.Name, Description = kv.Value.Description, Accent = kv.Value.Accent }).ToList();
             model = Models[0];
-            CreateCommand = new RelayCommand(_ => { RefreshPreview(); create?.Invoke(Options(), Info()); }, _ => plans || sections || elevations || view3D);
-            UpdateCommand = new RelayCommand(_ => { RefreshPreview(); update?.Invoke(Info(), model.Model); });
+            accentChoice = AccentChoices[0];
+            darkChoice = DarkChoices[0];
+            CreateCommand = new RelayCommand(_ => { RefreshPreview(); create?.Invoke(Options(), Info()); }, _ => plans || sections || elevations || view3D || danciViews || schedules || barTable);
+            UpdateCommand = new RelayCommand(_ => { RefreshPreview(); update?.Invoke(Info(), Options()); });
             RefreshCommand = new RelayCommand(_ => RefreshPreview());
             RefreshPreview();
         }
@@ -108,6 +176,8 @@ namespace DanCI.BOQ.UI.ViewModels
             int? s = null;
             if (scale != null && scale.StartsWith("1:", StringComparison.Ordinal) && int.TryParse(scale.Substring(2), out int d) && d > 0) s = d;
             return new SheetOptions { Format = format, Scale = s, Plans = plans, Sections = sections, CreateSections = createSections, Elevations = elevations, View3D = view3D, Model = model.Model,
+                                     Accent = SheetDesign.NormalizeHex(accentHex), Dark = SheetDesign.NormalizeHex(darkHex), Gradient = gradient, TitleView3D = titleView3D,
+                                     DanciViews = danciViews, Schedules = schedules, BarTable = barTable,
                                      Layout = layout == LayoutGrouped ? SheetLayout.Grouped : layout == LayoutSingle ? SheetLayout.Single : SheetLayout.Auto };
         }
 
@@ -121,14 +191,14 @@ namespace DanCI.BOQ.UI.ViewModels
         public void RefreshPreview()
         {
             ProjectInfo i = Info();
-            SheetDrawing d = SheetDesign.Build(i, "P01", "Plan du rez-de-chaussée", "1:100", PaperFormat.Find(format), model?.Model ?? SheetModel.Holo, DateTime.Today);
+            SheetLook look = model == null ? new SheetLook() : Options().Look;
+            SheetDrawing d = SheetDesign.Build(i, "P01", "Plan du rez-de-chaussée", "1:100", PaperFormat.Find(format), look, DateTime.Today);
             Preview.Clear();
             foreach (var (field, value) in d.Fields) Preview.Add(new TitleFieldRow { Field = field, Value = value });
             Missing = d.Missing.Count == 0 ? string.Empty : "Vides (affichés « — ») : " + string.Join(", ", d.Missing) + ". Complétez-les dans Paramètres › Identité du projet et fiches.";
             var logos = new List<string>
             {
-                string.IsNullOrWhiteSpace(i.Company?.Logo) ? "logo du bureau d'études : aucun" : "logo du bureau d'études : " + System.IO.Path.GetFileName(i.Company.Logo) + (System.IO.File.Exists(i.Company.Logo) ? string.Empty : " (INTROUVABLE)"),
-                string.IsNullOrWhiteSpace(i.ClientParty?.Logo) ? "logo du maître d'ouvrage : aucun" : "logo du maître d'ouvrage : " + System.IO.Path.GetFileName(i.ClientParty.Logo) + (System.IO.File.Exists(i.ClientParty.Logo) ? string.Empty : " (INTROUVABLE)")
+                string.IsNullOrWhiteSpace(i.Company?.Logo) ? "logo du bureau d'études / de l'entreprise : aucun (Paramètres › fiche entreprise)" : "logo du bureau d'études / de l'entreprise : " + System.IO.Path.GetFileName(i.Company.Logo) + (System.IO.File.Exists(i.Company.Logo) ? string.Empty : " (INTROUVABLE)")
             };
             if (d.Dropped.Count > 0) logos.Add("omis faute de place en " + format + " : " + string.Join(", ", d.Dropped));
             LogosText = string.Join(" · ", logos);
@@ -201,6 +271,28 @@ namespace DanCI.BOQ.UI.ViewModels
                         dc.DrawImage(img, new Rect(s.X + (s.W - iw) / 2, h - s.Y - s.H + (s.H - ih) / 2, iw, ih));
                     }
                     else dc.DrawRectangle(null, new Pen(BrushOf("#B8C4D0"), 0.3), new Rect(s.X, h - s.Y - s.H, s.W, s.H));
+                }
+                // Case « Vue 3D » : un batiment isometrique schematique (DanCI y placera la vraie vue 3D).
+                if (d.View3DSlot.HasValue)
+                {
+                    PaperRect r = d.View3DSlot.Value;
+                    var pen = new Pen(BrushOf(d.Palette?.Line ?? "#2B3440"), 0.35);
+                    double u = Math.Min(r.W / 5.2, r.H / 5.4), cx = r.X + r.W / 2, cy = h - (r.Y + r.H / 2);
+                    // Plus x + y est grand, plus le point est proche (bas de l'image) : faces visibles x = 2, y = 2,4 et le toit.
+                    Point P(double x, double y, double z) => new Point(cx + ((x - y) * 0.87 + 0.17) * u, cy + ((x + y) * 0.5 - z - 0.1) * u);
+                    var faces = new[]
+                    {
+                        new[] { P(0, 2.4, 0), P(2, 2.4, 0), P(2, 2.4, 2), P(0, 2.4, 2) }, new[] { P(2, 0, 0), P(2, 2.4, 0), P(2, 2.4, 2), P(2, 0, 2) },
+                        new[] { P(0, 0, 2), P(2, 0, 2), P(2, 2.4, 2), P(0, 2.4, 2) }
+                    };
+                    string[] shades = { "#C9D6E2", "#9FB3C6", "#E6EEF5" };
+                    for (int fi = 0; fi < faces.Length; fi++)
+                    {
+                        var geo = new StreamGeometry();
+                        using (StreamGeometryContext g = geo.Open()) { g.BeginFigure(faces[fi][0], true, true); g.PolyLineTo(faces[fi].Skip(1).ToList(), true, false); }
+                        geo.Freeze();
+                        dc.DrawGeometry(BrushOf(shades[fi]), pen, geo);
+                    }
                 }
                 var arial = new Typeface(new FontFamily("Arial"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
                 var arialBold = new Typeface(new FontFamily("Arial"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);

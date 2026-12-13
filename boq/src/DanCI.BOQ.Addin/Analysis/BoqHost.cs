@@ -2049,7 +2049,8 @@ namespace DanCI.BOQ.Addin.Analysis
             {
                 MainInstruction = "Créer les feuilles DanCI (format " + (options?.Format ?? "A3") + ") ?",
                 MainContent = "Cette action MODIFIE le modèle : elle crée des copies « DanCI — … » des vues cochées (plans cadrés sur le bâtiment, coupes, élévations), " +
-                              "au besoin deux coupes et une vue 3D, puis des feuilles où ces vues sont placées à l'échelle et centrées, avec le cadre, le cartouche DanCI et les logos. " +
+                              "au besoin deux coupes et une vue 3D, puis des feuilles où ces vues sont placées à l'échelle et centrées, avec le cadre, le cartouche DanCI, le logo et une petite vue 3D par feuille. " +
+                              "Selon vos choix : vues 3D colorées DanCI, nomenclatures DanCI et nomenclature d'aciers sur leurs propres feuilles. " +
                               "Vos vues et feuilles existantes ne sont pas modifiées. Une seule annulation (Ctrl+Z) défait l'ensemble.",
                 CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
                 DefaultButton = TaskDialogResult.Yes
@@ -2059,7 +2060,14 @@ namespace DanCI.BOQ.Addin.Analysis
                 SetStatus("Mise en feuille annulée : modèle non modifié.");
                 return;
             }
-            SheetBuildOutcome r = SheetBuilder.Create(uidoc.Document, options, info);
+            // 0.249.0 : nomenclature d'aciers de la derniere analyse (si demandee).
+            DanCI.BOQ.Core.Reinforcement.BarScheduleResult bars = null;
+            if (options?.BarTable == true && last?.Quantities != null)
+            {
+                try { bars = DanCI.BOQ.Core.Reinforcement.BarSchedule.Build(last.Quantities, last.LevelElevations?.OrderBy(kv => kv.Value).Select(kv => kv.Key).ToList()); }
+                catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException) { BoqLog.Warn("Ferraillage pour les feuilles : " + ex.Message); }
+            }
+            SheetBuildOutcome r = SheetBuilder.Create(uidoc.Document, options, info, bars, string.IsNullOrWhiteSpace(info?.Name) ? uidoc.Document.Title : info.Name);
             window?.ViewModel.Sheets.SetResult(r.Sheets.Count == 0 ? "Aucune feuille créée" : r.Sheets.Count + " feuille(s) créée(s)", r.Sheets, r.Problems, r.Missing);
             if (r.FirstSheet != ElementId.InvalidElementId && uidoc.Document.GetElement(r.FirstSheet) is View first)
             {
@@ -2069,7 +2077,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 : "Mise en feuille : " + r.Sheets.Count + " feuille(s) créée(s)" + (r.Problems.Count > 0 ? ", " + r.Problems.Count + " remarque(s)." : "."));
         });
 
-        public void RequestUpdateTitleBlocks(DanCI.BOQ.Core.Model.ProjectInfo info, DanCI.BOQ.Core.Sheets.SheetModel model) => Enqueue(app =>
+        public void RequestUpdateTitleBlocks(DanCI.BOQ.Core.Model.ProjectInfo info, DanCI.BOQ.Core.Sheets.SheetOptions look) => Enqueue(app =>
         {
             UIDocument uidoc = app.ActiveUIDocument;
             if (uidoc == null || uidoc.Document.IsFamilyDocument)
@@ -2079,9 +2087,9 @@ namespace DanCI.BOQ.Addin.Analysis
             }
             var confirm = new TaskDialog("DanCI — cartouches")
             {
-                MainInstruction = "Redessiner toutes les feuilles DanCI avec le modèle « " + DanCI.BOQ.Core.Sheets.SheetDesign.Palettes[model].Name + " » ?",
+                MainInstruction = "Redessiner toutes les feuilles DanCI avec le modèle « " + DanCI.BOQ.Core.Sheets.SheetDesign.Palettes[look?.Model ?? DanCI.BOQ.Core.Sheets.SheetModel.Holo].Name + " » et les couleurs choisies ?",
                 MainContent = "Cette action MODIFIE le modèle : le cadre, le cartouche et les logos dessinés par DanCI sont effacés puis redessinés avec l'identité du projet et les fiches actuelles ; " +
-                              "les vues placées sont recentrées à gauche de la bande du cartouche (même échelle). Vos propres annotations ne sont pas touchées. Une seule annulation (Ctrl+Z).",
+                              "les vues placées sont recentrées à gauche de la bande du cartouche (même échelle) et la vignette 3D du cartouche est refaite. Vos propres annotations ne sont pas touchées. Une seule annulation (Ctrl+Z).",
                 CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
                 DefaultButton = TaskDialogResult.Yes
             };
@@ -2090,7 +2098,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 SetStatus("Mise à jour des cartouches annulée : modèle non modifié.");
                 return;
             }
-            SheetBuildOutcome r = SheetBuilder.UpdateTitleBlocks(uidoc.Document, info, model);
+            SheetBuildOutcome r = SheetBuilder.UpdateTitleBlocks(uidoc.Document, info, look);
             window?.ViewModel.Sheets.SetResult(r.Updated == 0 ? "Aucun cartouche mis à jour" : r.Updated + " cartouche(s) mis à jour", r.Sheets, r.Problems, r.Missing);
             SetStatus(r.Updated == 0 ? "Cartouches : rien de mis à jour (voir la page « Mise en feuille »)." : "Cartouches mis à jour : " + r.Updated + " feuille(s).");
         });

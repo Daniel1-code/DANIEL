@@ -175,20 +175,98 @@ namespace DanCI.BOQ.Tests
                     Assert.All(d.Fills, x => Assert.All(x.Points, pt => Assert.True(pt.X >= 0 && pt.X <= f.WidthMm && pt.Y >= 0 && pt.Y <= f.HeightMm)));
                     Assert.Equal(4, d.Lines.Count(l => l.PaperEdge));
                     if (f.Name != "A4") Assert.Empty(d.Dropped);
-                    if (m == SheetModel.Epure) Assert.All(d.Fills, x => Assert.Equal(SheetDesign.Palettes[m].Accent, x.Color));   // modele clair : pas d'aplat sombre
-                    else Assert.Contains(d.Fills, x => x.Color == SheetDesign.Palettes[m].Dark);
+                    if (m == SheetModel.Epure) Assert.DoesNotContain(d.Fills, x => x.Color == "#0E2236" || x.Color == "#1E1F24");   // modele clair : pas d'aplat sombre
+                    else Assert.Contains(d.Fills, x => x.Color == SheetDesign.Mix(SheetDesign.Palettes[m].Dark, SheetDesign.Mix(SheetDesign.Palettes[m].Dark, SheetDesign.Palettes[m].Accent, 0.38), 0.5 / 8));
+                    // Case « Vue 3D » dans la bande, sous l'en-tete, au-dessus de la grille.
+                    if (f.Name != "A4")
+                    {
+                        Assert.True(d.View3DSlot.HasValue, m + " " + f.Name);
+                        PaperRect v = d.View3DSlot.Value;
+                        Assert.True(v.X >= st.X && v.Right <= st.Right && v.Y > st.Y + 40 && v.Top < st.Top - 30 && v.W > 30 && v.H > 18, m + " " + f.Name);
+                        Assert.DoesNotContain(d.Texts, t => t.X >= v.X && t.X <= v.Right && t.YTop <= v.Top && t.YTop >= v.Y);
+                    }
                 }
+        }
+
+        [Fact]
+        public void Couleurs_choisies_et_degrades()
+        {
+            var look = new SheetLook { Model = SheetModel.Holo, Accent = "#7b5cff", Dark = "10302A" };
+            SheetPalette p = SheetDesign.Resolve(look);
+            Assert.Equal("#7B5CFF", p.Accent);
+            Assert.Equal("#10302A", p.Dark);
+            Assert.Equal("#10302A", p.Text);
+            Assert.Equal("#0E2236", SheetDesign.Palettes[SheetModel.Holo].Dark);       // le modele n'est pas modifie
+            Assert.Null(SheetDesign.NormalizeHex("bleu"));
+            Assert.Equal("#00B4D8", SheetDesign.Resolve(new SheetLook { Accent = "pas une couleur" }).Accent);
+            Assert.Equal("#808080", SheetDesign.Mix("#000000", "#FFFFFF", 0.5));
+
+            SheetDrawing withG = SheetDesign.Build(Info(), "P01", "Plan", "1:100", PaperFormat.Find("A3"), look, new DateTime(2026, 12, 13));
+            SheetDrawing flat = SheetDesign.Build(Info(), "P01", "Plan", "1:100", PaperFormat.Find("A3"), new SheetLook { Model = SheetModel.Holo, Accent = "#7B5CFF", Dark = "#10302A", Gradient = false }, new DateTime(2026, 12, 13));
+            Assert.True(withG.Fills.Select(x => x.Color).Distinct().Count() > flat.Fills.Select(x => x.Color).Distinct().Count() + 10);
+            Assert.Contains(withG.Lines, l => l.Color == "#7B5CFF");                    // coins de visee a l'accent choisi
+            Assert.DoesNotContain(withG.Fills, x => x.Color == "#0E2236");             // couleur foncee du modele remplacee
+            // Les bandes d'un degrade recouvrent exactement le bloc : aire totale = aire du polygone.
+            var square = new List<(double X, double Y)> { (0, 0), (10, 0), (10, 10), (2, 10), (0, 8) };
+            double area = 0;
+            for (int i = 0; i < 5; i++)
+            {
+                var part = SheetDesign.ClipY(square, i * 2, i * 2 + 2);
+                double a = 0;
+                for (int j = 0; j < part.Count; j++) a += part[j].X * part[(j + 1) % part.Count].Y - part[(j + 1) % part.Count].X * part[j].Y;
+                area += Math.Abs(a) / 2;
+            }
+            Assert.Equal(98, area, 6);
+            SheetDrawing noBox = SheetDesign.Build(Info(), "P01", "Plan", "1:100", PaperFormat.Find("A3"), new SheetLook { View3DBox = false }, new DateTime(2026, 12, 13));
+            Assert.Null(noBox.View3DSlot);
+        }
+
+        [Fact]
+        public void Nomenclature_aciers_dessinee_sur_feuilles()
+        {
+            var s = new DanCI.BOQ.Core.Reinforcement.BarScheduleResult();
+            for (int h = 0; h < 12; h++)
+            {
+                var host = new DanCI.BOQ.Core.Reinforcement.BarHost { Key = "H" + h, Label = "Poutre " + h, Category = "Ossature", Level = "RDC", ConcreteM3 = 0.5 };
+                for (int b = 0; b < 4; b++)
+                {
+                    var bar = new DanCI.BOQ.Core.Reinforcement.BarItem
+                    {
+                        Mark = (b + 1).ToString(), Shape = "21", DiameterMm = 12, Count = 4, BarLengthM = 3.2, TotalLengthM = 12.8, MassKg = 11.37, KgPerM = 0.888, Dimensions = "A=3000 · B=100",
+                        Sketch = DanCI.BOQ.Core.Reinforcement.BarShape.Parse("0,100 0,0 3000,0 3000,100")
+                    };
+                    host.Bars.Add(bar);
+                    s.Items.Add(bar);
+                }
+                s.Hosts.Add(host);
+            }
+            s.ByDiameter.Add(new DanCI.BOQ.Core.Reinforcement.DiameterTotal { DiameterMm = 12, KgPerM = 0.888, Bars = 192, TotalLengthM = 614.4, MassKg = 545.8, StockBars = 52, StockLengthM = 12 });
+            PaperFormat a3 = PaperFormat.Find("A3");
+            var pages = BarSheetTable.Build(s, a3, SheetDesign.Resolve(new SheetLook()), "Immeuble");
+            Assert.True(pages.Count >= 2);                                     // 12 elements × 4 barres : plusieurs feuilles A3
+            Assert.Equal(48, pages.Sum(p => p.BarRows));
+            PaperRect area = SheetPlanner.DrawingAreas(a3).First();
+            foreach (var p in pages)
+            {
+                Assert.All(p.Lines, l => Assert.True(Math.Min(l.X1, l.X2) >= area.X - 0.01 && Math.Max(l.X1, l.X2) <= area.Right + 0.01 && Math.Min(l.Y1, l.Y2) >= area.Y - 0.01 && Math.Max(l.Y1, l.Y2) <= area.Top + 0.01));
+                Assert.All(p.Texts, t => Assert.True(t.YTop <= area.Top + 0.01 && t.YTop - t.SizeMm >= area.Y - 0.01));
+                Assert.Contains(p.Texts, t => t.Text == "Repère");               // en-tete repete sur chaque feuille
+            }
+            Assert.Contains(pages.Last().Texts, t => t.Text == "Total barres");
+            Assert.Contains(pages.Last().Texts, t => t.Text == "Récapitulatif par diamètre");
+            Assert.Contains(pages[0].Lines, l => l.Color == SheetDesign.Palettes[SheetModel.Holo].Accent && l.Weight == 4);   // croquis
+            Assert.Empty(BarSheetTable.Build(new DanCI.BOQ.Core.Reinforcement.BarScheduleResult(), a3, SheetDesign.Resolve(null)));
         }
 
         [Fact]
         public void Cartouche_identites_logos_et_champs_vides()
         {
             SheetDrawing d = SheetDesign.Build(Info(), "P01", "Plan — RDC", "1:100", PaperFormat.Find("A1"), SheetModel.Holo, new DateTime(2026, 12, 13));
-            Assert.Equal(2, d.Logos.Count);
+            Assert.Single(d.Logos);                                           // 0.249.0 : seulement le logo du bureau d'etudes / de l'entreprise
             PaperRect st = SheetPlanner.TitleBlock(d.Format);
             Assert.All(d.Logos, l => Assert.True(l.X >= st.X && l.X + l.W <= st.Right && l.Y >= st.Y && l.Y + l.H <= st.Top));
             Assert.Contains(d.Logos, l => l.Role == SheetDesign.RoleCompany && l.Path == @"C:\logo.png");
-            Assert.True(d.Logos.Single(l => l.Role == SheetDesign.RoleCompany).Y > d.Logos.Single(l => l.Role == SheetDesign.RoleClient).Y);   // bureau d'etudes en haut
+            Assert.DoesNotContain(d.Logos, l => l.Path == @"C:\client.png");     // plus de logo du maitre d'ouvrage
             Assert.Contains(d.Fields, x => x.Field == "Projet" && x.Value.StartsWith("Immeuble"));
             Assert.Contains(d.Fields, x => x.Field == "Maître d'ouvrage" && x.Value == "Société Y");
             Assert.Contains(d.Fields, x => x.Field == "Bureau d'études / entreprise" && x.Value == "DanCI");

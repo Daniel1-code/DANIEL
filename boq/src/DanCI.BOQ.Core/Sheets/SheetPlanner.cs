@@ -50,6 +50,22 @@ namespace DanCI.BOQ.Core.Sheets
         public SheetModel Model { get; set; } = SheetModel.Holo;
         /// <summary>0.248.0 : vues seules ou plusieurs vues par feuille.</summary>
         public SheetLayout Layout { get; set; } = SheetLayout.Auto;
+        /// <summary>0.249.0 : couleur d'accent choisie (« #RRGGBB ») ; vide = couleur du modele.</summary>
+        public string Accent { get; set; }
+        /// <summary>0.249.0 : couleur foncee choisie (« #RRGGBB ») ; vide = couleur du modele.</summary>
+        public string Dark { get; set; }
+        /// <summary>0.249.0 : degrades sur la bande du cartouche.</summary>
+        public bool Gradient { get; set; } = true;
+        /// <summary>0.249.0 : case « Vue 3D du batiment » dans le cartouche, remplie par DanCI.</summary>
+        public bool TitleView3D { get; set; } = true;
+        /// <summary>0.249.0 : vues 3D colorees de DanCI (suivi, carbone, energie grise, deperditions) avec leur legende.</summary>
+        public bool DanciViews { get; set; }
+        /// <summary>0.249.0 : nomenclatures Revit « DanCI — … » (BOQ, BOQ par lot…).</summary>
+        public bool Schedules { get; set; }
+        /// <summary>0.249.0 : nomenclature d'aciers faconnes dessinee en tableau, avec croquis.</summary>
+        public bool BarTable { get; set; }
+
+        public SheetLook Look => new SheetLook { Model = Model, Accent = Accent, Dark = Dark, Gradient = Gradient, View3DBox = TitleView3D };
     }
 
     /// <summary>Une vue a placer : taille reelle de ce qu'elle montre (mm), mesuree dans Revit.</summary>
@@ -158,6 +174,18 @@ namespace DanCI.BOQ.Core.Sheets
                 var (w, h) = PaperSize(v, s);
                 if (areas.Any(a => w <= a.W && h <= a.H)) return s;
             }
+            return null;
+        }
+
+        /// <summary>
+        /// 0.249.0 : plus grande echelle normalisee ou une vue de taille reelle (mm) tient dans une zone (mm), titre compris ;
+        /// null si aucune.
+        /// </summary>
+        public static int? FitScale(double realWmm, double realHmm, double areaW, double areaH)
+        {
+            if (!(realWmm > 0 && realHmm > 0)) return null;
+            foreach (int s in StandardScales)
+                if (realWmm / s * Safety <= areaW && realHmm / s * Safety + TitleSpace <= areaH) return s;
             return null;
         }
 
@@ -278,7 +306,8 @@ namespace DanCI.BOQ.Core.Sheets
             return best;
         }
 
-        private static string NextNumber(string prefix, HashSet<string> taken)
+        /// <summary>Premier numero libre « prefixe + 01, 02… » ; le numero rendu est ajoute aux numeros pris.</summary>
+        public static string NextNumber(string prefix, HashSet<string> taken)
         {
             for (int i = 1; ; i++)
             {

@@ -40,6 +40,15 @@ namespace DanCI.BOQ.Tests
             foreach (LogoSlot s in d.Logos)
                 sb.Append("<rect x='" + F(s.X) + "' y='" + F(h - s.Y - s.H) + "' width='" + F(s.W) + "' height='" + F(s.H) + "' fill='#FFFFFF22' stroke='#8FA3B5' stroke-width='0.3' stroke-dasharray='1 1'/>" +
                           "<text x='" + F(s.X + s.W / 2) + "' y='" + F(h - s.Y - s.H / 2 + 1) + "' font-family='Arial' font-size='2.6' fill='#8FA3B5' text-anchor='middle'>LOGO</text>");
+            if (d.View3DSlot.HasValue)
+            {
+                PaperRect r = d.View3DSlot.Value;
+                double u = Math.Min(r.W / 5.2, r.H / 5.4), cx = r.X + r.W / 2, cy = h - (r.Y + r.H / 2);
+                string P(double x, double y, double z) => F(cx + ((x - y) * 0.87 + 0.17) * u) + "," + F(cy + ((x + y) * 0.5 - z - 0.1) * u);
+                sb.Append("<polygon fill='#C9D6E2' stroke='#2B3440' stroke-width='0.2' points='" + P(0, 2.4, 0) + " " + P(2, 2.4, 0) + " " + P(2, 2.4, 2) + " " + P(0, 2.4, 2) + "'/>");
+                sb.Append("<polygon fill='#9FB3C6' stroke='#2B3440' stroke-width='0.2' points='" + P(2, 0, 0) + " " + P(2, 2.4, 0) + " " + P(2, 2.4, 2) + " " + P(2, 0, 2) + "'/>");
+                sb.Append("<polygon fill='#E6EEF5' stroke='#2B3440' stroke-width='0.2' points='" + P(0, 0, 2) + " " + P(2, 0, 2) + " " + P(2, 2.4, 2) + " " + P(0, 2.4, 2) + "'/>");
+            }
             foreach (DrawText t in d.Texts)
                 sb.Append("<text x='" + F(t.X) + "' y='" + F(h - t.YTop + t.SizeMm) + "' font-family='Arial' font-size='" + F(t.SizeMm * 1.4) + "' font-weight='" + (t.Bold ? "bold" : "normal") + "' fill='" + t.Color + "'>" +
                           System.Security.SecurityElement.Escape(t.Text) + "</text>");
@@ -65,6 +74,33 @@ namespace DanCI.BOQ.Tests
                     Assert.StartsWith("<svg", svg);
                     if (!string.IsNullOrEmpty(dir)) File.WriteAllText(Path.Combine(dir, "feuille_" + m + "_" + f + ".svg"), svg);
                 }
+
+            // 0.249.0 : couleurs choisies + tableau d'aciers.
+            var look = new SheetLook { Model = SheetModel.Signal, Accent = "#7B5CFF", Dark = "#1F1640" };
+            string custom = Svg(SheetDesign.Build(info, "C01", "Coupe AA", "1:50", PaperFormat.Find("A3"), look, new DateTime(2026, 12, 13)));
+            if (!string.IsNullOrEmpty(dir)) File.WriteAllText(Path.Combine(dir, "feuille_couleurs_A3.svg"), custom);
+            var bs = new DanCI.BOQ.Core.Reinforcement.BarScheduleResult();
+            string[] traces = { "0,150 0,0 3200,0 3200,150", "0,0 4000,0", "0,0 250,0 250,400 0,400 0,0 40,40", "0,300 0,0 2600,0" };
+            for (int hh = 0; hh < 4; hh++)
+            {
+                var host = new DanCI.BOQ.Core.Reinforcement.BarHost { Key = "H" + hh, Label = "Poutre P" + (hh + 1), Category = "Ossature", Level = "R+1", ConcreteM3 = 0.42 };
+                for (int b = 0; b < 4; b++)
+                {
+                    var bar = new DanCI.BOQ.Core.Reinforcement.BarItem { Mark = (b + 1).ToString(), Shape = b == 2 ? "51" : "21", DiameterMm = b == 2 ? 8 : 12, Count = 4, BarLengthM = 3.5, TotalLengthM = 14, MassKg = 12.43, Dimensions = "A=3200 · B=150", Sketch = DanCI.BOQ.Core.Reinforcement.BarShape.Parse(traces[b]) };
+                    host.Bars.Add(bar);
+                    bs.Items.Add(bar);
+                }
+                bs.Hosts.Add(host);
+            }
+            bs.ByDiameter.Add(new DanCI.BOQ.Core.Reinforcement.DiameterTotal { DiameterMm = 8, KgPerM = 0.395, Bars = 16, TotalLengthM = 56, MassKg = 22.1, StockBars = 5, StockLengthM = 12 });
+            bs.ByDiameter.Add(new DanCI.BOQ.Core.Reinforcement.DiameterTotal { DiameterMm = 12, KgPerM = 0.888, Bars = 48, TotalLengthM = 168, MassKg = 149.2, StockBars = 15, StockLengthM = 12 });
+            PaperFormat fa3 = PaperFormat.Find("A3");
+            var tpages = BarSheetTable.Build(bs, fa3, SheetDesign.Resolve(new SheetLook()), "Immeuble de bureaux R+2");
+            SheetDrawing td = SheetDesign.Build(info, "F01", "Nomenclature des aciers", string.Empty, fa3, new SheetLook(), new DateTime(2026, 12, 13));
+            td.Fills.InsertRange(0, tpages[0].Fills);
+            td.Lines.AddRange(tpages[0].Lines);
+            td.Texts.AddRange(tpages[0].Texts);
+            if (!string.IsNullOrEmpty(dir)) File.WriteAllText(Path.Combine(dir, "feuille_aciers_A3.svg"), Svg(td, new PlannedSheet()));
 
             // 0.248.0 : dispositions (plusieurs vues par feuille, vue seule).
             var plans = new[] { "RDC", "R+1", "R+2", "Toiture" }.Select((n, i) => new SheetViewInput { Key = n, Name = n, Kind = SheetViewKind.Plan, WidthMm = 18000, HeightMm = 11000, Order = i }).ToList();

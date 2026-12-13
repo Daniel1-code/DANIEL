@@ -32,10 +32,13 @@ namespace DanCI.BOQ.Addin.Analysis
         public const string View3DName = Prefix + "Vue 3D";
         private const string StylePaper = "DanCI feuille";
         private const string TextPrefix = "DanCI cartouche ", LogoPrefix = "DanCI logo ", FillPrefix = "DanCI feuille ";
+        /// <summary>0.249.0 : styles du tableau d'aciers (jamais effaces par la mise a jour des cartouches).</summary>
+        private const string TablePrefix = "DanCI tableau ";
         private const double Mm = 1.0 / 304.8;
 
         // ------------------------------------------------------------------ Creation
-        public static SheetBuildOutcome Create(Document doc, SheetOptions options, CoreProjectInfo info)
+        public static SheetBuildOutcome Create(Document doc, SheetOptions options, CoreProjectInfo info,
+            DanCI.BOQ.Core.Reinforcement.BarScheduleResult bars = null, string projectTitle = null)
         {
             var outcome = new SheetBuildOutcome();
             options = options ?? new SheetOptions();
@@ -44,60 +47,51 @@ namespace DanCI.BOQ.Addin.Analysis
                 t.Start();
                 try
                 {
+                    var taken = new HashSet<string>(new FilteredElementCollector(doc).OfClass(typeof(ViewSheet)).Cast<ViewSheet>().Select(s => s.SheetNumber), StringComparer.OrdinalIgnoreCase);
+                    var ctx = new BuildContext { Doc = doc, Options = options, Info = info, Format = PaperFormat.Find(options.Format), Taken = taken, Outcome = outcome, Styles = new Styles(doc, false) };
                     List<(View View, SheetViewKind Kind, double Order)> views = PrepareViews(doc, options, outcome);
-                    if (views.Count == 0)
+                    if (views.Count > 0)
                     {
-                        if (outcome.Problems.Count == 0) outcome.Problems.Add("Aucune vue à mettre en feuille (cochez au moins une famille de vues).");
+                        // Mesure de chaque vue sur une feuille provisoire (taille reelle de ce qu'elle montre, annotations comprises).
+                        var inputs = new List<SheetViewInput>();
+                        var byKey = new Dictionary<string, View>();
+                        ViewSheet probe = ViewSheet.Create(doc, ElementId.InvalidElementId);
+                        foreach (var v in views)
+                        {
+                            string key = v.View.Id.ToString();
+                            byKey[key] = v.View;
+                            var input = new SheetViewInput { Key = key, Name = v.View.Name.StartsWith(Prefix, StringComparison.Ordinal) ? v.View.Name.Substring(Prefix.Length) : v.View.Name, Kind = v.Kind, Order = v.Order };
+                            var size = Measure(doc, probe, v.View);
+                            input.WidthMm = size.W;
+                            input.HeightMm = size.H;
+                            inputs.Add(input);
+                        }
+                        doc.Delete(probe.Id);
+
+                        SheetPlan plan = SheetPlanner.Plan(inputs, options, taken);
+                        outcome.Problems.AddRange(plan.Problems);
+                        foreach (PlannedSheet ps in plan.Sheets)
+                        {
+                            taken.Add(ps.Number);
+                            ViewSheet sheet = NewSheet(doc, ps.Number, ps.Name);
+                            foreach (ViewPlacement p in ps.Views)
+                            {
+                                View view = byKey[p.View.Key];
+                                SetScale(view, ps.Scale, outcome);
+                                Viewport.Create(doc, sheet.Id, view.Id, new XYZ(p.CenterXMm * Mm, p.CenterYMm * Mm, 0));
+                            }
+                            Finish(ctx, sheet, ps.ScaleText, ps.Views.Count + " vue(s)");
+                        }
+                    }
+                    if (options.DanciViews) DanciViewSheets(ctx);
+                    if (options.Schedules) ScheduleSheets(ctx);
+                    if (options.BarTable) BarSheets(ctx, bars, projectTitle);
+                    if (outcome.Sheets.Count == 0)
+                    {
+                        if (outcome.Problems.Count == 0) outcome.Problems.Add("Rien à mettre en feuille (cochez au moins une famille de vues, les vues DanCI, les nomenclatures ou le ferraillage).");
                         t.RollBack();
                         return outcome;
                     }
-
-                    // Mesure de chaque vue sur une feuille provisoire (taille reelle de ce qu'elle montre, annotations comprises).
-                    var inputs = new List<SheetViewInput>();
-                    var byKey = new Dictionary<string, View>();
-                    ViewSheet probe = ViewSheet.Create(doc, ElementId.InvalidElementId);
-                    foreach (var v in views)
-                    {
-                        string key = v.View.Id.ToString();
-                        byKey[key] = v.View;
-                        var input = new SheetViewInput { Key = key, Name = v.View.Name.StartsWith(Prefix, StringComparison.Ordinal) ? v.View.Name.Substring(Prefix.Length) : v.View.Name, Kind = v.Kind, Order = v.Order };
-                        if (Viewport.CanAddViewToSheet(doc, probe.Id, v.View.Id))
-                        {
-                            Viewport vp = Viewport.Create(doc, probe.Id, v.View.Id, XYZ.Zero);
-                            doc.Regenerate();
-                            Outline o = vp.GetBoxOutline();
-                            double scale = Math.Max(1, v.View.Scale);
-                            input.WidthMm = (o.MaximumPoint.X - o.MinimumPoint.X) / Mm * scale;
-                            input.HeightMm = (o.MaximumPoint.Y - o.MinimumPoint.Y) / Mm * scale;
-                            doc.Delete(vp.Id);
-                        }
-                        inputs.Add(input);
-                    }
-                    doc.Delete(probe.Id);
-
-                    IEnumerable<string> taken = new FilteredElementCollector(doc).OfClass(typeof(ViewSheet)).Cast<ViewSheet>().Select(s => s.SheetNumber);
-                    SheetPlan plan = SheetPlanner.Plan(inputs, options, taken);
-                    outcome.Problems.AddRange(plan.Problems);
-                    var styles = new Styles(doc);
-                    var logos = new Dictionary<string, ElementId>();
-                    foreach (PlannedSheet ps in plan.Sheets)
-                    {
-                        ViewSheet sheet = ViewSheet.Create(doc, ElementId.InvalidElementId);
-                        sheet.SheetNumber = ps.Number;
-                        sheet.Name = ps.Name;
-                        foreach (ViewPlacement p in ps.Views)
-                        {
-                            View view = byKey[p.View.Key];
-                            SetScale(view, ps.Scale, outcome);
-                            Viewport.Create(doc, sheet.Id, view.Id, new XYZ(p.CenterXMm * Mm, p.CenterYMm * Mm, 0));
-                        }
-                        SheetDrawing drawing = SheetDesign.Build(info, ps.Number, ps.Name, ps.ScaleText, plan.Format, options.Model, DateTime.Today);
-                        Collect(outcome, drawing);
-                        Draw(doc, sheet, drawing, styles, logos, outcome);
-                        if (outcome.FirstSheet == ElementId.InvalidElementId) outcome.FirstSheet = sheet.Id;
-                        outcome.Sheets.Add(ps.Number + " — " + ps.Name + " (" + ps.ScaleText + ", " + plan.Format.Name + ", " + ps.Views.Count + " vue(s))");
-                    }
-                    if (plan.Sheets.Count == 0) { t.RollBack(); return outcome; }
                     t.Commit();
                 }
                 catch (Exception ex)
@@ -111,8 +105,276 @@ namespace DanCI.BOQ.Addin.Analysis
             return outcome;
         }
 
+        /// <summary>Ce qui sert a toutes les feuilles d'une meme creation.</summary>
+        private sealed class BuildContext
+        {
+            public Document Doc;
+            public SheetOptions Options;
+            public CoreProjectInfo Info;
+            public PaperFormat Format;
+            public HashSet<string> Taken;
+            public SheetBuildOutcome Outcome;
+            public Styles Styles;
+            public Styles TableStyles;
+            public readonly Dictionary<string, ElementId> Logos = new Dictionary<string, ElementId>();
+        }
+
+        private static ViewSheet NewSheet(Document doc, string number, string name)
+        {
+            ViewSheet sheet = ViewSheet.Create(doc, ElementId.InvalidElementId);
+            sheet.SheetNumber = number;
+            sheet.Name = name;
+            return sheet;
+        }
+
+        /// <summary>Taille reelle (mm) de ce que montre une vue, mesuree sur une feuille provisoire ; (0, 0) si impossible.</summary>
+        private static (double W, double H) Measure(Document doc, ViewSheet probe, View view)
+        {
+            if (!Viewport.CanAddViewToSheet(doc, probe.Id, view.Id)) return (0, 0);
+            Viewport vp = Viewport.Create(doc, probe.Id, view.Id, XYZ.Zero);
+            doc.Regenerate();
+            Outline o = vp.GetBoxOutline();
+            double scale = Math.Max(1, view.Scale);
+            var r = ((o.MaximumPoint.X - o.MinimumPoint.X) / Mm * scale, (o.MaximumPoint.Y - o.MinimumPoint.Y) / Mm * scale);
+            doc.Delete(vp.Id);
+            return r;
+        }
+
+        /// <summary>Cadre, cartouche, logos et vignette 3D d'une feuille, puis compte rendu.</summary>
+        private static void Finish(BuildContext ctx, ViewSheet sheet, string scaleText, string what)
+        {
+            SheetDrawing drawing = SheetDesign.Build(ctx.Info, sheet.SheetNumber, sheet.Name, scaleText, ctx.Format, ctx.Options.Look, DateTime.Today);
+            Collect(ctx.Outcome, drawing);
+            Draw(ctx.Doc, sheet, drawing, ctx.Styles, ctx.Logos, ctx.Outcome);
+            if (drawing.View3DSlot.HasValue) Vignette(ctx.Doc, sheet, drawing.View3DSlot.Value, ctx.Outcome);
+            if (ctx.Outcome.FirstSheet == ElementId.InvalidElementId) ctx.Outcome.FirstSheet = sheet.Id;
+            ctx.Outcome.Sheets.Add(sheet.SheetNumber + " — " + sheet.Name + " (" + (string.IsNullOrEmpty(scaleText) ? string.Empty : scaleText + ", ") + ctx.Format.Name + ", " + what + ")");
+        }
+
+        // ------------------------------------------------------------------ Vignette 3D du cartouche (0.249.0)
+        public const string VignettePrefix = Prefix + "Vignette 3D ";
+        private const string NoTitleTypeName = "DanCI sans titre";
+
+        /// <summary>Petite vue 3D isometrique du batiment, propre a la feuille, ajustee dans la case du cartouche, sans titre.</summary>
+        private static void Vignette(Document doc, ViewSheet sheet, PaperRect slot, SheetBuildOutcome outcome)
+        {
+            try
+            {
+                ViewFamilyType t3 = new FilteredElementCollector(doc).OfClass(typeof(ViewFamilyType)).Cast<ViewFamilyType>().FirstOrDefault(x => x.ViewFamily == ViewFamily.ThreeDimensional);
+                if (t3 == null) { Note(outcome, "Pas de type de vue 3D : case « Vue 3D » du cartouche laissée vide."); return; }
+                var names = new HashSet<string>(new FilteredElementCollector(doc).OfClass(typeof(View)).Cast<View>().Select(v => v.Name), StringComparer.OrdinalIgnoreCase);
+                View3D v = View3D.CreateIsometric(doc, t3.Id);
+                v.Name = Unique(VignettePrefix + sheet.SheetNumber, names);
+                try { v.DisplayStyle = DisplayStyle.ShadingWithEdges; } catch (Exception) { }
+                try { v.DetailLevel = ViewDetailLevel.Coarse; } catch (Exception) { }
+                try { CropToBuilding(doc, v); } catch (Exception) { /* vue entiere */ }
+                doc.Regenerate();
+                XYZ center = new XYZ((slot.X + slot.W / 2) * Mm, (slot.Y + slot.H / 2) * Mm, 0);
+                if (!Viewport.CanAddViewToSheet(doc, sheet.Id, v.Id)) { doc.Delete(v.Id); return; }
+                Viewport vp = Viewport.Create(doc, sheet.Id, v.Id, center);
+                NoTitle(doc, vp);
+                doc.Regenerate();
+                Outline o = vp.GetBoxOutline();
+                double w = (o.MaximumPoint.X - o.MinimumPoint.X) / Mm, h = (o.MaximumPoint.Y - o.MinimumPoint.Y) / Mm;
+                double f = Math.Max(w / slot.W, h / slot.H);
+                if (f > 0 && !double.IsInfinity(f))
+                {
+                    v.Scale = Math.Max(1, (int)Math.Ceiling(v.Scale * f * 1.04));
+                    doc.Regenerate();
+                }
+                vp.SetBoxCenter(center);
+            }
+            catch (Exception ex) { Note(outcome, "Case « Vue 3D » du cartouche : vue non placée (" + ex.Message + ")."); }
+        }
+
+        /// <summary>Type de fenetre sans titre (cree au besoin en copiant le type courant).</summary>
+        private static void NoTitle(Document doc, Viewport vp)
+        {
+            try
+            {
+                bool Untitled(ElementType et) => et?.get_Parameter(BuiltInParameter.VIEWPORT_ATTR_SHOW_LABEL)?.AsInteger() == 0;
+                ElementType cur = doc.GetElement(vp.GetTypeId()) as ElementType;
+                if (cur == null || Untitled(cur)) return;
+                ElementType target = vp.GetValidTypes().Select(id => doc.GetElement(id) as ElementType).FirstOrDefault(Untitled);
+                if (target == null)
+                {
+                    target = cur.Duplicate(NoTitleTypeName);
+                    Parameter sp = target.get_Parameter(BuiltInParameter.VIEWPORT_ATTR_SHOW_LABEL);
+                    if (sp == null || sp.IsReadOnly) return;
+                    sp.Set(0);
+                }
+                vp.ChangeTypeId(target.Id);
+            }
+            catch (Exception) { /* titre laisse */ }
+        }
+
+        /// <summary>Supprime les vignettes 3D placees sur la feuille (avant de redessiner).</summary>
+        private static void DeleteVignettes(Document doc, ViewSheet sheet)
+        {
+            var ids = sheet.GetAllPlacedViews().Select(id => doc.GetElement(id) as View)
+                .Where(v => v != null && v.Name.StartsWith(VignettePrefix, StringComparison.Ordinal)).Select(v => v.Id).ToList();
+            if (ids.Count > 0) doc.Delete(ids);
+        }
+
+        // ------------------------------------------------------------------ Vues 3D colorees de DanCI (0.249.0)
+        private static void DanciViewSheets(BuildContext ctx)
+        {
+            Document doc = ctx.Doc;
+            var pairs = new[]
+            {
+                (ModelColorizer.TrackingViewName, (string)null),
+                (ModelColorizer.CarbonViewName, CarbonLegendView.ViewName),
+                (ModelColorizer.EnergyViewName, CarbonLegendView.EnergyViewName),
+                (ModelColorizer.HeatLossViewName, CarbonLegendView.HeatLossViewName)
+            };
+            var onSheet = new HashSet<ElementId>(new FilteredElementCollector(doc).OfClass(typeof(Viewport)).Cast<Viewport>().Select(v => v.ViewId));
+            PaperRect area = SheetPlanner.DrawingAreas(ctx.Format).OrderByDescending(a => a.W * a.H).First();
+            int found = 0;
+            foreach (var (viewName, legendName) in pairs)
+            {
+                View3D v = new FilteredElementCollector(doc).OfClass(typeof(View3D)).Cast<View3D>().FirstOrDefault(x => !x.IsTemplate && x.Name == viewName);
+                if (v == null) continue;
+                found++;
+                if (onSheet.Contains(v.Id)) { Note(ctx.Outcome, "« " + viewName + " » est déjà sur une feuille."); continue; }
+                ViewSheet sheet = NewSheet(doc, SheetPlanner.NextNumber("3D", ctx.Taken), viewName.Substring(Prefix.Length));
+                double free = area.W;
+                View legend = legendName == null ? null : new FilteredElementCollector(doc).OfClass(typeof(ViewDrafting)).Cast<View>().FirstOrDefault(x => x.Name == legendName);
+                if (legend != null && !onSheet.Contains(legend.Id) && Viewport.CanAddViewToSheet(doc, sheet.Id, legend.Id))
+                {
+                    Viewport lp = Viewport.Create(doc, sheet.Id, legend.Id, XYZ.Zero);
+                    doc.Regenerate();
+                    Outline o = lp.GetBoxOutline();
+                    double lw = (o.MaximumPoint.X - o.MinimumPoint.X) / Mm, lh = (o.MaximumPoint.Y - o.MinimumPoint.Y) / Mm;
+                    if (lw < area.W * 0.45 && lh <= area.H)
+                    {
+                        lp.SetBoxCenter(new XYZ((area.Right - lw / 2) * Mm, (area.Top - lh / 2) * Mm, 0));
+                        free = area.W - lw - SheetPlanner.Gap;
+                    }
+                    else lp.SetBoxCenter(new XYZ((area.X + lw / 2) * Mm, (area.Top - lh / 2) * Mm, 0));
+                }
+                var probe = ViewSheet.Create(doc, ElementId.InvalidElementId);
+                var size = Measure(doc, probe, v);
+                doc.Delete(probe.Id);
+                int? scale = ctx.Options.Scale > 0 ? ctx.Options.Scale : SheetPlanner.FitScale(size.W, size.H, free, area.H);
+                if (scale.HasValue) SetScale(v, scale.Value, ctx.Outcome);
+                else Note(ctx.Outcome, "« " + viewName + " » : trop grande pour le format " + ctx.Format.Name + ", échelle laissée.");
+                Viewport.Create(doc, sheet.Id, v.Id, new XYZ((area.X + free / 2) * Mm, (area.Y + area.H / 2 + SheetPlanner.TitleSpace / 2) * Mm, 0));
+                Finish(ctx, sheet, "1:" + v.Scale.ToString(CultureInfo.InvariantCulture), legend != null ? "vue colorée + légende" : "vue colorée");
+            }
+            if (found == 0)
+                Note(ctx.Outcome, "Aucune vue 3D colorée DanCI dans le projet : créez-les d'abord (pages Suivi de chantier, Bilan carbone, Déperditions → vue 3D colorée).");
+        }
+
+        // ------------------------------------------------------------------ Nomenclatures DanCI (0.249.0)
+        private static void ScheduleSheets(BuildContext ctx)
+        {
+            Document doc = ctx.Doc;
+            List<ViewSchedule> list = new FilteredElementCollector(doc).OfClass(typeof(ViewSchedule)).Cast<ViewSchedule>()
+                .Where(v => !v.IsTemplate && !v.IsTitleblockRevisionSchedule && !v.IsInternalKeynoteSchedule && v.Name.StartsWith(Prefix, StringComparison.Ordinal))
+                .OrderBy(v => v.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            if (list.Count == 0)
+            {
+                Note(ctx.Outcome, "Aucune nomenclature DanCI dans le projet : créez-les d'abord (bouton « Nomenclatures Revit » après l'analyse).");
+                return;
+            }
+            var placed = new HashSet<ElementId>(new FilteredElementCollector(doc).OfClass(typeof(ScheduleSheetInstance)).Cast<ScheduleSheetInstance>().Select(x => x.ScheduleId));
+            PaperRect area = SheetPlanner.DrawingAreas(ctx.Format).OrderByDescending(a => a.W * a.H).First();
+            foreach (ViewSchedule vs in list)
+            {
+                if (placed.Contains(vs.Id)) { Note(ctx.Outcome, "« " + vs.Name + " » est déjà sur une feuille."); continue; }
+                string title = vs.Name.Substring(Prefix.Length);
+                ViewSheet sheet = NewSheet(doc, SheetPlanner.NextNumber("N", ctx.Taken), title);
+                ScheduleSheetInstance first = ScheduleSheetInstance.Create(doc, sheet.Id, vs.Id, XYZ.Zero);
+                doc.Regenerate();
+                var (w, h) = Size(first, sheet);
+                int segments = 1;
+                if (h > area.H)
+                {
+                    segments = (int)Math.Ceiling(h / (area.H * 0.92));
+                    try
+                    {
+                        doc.Delete(first.Id);
+                        vs.Split(segments);
+                        doc.Regenerate();
+                        first = null;
+                    }
+                    catch (Exception ex)
+                    {
+                        segments = 1;
+                        Note(ctx.Outcome, "« " + vs.Name + " » : trop longue pour une feuille, découpage refusé par Revit (" + ex.Message + ") ; découpez-la à la main.");
+                        if (first == null || !first.IsValidObject) first = ScheduleSheetInstance.Create(doc, sheet.Id, vs.Id, XYZ.Zero);
+                    }
+                }
+                if (segments == 1)
+                {
+                    MoveTopLeft(doc, first, sheet, area.X, area.Top);
+                    if (w > area.W) Note(ctx.Outcome, "« " + vs.Name + " » est plus large que la zone de dessin du " + ctx.Format.Name + " : prenez un format plus grand.");
+                    Finish(ctx, sheet, string.Empty, "nomenclature");
+                    continue;
+                }
+                // Morceaux poses en colonnes de gauche a droite ; une nouvelle feuille quand la largeur est pleine.
+                int page = 1;
+                double x = area.X;
+                for (int i = 0; i < segments; i++)
+                {
+                    ScheduleSheetInstance part = ScheduleSheetInstance.Create(doc, sheet.Id, vs.Id, XYZ.Zero, i);
+                    doc.Regenerate();
+                    var (pw, ph) = Size(part, sheet);
+                    if (x > area.X && x + pw > area.Right)
+                    {
+                        Finish(ctx, sheet, string.Empty, "nomenclature, partie " + page);
+                        doc.Delete(part.Id);
+                        page++;
+                        sheet = NewSheet(doc, SheetPlanner.NextNumber("N", ctx.Taken), title + " (" + page + ")");
+                        part = ScheduleSheetInstance.Create(doc, sheet.Id, vs.Id, XYZ.Zero, i);
+                        doc.Regenerate();
+                        x = area.X;
+                    }
+                    MoveTopLeft(doc, part, sheet, x, area.Top);
+                    x += pw + SheetPlanner.Gap;
+                }
+                Finish(ctx, sheet, string.Empty, "nomenclature" + (page > 1 ? ", partie " + page : string.Empty));
+            }
+        }
+
+        private static (double W, double H) Size(ScheduleSheetInstance inst, ViewSheet sheet)
+        {
+            BoundingBoxXYZ bb = inst.get_BoundingBox(sheet);
+            return bb == null ? (0, 0) : ((bb.Max.X - bb.Min.X) / Mm, (bb.Max.Y - bb.Min.Y) / Mm);
+        }
+
+        private static void MoveTopLeft(Document doc, ScheduleSheetInstance inst, ViewSheet sheet, double xMm, double topMm)
+        {
+            BoundingBoxXYZ bb = inst.get_BoundingBox(sheet);
+            if (bb == null) return;
+            XYZ delta = new XYZ(xMm * Mm - bb.Min.X, topMm * Mm - bb.Max.Y, 0);
+            if (delta.GetLength() > 1e-9) ElementTransformUtils.MoveElement(doc, inst.Id, delta);
+        }
+
+        // ------------------------------------------------------------------ Nomenclature d'aciers (0.249.0)
+        private static void BarSheets(BuildContext ctx, DanCI.BOQ.Core.Reinforcement.BarScheduleResult bars, string projectTitle)
+        {
+            List<BarSheetTable.Page> pages = BarSheetTable.Build(bars, ctx.Format, SheetDesign.Resolve(ctx.Options.Look), projectTitle);
+            if (pages.Count == 0)
+            {
+                Note(ctx.Outcome, "Ferraillage : aucune armature dans la dernière analyse (modélisez les armatures puis relancez l'analyse).");
+                return;
+            }
+            ctx.TableStyles = ctx.TableStyles ?? new Styles(ctx.Doc, true);
+            for (int i = 0; i < pages.Count; i++)
+            {
+                ViewSheet sheet = NewSheet(ctx.Doc, SheetPlanner.NextNumber("F", ctx.Taken), "Nomenclature des aciers" + (pages.Count > 1 ? " (" + (i + 1) + "/" + pages.Count + ")" : string.Empty));
+                var table = new SheetDrawing { Format = ctx.Format };
+                table.Fills.AddRange(pages[i].Fills);
+                table.Lines.AddRange(pages[i].Lines);
+                table.Texts.AddRange(pages[i].Texts);
+                Draw(ctx.Doc, sheet, table, ctx.TableStyles, ctx.Logos, ctx.Outcome);
+                Finish(ctx, sheet, string.Empty, pages[i].BarRows + " ligne(s) de barres");
+            }
+        }
+
         /// <summary>Redessine le cartouche de toutes les feuilles DanCI avec les fiches et l'identite actuelles.</summary>
-        public static SheetBuildOutcome UpdateTitleBlocks(Document doc, CoreProjectInfo info, SheetModel model)
+        public static SheetBuildOutcome UpdateTitleBlocks(Document doc, CoreProjectInfo info, SheetOptions look)
         {
             var outcome = new SheetBuildOutcome();
             List<ViewSheet> sheets = DanciSheets(doc);
@@ -130,18 +392,24 @@ namespace DanCI.BOQ.Addin.Analysis
                     ICollection<ElementId> oldLogos = new FilteredElementCollector(doc).OfClass(typeof(ImageType))
                         .Where(x => x.Name.StartsWith(LogoPrefix, StringComparison.Ordinal)).Select(x => x.Id).ToList();
                     if (oldLogos.Count > 0) doc.Delete(oldLogos);
-                    var styles = new Styles(doc);
+                    var styles = new Styles(doc, false);
                     var logos = new Dictionary<string, ElementId>();
+                    look = look ?? new SheetOptions();
                     foreach (ViewSheet sheet in sheets)
                     {
                         PaperFormat format = FormatOf(doc, sheet);
                         ClearDrawing(doc, sheet);
+                        DeleteVignettes(doc, sheet);
                         Rearrange(doc, sheet, format, outcome);
                         var scales = sheet.GetAllPlacedViews().Select(id => doc.GetElement(id) as View).Where(v => v != null).Select(v => v.Scale).Distinct().ToList();
                         string scaleText = scales.Count == 1 ? "1:" + scales[0].ToString(CultureInfo.InvariantCulture) : scales.Count == 0 ? string.Empty : "Diverses";
-                        SheetDrawing drawing = SheetDesign.Build(info, sheet.SheetNumber, sheet.Name, scaleText, format, model, DateTime.Today);
+                        bool table = new FilteredElementCollector(doc, sheet.Id).OfClass(typeof(ScheduleSheetInstance)).Any()
+                                     || DanciCurves(doc, sheet).Any(c => c.LineStyle.Name.StartsWith(TablePrefix, StringComparison.Ordinal));
+                        if (table) scaleText = string.Empty;
+                        SheetDrawing drawing = SheetDesign.Build(info, sheet.SheetNumber, sheet.Name, scaleText, format, look.Look, DateTime.Today);
                         Collect(outcome, drawing);
                         Draw(doc, sheet, drawing, styles, logos, outcome);
+                        if (drawing.View3DSlot.HasValue) Vignette(doc, sheet, drawing.View3DSlot.Value, outcome);
                         outcome.Updated++;
                         outcome.Sheets.Add(sheet.SheetNumber + " — " + sheet.Name);
                     }
@@ -379,9 +647,12 @@ namespace DanCI.BOQ.Addin.Analysis
             private readonly Dictionary<string, ElementId> cache = new Dictionary<string, ElementId>();
             public ElementId InvisibleLines { get; }
 
-            public Styles(Document d)
+            private readonly bool table;
+
+            public Styles(Document d, bool tableStyles)
             {
                 doc = d;
+                table = tableStyles;
                 textSource = d.GetElement(d.GetDefaultElementTypeId(ElementTypeGroup.TextNoteType)) as TextNoteType
                     ?? new FilteredElementCollector(d).OfClass(typeof(TextNoteType)).Cast<TextNoteType>().FirstOrDefault();
                 regionSource = new FilteredElementCollector(d).OfClass(typeof(FilledRegionType)).Cast<FilledRegionType>().FirstOrDefault();
@@ -399,7 +670,7 @@ namespace DanCI.BOQ.Addin.Analysis
 
             public ElementId Line(string hex, int weight, bool paper)
             {
-                string name = paper ? StylePaper : "DanCI trait " + hex.TrimStart('#').ToUpperInvariant() + " " + weight;
+                string name = paper ? StylePaper : (table ? TablePrefix + "trait " : "DanCI trait ") + hex.TrimStart('#').ToUpperInvariant() + " " + weight;
                 if (cache.TryGetValue(name, out ElementId id)) return id;
                 Category lines = doc.Settings.Categories.get_Item(BuiltInCategory.OST_Lines);
                 Category sub = lines.SubCategories.Cast<Category>().FirstOrDefault(c => c.Name == name) ?? doc.Settings.Categories.NewSubcategory(lines, name);
@@ -412,7 +683,7 @@ namespace DanCI.BOQ.Addin.Analysis
 
             public ElementId Text(double sizeMm, bool bold, string hex)
             {
-                string name = TextPrefix + sizeMm.ToString("0.0", CultureInfo.GetCultureInfo("fr-FR")) + " mm" + (bold ? " gras" : string.Empty) + " " + hex.TrimStart('#').ToUpperInvariant();
+                string name = (table ? TablePrefix : TextPrefix) + sizeMm.ToString("0.0", CultureInfo.GetCultureInfo("fr-FR")) + " mm" + (bold ? " gras" : string.Empty) + " " + hex.TrimStart('#').ToUpperInvariant();
                 if (cache.TryGetValue(name, out ElementId id)) return id;
                 TextNoteType type = new FilteredElementCollector(doc).OfClass(typeof(TextNoteType)).Cast<TextNoteType>().FirstOrDefault(x => x.Name == name)
                     ?? (TextNoteType)textSource.Duplicate(name);
@@ -430,7 +701,7 @@ namespace DanCI.BOQ.Addin.Analysis
 
             public ElementId Fill(string hex)
             {
-                string name = FillPrefix + hex.TrimStart('#').ToUpperInvariant();
+                string name = (table ? TablePrefix : FillPrefix) + hex.TrimStart('#').ToUpperInvariant();
                 if (cache.TryGetValue(name, out ElementId id)) return id;
                 FilledRegionType type = new FilteredElementCollector(doc).OfClass(typeof(FilledRegionType)).Cast<FilledRegionType>().FirstOrDefault(x => x.Name == name)
                     ?? (FilledRegionType)regionSource.Duplicate(name);
@@ -460,7 +731,7 @@ namespace DanCI.BOQ.Addin.Analysis
         /// <summary>Efface seulement ce que DanCI a dessine sur la feuille (traits, aplats, textes et logos DanCI).</summary>
         private static void ClearDrawing(Document doc, ViewSheet sheet)
         {
-            var ids = new List<ElementId>(DanciCurves(doc, sheet).Select(c => c.Id));
+            var ids = new List<ElementId>(DanciCurves(doc, sheet).Where(c => !c.LineStyle.Name.StartsWith(TablePrefix, StringComparison.Ordinal)).Select(c => c.Id));
             ids.AddRange(new FilteredElementCollector(doc, sheet.Id).OfClass(typeof(TextNote)).Cast<TextNote>()
                 .Where(x => doc.GetElement(x.GetTypeId())?.Name.StartsWith(TextPrefix, StringComparison.Ordinal) == true).Select(x => x.Id));
             ids.AddRange(new FilteredElementCollector(doc, sheet.Id).OfClass(typeof(FilledRegion)).Cast<FilledRegion>()

@@ -9019,14 +9019,14 @@
                                 <Button Content="Actualiser l'aperçu" Command="{Binding RefreshCommand}" Padding="10,4" Margin="0,0,6,0"
                                         ToolTip="Relit l'identité du projet, la fiche du bureau d'études et la fiche du maître d'ouvrage (Paramètres). Ne modifie pas le modèle."/>
                                 <Button Content="Mettre à jour les cartouches" Command="{Binding UpdateCommand}" Padding="10,4" Margin="0,0,6,0"
-                                        ToolTip="Redessine cadre, cartouche et logos de toutes les feuilles DanCI avec le modèle choisi et les informations actuelles ; les vues sont recentrées à gauche de la bande du cartouche, à la même échelle. Modifie le modèle : confirmation demandée, annulable."/>
+                                        ToolTip="Redessine cadre, cartouche, logo et vignette 3D de toutes les feuilles DanCI avec le modèle, les couleurs et les informations actuels ; les vues sont recentrées à gauche de la bande du cartouche, à la même échelle. Modifie le modèle : confirmation demandée, annulable."/>
                                 <Button Content="Créer les feuilles" Command="{Binding CreateCommand}" Tag="primary" Padding="10,4"
                                         ToolTip="Crée les feuilles : copies « DanCI — … » des vues cochées, à l'échelle normalisée la plus grande qui tient, centrées et rangées hors du cartouche. Vos vues d'origine ne sont pas modifiées. Modifie le modèle : confirmation demandée, une seule annulation."/>
                             </WrapPanel>
                             <TextBlock Text="Mise en feuille des plans, coupes et 3D" Style="{StaticResource Chic.Title}" v:Holo.Shimmer="True" VerticalAlignment="Center"/>
                         </DockPanel>
                         <Border Style="{StaticResource Chic.Rule}"/>
-                        <TextBlock Text="DanCI place des copies de vos plans d'étage, coupes, élévations et une vue 3D sur des feuilles Revit, à l'échelle et centrées, avec un cadre et un cartouche DanCI en bande à droite, du haut au bas de la feuille : bureau d'études et son logo, projet, maître d'ouvrage et son logo, intervenants, tableau des indices, échelle, date, phase, dessiné, vérifié, titre et grand numéro de feuille. Trois modèles : Holo, Signal, Épure. Les informations viennent de Paramètres ; un champ vide reste « — »." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
+                        <TextBlock Text="DanCI place des copies de vos plans d'étage, coupes, élévations et une vue 3D sur des feuilles Revit, à l'échelle et centrées, avec un cadre et un cartouche DanCI en bande à droite, du haut au bas de la feuille : bureau d'études et son logo, projet, maître d'ouvrage, intervenants, petite vue 3D du bâtiment, tableau des indices, échelle, date, phase, dessiné, vérifié, titre et grand numéro de feuille. Trois modèles (Holo, Signal, Épure), vos couleurs, dégradés. Aussi : vues 3D colorées DanCI, nomenclatures, nomenclature d'aciers. Les informations viennent de Paramètres ; un champ vide reste « — »." Style="{StaticResource Chic.Subtitle}" TextWrapping="Wrap"/>
                         <TextBlock Text="{Binding Missing}" FontSize="11" Foreground="#FFFFC233" Margin="0,4,0,0" TextWrapping="Wrap" Visibility="{Binding HasMissing, Converter={StaticResource BoolToVis}}"/>
                     </StackPanel>
                 </v:HudFrame>
@@ -9066,12 +9066,57 @@
                                           ToolTip="Auto : la plus grande échelle normalisée (1:50, 1:75, 1:100…) qui remplit la feuille selon la disposition choisie. Même échelle pour tous les plans d'étage."/>
                             </Grid>
                             <TextBlock Text="{Binding FormatHint}" FontSize="11" Foreground="{DynamicResource Fx.Muted}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                            <TextBlock Text="Couleurs et style" Style="{StaticResource Fx.CellLabel}" Margin="0,0,0,6"/>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="12"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="8"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="6"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <TextBlock Text="Accent" VerticalAlignment="Center"/>
+                                <ComboBox Grid.Column="2" ItemsSource="{Binding AccentChoices}" SelectedItem="{Binding AccentChoice}" MinWidth="170"
+                                          ToolTip="Couleur vive des coins de visée, des repères, des titres de blocs, des croquis d'aciers et du dégradé. « Couleur du modèle » garde celle du modèle choisi.">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Rectangle Width="10" Height="10" Fill="{Binding Swatch}" Stroke="{DynamicResource Fx.Muted}" StrokeThickness="0.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding Name}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBox Grid.Column="4" Text="{Binding AccentHex, UpdateSourceTrigger=PropertyChanged}" Width="80" VerticalContentAlignment="Center"
+                                         ToolTip="Votre propre couleur, sous la forme #RRGGBB (ex. #00B4D8). Vide = couleur du modèle."/>
+                                <TextBlock Grid.Row="2" Text="Couleur foncée" VerticalAlignment="Center"/>
+                                <ComboBox Grid.Row="2" Grid.Column="2" ItemsSource="{Binding DarkChoices}" SelectedItem="{Binding DarkChoice}" MinWidth="170"
+                                          ToolTip="Fond des blocs foncés (en-tête, numéro), traits et textes. Avec le modèle Épure : traits et textes seulement.">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Rectangle Width="10" Height="10" Fill="{Binding Swatch}" Stroke="{DynamicResource Fx.Muted}" StrokeThickness="0.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding Name}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBox Grid.Row="2" Grid.Column="4" Text="{Binding DarkHex, UpdateSourceTrigger=PropertyChanged}" Width="80" VerticalContentAlignment="Center"
+                                         ToolTip="Votre propre couleur foncée, sous la forme #RRGGBB. Vide = couleur du modèle."/>
+                            </Grid>
+                            <TextBlock Text="{Binding ColorHint}" FontSize="11" Foreground="#FFFFC233" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                            <CheckBox Content="Dégradés futuristes sur la bande du cartouche" IsChecked="{Binding Gradient}" Margin="0,0,0,4"
+                                      ToolTip="En-tête et numéro en dégradé, voile coloré qui s'efface vers le bas, liseré dégradé. Dans Revit : bandes de couleur unie très fines (Revit ne connaît pas les vrais dégradés)."/>
+                            <CheckBox Content="Case « Vue 3D du bâtiment » dans le cartouche" IsChecked="{Binding TitleView3D}" Margin="0,0,0,12"
+                                      ToolTip="DanCI crée pour chaque feuille une petite vue 3D isométrique du bâtiment (« DanCI — Vignette 3D … »), ajustée dans la case, sans titre."/>
                             <TextBlock Text="Vues à placer" Style="{StaticResource Fx.CellLabel}" Margin="0,0,0,6"/>
                             <CheckBox Content="Plans d'étage (cadrés sur le bâtiment)" IsChecked="{Binding Plans}" Margin="0,0,0,4"/>
                             <CheckBox Content="Coupes" IsChecked="{Binding Sections}" Margin="0,0,0,4"/>
                             <CheckBox Content="Créer 2 coupes (longitudinale et transversale) si le projet n'en a aucune" IsChecked="{Binding CreateSections}" Margin="20,0,0,4"/>
                             <CheckBox Content="Élévations" IsChecked="{Binding Elevations}" Margin="0,0,0,4"/>
                             <CheckBox Content="Vue 3D (isométrique, ombrée)" IsChecked="{Binding View3D}" Margin="0,0,0,12"/>
+                            <TextBlock Text="Aussi sur des feuilles" Style="{StaticResource Fx.CellLabel}" Margin="0,0,0,6"/>
+                            <CheckBox Content="Vues 3D colorées DanCI (suivi, bilan carbone, énergie grise, déperditions) avec leur légende" IsChecked="{Binding DanciViews}" Margin="0,0,0,4"
+                                      ToolTip="Une feuille par vue colorée déjà créée par DanCI, à l'échelle qui remplit la feuille, la légende en haut à droite. Les couleurs restent celles de la vue : refaites la vue colorée, la feuille suit."/>
+                            <CheckBox Content="Nomenclatures DanCI (BOQ, BOQ par lot, par niveau…)" IsChecked="{Binding Schedules}" Margin="0,0,0,4"
+                                      ToolTip="Les nomenclatures Revit « DanCI — … » sont posées en haut à gauche ; trop longues, elles sont découpées en colonnes et sur plusieurs feuilles."/>
+                            <CheckBox Content="Nomenclature d'aciers façonnés avec croquis (comme le classeur Ferraillage)" IsChecked="{Binding BarTable}" Margin="0,0,0,12"
+                                      ToolTip="Tableau dessiné par DanCI avec les armatures de la dernière analyse : élément, repère, forme, croquis de façonnage, Ø, nombre, longueurs, masse, cotes, total et récapitulatif par diamètre. Autant de feuilles que nécessaire."/>
                             <TextBlock Text="{Binding ResultTitle}" Style="{StaticResource Fx.CellLabel}" Margin="0,4,0,6"/>
                             <ItemsControl ItemsSource="{Binding Results}">
                                 <ItemsControl.ItemTemplate>

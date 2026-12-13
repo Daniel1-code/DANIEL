@@ -325,7 +325,7 @@ namespace DanCI.BOQ.UI.Diagnostics
             public void RequestHeatLossExport() { }
             public void RequestColorizeHeatLoss() { }
             public void RequestCreateSheets(DanCI.BOQ.Core.Sheets.SheetOptions options, DanCI.BOQ.Core.Model.ProjectInfo info) { }
-            public void RequestUpdateTitleBlocks(DanCI.BOQ.Core.Model.ProjectInfo info, DanCI.BOQ.Core.Sheets.SheetModel model) { }
+            public void RequestUpdateTitleBlocks(DanCI.BOQ.Core.Model.ProjectInfo info, DanCI.BOQ.Core.Sheets.SheetOptions look) { }
             public void RequestEnergyExport() { }
             public void RequestColorizeEnergy() { }
             public void RequestFreezeRevision() { }

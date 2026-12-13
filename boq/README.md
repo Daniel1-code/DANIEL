@@ -4199,6 +4199,28 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.249.0 — Couleurs, dégradés, vue 3D dans le cartouche, vues DanCI, nomenclatures et aciers sur les feuilles
+
+- **Vos couleurs** :
+  - une **couleur d'accent** et une **couleur foncée**, au choix dans une liste (cyan, violet, vert néon, or…) ou en code `#RRGGBB` ;
+  - « Couleur du modèle » garde celle de Holo, Signal ou Épure ;
+  - l'aperçu de la feuille suit tout de suite.
+- **Dégradés futuristes** sur la bande du cartouche : en-tête et numéro en dégradé, voile coloré qui s'efface vers le bas, liseré dégradé.
+  - Dans Revit, ce sont de fines bandes de couleur unie, car Revit ne connaît pas les vrais dégradés.
+  - Case à cocher pour revenir aux aplats.
+- **Seul le logo du bureau d'études / de l'entreprise** figure sur le cartouche. Le maître d'ouvrage garde son nom et son adresse, sans logo.
+- **Case « Vue 3D du bâtiment »** dans le cartouche :
+  - DanCI crée pour chaque feuille une petite vue 3D isométrique (« DanCI — Vignette 3D <n°> »), cadrée sur le bâtiment, ajustée dans la case, sans titre ;
+  - « Mettre à jour les cartouches » la refait.
+- **Aussi sur des feuilles** (cases à cocher) :
+  - **vues 3D colorées DanCI** (suivi de chantier, bilan carbone, énergie grise, déperditions) : une feuille chacune, à l'échelle qui remplit la feuille, avec leur légende en haut à droite ;
+  - **nomenclatures DanCI** (« DanCI — BOQ », par lot, par niveau…) : posées en haut à gauche ; trop longues, elles sont découpées en colonnes et sur plusieurs feuilles (numéros N01, N02…) ;
+  - **nomenclature d'aciers façonnés** dessinée comme dans le classeur Ferraillage, à partir des armatures de la dernière analyse :
+    - colonnes : élément, repère, forme, **croquis de façonnage**, Ø, nombre, longueurs, masse, cotes ;
+    - puis le total et le récapitulatif par diamètre ;
+    - autant de feuilles que nécessaire (F01, F02…), en-tête répété.
+  - « Mettre à jour les cartouches » ne touche pas à ce tableau.
+
 ### Nouveautés 0.248.0 — Modèles de feuilles futuristes, cartouche en bande à droite
 
 - **Cartouche en bande verticale à droite**, du haut au bas du cadre, collée au bord droit (56 mm en A4 à 96 mm en A0). Les vues se rangent à sa gauche.
