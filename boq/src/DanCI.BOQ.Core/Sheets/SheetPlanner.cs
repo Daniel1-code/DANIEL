@@ -8,6 +8,12 @@ namespace DanCI.BOQ.Core.Sheets
     /// <summary>Famille de vue a mettre en feuille (0.247.0).</summary>
     public enum SheetViewKind { Plan, Section, Elevation, ThreeD }
 
+    /// <summary>
+    /// Disposition des vues sur les feuilles (0.248.0). Auto : plans et 3D seuls, coupes et elevations regroupees.
+    /// Grouped : plusieurs vues par feuille pour toutes les familles. Single : une vue par feuille, a la plus grande echelle.
+    /// </summary>
+    public enum SheetLayout { Auto, Grouped, Single }
+
     /// <summary>Format de papier ISO 216, en paysage (mm).</summary>
     public sealed class PaperFormat
     {
@@ -40,6 +46,10 @@ namespace DanCI.BOQ.Core.Sheets
         public bool CreateSections { get; set; } = true;
         public bool Elevations { get; set; } = true;
         public bool View3D { get; set; } = true;
+        /// <summary>0.248.0 : modele graphique de la feuille et du cartouche.</summary>
+        public SheetModel Model { get; set; } = SheetModel.Holo;
+        /// <summary>0.248.0 : vues seules ou plusieurs vues par feuille.</summary>
+        public SheetLayout Layout { get; set; } = SheetLayout.Auto;
     }
 
     /// <summary>Une vue a placer : taille reelle de ce qu'elle montre (mm), mesuree dans Revit.</summary>
@@ -96,7 +106,7 @@ namespace DanCI.BOQ.Core.Sheets
     }
 
     /// <summary>
-    /// Mise en page des feuilles (0.247.0) : cadre, place du cartouche DanCI en bas a droite, echelle normalisee
+    /// Mise en page des feuilles (0.247.0, 0.248.0) : cadre, bande du cartouche DanCI a droite, echelle normalisee
     /// la plus grande ou la vue tient, rangement des coupes et elevations en rangees. Aucun calcul Revit ici.
     /// </summary>
     public static class SheetPlanner
@@ -113,12 +123,16 @@ namespace DanCI.BOQ.Core.Sheets
         /// <summary>Cadre interieur (mm).</summary>
         public static PaperRect Frame(PaperFormat f) => new PaperRect(MarginLeft, Margin, f.WidthMm - MarginLeft - Margin, f.HeightMm - 2 * Margin);
 
-        /// <summary>Cartouche DanCI : en bas a droite du cadre.</summary>
+        /// <summary>Largeur de la bande du cartouche selon le format (mm).</summary>
+        public static double StripWidth(PaperFormat f) =>
+            f.Name == "A0" ? 96 : f.Name == "A1" ? 82 : f.Name == "A2" ? 72 : f.Name == "A4" ? 56 : 64;
+
+        /// <summary>Cartouche DanCI (0.248.0) : bande verticale a droite, du haut au bas du cadre.</summary>
         public static PaperRect TitleBlock(PaperFormat f)
         {
             PaperRect fr = Frame(f);
-            double w = Math.Min(TitleBlockLayout.WidthMm, fr.W), h = Math.Min(TitleBlockLayout.HeightMm, fr.H);
-            return new PaperRect(fr.Right - w, fr.Y, w, h);
+            double w = Math.Min(StripWidth(f), fr.W / 3);
+            return new PaperRect(fr.Right - w, fr.Y, w, fr.H);
         }
 
         /// <summary>Les deux grandes zones libres : au-dessus du cartouche (pleine largeur) et a sa gauche (pleine hauteur).</summary>
@@ -173,6 +187,8 @@ namespace DanCI.BOQ.Core.Sheets
                     else usable.Add(v);
                 }
                 if (usable.Count == 0) continue;
+                bool alone = options.Layout == SheetLayout.Single
+                             || (options.Layout == SheetLayout.Auto && (kind == SheetViewKind.Plan || kind == SheetViewKind.ThreeD));
                 int scale = options.Scale > 0 ? options.Scale.Value : usable.Max(v => BestScale(v, plan.Format).Value);
                 if (options.Scale > 0)
                 {
@@ -186,21 +202,80 @@ namespace DanCI.BOQ.Core.Sheets
                         }
                     }
                 }
-                List<List<ViewPlacement>> pages = kind == SheetViewKind.Plan || kind == SheetViewKind.ThreeD
-                    ? usable.Select(v => new List<ViewPlacement> { Single(v, scale, plan.Format) }).ToList()
-                    : Pack(usable, scale, plan.Format);
-                int n = 0;
-                foreach (List<ViewPlacement> page in pages)
+                // Une vue seule : chaque vue a sa plus grande echelle (meme echelle pour tous les plans d'etage, par usage).
+                // Regroupees : echelle qui remplit le mieux les feuilles (moins de feuilles, vues plus grandes).
+                var pages = new List<(List<ViewPlacement> Views, int Scale)>();
+                if (alone)
                 {
-                    var sheet = new PlannedSheet { Kind = kind, Scale = scale, Number = NextNumber(Prefix(kind), taken) };
-                    sheet.Views.AddRange(page);
+                    foreach (SheetViewInput v in usable)
+                    {
+                        int s = options.Scale > 0 || kind == SheetViewKind.Plan ? scale : BestScale(v, plan.Format).Value;
+                        pages.Add((new List<ViewPlacement> { Single(v, s, plan.Format) }, s));
+                    }
+                }
+                else
+                {
+                    if (!(options.Scale > 0)) scale = FillingScale(usable, scale, plan.Format, options.Layout == SheetLayout.Grouped);
+                    pages.AddRange(Pack(usable, scale, plan.Format).Select(p => (p, scale)));
+                }
+                int n = 0;
+                foreach (var page in pages)
+                {
+                    var sheet = new PlannedSheet { Kind = kind, Scale = page.Scale, Number = NextNumber(Prefix(kind), taken) };
+                    sheet.Views.AddRange(page.Views);
                     n++;
-                    sheet.Name = kind == SheetViewKind.Plan ? "Plan — " + page[0].View.Name
-                        : KindTitle(kind) + (pages.Count > 1 ? " (" + n + "/" + pages.Count + ")" : string.Empty);
+                    sheet.Name = SheetName(kind, page.Views, n, pages.Count);
                     plan.Sheets.Add(sheet);
                 }
             }
             return plan;
+        }
+
+        /// <summary>Titre de feuille : nom de la vue si elle est seule, sinon la famille (et les niveaux pour les plans).</summary>
+        private static string SheetName(SheetViewKind kind, List<ViewPlacement> views, int n, int count)
+        {
+            if (views.Count == 1 && kind != SheetViewKind.ThreeD)
+            {
+                string word = kind == SheetViewKind.Plan ? "Plan" : kind == SheetViewKind.Section ? "Coupe" : "Élévation";
+                string name = views[0].View.Name ?? string.Empty;
+                // « Coupe AA » reste « Coupe AA » (pas « Coupe — Coupe AA »).
+                return name.StartsWith(word, StringComparison.CurrentCultureIgnoreCase) ? name : word + " — " + name;
+            }
+            if (kind == SheetViewKind.Plan && views.Count <= 3)
+                return "Plans — " + string.Join(", ", views.Select(v => v.View.Name));
+            string title = kind == SheetViewKind.Plan ? "Plans" : KindTitle(kind);
+            return title + (count > 1 ? " (" + n + "/" + count + ")" : string.Empty);
+        }
+
+        /// <summary>Part de la zone de dessin occupee par les vues (0 a 1), sur l'ensemble des feuilles.</summary>
+        public static double FillRatio(IEnumerable<List<ViewPlacement>> pages, PaperFormat f)
+        {
+            var list = pages.ToList();
+            PaperRect area = DrawingAreas(f).OrderByDescending(a => a.W * a.H).FirstOrDefault();
+            if (list.Count == 0 || area.W <= 0) return 0;
+            return list.Sum(p => p.Sum(v => v.WidthMm * (v.HeightMm + TitleSpace))) / (list.Count * area.W * area.H);
+        }
+
+        /// <summary>
+        /// Echelle des vues regroupees, en partant de la plus grande ou chaque vue tient et en essayant les 3 echelles suivantes.
+        /// fewestSheets (disposition « plusieurs vues par feuille ») : le moins de feuilles possible, a la plus grande echelle
+        /// qui y parvient. Sinon : l'echelle qui remplit le mieux les feuilles (une echelle plus petite n'est retenue que si
+        /// elle fait gagner des feuilles).
+        /// </summary>
+        private static int FillingScale(List<SheetViewInput> views, int start, PaperFormat f, bool fewestSheets)
+        {
+            int best = start, bestPages = int.MaxValue;
+            double bestFill = -1;
+            foreach (int s in StandardScales.Where(x => x >= start).Take(4))
+            {
+                List<List<ViewPlacement>> pages = Pack(views, s, f);
+                double fill = FillRatio(pages, f);
+                bool better = fewestSheets
+                    ? pages.Count < bestPages
+                    : fill > bestFill + 1e-9;
+                if (better) { best = s; bestPages = pages.Count; bestFill = fill; }
+            }
+            return best;
         }
 
         private static string NextNumber(string prefix, HashSet<string> taken)
@@ -223,6 +298,13 @@ namespace DanCI.BOQ.Core.Sheets
             return new ViewPlacement { View = v, CenterXMm = cx, CenterYMm = slotTop - vh / 2, WidthMm = w, HeightMm = vh };
         }
 
+        /// <summary>
+        /// Range des vues de meme echelle (deja placees, par exemple) dans la zone de dessin : une liste par feuille ;
+        /// la premiere est ce qui tient sur la feuille actuelle.
+        /// </summary>
+        public static List<List<ViewPlacement>> Arrange(IEnumerable<SheetViewInput> views, int scale, PaperFormat f) =>
+            Pack((views ?? Enumerable.Empty<SheetViewInput>()).ToList(), scale, f);
+
         /// <summary>Rangees de vues de haut en bas ; une rangee qui descend au niveau du cartouche s'arrete a sa gauche.</summary>
         private static List<List<ViewPlacement>> Pack(List<SheetViewInput> views, int scale, PaperFormat f)
         {
@@ -238,18 +320,30 @@ namespace DanCI.BOQ.Core.Sheets
             {
                 if (rows.Count == 0) return;
                 var page = new List<ViewPlacement>();
+                // Remplissage : l'espace libre est reparti entre les rangees (et au-dessus/au-dessous), puis entre les vues
+                // d'une rangee, avec un ecart supplementaire plafonne ; le reste centre le bloc.
+                const double maxExtra = 40;
+                double usedH = rows.Sum(r => r.Max(x => x.H)) + Gap * (rows.Count - 1);
+                double spareH = Math.Max(0, rowTops[0] - bottom - usedH);
+                double ey = Math.Min(spareH / (rows.Count + 1), maxExtra);
+                double y = rowTops[0] - (spareH - ey * (rows.Count - 1)) / 2;
                 for (int r = 0; r < rows.Count; r++)
                 {
                     double rowH = rows[r].Max(x => x.H);
                     double limit = WidthAt(rowTops[r] - rowH);
                     double used = rows[r].Sum(x => x.W) + Gap * (rows[r].Count - 1);
-                    double x0 = left + Math.Max(0, (limit - used) / 2);
+                    double spareW = Math.Max(0, limit - used);
+                    double ex = Math.Min(spareW / (rows[r].Count + 1), maxExtra);
+                    double x0 = left + (spareW - ex * (rows[r].Count - 1)) / 2;
                     foreach (var it in rows[r])
                     {
                         double vh = it.H - TitleSpace;
-                        page.Add(new ViewPlacement { View = it.V, CenterXMm = x0 + it.W / 2, CenterYMm = rowTops[r] - vh / 2, WidthMm = it.W, HeightMm = vh });
-                        x0 += it.W + Gap;
+                        // Vues moins hautes que la rangee : centrees verticalement dans la rangee.
+                        double top0 = y - (rowH - it.H) / 2;
+                        page.Add(new ViewPlacement { View = it.V, CenterXMm = x0 + it.W / 2, CenterYMm = top0 - vh / 2, WidthMm = it.W, HeightMm = vh });
+                        x0 += it.W + Gap + ex;
                     }
+                    y -= rowH + Gap + ey;
                 }
                 pages.Add(page);
                 rows.Clear();

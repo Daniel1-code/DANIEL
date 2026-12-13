@@ -30,8 +30,8 @@ namespace DanCI.BOQ.Addin.Analysis
     {
         public const string Prefix = "DanCI — ";
         public const string View3DName = Prefix + "Vue 3D";
-        private const string StylePaper = "DanCI feuille", StyleFrame = "DanCI cadre", StyleCells = "DanCI cartouche";
-        private const string TextPrefix = "DanCI cartouche ", LogoPrefix = "DanCI logo ";
+        private const string StylePaper = "DanCI feuille";
+        private const string TextPrefix = "DanCI cartouche ", LogoPrefix = "DanCI logo ", FillPrefix = "DanCI feuille ";
         private const double Mm = 1.0 / 304.8;
 
         // ------------------------------------------------------------------ Creation
@@ -91,9 +91,9 @@ namespace DanCI.BOQ.Addin.Analysis
                             SetScale(view, ps.Scale, outcome);
                             Viewport.Create(doc, sheet.Id, view.Id, new XYZ(p.CenterXMm * Mm, p.CenterYMm * Mm, 0));
                         }
-                        TitleBlockContent content = TitleBlockLayout.Build(info, ps.Number, ps.Name, ps.ScaleText, plan.Format.Name, DateTime.Today);
-                        foreach (string m in content.Missing) if (!outcome.Missing.Contains(m)) outcome.Missing.Add(m);
-                        Draw(doc, sheet, plan.Format, content, styles, logos, outcome);
+                        SheetDrawing drawing = SheetDesign.Build(info, ps.Number, ps.Name, ps.ScaleText, plan.Format, options.Model, DateTime.Today);
+                        Collect(outcome, drawing);
+                        Draw(doc, sheet, drawing, styles, logos, outcome);
                         if (outcome.FirstSheet == ElementId.InvalidElementId) outcome.FirstSheet = sheet.Id;
                         outcome.Sheets.Add(ps.Number + " — " + ps.Name + " (" + ps.ScaleText + ", " + plan.Format.Name + ", " + ps.Views.Count + " vue(s))");
                     }
@@ -112,7 +112,7 @@ namespace DanCI.BOQ.Addin.Analysis
         }
 
         /// <summary>Redessine le cartouche de toutes les feuilles DanCI avec les fiches et l'identite actuelles.</summary>
-        public static SheetBuildOutcome UpdateTitleBlocks(Document doc, CoreProjectInfo info)
+        public static SheetBuildOutcome UpdateTitleBlocks(Document doc, CoreProjectInfo info, SheetModel model)
         {
             var outcome = new SheetBuildOutcome();
             List<ViewSheet> sheets = DanciSheets(doc);
@@ -136,11 +136,12 @@ namespace DanCI.BOQ.Addin.Analysis
                     {
                         PaperFormat format = FormatOf(doc, sheet);
                         ClearDrawing(doc, sheet);
+                        Rearrange(doc, sheet, format, outcome);
                         var scales = sheet.GetAllPlacedViews().Select(id => doc.GetElement(id) as View).Where(v => v != null).Select(v => v.Scale).Distinct().ToList();
                         string scaleText = scales.Count == 1 ? "1:" + scales[0].ToString(CultureInfo.InvariantCulture) : scales.Count == 0 ? string.Empty : "Diverses";
-                        TitleBlockContent content = TitleBlockLayout.Build(info, sheet.SheetNumber, sheet.Name, scaleText, format.Name, DateTime.Today);
-                        foreach (string m in content.Missing) if (!outcome.Missing.Contains(m)) outcome.Missing.Add(m);
-                        Draw(doc, sheet, format, content, styles, logos, outcome);
+                        SheetDrawing drawing = SheetDesign.Build(info, sheet.SheetNumber, sheet.Name, scaleText, format, model, DateTime.Today);
+                        Collect(outcome, drawing);
+                        Draw(doc, sheet, drawing, styles, logos, outcome);
                         outcome.Updated++;
                         outcome.Sheets.Add(sheet.SheetNumber + " — " + sheet.Name);
                     }
@@ -339,49 +340,114 @@ namespace DanCI.BOQ.Addin.Analysis
         }
 
         // ------------------------------------------------------------------ Dessin de la feuille
+        private static void Collect(SheetBuildOutcome outcome, SheetDrawing drawing)
+        {
+            foreach (string m in drawing.Missing) if (!outcome.Missing.Contains(m)) outcome.Missing.Add(m);
+            if (drawing.Dropped.Count > 0) Note(outcome, "Format " + drawing.Format.Name + " : bloc(s) du cartouche omis faute de place : " + string.Join(", ", drawing.Dropped) + " (prenez un format plus grand).");
+        }
+
+        /// <summary>Replace les vues d'une feuille DanCI dans la zone libre a gauche de la bande du cartouche (meme echelle).</summary>
+        private static void Rearrange(Document doc, ViewSheet sheet, PaperFormat format, SheetBuildOutcome outcome)
+        {
+            List<Viewport> vps = new FilteredElementCollector(doc, sheet.Id).OfClass(typeof(Viewport)).Cast<Viewport>().ToList();
+            if (vps.Count == 0) return;
+            var views = vps.Select(v => doc.GetElement(v.ViewId) as View).ToList();
+            if (views.Any(v => v == null) || views.Select(v => v.Scale).Distinct().Count() != 1) return;
+            int scale = views[0].Scale;
+            var inputs = new List<SheetViewInput>();
+            for (int i = 0; i < vps.Count; i++)
+            {
+                Outline o = vps[i].GetBoxOutline();
+                inputs.Add(new SheetViewInput { Key = vps[i].Id.ToString(), Name = views[i].Name, WidthMm = (o.MaximumPoint.X - o.MinimumPoint.X) / Mm * scale, HeightMm = (o.MaximumPoint.Y - o.MinimumPoint.Y) / Mm * scale });
+            }
+            List<List<ViewPlacement>> pages = SheetPlanner.Arrange(inputs, scale, format);
+            if (pages.Count == 0) return;
+            foreach (ViewPlacement p in pages[0])
+            {
+                Viewport vp = vps.First(v => v.Id.ToString() == p.View.Key);
+                vp.SetBoxCenter(new XYZ(p.CenterXMm * Mm, p.CenterYMm * Mm, 0));
+            }
+            if (pages.Count > 1) Note(outcome, sheet.SheetNumber + " : toutes les vues ne tiennent plus à côté du cartouche ; certaines sont restées en place.");
+        }
+
         private sealed class Styles
         {
-            public readonly ElementId Paper, Frame, Cells;
-            public readonly Dictionary<string, ElementId> Texts = new Dictionary<string, ElementId>();
             private readonly Document doc;
-            private readonly TextNoteType source;
+            private readonly TextNoteType textSource;
+            private readonly FilledRegionType regionSource;
+            private readonly FillPatternElement solid;
+            private readonly Dictionary<string, ElementId> cache = new Dictionary<string, ElementId>();
+            public ElementId InvisibleLines { get; }
 
             public Styles(Document d)
             {
                 doc = d;
-                Paper = LineStyle(d, StylePaper, 1);
-                Frame = LineStyle(d, StyleFrame, 5);
-                Cells = LineStyle(d, StyleCells, 2);
-                source = d.GetElement(d.GetDefaultElementTypeId(ElementTypeGroup.TextNoteType)) as TextNoteType
+                textSource = d.GetElement(d.GetDefaultElementTypeId(ElementTypeGroup.TextNoteType)) as TextNoteType
                     ?? new FilteredElementCollector(d).OfClass(typeof(TextNoteType)).Cast<TextNoteType>().FirstOrDefault();
-                if (source == null) throw new InvalidOperationException("le projet n'a aucun type de texte.");
+                regionSource = new FilteredElementCollector(d).OfClass(typeof(FilledRegionType)).Cast<FilledRegionType>().FirstOrDefault();
+                solid = new FilteredElementCollector(d).OfClass(typeof(FillPatternElement)).Cast<FillPatternElement>().FirstOrDefault(f => f.GetFillPattern().IsSolidFill);
+                if (textSource == null) throw new InvalidOperationException("le projet n'a aucun type de texte.");
+                try
+                {
+                    Category inv = Category.GetCategory(d, BuiltInCategory.OST_InvisibleLines);
+                    InvisibleLines = inv?.GetGraphicsStyle(GraphicsStyleType.Projection)?.Id ?? ElementId.InvalidElementId;
+                }
+                catch (Exception) { InvisibleLines = ElementId.InvalidElementId; }
             }
 
-            public ElementId Text(double sizeMm, bool bold)
+            public bool CanFill => regionSource != null && solid != null;
+
+            public ElementId Line(string hex, int weight, bool paper)
             {
-                string name = TextPrefix + sizeMm.ToString("0.0", CultureInfo.GetCultureInfo("fr-FR")) + " mm" + (bold ? " gras" : string.Empty);
-                if (Texts.TryGetValue(name, out ElementId id)) return id;
+                string name = paper ? StylePaper : "DanCI trait " + hex.TrimStart('#').ToUpperInvariant() + " " + weight;
+                if (cache.TryGetValue(name, out ElementId id)) return id;
+                Category lines = doc.Settings.Categories.get_Item(BuiltInCategory.OST_Lines);
+                Category sub = lines.SubCategories.Cast<Category>().FirstOrDefault(c => c.Name == name) ?? doc.Settings.Categories.NewSubcategory(lines, name);
+                sub.SetLineWeight(Math.Max(1, Math.Min(16, weight)), GraphicsStyleType.Projection);
+                sub.LineColor = ToRevit(hex);
+                id = sub.GetGraphicsStyle(GraphicsStyleType.Projection).Id;
+                cache[name] = id;
+                return id;
+            }
+
+            public ElementId Text(double sizeMm, bool bold, string hex)
+            {
+                string name = TextPrefix + sizeMm.ToString("0.0", CultureInfo.GetCultureInfo("fr-FR")) + " mm" + (bold ? " gras" : string.Empty) + " " + hex.TrimStart('#').ToUpperInvariant();
+                if (cache.TryGetValue(name, out ElementId id)) return id;
                 TextNoteType type = new FilteredElementCollector(doc).OfClass(typeof(TextNoteType)).Cast<TextNoteType>().FirstOrDefault(x => x.Name == name)
-                    ?? (TextNoteType)source.Duplicate(name);
+                    ?? (TextNoteType)textSource.Duplicate(name);
                 SetP(type, BuiltInParameter.TEXT_SIZE, sizeMm * Mm);
                 SetP(type, BuiltInParameter.TEXT_STYLE_BOLD, bold ? 1 : 0);
                 SetP(type, BuiltInParameter.TEXT_BACKGROUND, 1);
-                SetP(type, BuiltInParameter.LINE_COLOR, 0);
+                Color c = ToRevit(hex);
+                SetP(type, BuiltInParameter.LINE_COLOR, c.Red + c.Green * 256 + c.Blue * 65536);
                 SetP(type, BuiltInParameter.TEXT_WIDTH_SCALE, 1.0);
                 Parameter font = type.get_Parameter(BuiltInParameter.TEXT_FONT);
                 if (font != null && !font.IsReadOnly) font.Set("Arial");
-                Texts[name] = type.Id;
+                cache[name] = type.Id;
+                return type.Id;
+            }
+
+            public ElementId Fill(string hex)
+            {
+                string name = FillPrefix + hex.TrimStart('#').ToUpperInvariant();
+                if (cache.TryGetValue(name, out ElementId id)) return id;
+                FilledRegionType type = new FilteredElementCollector(doc).OfClass(typeof(FilledRegionType)).Cast<FilledRegionType>().FirstOrDefault(x => x.Name == name)
+                    ?? (FilledRegionType)regionSource.Duplicate(name);
+                type.ForegroundPatternId = solid.Id;
+                type.ForegroundPatternColor = ToRevit(hex);
+                try { type.BackgroundPatternId = ElementId.InvalidElementId; }
+                catch (Autodesk.Revit.Exceptions.ArgumentException) { /* fond laisse tel quel : le plein le recouvre */ }
+                cache[name] = type.Id;
                 return type.Id;
             }
         }
 
-        private static ElementId LineStyle(Document doc, string name, int weight)
+        private static Color ToRevit(string hex)
         {
-            Category lines = doc.Settings.Categories.get_Item(BuiltInCategory.OST_Lines);
-            Category sub = lines.SubCategories.Cast<Category>().FirstOrDefault(c => c.Name == name) ?? doc.Settings.Categories.NewSubcategory(lines, name);
-            sub.SetLineWeight(weight, GraphicsStyleType.Projection);
-            sub.LineColor = new Color(0, 0, 0);
-            return sub.GetGraphicsStyle(GraphicsStyleType.Projection).Id;
+            string h = (hex ?? "#000000").TrimStart('#');
+            if (h.Length != 6) return new Color(0, 0, 0);
+            return new Color(Convert.ToByte(h.Substring(0, 2), 16), Convert.ToByte(h.Substring(2, 2), 16), Convert.ToByte(h.Substring(4, 2), 16));
         }
 
         private static void SetP(Element e, BuiltInParameter bip, double v) { Parameter p = e.get_Parameter(bip); if (p != null && !p.IsReadOnly) p.Set(v); }
@@ -391,12 +457,14 @@ namespace DanCI.BOQ.Addin.Analysis
             new FilteredElementCollector(doc, sheet.Id).OfClass(typeof(CurveElement)).Cast<CurveElement>()
                 .Where(c => c.LineStyle != null && c.LineStyle.Name.StartsWith("DanCI ", StringComparison.Ordinal));
 
-        /// <summary>Efface seulement ce que DanCI a dessine sur la feuille (traits, textes et logos DanCI).</summary>
+        /// <summary>Efface seulement ce que DanCI a dessine sur la feuille (traits, aplats, textes et logos DanCI).</summary>
         private static void ClearDrawing(Document doc, ViewSheet sheet)
         {
             var ids = new List<ElementId>(DanciCurves(doc, sheet).Select(c => c.Id));
             ids.AddRange(new FilteredElementCollector(doc, sheet.Id).OfClass(typeof(TextNote)).Cast<TextNote>()
                 .Where(x => doc.GetElement(x.GetTypeId())?.Name.StartsWith(TextPrefix, StringComparison.Ordinal) == true).Select(x => x.Id));
+            ids.AddRange(new FilteredElementCollector(doc, sheet.Id).OfClass(typeof(FilledRegion)).Cast<FilledRegion>()
+                .Where(x => doc.GetElement(x.GetTypeId())?.Name.StartsWith(FillPrefix, StringComparison.Ordinal) == true).Select(x => x.Id));
             ids.AddRange(new FilteredElementCollector(doc, sheet.Id).OfClass(typeof(ImageInstance)).Cast<ImageInstance>()
                 .Where(x => doc.GetElement(x.GetTypeId())?.Name.StartsWith(LogoPrefix, StringComparison.Ordinal) == true).Select(x => x.Id));
             if (ids.Count > 0) doc.Delete(ids);
@@ -411,33 +479,47 @@ namespace DanCI.BOQ.Addin.Analysis
             return PaperFormat.All.OrderBy(f => Math.Abs(f.WidthMm - w)).First();
         }
 
-        private static void Draw(Document doc, ViewSheet sheet, PaperFormat f, TitleBlockContent content, Styles st, Dictionary<string, ElementId> logos, SheetBuildOutcome outcome)
+        private static void Draw(Document doc, ViewSheet sheet, SheetDrawing drawing, Styles st, Dictionary<string, ElementId> logos, SheetBuildOutcome outcome)
         {
-            void Line(double x1, double y1, double x2, double y2, ElementId style)
+            // 1. Aplats (dessous), sans contour.
+            if (st.CanFill)
             {
-                if (Math.Abs(x1 - x2) < 0.05 && Math.Abs(y1 - y2) < 0.05) return;
-                DetailCurve dc = doc.Create.NewDetailCurve(sheet, Autodesk.Revit.DB.Line.CreateBound(new XYZ(x1 * Mm, y1 * Mm, 0), new XYZ(x2 * Mm, y2 * Mm, 0)));
-                dc.LineStyle = doc.GetElement(style) as GraphicsStyle;
-            }
-            void Rect(double x, double y, double w, double h, ElementId style)
-            {
-                Line(x, y, x + w, y, style); Line(x + w, y, x + w, y + h, style); Line(x + w, y + h, x, y + h, style); Line(x, y + h, x, y, style);
-            }
-
-            Rect(0, 0, f.WidthMm, f.HeightMm, st.Paper);
-            PaperRect fr = SheetPlanner.Frame(f), tb = SheetPlanner.TitleBlock(f);
-            Rect(fr.X, fr.Y, fr.W, fr.H, st.Frame);
-            foreach (var s in TitleBlockLayout.Segments(content, true))
-                Line(tb.X + s.X1, tb.Y + s.Y1, tb.X + s.X2, tb.Y + s.Y2, st.Cells);
-
-            foreach (TitleCell cell in content.Cells)
-                foreach (var tx in TitleBlockLayout.Texts(cell))
+                foreach (DrawFill f in drawing.Fills)
                 {
-                    var opts = new TextNoteOptions(st.Text(tx.SizeMm, tx.Bold)) { HorizontalAlignment = HorizontalTextAlignment.Left, VerticalAlignment = VerticalTextAlignment.Top };
-                    TextNote.Create(doc, sheet.Id, new XYZ((tb.X + tx.X) * Mm, (tb.Y + tx.YTop) * Mm, 0), tx.Text, opts);
+                    if (f.Points.Count < 3) continue;
+                    var loop = new CurveLoop();
+                    for (int i = 0; i < f.Points.Count; i++)
+                    {
+                        var a = f.Points[i]; var b = f.Points[(i + 1) % f.Points.Count];
+                        if (Math.Abs(a.X - b.X) < 0.05 && Math.Abs(a.Y - b.Y) < 0.05) continue;
+                        loop.Append(Line.CreateBound(new XYZ(a.X * Mm, a.Y * Mm, 0), new XYZ(b.X * Mm, b.Y * Mm, 0)));
+                    }
+                    FilledRegion region = FilledRegion.Create(doc, st.Fill(f.Color), sheet.Id, new List<CurveLoop> { loop });
+                    if (st.InvisibleLines != ElementId.InvalidElementId)
+                    {
+                        try { region.SetLineStyleId(st.InvisibleLines); } catch (Exception) { /* contour laisse par defaut */ }
+                    }
                 }
+            }
+            else Note(outcome, "Le projet n'a pas de motif plein ou de type de région remplie : feuilles dessinées sans aplats de couleur.");
 
-            foreach (LogoSlot slot in content.Logos)
+            // 2. Traits.
+            foreach (DrawLine l in drawing.Lines)
+            {
+                if (Math.Abs(l.X1 - l.X2) < 0.05 && Math.Abs(l.Y1 - l.Y2) < 0.05) continue;
+                DetailCurve dc = doc.Create.NewDetailCurve(sheet, Line.CreateBound(new XYZ(l.X1 * Mm, l.Y1 * Mm, 0), new XYZ(l.X2 * Mm, l.Y2 * Mm, 0)));
+                dc.LineStyle = doc.GetElement(st.Line(l.Color, l.Weight, l.PaperEdge)) as GraphicsStyle;
+            }
+
+            // 3. Textes.
+            foreach (DrawText tx in drawing.Texts)
+            {
+                var opts = new TextNoteOptions(st.Text(Math.Round(tx.SizeMm, 1), tx.Bold, tx.Color)) { HorizontalAlignment = HorizontalTextAlignment.Left, VerticalAlignment = VerticalTextAlignment.Top };
+                TextNote.Create(doc, sheet.Id, new XYZ(tx.X * Mm, tx.YTop * Mm, 0), tx.Text, opts);
+            }
+
+            // 4. Logos, ajustes dans leur emplacement sans deformation.
+            foreach (LogoSlot slot in drawing.Logos)
             {
                 if (!File.Exists(slot.Path)) { Note(outcome, "Logo " + slot.Role + " introuvable : " + slot.Path); continue; }
                 if (!logos.TryGetValue(slot.Role, out ElementId typeId))
@@ -457,7 +539,7 @@ namespace DanCI.BOQ.Addin.Analysis
                     }
                     logos[slot.Role] = typeId;
                 }
-                XYZ center = new XYZ((tb.X + slot.X + slot.W / 2) * Mm, (tb.Y + slot.Y + slot.H / 2) * Mm, 0);
+                XYZ center = new XYZ((slot.X + slot.W / 2) * Mm, (slot.Y + slot.H / 2) * Mm, 0);
                 ImageInstance img = ImageInstance.Create(doc, sheet, typeId, new ImagePlacementOptions(center, BoxPlacement.Center));
                 img.LockProportions = true;
                 double k = Math.Min(slot.W * Mm / img.Width, slot.H * Mm / img.Height);

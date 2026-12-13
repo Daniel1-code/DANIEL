@@ -4199,6 +4199,32 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.248.0 — Modèles de feuilles futuristes, cartouche en bande à droite
+
+- **Cartouche en bande verticale à droite**, du haut au bas du cadre, collée au bord droit (56 mm en A4 à 96 mm en A0). Les vues se rangent à sa gauche.
+- **Trois modèles** au choix dans la page « Mise en feuille » :
+  - **Holo** : bleu nuit et cyan, blocs foncés aux coins coupés.
+  - **Signal** : anthracite et orange.
+  - **Épure** : clair, filets fins et accents turquoise, économe en encre.
+- Contenu de la bande, de haut en bas :
+  - **en-tête du bureau d'études** avec son logo et ses coordonnées ;
+  - **projet** (nom, objet, lieu, n°) ;
+  - **maître d'ouvrage** avec son logo ;
+  - **intervenants** (maître d'œuvre, bureau d'études, entreprise) ;
+  - zone **Notes** et **tableau des indices** ;
+  - échelle, format, date, phase, dessiné, vérifié ;
+  - **titre de la feuille** et **grand numéro**.
+- **Cadre** avec marge de reliure, **coins de visée** et **repères de milieu** dans la couleur du modèle.
+- **Aperçu dessiné de la feuille** dans la fenêtre, avec vos informations et vos logos, mis à jour quand vous changez de modèle ou de format.
+- **Disposition des vues** (nouveau choix) :
+  - **Auto** : un plan d'étage par feuille et la 3D seule ; coupes et élévations regroupées.
+  - **Plusieurs vues par feuille** : plans, coupes, élévations regroupés par famille ; DanCI prend la plus grande échelle normalisée qui donne le moins de feuilles (par exemple 4 plans sur un A1 au 1:75 au lieu de 4 feuilles).
+  - **Une vue seule par feuille** : chaque coupe ou élévation à sa propre plus grande échelle ; les plans d'étage gardent une même échelle.
+  - **Remplissage** : l'espace libre est réparti entre les vues et autour d'elles ; le bloc des vues est centré à gauche du cartouche, au lieu d'être collé en haut.
+  - Le titre de la feuille suit : « Plans — RDC, R+1, R+2 », « Coupe AA », « Coupes (1/2) ».
+- **« Mettre à jour les cartouches »** applique le modèle choisi aux feuilles DanCI existantes et recentre leurs vues à gauche de la bande (même échelle).
+- Textes trop longs : passage à la ligne, puis raccourcis par « … ». En A4, un bloc peut être omis faute de place ; DanCI le signale.
+
 ### Nouveautés 0.247.0 — Mise en feuille avec le cartouche DanCI
 
 - Nouvelle page **« Mise en feuille »** (étape Maquette) : DanCI place vos **plans d'étage** (un par feuille, cadrés sur le bâtiment), vos **coupes** et **élévations** (plusieurs par feuille) et une **vue 3D** isométrique ombrée sur des feuilles Revit.

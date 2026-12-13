@@ -2069,7 +2069,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 : "Mise en feuille : " + r.Sheets.Count + " feuille(s) créée(s)" + (r.Problems.Count > 0 ? ", " + r.Problems.Count + " remarque(s)." : "."));
         });
 
-        public void RequestUpdateTitleBlocks(DanCI.BOQ.Core.Model.ProjectInfo info) => Enqueue(app =>
+        public void RequestUpdateTitleBlocks(DanCI.BOQ.Core.Model.ProjectInfo info, DanCI.BOQ.Core.Sheets.SheetModel model) => Enqueue(app =>
         {
             UIDocument uidoc = app.ActiveUIDocument;
             if (uidoc == null || uidoc.Document.IsFamilyDocument)
@@ -2079,9 +2079,9 @@ namespace DanCI.BOQ.Addin.Analysis
             }
             var confirm = new TaskDialog("DanCI — cartouches")
             {
-                MainInstruction = "Mettre à jour le cartouche de toutes les feuilles DanCI ?",
-                MainContent = "Cette action MODIFIE le modèle : le cadre, le cartouche et les logos dessinés par DanCI sont effacés puis redessinés avec l'identité du projet et les fiches actuelles. " +
-                              "Les vues placées et vos propres annotations ne sont pas touchées. Une seule annulation (Ctrl+Z).",
+                MainInstruction = "Redessiner toutes les feuilles DanCI avec le modèle « " + DanCI.BOQ.Core.Sheets.SheetDesign.Palettes[model].Name + " » ?",
+                MainContent = "Cette action MODIFIE le modèle : le cadre, le cartouche et les logos dessinés par DanCI sont effacés puis redessinés avec l'identité du projet et les fiches actuelles ; " +
+                              "les vues placées sont recentrées à gauche de la bande du cartouche (même échelle). Vos propres annotations ne sont pas touchées. Une seule annulation (Ctrl+Z).",
                 CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
                 DefaultButton = TaskDialogResult.Yes
             };
@@ -2090,7 +2090,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 SetStatus("Mise à jour des cartouches annulée : modèle non modifié.");
                 return;
             }
-            SheetBuildOutcome r = SheetBuilder.UpdateTitleBlocks(uidoc.Document, info);
+            SheetBuildOutcome r = SheetBuilder.UpdateTitleBlocks(uidoc.Document, info, model);
             window?.ViewModel.Sheets.SetResult(r.Updated == 0 ? "Aucun cartouche mis à jour" : r.Updated + " cartouche(s) mis à jour", r.Sheets, r.Problems, r.Missing);
             SetStatus(r.Updated == 0 ? "Cartouches : rien de mis à jour (voir la page « Mise en feuille »)." : "Cartouches mis à jour : " + r.Updated + " feuille(s).");
         });

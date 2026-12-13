@@ -175,7 +175,7 @@ namespace DanCI.BOQ.UI.ViewModels
         void RequestCreateSheets(DanCI.BOQ.Core.Sheets.SheetOptions options, DanCI.BOQ.Core.Model.ProjectInfo info);
 
         /// <summary>0.247.0 : redessine le cartouche et les logos des feuilles DanCI. Modifie le modele.</summary>
-        void RequestUpdateTitleBlocks(DanCI.BOQ.Core.Model.ProjectInfo info);
+        void RequestUpdateTitleBlocks(DanCI.BOQ.Core.Model.ProjectInfo info, DanCI.BOQ.Core.Sheets.SheetModel model);
 
         /// <summary>0.243.0 : energie grise des materiaux, rapport Excel separe.</summary>
         void RequestEnergyExport();

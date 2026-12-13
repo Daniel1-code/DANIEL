@@ -38,9 +38,9 @@ namespace DanCI.BOQ.Tests
         {
             PaperFormat a3 = PaperFormat.Find("a3");
             Assert.Equal(420, a3.WidthMm);
-            // Maison 15 m × 10 m : au 1:50 = 300 × 200 mm, ne tient pas au-dessus du cartouche (hauteur) ni a sa gauche (largeur) ; 1:75 tient.
-            Assert.Equal(75, SheetPlanner.BestScale(V("RDC", SheetViewKind.Plan, 15000, 10000), a3));
-            Assert.Equal(20, SheetPlanner.BestScale(V("Petit", SheetViewKind.Plan, 3000, 2000), a3));
+            // Maison 15 m × 10 m : au 1:50 = 300 × 200 mm, tient a gauche de la bande du cartouche (316 × 265 mm).
+            Assert.Equal(50, SheetPlanner.BestScale(V("RDC", SheetViewKind.Plan, 15000, 10000), a3));
+            Assert.Equal(10, SheetPlanner.BestScale(V("Petit", SheetViewKind.Plan, 3000, 2000), a3));
             Assert.Null(SheetPlanner.BestScale(V("Ville", SheetViewKind.Plan, 5e7, 5e7), a3));
         }
 
@@ -71,6 +71,55 @@ namespace DanCI.BOQ.Tests
         }
 
         [Fact]
+        public void Disposition_plusieurs_vues_par_feuille_reduit_les_feuilles()
+        {
+            var plans = new[] { V("RDC", SheetViewKind.Plan, 12000, 8000, 0), V("R+1", SheetViewKind.Plan, 12000, 8000, 3), V("Toiture", SheetViewKind.Plan, 12000, 8000, 6) };
+            SheetPlan auto = SheetPlanner.Plan(plans, new SheetOptions { Format = "A1" }, null);
+            SheetPlan grouped = SheetPlanner.Plan(plans, new SheetOptions { Format = "A1", Layout = SheetLayout.Grouped }, null);
+            Assert.Equal(3, auto.Sheets.Count);                              // Auto : un plan par feuille
+            Assert.True(grouped.Sheets.Count < 3);                           // Regroupes : moins de feuilles
+            Assert.Equal(3, grouped.Sheets.Sum(s => s.Views.Count));
+            Assert.All(grouped.Sheets, s => Assert.True(Inside(s, grouped.Format)));
+            Assert.StartsWith("Plans", grouped.Sheets[0].Name);
+            // 12 × 8 m : seul au 1:20 ; a trois sur un A1, la plus grande echelle qui tient est le 1:50.
+            Assert.Equal(20, auto.Sheets[0].Scale);
+            Assert.Single(grouped.Sheets);
+            Assert.Equal(50, grouped.Sheets[0].Scale);
+            Assert.Equal("Plans — RDC, R+1, Toiture", grouped.Sheets[0].Name);
+            Assert.InRange(SheetPlanner.FillRatio(grouped.Sheets.Select(s => s.Views.ToList()), grouped.Format), 0.2, 1);
+        }
+
+        [Fact]
+        public void Disposition_vue_seule_chaque_vue_a_sa_plus_grande_echelle()
+        {
+            var views = new[] { V("Coupe AA", SheetViewKind.Section, 20000, 8000), V("Coupe BB", SheetViewKind.Section, 6000, 4000) };
+            SheetPlan plan = SheetPlanner.Plan(views, new SheetOptions { Layout = SheetLayout.Single }, null);
+            Assert.Equal(2, plan.Sheets.Count);
+            Assert.All(plan.Sheets, s => Assert.Single(s.Views));
+            Assert.Equal("Coupe AA", plan.Sheets[0].Name);
+            Assert.True(plan.Sheets[1].Scale < plan.Sheets[0].Scale);          // la petite coupe est dessinee plus grand
+            Assert.All(plan.Sheets, s => Assert.True(Inside(s, plan.Format)));
+            // Centree dans la zone a gauche du cartouche.
+            PaperRect area = SheetPlanner.DrawingAreas(plan.Format).First();
+            Assert.Equal(area.X + area.W / 2, plan.Sheets[0].Views[0].CenterXMm, 3);
+        }
+
+        [Fact]
+        public void Vues_regroupees_espace_libre_reparti()
+        {
+            var views = new[] { V("C1", SheetViewKind.Section, 9000, 5000), V("C2", SheetViewKind.Section, 9000, 5000) };
+            SheetPlan plan = SheetPlanner.Plan(views, new SheetOptions { Format = "A3", Scale = 100 }, null);
+            PlannedSheet s = Assert.Single(plan.Sheets);
+            PaperRect area = SheetPlanner.DrawingAreas(plan.Format).First();
+            // Le bloc des vues est centre (ni colle en haut, ni a gauche).
+            double l = s.Views.Min(v => v.CenterXMm - v.WidthMm / 2), r = s.Views.Max(v => v.CenterXMm + v.WidthMm / 2);
+            Assert.Equal(area.X + area.W / 2, (l + r) / 2, 1);
+            double top = s.Views.Max(v => v.CenterYMm + v.HeightMm / 2);
+            Assert.True(top < area.Top - 10);
+            Assert.True(Inside(s, plan.Format));
+        }
+
+        [Fact]
         public void Echelle_imposee_trop_petite_signalee()
         {
             SheetPlan plan = SheetPlanner.Plan(new[] { V("RDC", SheetViewKind.Plan, 40000, 30000), V("Rien", SheetViewKind.Plan, 0, 0) },
@@ -79,42 +128,77 @@ namespace DanCI.BOQ.Tests
             Assert.Equal(2, plan.Problems.Count);
         }
 
-        [Fact]
-        public void Cartouche_avec_identites_et_logos()
+        private static ProjectInfo Info() => new ProjectInfo
         {
-            var info = new ProjectInfo
+            Name = "Immeuble de bureaux R+2 avenue du Commerce", Purpose = "Construction neuve", Location = "Kinshasa, Gombe", Number = "2026-014",
+            Client = "M. Kabila", Architect = "Atelier X", Revision = "B", Author = "D. Amisi", Status = "APD",
+            Company = new PartyInfo { ShortName = "DanCI", Name = "Dan Consult Intelligence", Activity = "Bureau d'études", City = "Kinshasa", Phone = "+243 000", Logo = @"C:\logo.png" },
+            ClientParty = new PartyInfo { Name = "Société Y", Address = "12 avenue X", Logo = @"C:\client.png" }
+        };
+
+        [Fact]
+        public void Cartouche_bande_droite_du_haut_au_bas()
+        {
+            foreach (PaperFormat f in PaperFormat.All)
             {
-                Name = "Immeuble R+2", Location = "Kinshasa, Gombe", Client = "M. Kabila", Architect = "Atelier X", Revision = "B", Author = "D. Amisi",
-                Company = new PartyInfo { ShortName = "DanCI", Name = "Dan Consult Intelligence", Activity = "Bureau d'études", Logo = @"C:\logo.png" },
-                ClientParty = new PartyInfo { Name = "Société Y", Logo = @"C:\client.png" }
-            };
-            TitleBlockContent c = TitleBlockLayout.Build(info, "P01", "Plan — RDC", "1:100", "A3", new DateTime(2026, 12, 13));
-            Assert.Equal(2, c.Logos.Count);
-            Assert.Contains(c.Logos, l => l.Role == TitleBlockLayout.RoleCompany && l.Path == @"C:\logo.png");
-            var preview = TitleBlockLayout.Preview(c);
-            Assert.Contains(preview, p => p.Field == "Projet" && p.Value.StartsWith("Immeuble R+2"));
-            Assert.Contains(preview, p => p.Field == "Maître d'ouvrage" && p.Value.StartsWith("Société Y"));
-            Assert.Contains(preview, p => p.Field == "Bureau d'études / entreprise" && p.Value.StartsWith("DanCI"));
-            Assert.Contains(preview, p => p.Field == "Date" && p.Value == "13/12/2026");
-            Assert.Contains("Vérifié par", c.Missing);                     // vide : « — », rien d'invente
-            Assert.Contains(preview, p => p.Field == "Vérifié" && p.Value == TitleBlockLayout.Empty);
-            foreach (TitleCell cell in c.Cells)
-            {
-                Assert.True(cell.X >= 0 && cell.X + cell.W <= TitleBlockLayout.WidthMm + 0.01);
-                Assert.True(cell.Y >= 0 && cell.Y + cell.H <= TitleBlockLayout.HeightMm + 0.01);
-                foreach (var t in TitleBlockLayout.Texts(cell)) Assert.True(t.YTop - t.SizeMm >= cell.Y);
+                PaperRect fr = SheetPlanner.Frame(f), st = SheetPlanner.TitleBlock(f);
+                Assert.Equal(fr.Top, st.Top, 6);                                   // touche le haut du cadre
+                Assert.Equal(fr.Y, st.Y, 6);                                       // touche le bas du cadre
+                Assert.Equal(fr.Right, st.Right, 6);                               // colle au bord droit
+                Assert.All(SheetPlanner.DrawingAreas(f), a => Assert.True(a.Right <= st.X));
             }
-            Assert.EndsWith("…", TitleBlockLayout.Fit(new string('x', 200), 40, TitleTextSize.Value));
-            var segs = TitleBlockLayout.Segments(c, true);
-            // Aucun recouvrement : deux traits sur le meme alignement ne se touchent pas.
-            foreach (var g in segs.Where(z => z.Y1 == z.Y2).GroupBy(z => z.Y1))
-            {
-                var o = g.OrderBy(z => z.X1).ToList();
-                for (int i = 1; i < o.Count; i++) Assert.True(o[i].X1 > o[i - 1].X2);
-            }
-            Assert.DoesNotContain(segs, z => z.Y1 == 0 && z.Y2 == 0);                 // bord bas = cadre
-            Assert.DoesNotContain(segs, z => z.X1 == TitleBlockLayout.WidthMm && z.X2 == TitleBlockLayout.WidthMm);
-            Assert.Contains(segs, z => z.Y1 == TitleBlockLayout.HeightMm && z.X1 == 0 && z.X2 == TitleBlockLayout.WidthMm);
+        }
+
+        [Fact]
+        public void Modeles_dessines_dans_la_bande_sans_chevauchement()
+        {
+            foreach (SheetModel m in new[] { SheetModel.Holo, SheetModel.Signal, SheetModel.Epure })
+                foreach (PaperFormat f in PaperFormat.All)
+                {
+                    SheetDrawing d = SheetDesign.Build(Info(), "P01", "Plan du rez-de-chaussée et des abords", "1:100", f, m, new DateTime(2026, 12, 13));
+                    PaperRect st = SheetPlanner.TitleBlock(f);
+                    Assert.NotEmpty(d.Texts);
+                    foreach (DrawText t in d.Texts)
+                    {
+                        Assert.True(t.X >= st.X - 0.01 && t.X + t.Text.Length * SheetDesign.CharWidth * t.SizeMm <= st.Right + 0.5, m + " " + f.Name + " : « " + t.Text + " » déborde à droite");
+                        Assert.True(t.YTop <= st.Top + 0.5 && t.YTop - t.SizeMm >= st.Y - 0.01, m + " " + f.Name + " : « " + t.Text + " » sort en hauteur");
+                    }
+                    // Aucune paire de textes ne se recouvre.
+                    var boxes = d.Texts.Select(t => (L: t.X, R: t.X + t.Text.Length * 0.55 * t.SizeMm, T: t.YTop, B: t.YTop - t.SizeMm, S: t.Text)).ToList();
+                    for (int i = 0; i < boxes.Count; i++)
+                        for (int j = i + 1; j < boxes.Count; j++)
+                        {
+                            var a = boxes[i]; var b = boxes[j];
+                            bool overlap = a.L < b.R - 0.2 && b.L < a.R - 0.2 && a.B < b.T - 0.2 && b.B < a.T - 0.2;
+                            Assert.False(overlap, m + " " + f.Name + " : « " + a.S + " » / « " + b.S + " »");
+                        }
+                    Assert.All(d.Fills, x => Assert.All(x.Points, pt => Assert.True(pt.X >= 0 && pt.X <= f.WidthMm && pt.Y >= 0 && pt.Y <= f.HeightMm)));
+                    Assert.Equal(4, d.Lines.Count(l => l.PaperEdge));
+                    if (f.Name != "A4") Assert.Empty(d.Dropped);
+                    if (m == SheetModel.Epure) Assert.All(d.Fills, x => Assert.Equal(SheetDesign.Palettes[m].Accent, x.Color));   // modele clair : pas d'aplat sombre
+                    else Assert.Contains(d.Fills, x => x.Color == SheetDesign.Palettes[m].Dark);
+                }
+        }
+
+        [Fact]
+        public void Cartouche_identites_logos_et_champs_vides()
+        {
+            SheetDrawing d = SheetDesign.Build(Info(), "P01", "Plan — RDC", "1:100", PaperFormat.Find("A1"), SheetModel.Holo, new DateTime(2026, 12, 13));
+            Assert.Equal(2, d.Logos.Count);
+            PaperRect st = SheetPlanner.TitleBlock(d.Format);
+            Assert.All(d.Logos, l => Assert.True(l.X >= st.X && l.X + l.W <= st.Right && l.Y >= st.Y && l.Y + l.H <= st.Top));
+            Assert.Contains(d.Logos, l => l.Role == SheetDesign.RoleCompany && l.Path == @"C:\logo.png");
+            Assert.True(d.Logos.Single(l => l.Role == SheetDesign.RoleCompany).Y > d.Logos.Single(l => l.Role == SheetDesign.RoleClient).Y);   // bureau d'etudes en haut
+            Assert.Contains(d.Fields, x => x.Field == "Projet" && x.Value.StartsWith("Immeuble"));
+            Assert.Contains(d.Fields, x => x.Field == "Maître d'ouvrage" && x.Value == "Société Y");
+            Assert.Contains(d.Fields, x => x.Field == "Bureau d'études / entreprise" && x.Value == "DanCI");
+            Assert.Contains(d.Fields, x => x.Field == "Date" && x.Value == "13/12/2026");
+            Assert.Contains("Vérifié par", d.Missing);                         // vide : « — », rien d'invente
+            Assert.Contains(d.Texts, t => t.Text == "INDICES");
+            Assert.Contains(d.Texts, t => t.Text == "P01" && t.SizeMm > 8);   // grand numero
+            Assert.EndsWith("…", SheetDesign.Fit(new string('x', 200), 40, 2.5));
+            Assert.Equal(2, SheetDesign.Wrap("un deux trois quatre cinq six sept huit neuf dix onze douze", 20, 2.5, 2).Count);
+            Assert.Equal(SheetModel.Epure, SheetDesign.ParseModel("épure"));
         }
     }
 }

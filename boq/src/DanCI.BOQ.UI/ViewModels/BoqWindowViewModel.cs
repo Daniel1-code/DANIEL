@@ -364,10 +364,10 @@ namespace DanCI.BOQ.UI.ViewModels
         {
             Status = "Mise en feuille en cours…";
             host.RequestCreateSheets(o, i);
-        }, i =>
+        }, (i, m) =>
         {
             Status = "Mise à jour des cartouches…";
-            host.RequestUpdateTitleBlocks(i);
+            host.RequestUpdateTitleBlocks(i, m);
         }));
 
         /// <summary>Identite du projet + fiche entreprise + fiche client, telles que saisies dans Parametres.</summary>
