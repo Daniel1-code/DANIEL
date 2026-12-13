@@ -48,7 +48,7 @@ namespace DanCI.BOQ.Addin.Commands
             catch (OperationCanceledException)
             {
                 BoqLog.Info("Diagnostic annulé par l'utilisateur.");
-                TaskDialog.Show("Diagnostic du métré", "Diagnostic annulé : aucun fichier écrit.");
+                DanCI.BOQ.Addin.DanciDialogs.Show("Diagnostic du métré", "Diagnostic annulé : aucun fichier écrit.");
                 return Result.Cancelled;
             }
             catch (Exception ex)
@@ -95,8 +95,8 @@ namespace DanCI.BOQ.Addin.Commands
                 CommonButtons = TaskDialogCommonButtons.Close,
                 DefaultButton = TaskDialogResult.Close
             };
-            dialog.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, "Ouvrir le dossier des fichiers");
-            if (dialog.Show() == TaskDialogResult.CommandLink1 && paths.Count > 0)
+            dialog.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, DanCI.BOQ.Addin.DanciDialogs.T("Ouvrir le dossier des fichiers"));
+            if (DanCI.BOQ.Addin.DanciDialogs.Show(dialog) == TaskDialogResult.CommandLink1 && paths.Count > 0)
             {
                 Process.Start(new ProcessStartInfo(Path.GetDirectoryName(paths[0])) { UseShellExecute = true });
             }

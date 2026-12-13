@@ -5780,6 +5780,22 @@
                                                 </Border>
                                             </DataTemplate>
                                     </StackPanel.Resources>
+                                    <!-- 0.239.0 : langue de l'interface (affichage seulement ; fichiers, calculs et exports inchanges). -->
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                        <Border Width="3" Height="18" CornerRadius="1.5" Background="#FF4DA3FF" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Langue de l'interface" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock Foreground="{DynamicResource Fx.Chic.Sub}" TextWrapping="Wrap" Margin="13,0,0,12" FontSize="11.5"
+                                               Text="Les menus, les boutons, les titres et les messages de DanCI. Les données du projet, les calculs et les exports français ne changent pas ; le BOQ anglais reste un export à part."/>
+                                    <Border CornerRadius="12" Padding="14,12" Margin="0,0,0,8" Background="{DynamicResource Fx.Chic.Card}" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1" HorizontalAlignment="Left">
+                                        <WrapPanel>
+                                            <CheckBox Content="Français" Style="{StaticResource Fx.ToggleChip}" IsChecked="{Binding IsFrench, Mode=TwoWay}" Margin="0,0,8,0"/>
+                                            <CheckBox Content="English" Style="{StaticResource Fx.ToggleChip}" IsChecked="{Binding IsEnglish, Mode=TwoWay}"/>
+                                        </WrapPanel>
+                                    </Border>
+                                    <TextBlock Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,0,0,22" FontSize="10.5"
+                                               Text="Restent en français : les noms des vues et des nomenclatures écrits dans Revit, les graphiques dessinés dans les exports, le guide utilisateur et les textes de votre maquette. Le ruban DanCI de Revit change au prochain démarrage de Revit."/>
+
                                     <!-- 0.183.0 : page Interface redessinee. Chaque style est montre en petite fenetre d'apercu, la teinte
                                          choisie est cochee, la couleur personnalisee est rangee dans une carte. Memes commandes qu'avant. -->
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,2">

@@ -260,6 +260,7 @@ namespace DanCI.BOQ.UI.ViewModels
                     Preview();
                 }
             });
+            SetLanguageCommand = new RelayCommand(p => SetLanguage(p as string));
             PreviewCommand = new RelayCommand(_ => Preview());
             SaveCommand = new RelayCommand(_ => Save());
             ResetCommand = new RelayCommand(_ =>
@@ -415,6 +416,53 @@ namespace DanCI.BOQ.UI.ViewModels
         }
         public ICommand PickCommand { get; }
         public ICommand PreviewCommand { get; }
+
+        /// <summary>0.239.0 : langue de l'interface (affichage seulement).</summary>
+        public ICommand SetLanguageCommand { get; }
+        // Pastilles « Français » / « English » : cocher l'une choisit la langue ; decocher la langue en cours la laisse cochee.
+        public bool IsEnglish
+        {
+            get => ThemeColors.Settings.IsEnglish;
+            set { if (value) SetLanguage(InterfaceSettings.English); else { Raise(nameof(IsEnglish)); Raise(nameof(IsFrench)); } }
+        }
+
+        public bool IsFrench
+        {
+            get => !ThemeColors.Settings.IsEnglish;
+            set { if (value) SetLanguage(InterfaceSettings.French); else { Raise(nameof(IsEnglish)); Raise(nameof(IsFrench)); } }
+        }
+
+        private void SetLanguage(string code)
+        {
+            bool english = string.Equals(code, InterfaceSettings.English, StringComparison.OrdinalIgnoreCase);
+            if (english == IsEnglish)
+            {
+                Report(english ? "L'interface est déjà en anglais." : "L'interface est déjà en français.", false);
+                return;
+            }
+            try
+            {
+                InterfaceSettings s = ThemeColors.Settings.Clone();
+                s.Language = english ? InterfaceSettings.English : InterfaceSettings.French;
+                ThemeColors.Save(s);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Report("Langue NON enregistrée : " + ex.Message, true);
+                return;
+            }
+            Raise(nameof(IsEnglish));
+            Raise(nameof(IsFrench));
+            if (english)
+            {
+                DanCI.BOQ.UI.Localization.UiLanguage.TranslateAll();
+                Report("Interface en anglais. Les fichiers, les calculs et les exports français ne changent pas. Ruban de Revit : en anglais au prochain démarrage de Revit.", false);
+            }
+            else
+            {
+                Report("Interface remise en français : fermez puis rouvrez la fenêtre DanCI. Ruban de Revit : en français au prochain démarrage de Revit.", false);
+            }
+        }
         public ICommand SaveCommand { get; }
         public ICommand ResetCommand { get; }
         public ICommand SetStyleCommand { get; }

@@ -142,7 +142,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
                 DefaultButton = TaskDialogResult.Yes
             };
-            if (confirm.Show() != TaskDialogResult.Yes)
+            if (DanCI.BOQ.Addin.DanciDialogs.Show(confirm) != TaskDialogResult.Yes)
             {
                 SetStatus("Nomenclatures annulées : modèle non modifié.");
                 return;
@@ -1926,7 +1926,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
                 DefaultButton = TaskDialogResult.Yes
             };
-            if (confirm.Show() != TaskDialogResult.Yes)
+            if (DanCI.BOQ.Addin.DanciDialogs.Show(confirm) != TaskDialogResult.Yes)
             {
                 SetStatus("Vue colorée annulée : modèle non modifié.");
                 return;
@@ -2086,7 +2086,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
                 DefaultButton = TaskDialogResult.Yes
             };
-            if (confirm.Show() != TaskDialogResult.Yes)
+            if (DanCI.BOQ.Addin.DanciDialogs.Show(confirm) != TaskDialogResult.Yes)
             {
                 SetStatus("Vue colorée annulée : modèle non modifié.");
                 return;
@@ -2240,7 +2240,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
                 DefaultButton = TaskDialogResult.Yes
             };
-            if (confirm.Show() != TaskDialogResult.Yes)
+            if (DanCI.BOQ.Addin.DanciDialogs.Show(confirm) != TaskDialogResult.Yes)
             {
                 SetStatus("Vue du suivi annulée : modèle non modifié.");
                 return;
@@ -3067,7 +3067,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
                 DefaultButton = TaskDialogResult.No
             };
-            if (confirm.Show() != TaskDialogResult.Yes)
+            if (DanCI.BOQ.Addin.DanciDialogs.Show(confirm) != TaskDialogResult.Yes)
             {
                 SetStatus("Écriture annulée : modèle non modifié.");
                 return;
@@ -3076,7 +3076,7 @@ namespace DanCI.BOQ.Addin.Analysis
             if (r.Error != null)
             {
                 SetStatus(r.Error);
-                TaskDialog.Show("DanCI — écriture des codes et des prix", r.Error);
+                DanCI.BOQ.Addin.DanciDialogs.Show("DanCI — écriture des codes et des prix", r.Error);
                 return;
             }
             SetStatus("Codes et prix écrits sur " + r.Written + " élément(s) ; " + r.Unchanged + " déjà à jour ; " +

@@ -89,13 +89,14 @@ namespace DanCI.BOQ.Addin
             try
             {
                 CreateRibbon(application);
+                LocalizeRibbon(application);
                 BoqLog.Info("Panneau '" + PanelName + "' ajouté à l'onglet '" + TabName + "'.");
                 return Result.Succeeded;
             }
             catch (Exception ex)
             {
                 BoqLog.Error("Création du ruban impossible.", ex);
-                TaskDialog.Show(ProductInfo.Name,
+                DanCI.BOQ.Addin.DanciDialogs.Show(ProductInfo.Name,
                     "Le panneau « " + PanelName + " » n'a pas pu être créé :" + Environment.NewLine +
                     ex.Message + Environment.NewLine + Environment.NewLine +
                     "Détails dans le journal : " + BoqLog.CurrentFile);
@@ -166,6 +167,49 @@ namespace DanCI.BOQ.Addin
                 }
             }
             BoqLog.Info("Ruban DanCI : " + done + " icône(s) redessinée(s) aux couleurs choisies.");
+        }
+
+        /// <summary>
+        /// 0.239.0 : ruban DanCI en anglais si l'anglais est choisi (Parametres > Interface). Seuls les textes
+        /// affiches changent (les noms internes des panneaux et des boutons restent les memes). Pris en compte
+        /// au demarrage de Revit. Un echec est journalise et laisse le ruban en francais.
+        /// </summary>
+        private static void LocalizeRibbon(UIControlledApplication application)
+        {
+            if (!UI.Localization.UiLanguage.IsEnglish) return;
+            try
+            {
+                foreach (RibbonPanel panel in application.GetRibbonPanels(TabName))
+                {
+                    bool ours = false;
+                    foreach (RibbonItem item in panel.GetItems())
+                    {
+                        if (item == null || item.Name == null || !item.Name.StartsWith("DanCI_BOQ", StringComparison.Ordinal)) continue;
+                        ours = true;
+                        LocalizeItem(item);
+                        if (item is PulldownButton pull) foreach (PushButton child in pull.GetItems()) LocalizeItem(child);
+                    }
+                    if (ours && !string.IsNullOrEmpty(panel.Title)) panel.Title = DanciDialogs.T(panel.Title);
+                }
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Warn("Ruban en anglais indisponible : " + ex.Message);
+            }
+        }
+
+        private static void LocalizeItem(RibbonItem item)
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(item.ItemText)) item.ItemText = DanciDialogs.T(item.ItemText);
+                if (!string.IsNullOrEmpty(item.ToolTip)) item.ToolTip = DanciDialogs.T(item.ToolTip);
+                if (!string.IsNullOrEmpty(item.LongDescription)) item.LongDescription = DanciDialogs.T(item.LongDescription);
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Warn("Bouton du ruban non traduit (" + item.Name + ") : " + ex.Message);
+            }
         }
 
         private static void CreateRibbon(UIControlledApplication application)

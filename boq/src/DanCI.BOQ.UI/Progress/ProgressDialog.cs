@@ -65,7 +65,7 @@ namespace DanCI.BOQ.UI.Progress
             {
                 TryCancel();
                 cancel.IsEnabled = false;
-                stageText.Text = "Annulation demandée : arrêt au prochain élément…";
+                stageText.Text = DanCI.BOQ.UI.Localization.UiLanguage.T("Annulation demandée : arrêt au prochain élément…");
             };
             var panel = new StackPanel { Margin = new Thickness(16) };
             panel.Children.Add(stageText);
@@ -73,7 +73,7 @@ namespace DanCI.BOQ.UI.Progress
             panel.Children.Add(cancel);
             window = new Window
             {
-                Title = title,
+                Title = DanCI.BOQ.UI.Localization.UiLanguage.T(title),
                 Content = panel,
                 Width = 440,
                 SizeToContent = SizeToContent.Height,
@@ -84,6 +84,7 @@ namespace DanCI.BOQ.UI.Progress
                 Language = XmlLanguage.GetLanguage("fr-FR"),
                 Background = DanCI.BOQ.UI.Themes.ThemeColors.Brush(DanCI.BOQ.UI.Themes.ThemeColors.Shades.Night)
             };
+            DanCI.BOQ.UI.Localization.UiLanguage.Attach(window);
             try
             {
                 // Meme theme futuriste que la fenetre (bouton Annuler) ; sans lui, controles standard.
@@ -127,7 +128,7 @@ namespace DanCI.BOQ.UI.Progress
                 {
                     return;
                 }
-                stageText.Text = stage + " : " + done + " / " + total;
+                stageText.Text = DanCI.BOQ.UI.Localization.UiLanguage.T(stage) + " : " + done + " / " + total;
                 bar.IsIndeterminate = total <= 0;
                 bar.Maximum = Math.Max(1, total);
                 bar.Value = done;

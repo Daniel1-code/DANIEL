@@ -8,6 +8,7 @@ namespace DanCI.BOQ.UI.Chart
         public ViewChartPanel(ViewChartViewModel viewModel)
         {
             InitializeComponent();
+            DanCI.BOQ.UI.Localization.UiLanguage.Attach(this);
             DanCI.BOQ.UI.Themes.ThemeColors.Attach(Resources, darkOnly: true);
             DataContext = viewModel;
             // Simulation 4D : la liste defile vers la tache en cours.

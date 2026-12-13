@@ -99,7 +99,8 @@ namespace DanCI.BOQ.UI.Themes
                 RevitText = CustomColors.Clean(wanted.RevitText),
                 RevitAccent = CustomColors.Clean(wanted.RevitAccent),
                 RevitIcons = CustomColors.Clean(wanted.RevitIcons),
-                RevitFont = FontSet.Clean(wanted.RevitFont) ?? string.Empty
+                RevitFont = FontSet.Clean(wanted.RevitFont) ?? string.Empty,
+                Language = wanted.IsEnglish ? InterfaceSettings.English : InterfaceSettings.French
             };
             IconTint.Current.Color = settings.IconColor;
             lock (targets)

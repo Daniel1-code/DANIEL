@@ -4199,6 +4199,15 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.239.0 — Interface en anglais
+
+- **Choisir la langue** : Paramètres du projet > Interface > « Langue de l'interface » : **Français** ou **English**. Le choix est gardé sur ce poste (fichier `interface.json`, comme les couleurs).
+- **Ce qui passe en anglais** : menus, boutons, titres, onglets, bulles d'aide et messages des fenêtres DanCI (fenêtre principale, Studio 4D, panneau Diagramme, aperçu avant export, activation, fenêtre de progression), boîtes de dialogue DanCI dans Revit et boutons du ruban DanCI.
+- **Ce qui ne change pas** : les données du projet, les quantités, les prix, les calculs et tous les exports français (Excel, PDF, Word). Le BOQ anglais reste l'export séparé de la version 0.238.0.
+- **Restent en français** : les noms des vues et des nomenclatures écrits dans Revit, les graphiques dessinés dans les exports, le guide utilisateur et les textes de votre maquette (noms de types, de niveaux, de matériaux).
+- **Ruban de Revit** : il change au prochain démarrage de Revit. Retour au français dans la fenêtre : fermez puis rouvrez la fenêtre DanCI.
+- La traduction se fait à l'affichage : un texte saisi n'est jamais remplacé, et l'interface de Revit elle-même n'est pas touchée.
+
 ### Nouveautés 0.238.0 — Mercuriales de prix et BOQ en anglais
 
 **Mercuriales officielles de prix.** Plutôt que de saisir les prix à la main, vous pouvez importer la mercuriale publiée par le ministère, la province ou la ville (fichier Excel ou CSV).

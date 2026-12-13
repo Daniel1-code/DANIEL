@@ -69,6 +69,14 @@ namespace DanCI.BOQ.Core.Model
         /// <summary>0.235.0 : police du ruban de Revit. Vide : police de Revit.</summary>
         public string RevitFont { get; set; } = string.Empty;
 
+        public const string French = "fr";
+        public const string English = "en";
+
+        /// <summary>0.239.0 : langue de l'interface DanCI (« fr » par defaut, « en »). Les exports francais ne changent pas.</summary>
+        public string Language { get; set; } = French;
+
+        public bool IsEnglish => string.Equals(Language, English, StringComparison.OrdinalIgnoreCase);
+
         public static InterfaceSettings Default() => new InterfaceSettings();
 
         /// <summary>Copie independante (apercu sans toucher aux reglages en cours).</summary>
@@ -562,6 +570,7 @@ namespace DanCI.BOQ.Core.Model
             s.RevitAccent = CustomColors.Clean(s.RevitAccent);
             s.RevitIcons = CustomColors.Clean(s.RevitIcons);
             s.RevitFont = FontSet.Clean(s.RevitFont) ?? string.Empty;
+            s.Language = s.IsEnglish ? InterfaceSettings.English : InterfaceSettings.French;
             return s;
         }
 

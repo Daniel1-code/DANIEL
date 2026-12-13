@@ -15,6 +15,7 @@ namespace DanCI.BOQ.UI.Studio
         public Studio4DWindow(Studio4DViewModel viewModel, bool placeAtBottom = true)
         {
             InitializeComponent();
+            DanCI.BOQ.UI.Localization.UiLanguage.Attach(this);
             try
             {
                 if (!DanCI.BOQ.UI.Themes.ThemeColors.IsClassic)

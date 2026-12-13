@@ -75,8 +75,8 @@ namespace DanCI.BOQ.Addin.Commands
                     DefaultButton = TaskDialogResult.Close,
                     FooterText = "Lecture seule : le modèle n'a pas été modifié."
                 };
-                dialog.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, "Ouvrir le dossier du fichier à envoyer");
-                if (dialog.Show() == TaskDialogResult.CommandLink1)
+                dialog.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, DanCI.BOQ.Addin.DanciDialogs.T("Ouvrir le dossier du fichier à envoyer"));
+                if (DanCI.BOQ.Addin.DanciDialogs.Show(dialog) == TaskDialogResult.CommandLink1)
                 {
                     Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + zip + "\"") { UseShellExecute = true });
                 }

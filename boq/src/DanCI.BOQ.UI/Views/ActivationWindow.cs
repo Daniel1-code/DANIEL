@@ -157,6 +157,7 @@ namespace DanCI.BOQ.UI.Views
             }
             body.Children.Add(buttons);
             Content = root;
+            DanCI.BOQ.UI.Localization.UiLanguage.Attach(this);
         }
 
         private static UIElement Header()
@@ -255,7 +256,7 @@ namespace DanCI.BOQ.UI.Views
             catch (Exception ex) { Say("Activation impossible : " + ex.Message, "#FFF0306E"); return; }
             if (s != null && (s.State == LicenseState.Licensed || s.State == LicenseState.Grace))
             {
-                MessageBox.Show(this, s.Title + "\n\n" + s.Detail, "DanCI activé", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, DanCI.BOQ.UI.Localization.UiLanguage.T(s.Title + "\n\n" + s.Detail), DanCI.BOQ.UI.Localization.UiLanguage.T("DanCI activé"), MessageBoxButton.OK, MessageBoxImage.Information);
                 CanOpen = true;
                 Close();
                 return;

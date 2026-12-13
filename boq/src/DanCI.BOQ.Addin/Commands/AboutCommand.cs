@@ -43,9 +43,9 @@ namespace DanCI.BOQ.Addin.Commands
                     CommonButtons = TaskDialogCommonButtons.Close,
                     DefaultButton = TaskDialogResult.Close
                 };
-                dialog.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, "Ouvrir le dossier des journaux");
+                dialog.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, DanCI.BOQ.Addin.DanciDialogs.T("Ouvrir le dossier des journaux"));
 
-                if (dialog.Show() == TaskDialogResult.CommandLink1)
+                if (DanCI.BOQ.Addin.DanciDialogs.Show(dialog) == TaskDialogResult.CommandLink1)
                 {
                     Directory.CreateDirectory(BoqLog.Directory);
                     Process.Start(new ProcessStartInfo(BoqLog.Directory) { UseShellExecute = true });

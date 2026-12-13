@@ -69,6 +69,7 @@ namespace DanCI.BOQ.UI.Preview
             tabs.Items.Add(new TabItem { Header = "Excel — " + (sheets?.Count ?? 0) + " feuille(s)", Content = ExcelView(sheets) });
             root.Children.Add(tabs);
             Content = root;
+            DanCI.BOQ.UI.Localization.UiLanguage.Attach(this);
         }
 
         public int PageCount { get; private set; }

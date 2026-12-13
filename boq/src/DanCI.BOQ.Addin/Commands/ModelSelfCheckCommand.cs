@@ -47,11 +47,11 @@ namespace DanCI.BOQ.Addin.Commands
                     CommonButtons = TaskDialogCommonButtons.Cancel,
                     FooterText = "Durée : environ une minute pour les bâtiments d'essai."
                 };
-                ask.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, "Contrôler sur les bâtiments d'essai");
+                ask.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, DanCI.BOQ.Addin.DanciDialogs.T("Contrôler sur les bâtiments d'essai"));
                 if (canProject)
-                    ask.AddCommandLink(TaskDialogCommandLinkId.CommandLink2, "Bâtiments d'essai et mon projet ouvert",
+                    ask.AddCommandLink(TaskDialogCommandLinkId.CommandLink2, DanCI.BOQ.Addin.DanciDialogs.T("Bâtiments d'essai et mon projet ouvert"),
                         "« " + active.Title + " » est analysé deux fois en lecture seule : les deux métrés doivent être identiques. Plus long sur une grande maquette.");
-                TaskDialogResult choice = ask.Show();
+                TaskDialogResult choice = DanCI.BOQ.Addin.DanciDialogs.Show(ask);
                 if (choice != TaskDialogResult.CommandLink1 && choice != TaskDialogResult.CommandLink2) return Result.Cancelled;
 
                 var host = RevitHostReader.Read(uiapp.Application);
@@ -86,8 +86,8 @@ namespace DanCI.BOQ.Addin.Commands
                     CommonButtons = TaskDialogCommonButtons.Close,
                     FooterText = "Votre projet n'a pas été modifié."
                 };
-                done.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, "Ouvrir le rapport");
-                if (done.Show() == TaskDialogResult.CommandLink1)
+                done.AddCommandLink(TaskDialogCommandLinkId.CommandLink1, DanCI.BOQ.Addin.DanciDialogs.T("Ouvrir le rapport"));
+                if (DanCI.BOQ.Addin.DanciDialogs.Show(done) == TaskDialogResult.CommandLink1)
                     Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
                 return Result.Succeeded;
             }

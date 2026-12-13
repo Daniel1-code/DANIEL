@@ -486,7 +486,7 @@ namespace DanCI.BOQ.UI.ViewModels
             AmendmentRecord last = register.Amendments.OrderByDescending(a => a.Number).FirstOrDefault();
             if (last == null) return;
             if (last.Status == AmendmentStatus.Proposed &&
-                System.Windows.MessageBox.Show("Supprimer l'avenant n° " + last.Number + " (proposé) ?", "DanCI — avenants",
+                System.Windows.MessageBox.Show(DanCI.BOQ.UI.Localization.UiLanguage.T("Supprimer l'avenant n° " + last.Number + " (proposé) ?"), DanCI.BOQ.UI.Localization.UiLanguage.T("DanCI — avenants"),
                     System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question, System.Windows.MessageBoxResult.No) != System.Windows.MessageBoxResult.Yes) return;
             string error = AmendmentBook.DeleteLastProposed(register);
             if (error != null)
@@ -550,7 +550,7 @@ namespace DanCI.BOQ.UI.ViewModels
                     : "Un marché de référence existe déjà (" + baseline.Label + ", figé le " + baseline.Date.ToString("dd/MM/yyyy HH:mm", Fr) + ").\n\n" +
                       "Le REMPLACER par l'analyse actuelle ? Les écarts seront alors recalculés depuis zéro.\n(L'ancien fichier est gardé en copie « .ancien.json ».)" +
                       ((register?.Amendments.Count ?? 0) > 0 ? "\n\nATTENTION : " + register.Amendments.Count + " avenant(s) existent déjà ; ils restent dans le registre mais se rapportaient à l'ancien marché." : string.Empty);
-                if (System.Windows.MessageBox.Show(question, "DanCI — marché de référence", System.Windows.MessageBoxButton.YesNo,
+                if (System.Windows.MessageBox.Show(DanCI.BOQ.UI.Localization.UiLanguage.T(question), DanCI.BOQ.UI.Localization.UiLanguage.T("DanCI — marché de référence"), System.Windows.MessageBoxButton.YesNo,
                         System.Windows.MessageBoxImage.Question, System.Windows.MessageBoxResult.No) != System.Windows.MessageBoxResult.Yes) return;
                 if (baseline != null && System.IO.File.Exists(path))
                 {

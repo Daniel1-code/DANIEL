@@ -695,7 +695,7 @@ namespace DanCI.BOQ.UI.ViewModels
             DeleteTemplateCommand = new RelayCommand(_ =>
             {
                 if (SelectedTemplate == null) return;
-                if (System.Windows.MessageBox.Show("Supprimer le modèle « " + SelectedTemplate.Name + " » ?", "DanCI — modèles",
+                if (System.Windows.MessageBox.Show(DanCI.BOQ.UI.Localization.UiLanguage.T("Supprimer le modèle « " + SelectedTemplate.Name + " » ?"), DanCI.BOQ.UI.Localization.UiLanguage.T("DanCI — modèles"),
                         System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) != System.Windows.MessageBoxResult.Yes) return;
                 QuoteTemplateStore.Delete(TemplatesFolder, SelectedTemplate.Name);
                 TemplateStatus = "Modèle supprimé : " + SelectedTemplate.Name;

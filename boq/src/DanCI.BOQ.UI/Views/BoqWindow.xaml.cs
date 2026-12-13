@@ -13,6 +13,7 @@ namespace DanCI.BOQ.UI.Views
             InstallSafetyNet(Dispatcher);
             UiLight.ApplyPending();   // 0.220.0 : choix « mode leger » fait dans Parametres
             InitializeComponent();
+            DanCI.BOQ.UI.Localization.UiLanguage.Attach(this);
             DecorateNavGroups();
             Closed += OnWindowClosed;
             ApplyTheme();
