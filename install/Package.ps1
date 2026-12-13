@@ -40,6 +40,7 @@ foreach ($version in $targets.Keys) {
 
 Copy-Item (Join-Path $root 'install/DanCI.Structural.addin') $Output
 Copy-Item (Join-Path $root 'install/Installer.ps1') $Output
+Copy-Item (Join-Path $root 'install/INSTALLER.cmd') $Output
 Copy-Item (Join-Path $root 'README.md') $Output
 
 Get-ChildItem $Output -Recurse -File | Select-Object FullName, Length | Format-Table -AutoSize

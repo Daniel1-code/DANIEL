@@ -46,6 +46,17 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Dossier du paquet. $PSScriptRoot peut etre vide selon la facon dont le script est lance
+# (Windows PowerShell 5.1) : on retombe sur le chemin du script, puis sur le dossier courant.
+if ([string]::IsNullOrWhiteSpace($Source)) { $Source = $PSScriptRoot }
+if ([string]::IsNullOrWhiteSpace($Source) -and $MyInvocation.MyCommand.Path) {
+    $Source = Split-Path -Parent $MyInvocation.MyCommand.Path
+}
+if ([string]::IsNullOrWhiteSpace($Source)) { $Source = (Get-Location).Path }
+$Source = $Source.Trim().Trim('"').TrimEnd('\', '/')
+if (-not (Test-Path -LiteralPath $Source)) { throw "Dossier du paquet introuvable : $Source" }
+Write-Host "Paquet : $Source"
+
 $SupportedVersions = @('2026', '2027')
 $ProductFolder     = 'DanCI Structural Studio'
 $ManifestName      = 'DanCI.Structural.addin'
@@ -126,7 +137,8 @@ function Install-Version([string]$version) {
 }
 
 # Les fichiers telecharges depuis Internet sont bloques par Windows : Revit refuserait les DLL.
-Get-ChildItem -Path $Source -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
+try { Get-ChildItem -LiteralPath $Source -Recurse -File | Unblock-File -ErrorAction SilentlyContinue }
+catch { Write-Warning "Deblocage des fichiers impossible : $($_.Exception.Message)" }
 
 if (-not $RevitVersion) {
     if ($Uninstall) {
