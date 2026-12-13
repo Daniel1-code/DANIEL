@@ -86,6 +86,8 @@ namespace DanCI.Structural.UI.Views
             Text(grdSections, "rod", "Tirants de contreventement (mm)");
             Combo(grdSections, "anchor", "Classe des tiges d'ancrage", AnchorGrades);
             Text(grdSections, "fck", "Beton de fondation f_ck (MPa)");
+            Combo(grdSections, "bolts", "Classe des boulons des jarrets", new[] { "8.8", "10.9" });
+            Text(grdLayout, "haunchDepth", "Hauteur de jarret (mm, 0 = traverse)");
 
             Text(grdLoads, "g", "Couverture et pannes G");
             Text(grdLoads, "sk", "Neige au sol s_k");
@@ -147,6 +149,8 @@ namespace DanCI.Structural.UI.Views
             Set("rod", s.BracingRodDiameterMm);
             ((ComboBox)_fields["anchor"]).SelectedIndex = (int)s.AnchorGrade;
             Set("fck", s.FoundationConcreteFckMPa);
+            ((ComboBox)_fields["bolts"]).SelectedIndex = (int)s.JointBoltGrade;
+            Set("haunchDepth", s.HaunchDepthMm);
             Set("g", s.RoofDeadLoadKNm2);
             Set("sk", s.SnowGroundKNm2);
             Set("qp", s.WindPeakPressureKNm2);
@@ -170,6 +174,7 @@ namespace DanCI.Structural.UI.Views
             chkBracing.IsChecked = o.CreateBracing;
             chkFootings.IsChecked = o.CreateFootings;
             chkBases.IsChecked = o.CreateColumnBases;
+            chkJoints.IsChecked = o.CreateEavesJoints;
             txtFootingDepth.Text = o.FootingTopDepthMm.ToString("0", Fr);
             if (o.FootingType != null) cmbFooting.SelectedItem = o.FootingType;
             if (cmbFooting.SelectedItem == null && cmbFooting.Items.Count > 0) cmbFooting.SelectedIndex = 0;
@@ -195,6 +200,8 @@ namespace DanCI.Structural.UI.Views
             s.BracingRodDiameterMm = Number("rod", "Tirants", errors);
             s.AnchorGrade = (AnchorBoltGrade)Math.Max(0, ((ComboBox)_fields["anchor"]).SelectedIndex);
             s.FoundationConcreteFckMPa = Number("fck", "Beton de fondation", errors);
+            s.JointBoltGrade = (BoltGrade)Math.Max(0, ((ComboBox)_fields["bolts"]).SelectedIndex);
+            s.HaunchDepthMm = Number("haunchDepth", "Hauteur de jarret", errors);
             s.RoofDeadLoadKNm2 = Number("g", "G", errors);
             s.SnowGroundKNm2 = Number("sk", "s_k", errors);
             s.WindPeakPressureKNm2 = Number("qp", "q_p", errors);
@@ -218,6 +225,7 @@ namespace DanCI.Structural.UI.Views
             o.CreateBracing = chkBracing.IsChecked == true;
             o.CreateFootings = chkFootings.IsChecked == true && cmbFooting.SelectedItem != null;
             o.CreateColumnBases = chkBases.IsChecked == true;
+            o.CreateEavesJoints = chkJoints.IsChecked == true;
             o.FootingType = cmbFooting.SelectedItem as string;
             o.FootingTopDepthMm = ParseNumber(txtFootingDepth.Text, "Arase des semelles", errors);
 
@@ -290,6 +298,7 @@ namespace DanCI.Structural.UI.Views
             AddRows(rows, "Traverses", Result.Rafters.Checks);
             AddRows(rows, "Pannes", Result.Purlins.Checks);
             if (Result.ColumnBase != null) AddRows(rows, "Pied de poteau", Result.ColumnBase.Checks);
+            if (Result.EavesJoint != null) AddRows(rows, "Jarret", Result.EavesJoint.Checks);
             grdChecks.ItemsSource = rows;
 
             var sb = new StringBuilder();
@@ -298,6 +307,8 @@ namespace DanCI.Structural.UI.Views
             sb.AppendLine(string.Format(Fr, "Pannes {0} : taux {1:N2}", Result.Purlins.Section, Result.Purlins.MaxUtilization));
             if (Result.ColumnBase != null)
                 sb.AppendLine("Pied : " + Result.ColumnBase.Geometry.Description);
+            if (Result.EavesJoint != null)
+                sb.AppendLine(string.Format(Fr, "Jarret : {0} ; M_j,Rd = {1:N0} kN.m", Result.EavesJoint.Geometry.Description, Result.EavesJoint.MjRdHoggingKNm));
             sb.AppendLine(string.Format(Fr, "alpha_cr = {0:N1}", Result.AlphaCr));
             sb.AppendLine(string.Format(Fr, "Acier portiques + pannes : {0:N0} kg ({1:N1} kg/m2)",
                 Result.SteelMassKg, Result.SteelMassKg / (Settings.SpanMm * Settings.LengthMm / 1e6)));

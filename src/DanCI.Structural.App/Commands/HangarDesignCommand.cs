@@ -67,6 +67,21 @@ namespace DanCI.Structural.App.Commands
                 }
             }
 
+            FamilySymbol eavesJoint = null;
+            string jointMessage = null;
+            if (window.Options.CreateEavesJoints && window.Result.EavesJoint != null)
+            {
+                try
+                {
+                    eavesJoint = EavesJointFamilyBuilder.Ensure(document, window.Result.EavesJoint, out jointMessage);
+                }
+                catch (Exception ex)
+                {
+                    DanCI.Structural.App.Diagnostics.ErrorLog.Write("Famille du jarret", ex);
+                    jointMessage = "Famille du jarret non generee : " + ex.Message;
+                }
+            }
+
             HangarBuildOutcome outcome;
             using (var transaction = new Transaction(document, "DanCI - Hangar metallique"))
             {
@@ -77,7 +92,8 @@ namespace DanCI.Structural.App.Commands
                 transaction.SetFailureHandlingOptions(options);
 
                 var writer = new HangarWriter(document, new SteelTypeResolver(document), level, origin);
-                outcome = writer.Write(window.Result, window.Options, columnBase);
+                outcome = writer.Write(window.Result, window.Options, columnBase, eavesJoint);
+                if (jointMessage != null) outcome.Messages.Add(jointMessage);
                 if (baseMessage != null) outcome.Messages.Add(baseMessage);
 
                 if (outcome.Created.Count == 0) transaction.RollBack();

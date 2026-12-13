@@ -57,6 +57,7 @@ namespace DanCI.Structural.Engine.Steel
             DesignFrame(s, steel, column, rafter, frame, cases, layout, p, result);
             DesignPurlins(s, steel, purlin, layout, p, result);
             DesignColumnBase(s, column, p, result);
+            DesignEavesJoint(s, column, rafter, p, result);
 
             int frames = s.BayCount + 1;
             result.SteelMassKg = frames * (2 * s.EavesHeightMm * column.MassKgPerM + 2 * s.RafterLengthMm * rafter.MassKgPerM) / 1000.0
@@ -251,6 +252,7 @@ namespace DanCI.Structural.Engine.Steel
                     rafterEnvelope.Add((Scale(sf, amplification), name));
 
                 AddReactions(result, r, f, name, true);
+                AddEavesActions(result, r, f, name, amplification);
             }
             foreach (FrameLoadCase c in new[] { lc.G, lc.S, lc.W1, lc.W2 })
             {
@@ -347,6 +349,35 @@ namespace DanCI.Structural.Engine.Steel
             }).ToList();
             var layout = s.BaseKind == SupportKind.Fixed ? AnchorLayout.OutsideFlanges : AnchorLayout.InsideFlanges;
             result.ColumnBase = ColumnBaseDesign.Size(column, s.Grade, layout, s.AnchorGrade, s.FoundationConcreteFckMPa, actions, p);
+        }
+
+        /// <summary>
+        /// Efforts aux deux angles : moment de la traverse au noeud (prudent : le moment au nu du
+        /// poteau est un peu plus faible), positif quand il tend le haut de la traverse.
+        /// </summary>
+        private static void AddEavesActions(HangarDesignResult result, FrameResult r, Frame f, string name, double k)
+        {
+            var left = r.At(f.RafterL, 0);
+            var right = r.At(f.RafterR, f.RafterR.Length);
+            var colL = r.At(f.ColumnL, f.ColumnL.Length);
+            var colR = r.At(f.ColumnR, 0);
+            result.EavesActions.Add(new EavesJointAction
+            {
+                Combination = name + " (angle gauche)", MomentKNm = -left.M * k / 1e6, AxialKN = -left.N * k / 1e3,
+                ShearKN = Math.Abs(left.V) * k / 1e3, ColumnAxialKN = -colL.N * k / 1e3
+            });
+            result.EavesActions.Add(new EavesJointAction
+            {
+                Combination = name + " (angle droit)", MomentKNm = -right.M * k / 1e6, AxialKN = -right.N * k / 1e3,
+                ShearKN = Math.Abs(right.V) * k / 1e3, ColumnAxialKN = -colR.N * k / 1e3
+            });
+        }
+
+        /// <summary>Jarret boulonne a l'angle, dimensionne par EavesJointDesign.Size.</summary>
+        private static void DesignEavesJoint(HangarSettings s, SteelSection column, SteelSection rafter, Ec3Parameters p, HangarDesignResult result)
+        {
+            result.EavesJoint = EavesJointDesign.Size(column, rafter, s.Grade, s.RoofPitchDeg, s.EffectiveHaunchDepthMm,
+                                                      s.HaunchLengthRatio * s.SpanMm, s.JointBoltGrade, result.EavesActions, p);
         }
 
         private static SectionForces Scale(SectionForces sf, double k)

@@ -68,6 +68,7 @@ le calcul manuel et le moteur est expliqué.
 | STEEL-01 | Profilé IPE 300 S235 : caractéristiques, flambement, déversement | ✅ Validé |
 | STEEL-02 | Hangar 20 × 30 m : réactions, poussée, dimensionnement | ✅ Validé |
 | STEEL-03 | Pieds de poteaux EN 1993-1-8 : articulé IPE 450, encastré HEA 260 | ✅ Validé |
+| STEEL-04 | Jarret boulonné IPE 450 / IPE 360 : rangées, groupes, compression, M_j,Rd | ✅ Validé |
 
 Toutes les fiches sont adossées à des tests automatisés exécutés par la CI : si le moteur
 s'écarte d'un calcul manuel, le build casse.

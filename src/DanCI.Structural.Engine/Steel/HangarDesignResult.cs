@@ -60,6 +60,12 @@ namespace DanCI.Structural.Engine.Steel
         /// <summary>Pied de poteau dimensionne (EN 1993-1-8) sous les reactions ELU.</summary>
         public ColumnBaseResult ColumnBase { get; set; }
 
+        /// <summary>Efforts au droit des angles du portique, par combinaison ELU (deux angles).</summary>
+        public List<EavesJointAction> EavesActions { get; } = new List<EavesJointAction>();
+
+        /// <summary>Assemblage d'angle a jarret (EN 1993-1-8).</summary>
+        public EavesJointResult EavesJoint { get; set; }
+
         /// <summary>Plus petit facteur d'amplification critique alpha_cr parmi les combinaisons ELU.</summary>
         public double AlphaCr { get; set; }
 
@@ -68,7 +74,8 @@ namespace DanCI.Structural.Engine.Steel
 
         public IEnumerable<CheckResult> AllChecks =>
             FrameChecks.Concat(Columns.Checks).Concat(Rafters.Checks).Concat(Purlins.Checks)
-                       .Concat(ColumnBase?.Checks ?? Enumerable.Empty<CheckResult>());
+                       .Concat(ColumnBase?.Checks ?? Enumerable.Empty<CheckResult>())
+                       .Concat(EavesJoint?.Checks ?? Enumerable.Empty<CheckResult>());
 
         public bool IsValid => AllChecks.All(c => c.Status != CheckStatus.Fail);
 

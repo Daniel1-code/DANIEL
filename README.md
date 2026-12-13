@@ -33,7 +33,7 @@ SÉLECTION  →  GÉOMÉTRIE  →  MATÉRIAUX  →  EFFORTS  →  COMBINAISONS
 | **DanCI Stair Design** — escaliers droits | ✅ Disponible |
 | **Carnet de ferraillage** — façonnage EC2 §8.3, repérage par forme | ✅ Disponible |
 | **DanCI Steel Hangar** — hangar à portiques, EN 1993-1-1 + AN France | 🧪 Nouveau (à valider dans Revit) |
-| Assemblages métalliques EN 1993-1-8 — **pied de poteau fait** ; jarret, faîtage, échantignolles | Phase acier 2 — en cours |
+| Assemblages métalliques EN 1993-1-8 — **pied de poteau et jarret faits** ; faîtage, échantignolles | Phase acier 2 — en cours |
 | Fermes treillis, ossature bois EC5 | Phase acier 3 |
 | Plans automatiques, nomenclature Revit | Phase 9 — en cours |
 | Notes de calcul complètes, dashboard | Phase 10 |
@@ -493,6 +493,12 @@ encastrés, profilés, charges) ; le module le calcule, l'optimise et le génèr
   effet de levier), flexion composée par le tableau 6.7, glissement (frottement et tiges),
   cordons de soudure, scellement des tiges (EN 1992-1-1 8.4). Diamètre, classe et épaisseur
   choisis automatiquement.
+- **Jarret boulonné** (EN 1993-1-8, 6.2.7.2) : platine d'about débordante, rangées seules et
+  en groupes dans la semelle du poteau et la platine (tableaux 6.4 et 6.6), âmes tendues,
+  limitation par la compression (âme ou raidisseur du poteau, semelle du jarret, panneau
+  d'âme), distribution triangulaire, M_j,Rd dans les deux sens de moment, effort tranchant
+  avec interaction traction, cordons. Diamètre, nombre de rangées, épaisseur et raidisseurs
+  choisis automatiquement.
 
 ### Ce qui est généré dans Revit
 
@@ -504,12 +510,15 @@ catégorie Connexions structurelles) : platine, tiges et plaquettes. L'épaisseu
 le scellement et le dépassement des tiges sont des paramètres de type qui pilotent la
 géométrie ; la configuration calculée (platine, tiges, soudure, taux) est portée par des
 paramètres texte, utilisables en étiquettes et en nomenclatures. Une famille par
-configuration : ce qui est dessiné est toujours ce qui a été vérifié. Les familles de profilés
+configuration : ce qui est dessiné est toujours ce qui a été vérifié.
+
+Le jarret suit le même principe (`DanCI_Jarret_…`) : platine d'about, boulons, âme et
+semelle du jarret, raidisseurs du poteau, posé à chaque angle sur la face du poteau. Les familles de profilés
 doivent être chargées dans le projet : le module dit lesquelles manquent.
 
-**Pas encore couvert** : assemblages jarret, faîtage et échantignolles (EN 1993-1-8),
+**Pas encore couvert** : assemblages de faîtage et échantignolles (EN 1993-1-8),
 cône de béton des tiges (EN 1992-4), dimensionnement des contreventements, vent sur pignon, effet des
-jarrets sur la raideur. Fiches de validation STEEL-01 à STEEL-03.
+jarrets sur la raideur. Fiches de validation STEEL-01 à STEEL-04.
 
 ---
 

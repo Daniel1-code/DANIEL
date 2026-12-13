@@ -60,7 +60,7 @@ namespace DanCI.Structural.Revit.Steel
         /// <summary>A appeler dans une transaction ouverte.</summary>
         public HangarBuildOutcome Write(HangarDesignResult result, HangarGenerationOptions options)
         {
-            return Write(result, options, null);
+            return Write(result, options, null, null);
         }
 
         /// <summary>
@@ -68,7 +68,8 @@ namespace DanCI.Structural.Revit.Steel
         /// famille de pied de poteau, genere au prealable HORS transaction par
         /// <see cref="ColumnBaseFamilyBuilder.Ensure"/> ; null = pas de pieds.
         /// </summary>
-        public HangarBuildOutcome Write(HangarDesignResult result, HangarGenerationOptions options, FamilySymbol columnBase)
+        public HangarBuildOutcome Write(HangarDesignResult result, HangarGenerationOptions options, FamilySymbol columnBase,
+                                        FamilySymbol eavesJoint)
         {
             HangarSettings s = result.Settings;
             HangarLayout layout = result.Layout;
@@ -106,6 +107,7 @@ namespace DanCI.Structural.Revit.Steel
 
             if (options.CreateFootings && !string.IsNullOrEmpty(options.FootingType)) WriteFootings(layout, options);
             if (columnBase != null) WriteColumnBases(layout, columnBase);
+            if (eavesJoint != null && result.EavesJoint != null) WriteEavesJoints(layout, s, result.EavesJoint.Geometry, eavesJoint);
 
             if (_types.MissingColumns.Count > 0)
             {
@@ -316,6 +318,53 @@ namespace DanCI.Structural.Revit.Steel
                 catch (Exception ex)
                 {
                     _outcome.Messages.Add("Pied de poteau non pose : " + ex.Message);
+                }
+            }
+        }
+
+        // ----------------------------------------------------------------- jarrets
+
+        /// <summary>
+        /// Pose le jarret a chaque angle : origine de la famille au haut de la platine, sur la face
+        /// interieure du poteau ; X local tourne vers la traverse (+Y a gauche, -Y a droite).
+        /// </summary>
+        private void WriteEavesJoints(HangarLayout layout, HangarSettings s, Eurocodes.EC3.EavesJointGeometry g, FamilySymbol symbol)
+        {
+            if (!symbol.IsActive) symbol.Activate();
+            double hc = g.Column.HeightMm;
+            double rise = hc / 2 * Math.Tan(s.PitchRad) + g.RafterDepthVerticalMm / 2 + g.TopExtensionMm;
+            foreach (HangarMember m in layout.OfRole(HangarMemberRole.Column))
+            {
+                try
+                {
+                    bool left = m.End.Y < s.SpanMm / 2;
+                    double dir = left ? 1 : -1;
+                    var p = new Point3(m.End.X, m.End.Y + dir * hc / 2, m.End.Z + rise);
+                    XYZ at = ToXyz(p);
+                    FamilyInstance fi = _doc.Create.NewFamilyInstance(at, symbol, _level, StructuralType.NonStructural);
+                    SetOffset(fi, at.Z - _level.Elevation);
+                    ElementTransformUtils.RotateElement(_doc, fi.Id, Line.CreateBound(at, at + XYZ.BasisZ), dir * Math.PI / 2);
+                    SetString(fi, BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS, CommentPrefix + " - Jarret");
+                    _outcome.Created.Add(fi.Id);
+                    _outcome.Count("Jarret");
+                }
+                catch (Exception ex)
+                {
+                    _outcome.Messages.Add("Jarret non pose : " + ex.Message);
+                }
+            }
+        }
+
+        /// <summary>Hauteur d'une famille posee sur un niveau, si Revit ne l'a pas deduite du point.</summary>
+        private static void SetOffset(FamilyInstance fi, double feet)
+        {
+            foreach (BuiltInParameter id in new[] { BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM, BuiltInParameter.INSTANCE_ELEVATION_PARAM })
+            {
+                Parameter p = fi.get_Parameter(id);
+                if (p != null && !p.IsReadOnly && Math.Abs(p.AsDouble() - feet) > 1e-6)
+                {
+                    p.Set(feet);
+                    return;
                 }
             }
         }

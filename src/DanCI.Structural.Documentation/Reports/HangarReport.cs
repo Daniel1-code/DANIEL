@@ -95,6 +95,23 @@ namespace DanCI.Structural.Documentation.Reports
                 sb.AppendLine();
             }
 
+            if (r.EavesJoint != null)
+            {
+                var ej = r.EavesJoint;
+                var g = ej.Geometry;
+                sb.AppendLine(string.Format(fr, "{0}. JARRET BOULONNE A L'ANGLE - EN 1993-1-8 (taux maximal {1:N2})", section++, ej.MaxUtilization));
+                sb.AppendLine("  " + g.Description);
+                sb.AppendLine(string.Format(fr, "  Entraxe des boulons {0:N0} mm ; rangees a {1} mm du haut de la platine ; cordons semelles a = {2:N0} mm, ame a = {3:N0} mm",
+                    g.GaugeMm, string.Join(" / ", g.RowsMm.Select(y => y.ToString("N0", fr))), g.FlangeWeldMm, g.WebWeldMm));
+                sb.AppendLine(string.Format(fr, "  M_j,Rd = {0:N1} kN.m (haut tendu) ; {1:N1} kN.m (moment inverse)", ej.MjRdHoggingKNm, ej.MjRdSaggingKNm));
+                sb.AppendLine(string.Format("  {0,8} {1,8} {2,10}  {3}", "y (mm)", "h_r (mm)", "F_tr (kN)", "composante determinante"));
+                foreach (var row in ej.HoggingRows)
+                    sb.AppendLine(string.Format(fr, "  {0,8:N0} {1,8:N0} {2,10:N1}  {3}", row.DepthMm, row.LeverMm, row.ResistanceKN, row.GoverningComponent));
+                foreach (string note in ej.Notes) sb.AppendLine("  " + note);
+                foreach (CheckResult c in ej.Checks) sb.Append(CalculationReport.FormatCheck(c));
+                sb.AppendLine();
+            }
+
             sb.AppendLine(section++ + ". BARRES A MODELISER");
             foreach (var g in r.Layout.Members.GroupBy(m => new { m.Role, m.Section }))
             {
@@ -105,7 +122,8 @@ namespace DanCI.Structural.Documentation.Reports
 
             sb.AppendLine(section + ". HYPOTHESES ET LIMITES");
             foreach (string note in r.Notes) sb.AppendLine("  - " + note);
-            sb.AppendLine("  - Assemblages jarret, faitage et echantignolles : a verifier selon l'EN 1993-1-8 (le pied de poteau est calcule ci-dessus).");
+            sb.AppendLine("  - Assemblages de faitage et echantignolles : a verifier selon l'EN 1993-1-8 (pied de poteau et jarret calcules ci-dessus).");
+            sb.AppendLine("  - Jarret : moment au noeud du portique (prudent) ; la resistance de la traverse a jarret le long du jarret n'est pas verifiee.");
             sb.AppendLine("  - Beton de fondation : cone d'arrachement des tiges (EN 1992-4) et ferraillage de la semelle a verifier.");
             sb.AppendLine();
             sb.AppendLine("Conclusion : " + (r.IsValid

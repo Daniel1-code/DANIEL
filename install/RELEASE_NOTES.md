@@ -211,11 +211,15 @@ dans `docs/ARCHITECTURE-V3.md`.
   (platine, tiges, soudures, scellement) et pose dans Revit sous forme d'une **famille
   parametrique generee par DanCI** : epaisseurs et longueurs pilotees par parametres,
   caracteristiques calculees lisibles en nomenclature.
-- **Trois fiches de validation** (STEEL-01 a STEEL-03) : un profile IPE 300 et un hangar
+- **Jarret boulonne EN 1993-1-8** : platine d'about, rangees seules et en groupes,
+  limitation par la compression et le panneau d'ame, moment resistant dans les deux sens,
+  dimensionnement automatique (boulons, rangees, platine, raidisseurs) ; famille
+  parametrique generee et posee a chaque angle du portique.
+- **Quatre fiches de validation** (STEEL-01 a STEEL-04) : un profile IPE 300 et un hangar
   20 x 30 m confrontes a des calculs manuels independants.
 - **A savoir** : la pose dans Revit (orientation des profiles, rotation des pannes) n'a pas
-  encore ete eprouvee sur un projet reel ; controlez la premiere generation. Les jarrets,
-  faitages et echantignolles ne sont pas encore calcules.
+  encore ete eprouvee sur un projet reel ; controlez la premiere generation. Les faitages
+  et echantignolles ne sont pas encore calcules.
 
 ## Revit 2026 et Revit 2027, fiabilite de l'application (3.17.0)
 

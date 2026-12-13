@@ -14,6 +14,9 @@ namespace DanCI.Structural.Engine.Steel
         /// <summary>Pieds de poteaux : famille parametrique DanCI generee et posee sous chaque poteau.</summary>
         public bool CreateColumnBases { get; set; } = true;
 
+        /// <summary>Jarrets boulonnes : famille parametrique DanCI generee et posee a chaque angle.</summary>
+        public bool CreateEavesJoints { get; set; } = true;
+
         /// <summary>Type de semelle isolee a placer (« Famille : Type ») ; null = aucun.</summary>
         public string FootingType { get; set; }
 
