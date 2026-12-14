@@ -80,6 +80,7 @@ CREATE_BARD = u"(créer : bardage bac acier)"
 CREATE_ROOF = u"(créer : couverture bac acier)"
 DEF_COL_BARD = [176, 184, 192]
 DEF_COL_ROOF = [96, 104, 112]
+DEF_COL_EAUX = [150, 156, 162]
 BRACE_BAYS = [u"Travées d'extrémité", u"Extrémités + centre", u"Toutes les travées"]
 PURLIN_PREF = ["IPE140", "IPE 140", "C150", "Z150", "W6X9", "140", "150"]
 BRACE_PREF = ["L80X80X8", "L 80X80X8", "L80", "CHS", "RD20", "L3X3", "80"]
@@ -549,6 +550,85 @@ def resolve_envelope(entry, kind, v, wall_types, roof_types):
     return t, None
 
 
+def ds_category(bic):
+    cid = DB.ElementId(bic)
+    try:
+        if DB.DirectShape.IsValidCategoryId(cid, doc):
+            return cid
+    except Exception:
+        pass
+    return DB.ElementId(DB.BuiltInCategory.OST_GenericModel)
+
+
+def make_directshape(solids, bic, name):
+    ds = DB.DirectShape.CreateElement(doc, ds_category(bic))
+    try:
+        ds.ApplicationId = "HangarParametrique"
+        ds.ApplicationDataId = name
+    except Exception:
+        pass
+    geo = List[DB.GeometryObject]()
+    for so in solids:
+        geo.Add(so)
+    ds.SetShape(geo)
+    try:
+        ds.Name = name
+    except Exception:
+        pass
+    tag_element(ds)
+    return ds
+
+
+def extrude_loop(loop, direction, dist, mat):
+    opts = DB.SolidOptions(mat.Id, DB.ElementId.InvalidElementId)
+    for attempt in (0, 1):
+        loops = List[DB.CurveLoop]()
+        loops.Add(loop)
+        try:
+            return DB.GeometryCreationUtilities.CreateExtrusionGeometry(loops, direction, dist, opts)
+        except Exception:
+            if attempt:
+                raise
+            loop.Flip()
+
+
+def polygon_loop(pts):
+    loop = DB.CurveLoop()
+    n = len(pts)
+    for i in range(n):
+        loop.Append(DB.Line.CreateBound(pts[i], pts[(i + 1) % n]))
+    return loop
+
+
+def cylinder(p1, p2, r, mat):
+    d = p2.Subtract(p1)
+    length = d.GetLength()
+    n = d.Normalize()
+    plane = DB.Plane.CreateByNormalAndOrigin(n, p1)
+    loop = DB.CurveLoop()
+    loop.Append(DB.Arc.Create(plane, r, 0.0, math.pi))
+    loop.Append(DB.Arc.Create(plane, r, math.pi, 2.0 * math.pi))
+    return extrude_loop(loop, n, length, mat)
+
+
+def downpipe_positions(xs, count, margin):
+    """Abscisses des descentes : au droit des portiques, réparties régulièrement."""
+    count = max(1, int(count))
+    if count >= len(xs):
+        picks = list(xs)
+    elif count == 1:
+        picks = [xs[len(xs) // 2]]
+    else:
+        picks = [xs[int(round(i * (len(xs) - 1) / float(count - 1)))] for i in range(count)]
+    lo, hi = xs[0] + margin, xs[-1] - margin
+    out = []
+    for x in picks:
+        x = min(hi, max(lo, x)) if hi > lo else (xs[0] + xs[-1]) / 2.0
+        if all(abs(x - o) > 1e-6 for o in out):
+            out.append(x)
+    return out
+
+
 def wall_width(wt, default):
     try:
         w = wt.Width
@@ -614,6 +694,13 @@ def validate(v):
             err.append(u"Soubassement : entre 0 et la hauteur sablière moins 0,50 m.")
         if not (10 <= v.get('ep_bardage', 80) <= 500):
             err.append(u"Épaisseur de bardage : entre 10 et 500 mm.")
+    if v.get('avec_eaux'):
+        if not (50 <= v.get('gout_l', 150) <= 500):
+            err.append(u"Gouttière : largeur entre 50 et 500 mm.")
+        if not (1 <= v.get('descentes', 2) <= 50):
+            err.append(u"Descentes : entre 1 et 50 par long-pan.")
+        if not (40 <= v.get('desc_d', 100) <= 300):
+            err.append(u"Descentes : diamètre entre 40 et 300 mm.")
     if v.get('avec_couverture') and not (10 <= v.get('ep_couverture', 80) <= 500):
         err.append(u"Épaisseur de couverture : entre 10 et 500 mm.")
     if v.get('avec_pannes') and not (0.3 <= v.get('entraxe_pannes', 1.5) <= 10):
@@ -675,6 +762,8 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         layers.append(('murs', wall_type, 0.0, He, H_gable, 0.0, True))
         eo = 0.0
     ovx = ov + eo             # débord mesuré depuis le nu extérieur
+    # nu extérieur des parois long-pan, mesuré depuis l'axe des poteaux
+    face = eo if bard_type is not None else wall_width(wall_type, m2ft(0.2)) / 2.0
 
     walls = {}                # (couche, côté) -> (mur, base, haut, décalage)
     top_walls = []
@@ -891,6 +980,57 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         if fails:
             log.append(u"ATTENTION : {0} barres de contreventement non créées".format(fails))
 
+    # ---- Gouttières et descentes d'eaux pluviales -------------------------
+    if v.get('avec_eaux'):
+        if roof is None:
+            log.append(u"Gouttières non créées : il faut une couverture")
+        else:
+            mat = get_material(u"Hangar - zinc", v.get('couleur_eaux', DEF_COL_EAUX))
+            wg = m2ft(v.get('gout_l', 150) / 1000.0)
+            hg = 0.7 * wg
+            t = m2ft(0.003)
+            r = m2ft(v.get('desc_d', 100) / 2000.0)
+            slope = (Hr - He) / (W / 2.0)
+            z_top = z0 + hp + He - ovx * slope - m2ft(0.01)   # sous le bord de la couverture
+            z_bot = z_top - hg
+            xa, xb = x0 - ovx, x0 + L + ovx
+            downs = downpipe_positions(xs, v.get('descentes', 2), m2ft(0.4))
+            nb_g, nb_d, fails = 0, 0, 0
+            for side, sgn, yedge, yface in ((u"sud", -1.0, y0 - ovx, y0 - face),
+                                            (u"nord", 1.0, y0 + W + ovx, y0 + W + face)):
+                # Gouttière en U, un quart sous la couverture, le reste en saillie
+                y_in = yedge - sgn * 0.25 * wg
+                y_out = y_in + sgn * wg
+                prof = [(y_in, z_top), (y_in, z_bot), (y_out, z_bot), (y_out, z_top),
+                        (y_out - sgn * t, z_top), (y_out - sgn * t, z_bot + t),
+                        (y_in + sgn * t, z_bot + t), (y_in + sgn * t, z_top)]
+                try:
+                    so = extrude_loop(polygon_loop([DB.XYZ(xa, yy, zz) for yy, zz in prof]),
+                                      DB.XYZ(1, 0, 0), xb - xa, mat)
+                    make_directshape([so], getattr(DB.BuiltInCategory, 'OST_Gutter', DB.BuiltInCategory.OST_GenericModel), u"Gouttière " + side)
+                    nb_g += 1
+                except Exception as ex:
+                    fails += 1
+                    log.append(u"Gouttière {0} non créée : {1}".format(side, ex))
+                # Descentes : tube vertical contre la paroi puis dévoiement jusqu'à la gouttière
+                y_pipe = yface + sgn * (r + m2ft(0.03))
+                y_g = (y_in + y_out) / 2.0
+                z_kink = z_bot - m2ft(0.30)
+                for x in downs:
+                    try:
+                        solids = [cylinder(DB.XYZ(x, y_pipe, z0 + m2ft(0.10)), DB.XYZ(x, y_pipe, z_kink), r, mat)]
+                        if abs(y_g - y_pipe) > m2ft(0.01):
+                            solids.append(cylinder(DB.XYZ(x, y_pipe, z_kink), DB.XYZ(x, y_g, z_bot), r, mat))
+                        else:
+                            solids.append(cylinder(DB.XYZ(x, y_pipe, z_kink), DB.XYZ(x, y_pipe, z_bot), r, mat))
+                        make_directshape(solids, DB.BuiltInCategory.OST_GenericModel, u"Descente EP " + side)
+                        nb_d += 1
+                    except Exception as ex:
+                        fails += 1
+                        log.append(u"Descente {0} non créée : {1}".format(side, ex))
+            log.append(u"Gouttières : {0} ({1:g} mm) ; descentes : {2} (Ø {3:g} mm)".format(
+                nb_g, v.get('gout_l', 150), nb_d, v.get('desc_d', 100)))
+
     return log
 
 
@@ -908,7 +1048,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     form.MaximizeBox = False
     form.MinimizeBox = False
     form.StartPosition = WF.FormStartPosition.CenterScreen
-    form.ClientSize = SD.Size(900, 770)
+    form.ClientSize = SD.Size(900, 850)
     form.TopMost = True
     form.Font = SD.Font("Segoe UI", 9.0)
 
@@ -1061,6 +1201,46 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     cb_bard, bard_entries, bt_cbard, pick_bard, on_bard = env_block(
         u"Bardage", 'bardage', 52, CREATE_BARD, wall_types, saved.get('type_bardage'),
         'ep_bardage', u"Épaisseur bardage (mm)")
+    # --- Groupe eaux pluviales -------------------------------------------
+    g_eau = WF.GroupBox()
+    g_eau.Text = u"Gouttières et descentes"
+    g_eau.Location = SD.Point(12, 656)
+    g_eau.Size = SD.Size(265, 142)
+    form.Controls.Add(g_eau)
+    colors['eaux'] = list(saved.get('couleur_eaux', DEF_COL_EAUX))
+    ck_eaux = WF.CheckBox()
+    ck_eaux.Text = u"Créer"
+    ck_eaux.Location = SD.Point(10, 22)
+    ck_eaux.Size = SD.Size(120, 22)
+    ck_eaux.Checked = bool(saved.get('avec_eaux', True))
+    g_eau.Controls.Add(ck_eaux)
+    bt_ceau = WF.Button()
+    bt_ceau.Text = u"Couleur…"
+    bt_ceau.Location = SD.Point(150, 20)
+    bt_ceau.Size = SD.Size(105, 24)
+    ce0 = colors['eaux']
+    bt_ceau.BackColor = SD.Color.FromArgb(int(ce0[0]), int(ce0[1]), int(ce0[2]))
+    g_eau.Controls.Add(bt_ceau)
+    add_box(g_eau, 'gout_l', u"Largeur gouttière (mm)", saved.get('gout_l', 150), 10, 50)
+    add_box(g_eau, 'descentes', u"Descentes par long-pan", saved.get('descentes', 2), 10, 78)
+    add_box(g_eau, 'desc_d', u"Diamètre descente (mm)", saved.get('desc_d', 100), 10, 106)
+
+    def pick_eau(sender, args):
+        dlg = WF.ColorDialog()
+        c1 = colors['eaux']
+        dlg.Color = SD.Color.FromArgb(int(c1[0]), int(c1[1]), int(c1[2]))
+        if dlg.ShowDialog() == WF.DialogResult.OK:
+            c = dlg.Color
+            colors['eaux'] = [int(c.R), int(c.G), int(c.B)]
+            bt_ceau.BackColor = c
+            panel.Invalidate()
+
+    def on_eaux(sender=None, args=None):
+        on = bool(ck_eaux.Checked)
+        for k in ('gout_l', 'descentes', 'desc_d'):
+            boxes[k].Enabled = on
+        bt_ceau.Enabled = on
+
     cb_rt, roof_entries, bt_croof, pick_roof, on_roof = env_block(
         u"Couverture", 'couverture', 138, CREATE_ROOF, roof_types, saved.get('type_couverture'),
         'ep_couverture', u"Épaisseur couverture (mm)")
@@ -1176,14 +1356,14 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
 
     # --- Infos + état -------------------------------------------------
     lb_info = WF.Label()
-    lb_info.Location = SD.Point(12, 660)
-    lb_info.Size = SD.Size(876, 36)
+    lb_info.Location = SD.Point(290, 660)
+    lb_info.Size = SD.Size(598, 52)
     lb_info.ForeColor = SD.Color.FromArgb(40, 40, 40)
     form.Controls.Add(lb_info)
 
     lb_state = WF.Label()
-    lb_state.Location = SD.Point(12, 696)
-    lb_state.Size = SD.Size(876, 22)
+    lb_state.Location = SD.Point(290, 716)
+    lb_state.Size = SD.Size(598, 40)
     form.Controls.Add(lb_state)
     if existing_count:
         lb_state.Text = u"Un hangar existe déjà dans le modèle ({0} éléments) : il sera remplacé.".format(existing_count)
@@ -1195,21 +1375,21 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     # --- Boutons --------------------------------------------------------
     bt_ok = WF.Button()
     bt_ok.Text = u"Générer / Mettre à jour"
-    bt_ok.Location = SD.Point(588, 724)
+    bt_ok.Location = SD.Point(588, 806)
     bt_ok.Size = SD.Size(180, 32)
     form.Controls.Add(bt_ok)
     form.AcceptButton = bt_ok
 
     bt_cancel = WF.Button()
     bt_cancel.Text = u"Annuler"
-    bt_cancel.Location = SD.Point(778, 724)
+    bt_cancel.Location = SD.Point(778, 806)
     bt_cancel.Size = SD.Size(110, 32)
     form.Controls.Add(bt_cancel)
     form.CancelButton = bt_cancel
 
     bt_del = WF.Button()
     bt_del.Text = u"Supprimer le hangar"
-    bt_del.Location = SD.Point(12, 724)
+    bt_del.Location = SD.Point(12, 806)
     bt_del.Size = SD.Size(160, 32)
     bt_del.Enabled = existing_count > 0
     form.Controls.Add(bt_del)
@@ -1252,6 +1432,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['avec_bardage'] = cb_bard.SelectedIndex > 0
         v['avec_couverture'] = roof_entries[cb_rt.SelectedIndex][0] == 'create'
         v['avec_toiture'] = cb_rt.SelectedIndex > 0
+        v['avec_eaux'] = bool(ck_eaux.Checked)
         v['avec_cv'] = cb_brc.SelectedIndex > 0
         v['cv_travees'] = int(cb_bays.SelectedIndex)
         v['cv_toiture'] = bool(ck_roof.Checked)
@@ -1406,6 +1587,21 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         slope = (Hr - He) / (W / 2.0)
         polyline(g, pen_roof, [S(lay, v, -ov, He - ov * slope), S(lay, v, W / 2.0, Hr),
                                S(lay, v, W + ov, He - ov * slope)])
+        if v.get('avec_eaux') and v.get('avec_toiture'):
+            ce = colors['eaux']
+            pen_eau = SD.Pen(SD.Color.FromArgb(int(ce[0]), int(ce[1]), int(ce[2])), 2.0)
+            gw = max(0.05, v.get('gout_l', 150) / 1000.0)
+            ze = He - ov * slope
+            for yedge, sg in ((-ov, -1.0), (W + ov, 1.0)):
+                yi = yedge - sg * 0.25 * gw
+                yo = yi + sg * gw
+                polyline(g, pen_eau, [S(lay, v, yi, ze), S(lay, v, yi, ze - 0.7 * gw),
+                                      S(lay, v, yo, ze - 0.7 * gw), S(lay, v, yo, ze)])
+                ywall = 0.0 if sg < 0 else W
+                g.DrawLine(pen_eau, S(lay, v, ywall + sg * 0.15, 0.1),
+                           S(lay, v, ywall + sg * 0.15, ze - 0.7 * gw - 0.3))
+                g.DrawLine(pen_eau, S(lay, v, ywall + sg * 0.15, ze - 0.7 * gw - 0.3),
+                           S(lay, v, (yi + yo) / 2.0, ze - 0.7 * gw))
         if v.get('avec_fermes') and Hr - He > 0.05:
             pen_trs = SD.Pen(SD.Color.FromArgb(120, 90, 40), 1.0)
             for (ya, za), (yb, zb), role in truss_members(W, He, Hr, max(2, int(v.get('panneaux', 8))),
@@ -1559,6 +1755,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['type_couverture'] = str(cb_rt.SelectedItem)
         v['couleur_bardage'] = colors['bardage']
         v['couleur_couverture'] = colors['couverture']
+        v['couleur_eaux'] = colors['eaux']
         state['bard_entry'] = bard_entries[cb_bard.SelectedIndex]
         state['roof_entry'] = roof_entries[cb_rt.SelectedIndex]
         v['type_poteau'] = str(cb_col.SelectedItem)
@@ -1607,6 +1804,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     cb_bays.SelectedIndexChanged += h_refresh
     ck_roof.CheckedChanged += h_refresh
     ck_wall.CheckedChanged += h_refresh
+    ck_eaux.CheckedChanged += h_refresh
+    ck_eaux.CheckedChanged += safe(on_eaux)
+    bt_ceau.Click += safe(pick_eau)
+    on_eaux()
     bt_pur.Click += safe(browse_pur)
     bt_brc.Click += safe(browse_brc)
     bt_col.Click += safe(browse_col)

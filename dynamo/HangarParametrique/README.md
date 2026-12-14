@@ -20,6 +20,7 @@ Le hangar se pilote depuis une petite fenêtre de saisie. **On n'ouvre jamais le
 | Position | origine X / Y (coin Sud-Ouest) |
 | Types Revit | niveau, maçonnerie (murs ou soubassement), dalle |
 | Enveloppe | hauteur du soubassement ; bardage et couverture : type existant, ou type bac acier créé selon l'épaisseur et la couleur saisies |
+| Gouttières et descentes | création oui ou non, couleur, largeur de gouttière, nombre de descentes par long pan, diamètre des descentes |
 | Structure | familles des poteaux, des barres de ferme, des pannes et des contreventements ; type de treillis (Pratt, Howe, Warren) ; nombre de panneaux par ferme ; entraxe des pannes ; travées contreventées ; poutre au vent et palées de stabilité |
 
 ### Poteaux et fermes
@@ -41,6 +42,14 @@ Les poteaux et les fermes apparaissent dans l'aperçu.
 - **Couverture** : avec l'option « (créer : couverture bac acier) », le script crée de la même façon le type de toit « Couverture bac acier XX mm (hangar) ». Le débord se mesure depuis le nu extérieur du bardage.
 - **Mise à jour** : si vous changez l'épaisseur ou la couleur et relancez le script, le type et le matériau existants sont mis à jour.
 - **Sans bardage** : on retrouve le comportement d'origine, avec des murs dans l'axe sur toute la hauteur.
+
+### Gouttières et descentes
+
+Ces éléments sont modélisés en formes 3D directes (DirectShape), sans famille à charger. Ils sont colorés avec le matériau « Hangar - zinc ».
+- **Gouttières** : une gouttière en U sur chaque long pan, sur toute la longueur de l'égout. Elle est placée sous le bord de la couverture, avec un quart de sa largeur sous le toit. Sa hauteur vaut 0,7 fois sa largeur.
+- **Descentes** : des tubes ronds placés contre le bardage, au droit des portiques et répartis régulièrement, à au moins 40 cm des angles. Chaque tube monte du sol (+10 cm) puis fait un dévoiement jusqu'au fond de la gouttière.
+- **Simplifications** : la gouttière est horizontale, sans pente d'écoulement. Les descentes n'ont pas de dauphin ni de raccordement au réseau.
+- **Condition** : il faut une couverture pour créer les gouttières.
 
 ### Pannes
 
@@ -91,6 +100,7 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
 - des poteaux structurels à chaque portique, sur les deux longs pans (facultatifs) ;
 - une ferme en treillis à chaque portique, faite de barres d'ossature (facultative) ;
 - un soubassement et un bardage, posés à l'extérieur des poteaux (facultatifs) ;
+- des gouttières et des descentes d'eaux pluviales (facultatives) ;
 - des pannes (facultatives) ;
 - des contreventements de toiture et de long pans (facultatifs).
 
