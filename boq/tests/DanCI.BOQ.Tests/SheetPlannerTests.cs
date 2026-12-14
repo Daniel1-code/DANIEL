@@ -34,6 +34,15 @@ namespace DanCI.BOQ.Tests
         }
 
         [Fact]
+        public void Noms_sans_caracteres_interdits_par_Revit()
+        {
+            Assert.Equal("DanCI — 3D", SheetPlanner.SafeName("DanCI — {3D}"));
+            Assert.Equal("Coupe A-A niveau 1", SheetPlanner.SafeName("Coupe [A-A] : niveau 1"));
+            Assert.Equal("Vue", SheetPlanner.SafeName("{}"));
+            foreach (char c in "{}[]:;|<>?`~\\") Assert.DoesNotContain(c, SheetPlanner.SafeName("a" + c + "b"));
+        }
+
+        [Fact]
         public void Cinquante_vues_3D_toutes_en_feuille_au_moins_deux_par_feuille()
         {
             var views = Enumerable.Range(1, 50).Select(i => V("3D " + i, SheetViewKind.ThreeD, 30000 + 100 * i, 20000)).ToList();

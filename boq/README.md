@@ -4199,6 +4199,11 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Correctif 0.250.1 — Feuilles : « Name cannot include prohibited characters »
+
+- La vue 3D par défaut de Revit s'appelle « {3D} » ; sa copie « DanCI — {3D} » était refusée par Revit (accolades interdites) et toute la mise en feuille était annulée. Les noms de vues et de feuilles DanCI sont maintenant nettoyés : sans { } [ ] : ; | < > ? ` ~ \ (« {3D} » devient « DanCI — 3D »).
+- Une vue que Revit refuse de copier ne fait plus annuler toute la mise en feuille : elle est signalée dans le compte rendu et les autres sont posées.
+
 ### Nouveautés 0.250.0 — Toutes les vues du modèle en feuille, types mélangés
 
 - **« Toutes les vues du modèle (rien n'est laissé) »** (cochée par défaut) : plans d'étage, plans de plafond, de structure et de surfaces, coupes, élévations, vues de détail, vues de dessin et **toutes les vues 3D** de l'utilisateur. Chacune est copiée « DanCI — … » et posée sur une feuille ; les vues d'origine ne sont pas modifiées.

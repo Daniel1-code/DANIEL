@@ -151,8 +151,8 @@ namespace DanCI.BOQ.Addin.Analysis
         private static ViewSheet NewSheet(Document doc, string number, string name)
         {
             ViewSheet sheet = ViewSheet.Create(doc, ElementId.InvalidElementId);
-            sheet.SheetNumber = number;
-            sheet.Name = name;
+            sheet.SheetNumber = SheetPlanner.SafeName(number);
+            sheet.Name = SheetPlanner.SafeName(name);
             return sheet;
         }
 
@@ -562,7 +562,8 @@ namespace DanCI.BOQ.Addin.Analysis
                 {
                     // 0.250.0 : une vue deja posee sur une feuille de l'utilisateur est deja « en feuille » : pas recopiee.
                     if (skipPlaced && onSheet.Contains(src.Id)) { alreadyPlaced++; continue; }
-                    string name = Prefix + src.Name;
+                    // 0.250.1 : « {3D} » et autres noms avec des caracteres interdits par Revit ({ } [ ] : ; | < > ? ` ~ \).
+                    string name = SheetPlanner.SafeName(Prefix + src.Name);
                     View existing = all.FirstOrDefault(v => v.Name == name && v.ViewType == src.ViewType);
                     if (existing != null && onSheet.Contains(existing.Id)) { outcome.Problems.Add("« " + src.Name + " » est déjà sur une feuille DanCI (copie « " + name + " »)."); continue; }
                     View copy = existing;
@@ -570,9 +571,19 @@ namespace DanCI.BOQ.Addin.Analysis
                     {
                         ViewDuplicateOption how = src.CanViewBeDuplicated(ViewDuplicateOption.WithDetailing) ? ViewDuplicateOption.WithDetailing : ViewDuplicateOption.Duplicate;
                         if (!src.CanViewBeDuplicated(how)) { outcome.Problems.Add("« " + src.Name + " » ne peut pas être copiée."); continue; }
-                        copy = doc.GetElement(src.Duplicate(how)) as View;
-                        if (copy == null) continue;
-                        copy.Name = Unique(name, names);
+                        try
+                        {
+                            copy = doc.GetElement(src.Duplicate(how)) as View;
+                            if (copy == null) continue;
+                            copy.Name = Unique(name, names);
+                        }
+                        catch (Exception ex) when (ex is Autodesk.Revit.Exceptions.ApplicationException || ex is System.ArgumentException || ex is System.InvalidOperationException)
+                        {
+                            // Une vue qui refuse d'etre copiee ne fait plus annuler toute la mise en feuille.
+                            if (copy != null && copy.IsValidObject) { try { doc.Delete(copy.Id); } catch (Exception) { } }
+                            outcome.Problems.Add("« " + src.Name + " » non copiée (" + ex.Message + ").");
+                            continue;
+                        }
                     }
                     // Copie DanCI (nouvelle ou deja la) : cadree sur le batiment, annotations rognees autour.
                     if (crop)
@@ -645,6 +656,7 @@ namespace DanCI.BOQ.Addin.Analysis
 
         private static string Unique(string name, HashSet<string> names)
         {
+            name = SheetPlanner.SafeName(name);
             string n = name;
             for (int i = 2; names.Contains(n); i++) n = name + " (" + i + ")";
             names.Add(n);

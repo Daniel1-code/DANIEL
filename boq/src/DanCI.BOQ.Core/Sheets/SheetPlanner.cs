@@ -358,6 +358,23 @@ namespace DanCI.BOQ.Core.Sheets
             return best;
         }
 
+        /// <summary>
+        /// 0.250.1 : nom accepte par Revit (vues, feuilles) : sans { } [ ] : ; | &lt; &gt; ? ` ~ \ ni retour a la ligne.
+        /// « {3D} » devient « 3D ». Jamais vide.
+        /// </summary>
+        public static string SafeName(string name)
+        {
+            const string bad = "{}[]:;|<>?`~\\";
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in name ?? string.Empty)
+            {
+                if (bad.IndexOf(c) >= 0) continue;
+                sb.Append(char.IsControl(c) ? ' ' : c);
+            }
+            string r = System.Text.RegularExpressions.Regex.Replace(sb.ToString(), @"\s+", " ").Trim();
+            return r.Length == 0 ? "Vue" : r;
+        }
+
         /// <summary>Premier numero libre « prefixe + 01, 02… » ; le numero rendu est ajoute aux numeros pris.</summary>
         public static string NextNumber(string prefix, HashSet<string> taken)
         {
