@@ -82,6 +82,10 @@ EVAC_MODES = [u"Gouttières pendantes", u"Chéneaux"]
 CHEN_PREF = ["CHENEAU", "CHÉNEAU", "BOX", "CAISSON", "RECTANG", "CARR"]
 LANT_PREF = ["LANTERN", "SKYLIGHT", "TOIT", "DOME", "DÔME", "EXUTOIRE", "LUCARNE", "VELUX", "ROOF"]
 NO_LANT = u"(aucune famille de lanterneau trouvée)"
+ACRO_MODES = [u"Sur les long-pans", u"Sur les 4 côtés (toiture masquée)"]
+COUV_PREF = ["COUVERTINE", "COPING", "CHAPERON", "ACROT", "CAP"]
+NO_COUV = u"(aucun type de relief de mur dans le projet)"
+NO_PROF = u"(profil du type de relief)"
 STRUCT_FIELDS = [
     ('panneaux',   u"Panneaux par ferme",           8.0),
 ]
@@ -162,6 +166,14 @@ PLAYER_INPUTS = [
     ('desc_d',           u"Diamètre des descentes (mm)",            100.0, 40.0, 300.0, 5.0),
     ('origine_x',        u"Origine X (m)",                          0.0, -200.0, 200.0, 0.5),
     ('origine_y',        u"Origine Y (m)",                          0.0, -200.0, 200.0, 0.5),
+    ('avec_acro',        u"Acrotères",                              False, None, None, None),
+    ('acro_tour',        u"Acrotères : 0 long-pans, 1 les 4 côtés (toiture masquée)", 0, 0, 1, 1),
+    ('acro_h',           u"Acrotères : hauteur au-dessus de la couverture (m)", 0.6, 0.2, 2.0, 0.05),
+    ('acro_gap',         u"Acrotères : largeur réservée au chéneau (m)", 0.3, 0.0, 1.0, 0.05),
+    ('avec_couv',        u"Couvertines",                            True, None, None, None),
+    ('txt_couvertine',   u"Couvertines : nom du type de relief de mur (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
+    ('sel_couv',         u"Couvertines : profil chargé (famille de profil)", None, None, None, 'sel:FamilyTypes'),
+    ('rfa_couv',         u"Couvertines : charger un profil (.rfa)", "", None, None, 'file'),
     ('avec_lant',        u"Lanterneaux",                            True, None, None, None),
     ('sel_lant',         u"Lanterneaux : type chargé (fenêtre de toit)", None, None, None, 'sel:FamilyTypes'),
     ('rfa_lant',         u"Lanterneaux : charger une famille (.rfa)", "", None, None, 'file'),
@@ -179,7 +191,7 @@ PLAYER_INPUTS = [
     ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
 ]
 PLAYER_INT_KEYS = ('treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes', 'bard_mode', 'roof_mode',
-                   'porte_style', 'evac_mode', 'lant_rangs', 'lant_pas')
+                   'porte_style', 'evac_mode', 'lant_rangs', 'lant_pas', 'acro_tour')
 
 FOOT_PREF = ["RECTANG", "SEMELLE", "FOOTING", "ISOL", "FONDATION"]
 PIER_KW = ("BETON", "BÉTON", "CONCRETE")
@@ -299,6 +311,35 @@ def collect_door_symbols():
         return (0 if any(k in n for k in DOOR_PREF) else 1, n)
     res.sort(key=rank)
     return res
+
+
+def collect_sweep_types():
+    """Types de relief de mur (Murs > Relief) : support des couvertines."""
+    res = list(DB.FilteredElementCollector(doc)
+               .OfCategory(DB.BuiltInCategory.OST_Cornices)
+               .WhereElementIsElementType().ToElements())
+    res.sort(key=lambda t: (0 if any(k in elem_name(t).upper() for k in COUV_PREF) else 1, elem_name(t)))
+    return res
+
+
+def collect_profile_symbols():
+    """Familles de profil (couvertine / chaperon en tête)."""
+    res = list(DB.FilteredElementCollector(doc)
+               .OfCategory(DB.BuiltInCategory.OST_ProfileFamilies)
+               .OfClass(DB.FamilySymbol).ToElements())
+    res.sort(key=lambda sy: (0 if any(k in symbol_label(sy).upper() for k in COUV_PREF) else 1,
+                             symbol_label(sy)))
+    return res
+
+
+def roof_thickness(rt, default):
+    try:
+        cs = rt.GetCompoundStructure()
+        if cs is not None and cs.GetWidth() > 1e-6:
+            return cs.GetWidth()
+    except Exception:
+        pass
+    return default
 
 
 def collect_skylight_symbols():
@@ -568,6 +609,9 @@ def library_rfa():
     col_kw = ("poteaux porteurs", "structural columns", "poteaux")
     frm_kw = ("ossature", "structural framing", "charpente")
     fnd_kw = ("fondation", "structural foundation", "foundation")
+    prof_kw = ("profils", "profiles")
+    prof_name_kw = ("couvertine", "coping", "chaperon", "acrot")
+    profs = []
     win_kw = ("fenêtres", "fenetres", "windows")
     win_name_kw = ("toit", "skylight", "lanterneau", "dome", "dôme", "exutoire", "lucarne", "velux", "roof")
     wins = []
@@ -589,7 +633,9 @@ def library_rfa():
                 if full in seen:
                     continue
                 seen.add(full)
-                if any(k in low for k in win_kw):
+                if any(k in low for k in prof_kw) and any(k in f.lower() for k in prof_name_kw):
+                    profs.append(full)
+                elif any(k in low for k in win_kw):
                     if any(k in f.lower() for k in win_name_kw):
                         wins.append(full)
                 elif any(k in low for k in door_kw):
@@ -605,6 +651,7 @@ def library_rfa():
     library_rfa.foundations = sorted(fnds, key=key)[:80]
     library_rfa.doors = sorted(drs, key=key)[:80]
     library_rfa.skylights = sorted(wins, key=key)[:80]
+    library_rfa.profiles = sorted(profs, key=key)[:80]
     return sorted(cols, key=key)[:80], sorted(frms, key=key)[:80]
 
 
@@ -1178,6 +1225,8 @@ def validate(v):
             err.append(u"Fondations : épaisseur entre 0,10 m et 3 m.")
         if not (0.0 <= v.get('fond_p', 0.3) <= 3.0):
             err.append(u"Fondations : profondeur d'arase entre 0 et 3 m.")
+    if v.get('avec_acro') and not (0.1 <= v.get('acro_h', 0.6) <= 3.0):
+        err.append(u"Acrotères : hauteur entre 0,10 et 3 m.")
     if v.get('avec_lant'):
         if not (0.3 <= v.get('lant_l', 1.2) <= 6.0) or not (0.3 <= v.get('lant_h', 2.4) <= 10.0):
             err.append(u"Lanterneaux : dimensions entre 0,30 m et 6 m (largeur) / 10 m (longueur).")
@@ -1216,7 +1265,8 @@ def attach_top(wall, target):
 def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol=None,
                  purlin_symbol=None, brace_symbol=None, bard_type=None,
                  post_symbol=None, girt_symbol=None, foot_symbol=None, pier_symbol=None,
-                 gutter_type=None, pipe_type=None, door_symbol=None, skylight_symbol=None):
+                 gutter_type=None, pipe_type=None, door_symbol=None, skylight_symbol=None,
+                 sweep_type=None, coping_profile=None):
     log = []
     x0, y0 = m2ft(v['origine_x']), m2ft(v['origine_y'])
     L, W = m2ft(v['longueur']), m2ft(v['largeur'])
@@ -1247,6 +1297,15 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     gd = section_height(girt_symbol, m2ft(0.12)) if girt_symbol is not None else 0.0
     cg = ch + (gd if bard_type is not None else 0.0)
     H_gable = Hr + hp
+    # Acrotères : la paroi de tête (bardage ou mur) monte au-dessus de la
+    # couverture ; la couverture s'arrête à l'intérieur (chéneau entre les deux).
+    acro = bool(v.get('avec_acro'))
+    acro_all = acro and int(v.get('acro_tour', 0)) == 1
+    rt_th = roof_thickness(roof_type, m2ft(0.2)) if roof_type is not None else 0.0
+    ah = m2ft(v.get('acro_h', 0.6))
+    H_acro_long = (Hr if acro_all else He) + hp + rt_th + ah
+    H_acro_gable = H_acro_long if acro_all else H_gable
+    parapet_sides = (('nord', 'sud', 'ouest', 'est') if acro_all else ('nord', 'sud')) if acro else ()
     layers = []   # (nom, type, base, haut long-pan, haut pignon, décalage d'axe, couche de tête ?)
     if bard_type is not None:
         soub = m2ft(v.get('soubassement', 0.0))
@@ -1254,12 +1313,19 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             ws = wall_width(wall_type, m2ft(0.2))
             layers.append(('soubassement', wall_type, 0.0, soub, soub, cg + ws / 2.0, False))
         wb = wall_width(bard_type, m2ft(0.08))
-        layers.append(('bardage', bard_type, soub if soub > 1e-3 else 0.0, He, H_gable, cg + wb / 2.0, True))
+        layers.append(('bardage', bard_type, soub if soub > 1e-3 else 0.0,
+                       H_acro_long if acro else He, H_acro_gable, cg + wb / 2.0, True))
         eo = cg + wb          # nu extérieur du bardage
+        ei = cg               # nu intérieur du bardage
     else:
-        layers.append(('murs', wall_type, 0.0, He, H_gable, 0.0, True))
+        layers.append(('murs', wall_type, 0.0, H_acro_long if acro else He, H_acro_gable, 0.0, True))
         eo = 0.0
+        ei = -wall_width(wall_type, m2ft(0.2)) / 2.0
     ovx = ov + eo             # débord mesuré depuis le nu extérieur
+    # débords réels de la couverture : ovy côté égouts, ovg côté pignons
+    gap = m2ft(v.get('acro_gap', 0.3)) if v.get('avec_eaux') else 0.0
+    ovy = (ei - gap) if acro else ovx
+    ovg = (ei - gap) if acro_all else ovx
     # nu extérieur des parois long-pan, mesuré depuis l'axe des poteaux
     face = eo if bard_type is not None else wall_width(wall_type, m2ft(0.2)) / 2.0
 
@@ -1277,7 +1343,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             w = DB.Wall.Create(doc, DB.Line.CreateBound(a, b), wt.Id, level.Id, h - base, base, False, False)
             tag_element(w)
             walls[(name, side)] = (w, base, h, e)
-            if is_top:
+            if is_top and side not in parapet_sides:
                 top_walls.append((side, w, base))
     doc.Regenerate()
 
@@ -1292,6 +1358,9 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             log.append(u"Bardage : {0} (à l'extérieur des poteaux)".format(elem_name(wt)))
         else:
             log.append(u"Murs : 4 x " + elem_name(wt))
+    if acro:
+        log.append(u"Acrotères : {0}, {1:g} m au-dessus de la couverture".format(
+            u"4 côtés" if acro_all else u"long-pans", round(ft2m(ah), 2)))
 
     # ---- Dalle (jusqu'au nu intérieur de l'enveloppe) --------------------
     if floor_type is not None:
@@ -1317,8 +1386,8 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             pass
         slope = (Hr - He) / (W / 2.0)
         prof = DB.CurveArray()
-        a = pt(x0, y0 - ovx, z0 + hp + He - ovx * slope)
-        c = pt(x0, y0 + W + ovx, z0 + hp + He - ovx * slope)
+        a = pt(x0, y0 - ovy, z0 + hp + He - ovy * slope)
+        c = pt(x0, y0 + W + ovy, z0 + hp + He - ovy * slope)
         if has_ridge:
             b = pt(x0, y0 + W / 2.0, z0 + hp + Hr)
             prof.Append(DB.Line.CreateBound(a, b))
@@ -1327,9 +1396,9 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             prof.Append(DB.Line.CreateBound(a, c))
         # Sens d'extrusion selon la normale réelle du plan de référence
         if rp.Normal.X >= 0:
-            s, e = -ovx, L + ovx
+            s, e = -ovg, L + ovg
         else:
-            s, e = -(L + ovx), ovx
+            s, e = -(L + ovg), ovg
         roof = doc.Create.NewExtrusionRoof(prof, rp, level, roof_type, s, e)
         tag_element(roof)
         doc.Regenerate()
@@ -1337,6 +1406,8 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         log.append(u"Couverture : {0} (pente {1:.1f}°)".format(elem_name(roof_type), pente))
 
         failed = [side for side, w, base in top_walls if not attach_top(w, roof)]
+        if not top_walls:
+            failed = []
         if failed:
             log.append(u"ATTENTION : parois non attachées à la couverture : {0}. "
                        u"Sélectionnez-les puis « Attacher haut/base » sur le toit.".format(", ".join(failed)))
@@ -1345,7 +1416,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     else:
         # Sans couverture : pignons arasés à la sablière
         for side, w, base in top_walls:
-            if side in ('ouest', 'est'):
+            if side in ('ouest', 'est') and side not in parapet_sides:
                 p = w.get_Parameter(DB.BuiltInParameter.WALL_USER_HEIGHT_PARAM)
                 if p is not None and not p.IsReadOnly:
                     p.Set(He - base)
@@ -1497,8 +1568,8 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             dy, dz = ny * lift, nz * lift
             if ang == 0.0:
                 dz = hp    # faîtière : sous la ligne de faîtage de la couverture
-            fi = place_member(DB.XYZ(x0 - ovx, y0 + yy + dy, z0 + zz + dz),
-                              DB.XYZ(x0 + L + ovx, y0 + yy + dy, z0 + zz + dz),
+            fi = place_member(DB.XYZ(x0 - ovg, y0 + yy + dy, z0 + zz + dz),
+                              DB.XYZ(x0 + L + ovg, y0 + yy + dy, z0 + zz + dz),
                               purlin_symbol, level, False)
             if fi is None:
                 fails += 1
@@ -1687,6 +1758,58 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             if fails_f:
                 log.append(u"ATTENTION : {0} semelles non créées".format(fails_f))
 
+    # ---- Couvertines : relief de mur Revit en tête des acrotères ----------
+    if acro and v.get('avec_couv'):
+        if sweep_type is None:
+            log.append(u"Couvertines non créées : aucun type de relief de mur dans le projet "
+                       u"(Architecture → Mur → Relief : créer un type, ou Transférer les normes du projet).")
+        else:
+            ctype = sweep_type
+            try:
+                nm = u"Hangar - couvertine"
+                same = [t for t in collect_sweep_types() if elem_name(t) == nm]
+                ctype = same[0] if same else sweep_type.Duplicate(nm)
+                mat_c = get_material(u"Hangar - couvertine", v.get('couleur_eaux', DEF_COL_EAUX))
+                for pn in ("Material", "Matériau"):
+                    pm = ctype.LookupParameter(pn)
+                    if pm is not None and not pm.IsReadOnly:
+                        pm.Set(mat_c.Id)
+                        break
+                if coping_profile is not None:
+                    pp = ctype.get_Parameter(DB.BuiltInParameter.PROFILE_PARAM) if hasattr(
+                        DB.BuiltInParameter, 'PROFILE_PARAM') else None
+                    if pp is None:
+                        pp = ctype.LookupParameter("Profile") or ctype.LookupParameter("Profil")
+                    if pp is not None and not pp.IsReadOnly:
+                        pp.Set(coping_profile.Id)
+            except Exception:
+                ctype = sweep_type
+            doc.Regenerate()
+            nb_c, fails_c = 0, 0
+            top_name = [ly[0] for ly in layers if ly[6]][0]
+            for side in parapet_sides:
+                wpar = walls.get((top_name, side))
+                if wpar is None:
+                    continue
+                try:
+                    info = DB.WallSweepInfo(DB.WallSweepType.Sweep, False)
+                    if coping_profile is not None:
+                        info.ProfileId = coping_profile.Id
+                    info.DistanceMeasuredFrom = DB.WallSweepDistanceMeasuredFrom.Top
+                    info.Distance = 0.0
+                    info.WallSide = DB.WallSide.Exterior
+                    info.WallOffset = 0.0
+                    sw = DB.WallSweep.Create(wpar[0], ctype.Id, info)
+                    tag_element(sw)
+                    nb_c += 1
+                except Exception as ex:
+                    fails_c += 1
+                    if fails_c == 1:
+                        log.append(u"Couvertine non créée ({0}) : {1}".format(side, ex))
+            log.append(u"Couvertines : {0} (type {1}{2})".format(
+                nb_c, elem_name(ctype),
+                u", profil " + symbol_label(coping_profile) if coping_profile is not None else u""))
+
     # ---- Lanterneaux (fenêtres de toit hébergées par la couverture) -----
     if v.get('avec_lant'):
         if roof is None:
@@ -1802,7 +1925,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             mat = get_material(u"Hangar - zinc", v.get('couleur_eaux', DEF_COL_EAUX))
             r = m2ft(v.get('desc_d', 100) / 2000.0)
             slope = (Hr - He) / (W / 2.0)
-            z_edge = z0 + hp + He - ovx * slope        # arête d'égout de la couverture
+            z_edge = z0 + hp + He - ovy * slope        # arête d'égout de la couverture
             downs = downpipe_positions(xs, v.get('descentes', 2), m2ft(0.4))
             nb_g, nb_d = 0, 0
             gut_type, edges = None, {}
@@ -1826,13 +1949,13 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                 except Exception:
                     gut_type = gutter_type
                 doc.Regenerate()
-                edges = roof_eave_refs(roof, y0 - ovx, y0 + W + ovx)
+                edges = roof_eave_refs(roof, y0 - ovy, y0 + W + ovy)
             if pipe_type is None:
                 log.append(u"Descentes non créées : aucun type de canalisation dans le projet "
                            u"(Gérer → Transférer les normes du projet depuis un gabarit plomberie : "
                            u"types de canalisation et types de réseau de canalisation).")
-            for side, sgn, yedge, yface in ((u"sud", -1.0, y0 - ovx, y0 - face),
-                                            (u"nord", 1.0, y0 + W + ovx, y0 + W + face)):
+            for side, sgn, yedge, yface in ((u"sud", -1.0, y0 - ovy, y0 - face),
+                                            (u"nord", 1.0, y0 + W + ovy, y0 + W + face)):
                 # position du fond de gouttière (lue sur la gouttière posée)
                 g_bot, g_mid = z_edge - m2ft(0.12), yedge + sgn * m2ft(0.06)
                 if gut_type is not None:
@@ -2302,6 +2425,47 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         cb_evac.Enabled = on
         cb_chen.Enabled = on
 
+    # Acrotères et couvertines
+    section(u"Acrotères et couvertines")
+    ck_acro = WF.CheckBox()
+    ck_acro.Text = u"Créer des acrotères"
+    ck_acro.Location = SD.Point(X0, cur['y'] + 2)
+    ck_acro.Size = SD.Size(CW, 24)
+    ck_acro.Font = SD.Font("Segoe UI", 10.0)
+    ck_acro.ForeColor = TXT
+    ck_acro.Checked = bool(saved.get('avec_acro', False))
+    cfg.Controls.Add(ck_acro)
+    cur['y'] += 32
+    cb_acro = left_combo(ACRO_MODES, int(saved.get('acro_tour', 0)))
+    add_slider('acro_h', u"Hauteur au-dessus de la couverture", u"m", 0.6, 0.2, 2.0, 0.05)
+    add_slider('acro_gap', u"Largeur réservée au chéneau", u"m", 0.3, 0.0, 1.0, 0.05)
+    ck_couv = WF.CheckBox()
+    ck_couv.Text = u"Couvertines en tête d'acrotère"
+    ck_couv.Location = SD.Point(X0, cur['y'] + 2)
+    ck_couv.Size = SD.Size(CW, 24)
+    ck_couv.Font = SD.Font("Segoe UI", 10.0)
+    ck_couv.ForeColor = TXT
+    ck_couv.Checked = bool(saved.get('avec_couv', True))
+    cfg.Controls.Add(ck_couv)
+    cur['y'] += 32
+    couv_entries = [('type', t, elem_name(t)) for t in extra.get('sweep_types', [])] or [('none', None, NO_COUV)]
+    cb_couv = left_family_combo(u"Couvertine (type de relief de mur)", couv_entries,
+                                saved.get('type_couvertine'), COUV_PREF, False)
+    prof_entries = [('none', None, NO_PROF)] + family_entries(extra.get('profile_symbols', []),
+                                                              extra.get('lib_profiles', []), NO_PROF)
+    prof_entries = [e for i, e in enumerate(prof_entries) if e[0] != 'none' or i == 0]
+    cb_prof = left_family_combo(u"Profil de couvertine (famille de profil)", prof_entries,
+                                saved.get('profil_couvertine'), COUV_PREF)
+
+    def on_acro(sender=None, args=None):
+        on = bool(ck_acro.Checked)
+        for k in ('acro_h', 'acro_gap'):
+            boxes[k].Enabled = on
+        cb_acro.Enabled = on
+        ck_couv.Enabled = on
+        cb_couv.Enabled = on and bool(ck_couv.Checked)
+        cb_prof.Enabled = on and bool(ck_couv.Checked)
+
     # Lanterneaux
     section(u"Lanterneaux (toiture)")
     ck_lant = WF.CheckBox()
@@ -2566,6 +2730,9 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['avec_eaux'] = bool(ck_eaux.Checked)
         v['avec_fondations'] = bool(ck_fond.Checked)
         v['avec_lant'] = bool(ck_lant.Checked)
+        v['avec_acro'] = bool(ck_acro.Checked)
+        v['acro_tour'] = int(cb_acro.SelectedIndex)
+        v['avec_couv'] = bool(ck_couv.Checked)
         v['evac_mode'] = int(cb_evac.SelectedIndex)
         v['avec_cv'] = cb_brc.SelectedIndex > 0
         v['cv_travees'] = int(cb_bays.SelectedIndex)
@@ -2721,6 +2888,16 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
                     p1, p2 = S(lay, v, yy, 0.0), S(lay, v, yy, sb)
                     g.DrawLine(pen_soub, P(p1.X + dxp, p1.Y), P(p2.X + dxp, p2.Y))
         slope = (Hr - He) / (W / 2.0)
+        if v.get('avec_acro'):
+            # acrotères : parois prolongées, couverture arrêtée à l'intérieur
+            ov = -(v.get('acro_gap', 0.3) if v.get('avec_eaux') else 0.0)
+            za = (Hr if int(v.get('acro_tour', 0)) == 1 else He) + 0.2 + v.get('acro_h', 0.6)
+            pen_acro = SD.Pen(SD.Color.FromArgb(200, 200, 205), 4.0)
+            for yy in (0.0, W):
+                p1, p2 = S(lay, v, yy, He), S(lay, v, yy, za)
+                g.DrawLine(pen_acro, p1, p2)
+                if v.get('avec_couv'):
+                    g.DrawLine(pen_frame, P(p2.X - 6, p2.Y), P(p2.X + 6, p2.Y))
         polyline(g, pen_roof, [S(lay, v, -ov, He - ov * slope), S(lay, v, W / 2.0, Hr),
                                S(lay, v, W + ov, He - ov * slope)])
         if v.get('avec_eaux') and v.get('avec_toiture'):
@@ -2945,6 +3122,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         state['foot_entry'] = foot_entries[cb_foot.SelectedIndex]
         state['door_entry'] = door_entries[cb_dfam.SelectedIndex]
         state['lant_entry'] = lant_entries[cb_lant.SelectedIndex]
+        state['sweep_type'] = couv_entries[cb_couv.SelectedIndex][1]
+        state['prof_entry'] = prof_entries[cb_prof.SelectedIndex]
+        v['type_couvertine'] = str(cb_couv.SelectedItem)
+        v['profil_couvertine'] = str(cb_prof.SelectedItem)
         state['cheneau_type'] = chen_entries[cb_chen.SelectedIndex][1]
         v['type_lanterneau'] = str(cb_lant.SelectedItem)
         v['type_cheneau'] = str(cb_chen.SelectedItem)
@@ -2985,6 +3166,11 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     ck_lant.CheckedChanged += h_refresh
     ck_lant.CheckedChanged += safe(on_lant)
     on_lant()
+    for c in (ck_acro, ck_couv):
+        c.CheckedChanged += h_refresh
+        c.CheckedChanged += safe(on_acro)
+    cb_acro.SelectedIndexChanged += h_refresh
+    on_acro()
     cb_evac.SelectedIndexChanged += h_refresh
     cb_col.SelectedIndexChanged += h_refresh
     cb_trs.SelectedIndexChanged += h_refresh
@@ -3335,6 +3521,21 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
             and le[2] != saved.get('type_lanterneau') and not is_skylight(le[2]):
         le = ('none', None, NO_LANT)
     st['lant_entry'] = le
+    # Profil de couvertine : .rfa, profil choisi, sinon profil du type de relief
+    sel_p = pick.get('sel_couv')
+    try:
+        if sel_p is not None and sel_p.Category.Id.IntegerValue != int(DB.BuiltInCategory.OST_ProfileFamilies):
+            sel_p = None
+    except Exception:
+        sel_p = None
+    if pick.get('rfa_couv'):
+        st['prof_entry'] = ('file', pick.get('rfa_couv'), LIB_TAG + os.path.basename(pick.get('rfa_couv')))
+    elif sel_p is not None:
+        st['prof_entry'] = ('sym', sel_p, symbol_label(sel_p))
+    else:
+        sp = [p_ for p_ in extra.get('profile_symbols', []) if symbol_label(p_) == saved.get('profil_couvertine')]
+        st['prof_entry'] = ('sym', sp[0], symbol_label(sp[0])) if sp else ('none', None, NO_PROF)
+    v['profil_couvertine'] = st['prof_entry'][2]
     v['type_lanterneau'] = le[2] if le[0] != 'none' else NO_LANT
     v['type_porte'] = de[2] if de[0] != 'none' else NO_DOOR
     v['type_semelle'] = fe[2] if fe[0] != 'none' else NO_FOOT
@@ -3344,17 +3545,19 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
                        key=lambda t: 0 if any(k in elem_name(t).upper() for k in CHEN_PREF) else 1)
     for key, lst, skey, tkey in (('gutter_type', extra.get('gutter_types', []), 'type_gouttiere', 'txt_gouttiere'),
                                  ('cheneau_type', chen_list, 'type_cheneau', 'txt_cheneau'),
+                                 ('sweep_type', extra.get('sweep_types', []), 'type_couvertine', 'txt_couvertine'),
                                  ('pipe_type', extra.get('pipe_types', []), 'type_descente', 'txt_descente')):
         chosen = find_type_by_name(lst, pick.get(tkey))
         if chosen is None and pick.get(tkey):
             bad_types.append(u"« {0} » ({1})".format(pick.get(tkey),
-                             {'gutter_type': u"gouttière", 'cheneau_type': u"chéneau"}.get(key, u"canalisation")))
+                             {'gutter_type': u"gouttière", 'cheneau_type': u"chéneau",
+                              'sweep_type': u"relief de mur"}.get(key, u"canalisation")))
         if chosen is None:
             chosen = find_type_by_name(lst, saved.get(skey), exact=True)
         if chosen is None and lst:
             chosen = lst[0]
         st[key] = chosen
-        v[skey] = elem_name(chosen) if chosen is not None else (NO_PIPE if key == 'pipe_type' else NO_GUT)
+        v[skey] = elem_name(chosen) if chosen is not None else ({'pipe_type': NO_PIPE, 'sweep_type': NO_COUV}.get(key, NO_GUT))
     v['avec_poteaux'] = st['col_entry'][0] != 'none'
     v['avec_fermes'] = st['trs_entry'][0] != 'none'
     v['avec_pannes'] = st['pur_entry'][0] != 'none'
@@ -3405,12 +3608,15 @@ def main():
         lib_foots = list(getattr(library_rfa, 'foundations', []))
         lib_doors = list(getattr(library_rfa, 'doors', []))
         lib_skys = list(getattr(library_rfa, 'skylights', []))
+        lib_profs = list(getattr(library_rfa, 'profiles', []))
     except Exception:
-        lib_cols, lib_frms, lib_foots, lib_doors, lib_skys = [], [], [], [], []
+        lib_cols, lib_frms, lib_foots, lib_doors, lib_skys, lib_profs = [], [], [], [], [], []
     extra = {'foot_symbols': collect_foundation_symbols(), 'lib_foots': lib_foots,
              'gutter_types': collect_gutter_types(), 'pipe_types': collect_pipe_types(),
              'door_symbols': collect_door_symbols(), 'lib_doors': lib_doors,
-             'skylight_symbols': collect_skylight_symbols(), 'lib_skylights': lib_skys}
+             'skylight_symbols': collect_skylight_symbols(), 'lib_skylights': lib_skys,
+             'sweep_types': collect_sweep_types(), 'profile_symbols': collect_profile_symbols(),
+             'lib_profiles': lib_profs}
 
     saved = load_settings()
     existing = len(find_existing_ids())
@@ -3461,6 +3667,12 @@ def main():
             load_log.append(u"ATTENTION : famille de lanterneau non chargée ({0})".format(lent[2]))
         else:
             v['type_lanterneau'] = symbol_label(skylight_symbol)
+    coping_profile = None
+    pent = st.get('prof_entry')
+    if v.get('avec_acro') and v.get('avec_couv') and pent is not None and pent[0] in ('sym', 'file'):
+        coping_profile = resolve_entry(pent, COUV_PREF)
+        if coping_profile is None:
+            load_log.append(u"ATTENTION : profil de couvertine non chargé ({0})".format(pent[2]))
     g_type = st.get('gutter_type')
     if int(v.get('evac_mode', 0)) == 1:
         g_type = st.get('cheneau_type') or g_type
@@ -3516,7 +3728,8 @@ def main():
         log = load_log + build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol,
                                        purlin_symbol, brace_symbol, bard_type,
                                        post_symbol, girt_symbol, foot_symbol, pier_symbol,
-                                       g_type, st.get('pipe_type'), door_symbol, skylight_symbol)
+                                       g_type, st.get('pipe_type'), door_symbol, skylight_symbol,
+                                       st.get('sweep_type'), coping_profile)
         sub.Commit()
     except Exception:
         sub.RollBack()

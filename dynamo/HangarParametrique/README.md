@@ -63,6 +63,28 @@ Les poteaux et les fermes apparaissent dans l'aperçu.
 - **Simplification** : les gouttières sont horizontales, sans pente d'écoulement.
 - **Condition** : il faut une couverture.
 
+### Acrotères et couvertines
+
+**Acrotères** — section « Acrotères et couvertines ». La paroi de tête (bardage,
+ou mur sans bardage) est un **mur Revit** prolongé au-dessus de la couverture :
+- *Sur les long-pans* : les deux long-pans montent à hauteur sablière + épaisseur
+  de couverture + hauteur d'acrotère ; les pignons restent découpés à la pente.
+- *Sur les 4 côtés (toiture masquée)* : les quatre parois montent au-dessus du
+  faîtage, la toiture est cachée (aspect « caisson »).
+
+La couverture s'arrête alors **à l'intérieur** des acrotères, en laissant la
+*largeur réservée au chéneau* : les gouttières / chéneaux se posent dans cet
+espace, derrière l'acrotère (les descentes traversent l'acrotère).
+
+**Couvertines** — posées en tête des acrotères avec un **relief de mur Revit**
+(Architecture → Mur → Relief). Le type choisi est dupliqué en « Hangar -
+couvertine » (matériau à la couleur des eaux pluviales). Le profil est celui du
+type, ou une **famille de profil** choisie (chargée, bibliothèque Revit dossier
+Profils, ou « Parcourir… ») : les noms contenant COUVERTINE, COPING, CHAPERON…
+sont proposés en premier. S'il n'existe aucun type de relief de mur dans le
+projet, le journal l'indique (en créer un via Mur → Relief ou Transférer les
+normes du projet).
+
 ### Chéneaux et lanterneaux (toiture)
 
 **Chéneaux** — dans « Gouttières et descentes », la liste *Évacuation en rive*
@@ -192,6 +214,11 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
 Les **types de gouttière et de canalisation** se choisissent en tapant leur nom, ou une partie du nom (par exemple « moulure », « PVC »). Laissé vide, le champ reprend le choix de la fenêtre, sinon le premier type du projet. Un nom introuvable bloque le lancement, et le compte rendu liste alors les types disponibles.
 
 Une famille chargée depuis le Player apparaît ensuite dans la liste « type chargé » aux lancements suivants.
+
+Player — acrotères : *Acrotères* (oui/non), *0 long-pans / 1 les 4 côtés*,
+hauteur, largeur réservée au chéneau ; *Couvertines* (oui/non), nom du type de
+relief de mur, *profil chargé* (choisir un type de la catégorie Profils) ou
+*charger un profil (.rfa)*.
 
 Player — chéneaux et lanterneaux : curseur *Évacuation en rive* (0 = gouttières,
 1 = chéneaux) et champ *Chéneaux : nom du type* ; *Lanterneaux* (oui/non), liste
