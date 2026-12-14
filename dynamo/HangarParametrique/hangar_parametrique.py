@@ -86,6 +86,10 @@ ACRO_MODES = [u"Sur les long-pans", u"Sur les 4 côtés (toiture masquée)"]
 COUV_PREF = ["COUVERTINE", "COPING", "CHAPERON", "ACROT", "CAP"]
 NO_COUV = u"(aucun type de relief de mur dans le projet)"
 NO_PROF = u"(profil du type de relief)"
+AUV_MODES = [u"Long-pan sud", u"Long-pan nord", u"Les deux long-pans", u"Pignons (au-dessus des portes)"]
+BAND_MODES = [u"Rives (pignons)", u"Rives et égouts"]
+BAND_PREF = ["BANDEAU", "RIVE", "FASCIA", "BARGE"]
+NO_BAND = u"(aucun type de bordure de toit dans le projet)"
 STRUCT_FIELDS = [
     ('panneaux',   u"Panneaux par ferme",           8.0),
 ]
@@ -174,6 +178,15 @@ PLAYER_INPUTS = [
     ('txt_couvertine',   u"Couvertines : nom du type de relief de mur (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
     ('sel_couv',         u"Couvertines : profil chargé (famille de profil)", None, None, None, 'sel:FamilyTypes'),
     ('rfa_couv',         u"Couvertines : charger un profil (.rfa)", "", None, None, 'file'),
+    ('avec_auvent',      u"Auvents",                                False, None, None, None),
+    ('auv_cote',         u"Auvents : 0 sud, 1 nord, 2 les deux long-pans, 3 pignons", 0, 0, 3, 1),
+    ('auv_h',            u"Auvents : hauteur sous auvent, côté mur (m)", 4.0, 2.2, 12.0, 0.1),
+    ('auv_p',            u"Auvents : avancée (m)",                  2.0, 0.5, 6.0, 0.1),
+    ('auv_pente',        u"Auvents : pente (°)",                    8, 0, 30, 1),
+    ('auv_l',            u"Auvents : longueur (m, 0 = toute la façade)", 0.0, 0.0, 120.0, 0.5),
+    ('avec_bandeau',     u"Bandeaux de rive",                       False, None, None, None),
+    ('band_mode',        u"Bandeaux : 0 rives des pignons, 1 rives et égouts", 0, 0, 1, 1),
+    ('txt_bandeau',      u"Bandeaux : nom du type de bordure de toit (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
     ('avec_lant',        u"Lanterneaux",                            True, None, None, None),
     ('sel_lant',         u"Lanterneaux : type chargé (fenêtre de toit)", None, None, None, 'sel:FamilyTypes'),
     ('rfa_lant',         u"Lanterneaux : charger une famille (.rfa)", "", None, None, 'file'),
@@ -191,7 +204,8 @@ PLAYER_INPUTS = [
     ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
 ]
 PLAYER_INT_KEYS = ('treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes', 'bard_mode', 'roof_mode',
-                   'porte_style', 'evac_mode', 'lant_rangs', 'lant_pas', 'acro_tour')
+                   'porte_style', 'evac_mode', 'lant_rangs', 'lant_pas', 'acro_tour',
+                   'auv_cote', 'band_mode')
 
 FOOT_PREF = ["RECTANG", "SEMELLE", "FOOTING", "ISOL", "FONDATION"]
 PIER_KW = ("BETON", "BÉTON", "CONCRETE")
@@ -358,6 +372,49 @@ def collect_skylight_symbols():
 def is_skylight(label):
     t = (u"%s" % label).upper()
     return any(k in t for k in LANT_PREF)
+
+
+def collect_fascia_types():
+    try:
+        from Autodesk.Revit.DB.Architecture import FasciaType
+        res = list(DB.FilteredElementCollector(doc).OfClass(FasciaType).ToElements())
+    except Exception:
+        res = []
+    res.sort(key=lambda t: (0 if any(k in elem_name(t).upper() for k in BAND_PREF) else 1, elem_name(t)))
+    return res
+
+
+def roof_rake_refs(roof, x_list, yc, tol=0.05):
+    """Arêtes supérieures de rive (dans les plans x = cste, en pente) de la
+    toiture : {x: [réf. versant sud, réf. versant nord]}."""
+    opt = DB.Options()
+    opt.ComputeReferences = True
+    best = {}
+    for obj in roof.get_Geometry(opt):
+        try:
+            edges = obj.Edges
+        except Exception:
+            edges = None
+        if edges is None:
+            continue
+        for e in edges:
+            try:
+                c = e.AsCurve()
+                p, q = c.GetEndPoint(0), c.GetEndPoint(1)
+            except Exception:
+                continue
+            if abs(p.X - q.X) > tol or abs(p.Y - q.Y) < tol or e.Reference is None:
+                continue
+            for xv in x_list:
+                if abs(p.X - xv) < tol:
+                    k = (xv, (p.Y + q.Y) / 2.0 > yc)
+                    zm = (p.Z + q.Z) / 2.0
+                    if k not in best or zm > best[k][0]:
+                        best[k] = (zm, e.Reference)
+    out = {}
+    for (xv, north), (zm, rf) in best.items():
+        out.setdefault(xv, []).append((north, rf))
+    return dict((xv, [rf for _n, rf in sorted(lst, key=lambda t: t[0])]) for xv, lst in out.items())
 
 
 def collect_gutter_types():
@@ -541,7 +598,7 @@ def find_existing_ids():
                 pass
     for rp in DB.FilteredElementCollector(doc).OfClass(DB.ReferencePlane).ToElements():
         try:
-            if rp.Name == RP_NAME:
+            if rp.Name.startswith(RP_NAME):
                 ids.append(rp.Id)
         except Exception:
             pass
@@ -1225,6 +1282,12 @@ def validate(v):
             err.append(u"Fondations : épaisseur entre 0,10 m et 3 m.")
         if not (0.0 <= v.get('fond_p', 0.3) <= 3.0):
             err.append(u"Fondations : profondeur d'arase entre 0 et 3 m.")
+    if v.get('avec_auvent'):
+        if int(v.get('auv_cote', 0)) < 3 and v.get('auv_h', 4.0) > v['h_sabliere'] - 0.3:
+            err.append(u"Auvent : la hauteur doit rester sous la sablière (- 0,30 m).")
+        if int(v.get('auv_cote', 0)) == 3 and v.get('door_mode', 0) != 0 \
+                and v.get('auv_h', 4.0) < v.get('porte_h', 4.0) + 0.2:
+            err.append(u"Auvent de pignon : plus haut que les portes (+ 0,20 m).")
     if v.get('avec_acro') and not (0.1 <= v.get('acro_h', 0.6) <= 3.0):
         err.append(u"Acrotères : hauteur entre 0,10 et 3 m.")
     if v.get('avec_lant'):
@@ -1266,7 +1329,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                  purlin_symbol=None, brace_symbol=None, bard_type=None,
                  post_symbol=None, girt_symbol=None, foot_symbol=None, pier_symbol=None,
                  gutter_type=None, pipe_type=None, door_symbol=None, skylight_symbol=None,
-                 sweep_type=None, coping_profile=None):
+                 sweep_type=None, coping_profile=None, fascia_type=None):
     log = []
     x0, y0 = m2ft(v['origine_x']), m2ft(v['origine_y'])
     L, W = m2ft(v['longueur']), m2ft(v['largeur'])
@@ -1809,6 +1872,158 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             log.append(u"Couvertines : {0} (type {1}{2})".format(
                 nb_c, elem_name(ctype),
                 u", profil " + symbol_label(coping_profile) if coping_profile is not None else u""))
+
+    # ---- Auvents : toits Revit (type de la couverture) + consoles ---------
+    if v.get('avec_auvent'):
+        if roof_type is None:
+            log.append(u"Auvents non créés : il faut un type de toit (couverture)")
+        else:
+            mode_a = int(v.get('auv_cote', 0))
+            za = z0 + m2ft(v.get('auv_h', 4.0))
+            dep = m2ft(v.get('auv_p', 2.0))
+            drop = dep * math.tan(math.radians(v.get('auv_pente', 8)))
+            la = m2ft(v.get('auv_l', 0.0))
+            view_a = plan_view_for_refplane()
+            cons_sym = truss_symbol or purlin_symbol
+            rt_a = roof_thickness(roof_type, m2ft(0.2))
+            ch_a = section_height(cons_sym, m2ft(0.2)) if cons_sym is not None else 0.0
+            jobs = []      # (côté, axe 'y' ou 'x', position du nu, sens, début, fin)
+            if mode_a in (0, 2):
+                jobs.append((u"sud", 'y', y0 - face, -1.0))
+            if mode_a in (1, 2):
+                jobs.append((u"nord", 'y', y0 + W + face, 1.0))
+            if mode_a == 3:
+                gsides = []
+                if v['door_mode'] in (1, 3):
+                    gsides.append(u"ouest")
+                if v['door_mode'] in (2, 3):
+                    gsides.append(u"est")
+                if not gsides:
+                    gsides = [u"ouest", u"est"]
+                for gs in gsides:
+                    jobs.append((gs, 'x', (x0 - face) if gs == u"ouest" else (x0 + L + face),
+                                 -1.0 if gs == u"ouest" else 1.0))
+            nb_a, nb_k = 0, 0
+            for k_a, (side, ax, f0, sg) in enumerate(jobs):
+                try:
+                    if ax == 'y':
+                        full0, full1 = x0 - face, x0 + L + face
+                    else:
+                        full0, full1 = y0 - face, y0 + W + face
+                    if la > 1e-3:
+                        mid = (full0 + full1) / 2.0
+                        a0, a1 = mid - la / 2.0, mid + la / 2.0
+                    elif ax == 'x' and v['door_mode'] != 0:
+                        mid = y0 + W / 2.0
+                        hw = m2ft(v['porte_l']) / 2.0 + m2ft(0.6)
+                        a0, a1 = mid - hw, mid + hw
+                    else:
+                        a0, a1 = full0, full1
+                    # plan vertical perpendiculaire à l'auvent, profil = une pente
+                    if ax == 'y':
+                        rpa = doc.Create.NewReferencePlane(pt(a0, y0, z0), pt(a0, y0 + W, z0), DB.XYZ(0, 0, 1), view_a)
+                        q1 = pt(a0, f0, za)
+                        q2 = pt(a0, f0 + sg * dep, za - drop)
+                        nrm = rpa.Normal.X
+                    else:
+                        rpa = doc.Create.NewReferencePlane(pt(x0, a0, z0), pt(x0 + L, a0, z0), DB.XYZ(0, 0, 1), view_a)
+                        q1 = pt(f0, a0, za)
+                        q2 = pt(f0 + sg * dep, a0, za - drop)
+                        nrm = rpa.Normal.Y
+                    try:
+                        rpa.Name = RP_NAME + u"_AUVENT_{0}".format(k_a)
+                    except Exception:
+                        pass
+                    prof_a = DB.CurveArray()
+                    prof_a.Append(DB.Line.CreateBound(q1, q2))
+                    ln = a1 - a0
+                    s_a, e_a = (0.0, ln) if nrm >= 0 else (-ln, 0.0)
+                    ra = doc.Create.NewExtrusionRoof(prof_a, rpa, level, roof_type, s_a, e_a)
+                    tag_element(ra)
+                    nb_a += 1
+                    # consoles : une par poteau (long-pan) ou tous les 3 m environ
+                    if cons_sym is not None:
+                        if ax == 'y':
+                            cx = [x for x in xs if a0 - 1e-3 <= x <= a1 + 1e-3] or [a0 + 0.3, a1 - 0.3]
+                        else:
+                            n_c = max(1, int(math.ceil(ln / m2ft(3.0))))
+                            cx = [a0 + m2ft(0.2) + (ln - m2ft(0.4)) * i / float(n_c) for i in range(n_c + 1)]
+                        zc = za - ch_a / 2.0
+                        for c_ in cx:
+                            if ax == 'y':
+                                pa, pb = DB.XYZ(c_, f0, zc), DB.XYZ(c_, f0 + sg * (dep - m2ft(0.05)), zc - drop)
+                            else:
+                                pa, pb = DB.XYZ(f0, c_, zc), DB.XYZ(f0 + sg * (dep - m2ft(0.05)), c_, zc - drop)
+                            if place_member(pa, pb, cons_sym, level, False, True) is not None:
+                                nb_k += 1
+                except Exception as ex:
+                    log.append(u"Auvent {0} non créé : {1}".format(side, ex))
+            log.append(u"Auvents : {0} ({1}, avancée {2:g} m, pente {3:g}°), consoles : {4}{5}".format(
+                nb_a, AUV_MODES[mode_a], v.get('auv_p', 2.0), v.get('auv_pente', 8), nb_k,
+                u" (" + symbol_label(cons_sym) + u")" if cons_sym is not None else
+                u" (aucun profil : choisir un profil de ferme ou de panne)"))
+
+    # ---- Bandeaux de rive : bordures de toit Revit ------------------------
+    if v.get('avec_bandeau'):
+        if roof is None:
+            log.append(u"Bandeaux de rive non créés : il faut une couverture")
+        elif fascia_type is None:
+            log.append(u"Bandeaux de rive non créés : aucun type de bordure de toit dans le projet "
+                       u"(Toit → Bordure de toit pour en créer un, ou Transférer les normes du projet).")
+        else:
+            btype = fascia_type
+            try:
+                nm = u"Hangar - bandeau de rive"
+                same = [t for t in collect_fascia_types() if elem_name(t) == nm]
+                btype = same[0] if same else fascia_type.Duplicate(nm)
+                mat_b = get_material(u"Hangar - bandeau", v.get('couleur_bardage', DEF_COL_BARD))
+                for pn in ("Material", "Matériau"):
+                    pm = btype.LookupParameter(pn)
+                    if pm is not None and not pm.IsReadOnly:
+                        pm.Set(mat_b.Id)
+                        break
+            except Exception:
+                btype = fascia_type
+            doc.Regenerate()
+            nb_b = 0
+            groups = []
+            if acro_all:
+                log.append(u"Bandeaux de rive : aucune rive visible (acrotères sur les 4 côtés)")
+            else:
+                rakes = roof_rake_refs(roof, [x0 - ovg, x0 + L + ovg], y0 + W / 2.0)
+                for xv in (x0 - ovg, x0 + L + ovg):
+                    if rakes.get(xv):
+                        groups.append(rakes[xv])
+                    else:
+                        log.append(u"Bandeau de rive {0} : rive introuvable".format(
+                            u"ouest" if xv < x0 else u"est"))
+                if int(v.get('band_mode', 0)) == 1:
+                    if acro:
+                        log.append(u"Bandeaux d'égout non créés : égouts derrière les acrotères")
+                    else:
+                        eav = roof_eave_refs(roof, y0 - ovy, y0 + W + ovy)
+                        for sd_ in (u"sud", u"nord"):
+                            if eav.get(sd_):
+                                groups.append(eav[sd_])
+            for refs in groups:
+                try:
+                    ra = DB.ReferenceArray()
+                    for rf in refs:
+                        ra.Append(rf)
+                    fa = doc.Create.NewFascia(btype, ra)
+                    tag_element(fa)
+                    nb_b += 1
+                except Exception:
+                    for rf in refs:     # une arête à la fois
+                        try:
+                            fa = doc.Create.NewFascia(btype, rf)
+                            tag_element(fa)
+                            nb_b += 1
+                        except Exception as ex:
+                            log.append(u"Bandeau non créé : {0}".format(ex))
+            if groups:
+                log.append(u"Bandeaux : {0} ({1}, type {2})".format(
+                    nb_b, BAND_MODES[int(v.get('band_mode', 0))], elem_name(fascia_type)))
 
     # ---- Lanterneaux (fenêtres de toit hébergées par la couverture) -----
     if v.get('avec_lant'):
@@ -2466,6 +2681,47 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         cb_couv.Enabled = on and bool(ck_couv.Checked)
         cb_prof.Enabled = on and bool(ck_couv.Checked)
 
+    # Auvents et bandeaux de rive
+    section(u"Auvents et bandeaux de rive")
+    ck_auv = WF.CheckBox()
+    ck_auv.Text = u"Créer des auvents"
+    ck_auv.Location = SD.Point(X0, cur['y'] + 2)
+    ck_auv.Size = SD.Size(CW, 24)
+    ck_auv.Font = SD.Font("Segoe UI", 10.0)
+    ck_auv.ForeColor = TXT
+    ck_auv.Checked = bool(saved.get('avec_auvent', False))
+    cfg.Controls.Add(ck_auv)
+    cur['y'] += 32
+    cb_auv = left_combo(AUV_MODES, int(saved.get('auv_cote', 0)))
+    add_slider('auv_h', u"Hauteur sous auvent (côté mur)", u"m", 4.0, 2.2, 12.0, 0.1)
+    add_slider('auv_p', u"Avancée", u"m", 2.0, 0.5, 6.0, 0.1)
+    add_slider('auv_pente', u"Pente", u"°", 8, 0, 30, 1)
+    add_slider('auv_l', u"Longueur (0 = toute la façade)", u"m", 0.0, 0.0, 120.0, 0.5)
+    lbl(u"Consoles : profil des fermes (sinon des pannes) ; toit : type de la couverture",
+        X0, cur['y'], CW, 34, 8.5, MUTED)
+    cur['y'] += 38
+    ck_band = WF.CheckBox()
+    ck_band.Text = u"Créer les bandeaux de rive"
+    ck_band.Location = SD.Point(X0, cur['y'] + 2)
+    ck_band.Size = SD.Size(CW, 24)
+    ck_band.Font = SD.Font("Segoe UI", 10.0)
+    ck_band.ForeColor = TXT
+    ck_band.Checked = bool(saved.get('avec_bandeau', False))
+    cfg.Controls.Add(ck_band)
+    cur['y'] += 32
+    cb_bmode = left_combo(BAND_MODES, int(saved.get('band_mode', 0)))
+    band_entries = [('type', t, elem_name(t)) for t in extra.get('fascia_types', [])] or [('none', None, NO_BAND)]
+    cb_band = left_family_combo(u"Bandeau (type de bordure de toit Revit)", band_entries,
+                                saved.get('type_bandeau'), BAND_PREF, False)
+
+    def on_auv(sender=None, args=None):
+        on = bool(ck_auv.Checked)
+        for k in ('auv_h', 'auv_p', 'auv_pente', 'auv_l'):
+            boxes[k].Enabled = on
+        cb_auv.Enabled = on
+        cb_bmode.Enabled = bool(ck_band.Checked)
+        cb_band.Enabled = bool(ck_band.Checked)
+
     # Lanterneaux
     section(u"Lanterneaux (toiture)")
     ck_lant = WF.CheckBox()
@@ -2733,6 +2989,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['avec_acro'] = bool(ck_acro.Checked)
         v['acro_tour'] = int(cb_acro.SelectedIndex)
         v['avec_couv'] = bool(ck_couv.Checked)
+        v['avec_auvent'] = bool(ck_auv.Checked)
+        v['auv_cote'] = int(cb_auv.SelectedIndex)
+        v['avec_bandeau'] = bool(ck_band.Checked)
+        v['band_mode'] = int(cb_bmode.SelectedIndex)
         v['evac_mode'] = int(cb_evac.SelectedIndex)
         v['avec_cv'] = cb_brc.SelectedIndex > 0
         v['cv_travees'] = int(cb_bays.SelectedIndex)
@@ -2888,6 +3148,16 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
                     p1, p2 = S(lay, v, yy, 0.0), S(lay, v, yy, sb)
                     g.DrawLine(pen_soub, P(p1.X + dxp, p1.Y), P(p2.X + dxp, p2.Y))
         slope = (Hr - He) / (W / 2.0)
+        if v.get('avec_auvent') and int(v.get('auv_cote', 0)) < 3:
+            # auvents de long-pan vus en coupe
+            ca_ = colors.get('couverture', DEF_COL_ROOF)
+            pen_auv = SD.Pen(SD.Color.FromArgb(int(ca_[0]), int(ca_[1]), int(ca_[2])), 3.0)
+            ha, da = v.get('auv_h', 4.0), v.get('auv_p', 2.0)
+            dr = da * math.tan(math.radians(v.get('auv_pente', 8)))
+            md = int(v.get('auv_cote', 0))
+            for yy, sg_, ok_ in ((0.0, -1.0, md in (0, 2)), (W, 1.0, md in (1, 2))):
+                if ok_:
+                    g.DrawLine(pen_auv, S(lay, v, yy, ha), S(lay, v, yy + sg_ * da, ha - dr))
         if v.get('avec_acro'):
             # acrotères : parois prolongées, couverture arrêtée à l'intérieur
             ov = -(v.get('acro_gap', 0.3) if v.get('avec_eaux') else 0.0)
@@ -3123,6 +3393,8 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         state['door_entry'] = door_entries[cb_dfam.SelectedIndex]
         state['lant_entry'] = lant_entries[cb_lant.SelectedIndex]
         state['sweep_type'] = couv_entries[cb_couv.SelectedIndex][1]
+        state['fascia_type'] = band_entries[cb_band.SelectedIndex][1]
+        v['type_bandeau'] = str(cb_band.SelectedItem)
         state['prof_entry'] = prof_entries[cb_prof.SelectedIndex]
         v['type_couvertine'] = str(cb_couv.SelectedItem)
         v['profil_couvertine'] = str(cb_prof.SelectedItem)
@@ -3171,6 +3443,11 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         c.CheckedChanged += safe(on_acro)
     cb_acro.SelectedIndexChanged += h_refresh
     on_acro()
+    for c in (ck_auv, ck_band):
+        c.CheckedChanged += h_refresh
+        c.CheckedChanged += safe(on_auv)
+    cb_auv.SelectedIndexChanged += h_refresh
+    on_auv()
     cb_evac.SelectedIndexChanged += h_refresh
     cb_col.SelectedIndexChanged += h_refresh
     cb_trs.SelectedIndexChanged += h_refresh
@@ -3546,18 +3823,20 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     for key, lst, skey, tkey in (('gutter_type', extra.get('gutter_types', []), 'type_gouttiere', 'txt_gouttiere'),
                                  ('cheneau_type', chen_list, 'type_cheneau', 'txt_cheneau'),
                                  ('sweep_type', extra.get('sweep_types', []), 'type_couvertine', 'txt_couvertine'),
+                                 ('fascia_type', extra.get('fascia_types', []), 'type_bandeau', 'txt_bandeau'),
                                  ('pipe_type', extra.get('pipe_types', []), 'type_descente', 'txt_descente')):
         chosen = find_type_by_name(lst, pick.get(tkey))
         if chosen is None and pick.get(tkey):
             bad_types.append(u"« {0} » ({1})".format(pick.get(tkey),
                              {'gutter_type': u"gouttière", 'cheneau_type': u"chéneau",
-                              'sweep_type': u"relief de mur"}.get(key, u"canalisation")))
+                              'sweep_type': u"relief de mur",
+                              'fascia_type': u"bordure de toit"}.get(key, u"canalisation")))
         if chosen is None:
             chosen = find_type_by_name(lst, saved.get(skey), exact=True)
         if chosen is None and lst:
             chosen = lst[0]
         st[key] = chosen
-        v[skey] = elem_name(chosen) if chosen is not None else ({'pipe_type': NO_PIPE, 'sweep_type': NO_COUV}.get(key, NO_GUT))
+        v[skey] = elem_name(chosen) if chosen is not None else ({'pipe_type': NO_PIPE, 'sweep_type': NO_COUV, 'fascia_type': NO_BAND}.get(key, NO_GUT))
     v['avec_poteaux'] = st['col_entry'][0] != 'none'
     v['avec_fermes'] = st['trs_entry'][0] != 'none'
     v['avec_pannes'] = st['pur_entry'][0] != 'none'
@@ -3616,7 +3895,7 @@ def main():
              'door_symbols': collect_door_symbols(), 'lib_doors': lib_doors,
              'skylight_symbols': collect_skylight_symbols(), 'lib_skylights': lib_skys,
              'sweep_types': collect_sweep_types(), 'profile_symbols': collect_profile_symbols(),
-             'lib_profiles': lib_profs}
+             'lib_profiles': lib_profs, 'fascia_types': collect_fascia_types()}
 
     saved = load_settings()
     existing = len(find_existing_ids())
@@ -3729,7 +4008,7 @@ def main():
                                        purlin_symbol, brace_symbol, bard_type,
                                        post_symbol, girt_symbol, foot_symbol, pier_symbol,
                                        g_type, st.get('pipe_type'), door_symbol, skylight_symbol,
-                                       st.get('sweep_type'), coping_profile)
+                                       st.get('sweep_type'), coping_profile, st.get('fascia_type'))
         sub.Commit()
     except Exception:
         sub.RollBack()

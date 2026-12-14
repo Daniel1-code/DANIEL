@@ -63,6 +63,24 @@ Les poteaux et les fermes apparaissent dans l'aperçu.
 - **Simplification** : les gouttières sont horizontales, sans pente d'écoulement.
 - **Condition** : il faut une couverture.
 
+### Auvents et bandeaux de rive
+
+**Auvents** — section « Auvents et bandeaux de rive ». Chaque auvent est un
+**toit Revit** (toit par extrusion, du même type que la couverture), mono-pente,
+fixé contre la façade, porté par des **consoles** (poutres Revit au profil des
+fermes, sinon des pannes) : une par poteau sur un long-pan, environ tous les
+3 m sur un pignon. Emplacements : long-pan sud, nord, les deux, ou pignons
+(au-dessus des portes : longueur = largeur de porte + 2 x 0,60 m).
+Réglages : hauteur sous auvent côté mur, avancée, pente, longueur (0 = toute
+la façade, centrée).
+
+**Bandeaux de rive** — **bordures de toit Revit** (Toit → Bordure de toit)
+posées sur les rives des pignons (les deux versants), et en option sur les
+égouts. Le type choisi est dupliqué en « Hangar - bandeau de rive » (couleur du
+bardage). S'il n'existe aucun type de bordure de toit dans le projet, le
+journal l'indique. Pas de bandeau sur les égouts derrière des acrotères, ni sur
+les rives quand les acrotères font le tour.
+
 ### Acrotères et couvertines
 
 **Acrotères** — section « Acrotères et couvertines ». La paroi de tête (bardage,
@@ -214,6 +232,10 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
 Les **types de gouttière et de canalisation** se choisissent en tapant leur nom, ou une partie du nom (par exemple « moulure », « PVC »). Laissé vide, le champ reprend le choix de la fenêtre, sinon le premier type du projet. Un nom introuvable bloque le lancement, et le compte rendu liste alors les types disponibles.
 
 Une famille chargée depuis le Player apparaît ensuite dans la liste « type chargé » aux lancements suivants.
+
+Player — auvents : *Auvents* (oui/non), *0 sud, 1 nord, 2 les deux, 3 pignons*,
+hauteur, avancée, pente, longueur ; *Bandeaux de rive* (oui/non), *0 rives,
+1 rives et égouts*, nom du type de bordure de toit.
 
 Player — acrotères : *Acrotères* (oui/non), *0 long-pans / 1 les 4 côtés*,
 hauteur, largeur réservée au chéneau ; *Couvertines* (oui/non), nom du type de
