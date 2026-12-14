@@ -63,6 +63,28 @@ Les poteaux et les fermes apparaissent dans l'aperçu.
 - **Simplification** : les gouttières sont horizontales, sans pente d'écoulement.
 - **Condition** : il faut une couverture.
 
+### Passerelles et escaliers
+
+Section « Passerelles et escaliers » — uniquement des éléments Revit :
+- un **niveau** « HANGAR - Passerelle +x,xx » à la hauteur du plancher ;
+- le **plancher** : un **sol Revit** (type choisi, CAILLEBOTIS / MÉTAL… proposés
+  en premier) le long du long-pan sud, nord ou des deux, contre les poteaux ;
+- l'**ossature** : poutres transversales à chaque portique + longrine de rive
+  (profil des pannes, sinon des fermes) et poteaux (profil des potelets, sinon
+  des poteaux) ;
+- les **garde-corps** : type de garde-corps Revit sur le bord libre et les
+  extrémités, interrompus à l'arrivée de l'escalier ;
+- l'**escalier** : un **escalier Revit** (volée droite, type choisi) qui monte
+  perpendiculairement au long-pan et arrive sur le bord de la passerelle, côté
+  ouest ou est (la 2e passerelle a son escalier à l'autre bout), avec ses
+  garde-corps. Le nombre de marches suit les règles du type d'escalier
+  (hauteur de marche maxi, giron mini).
+
+Les escaliers sont créés **après** le reste, dans leurs propres transactions
+(Revit l'exige) : si le hangar est généré mais pas l'escalier, le journal
+indique pourquoi. Le niveau de passerelle est supprimé et recréé à chaque
+génération.
+
 ### Auvents et bandeaux de rive
 
 **Auvents** — section « Auvents et bandeaux de rive ». Chaque auvent est un
@@ -233,6 +255,10 @@ Les **types de gouttière et de canalisation** se choisissent en tapant leur nom
 
 Une famille chargée depuis le Player apparaît ensuite dans la liste « type chargé » aux lancements suivants.
 
+Player — passerelles : *Passerelles et escaliers* (oui/non), *0 sud, 1 nord,
+2 les deux*, hauteur, largeur, longueur, *escalier 0 ouest / 1 est*, largeur de
+volée, noms des types de sol, de garde-corps et d'escalier.
+
 Player — auvents : *Auvents* (oui/non), *0 sud, 1 nord, 2 les deux, 3 pignons*,
 hauteur, avancée, pente, longueur ; *Bandeaux de rive* (oui/non), *0 rives,
 1 rives et égouts*, nom du type de bordure de toit.
@@ -267,6 +293,15 @@ Chaque élément porte le commentaire `HANGAR_PARAMETRIQUE`, ce qui permet au sc
 **Ne pas utiliser ce commentaire sur d'autres éléments**, sinon ils seraient supprimés à la mise à jour.
 Les dernières valeurs saisies sont enregistrées dans `%APPDATA%\HangarParametrique\parametres.json`.
 Toute la génération se fait dans une seule sous-transaction : en cas d'erreur, rien n'est laissé à moitié construit.
+
+## L'aperçu 3D de Dynamo reste vide : c'est normal
+
+Le script crée directement des **éléments Revit** (murs, toits, poteaux…) : le
+résultat se voit **dans Revit** (vue 3D), pas dans l'aperçu 3D de Dynamo, qui
+ne montre que la géométrie Dynamo. Si Dynamo n'affiche qu'une grille, c'est
+que l'**aperçu en arrière-plan** est au premier plan : cliquer sur l'icône de
+droite en haut à droite (graphe) ou faire **Ctrl + B** pour revenir au graphe
+(le nœud Python et, dans la version Player, les nœuds d'entrée).
 
 ## Modifier le script
 

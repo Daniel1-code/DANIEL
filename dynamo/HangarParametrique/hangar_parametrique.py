@@ -90,6 +90,14 @@ AUV_MODES = [u"Long-pan sud", u"Long-pan nord", u"Les deux long-pans", u"Pignons
 BAND_MODES = [u"Rives (pignons)", u"Rives et égouts"]
 BAND_PREF = ["BANDEAU", "RIVE", "FASCIA", "BARGE"]
 NO_BAND = u"(aucun type de bordure de toit dans le projet)"
+PASS_MODES = [u"Long-pan sud", u"Long-pan nord", u"Les deux long-pans"]
+ESC_POS = [u"Escalier côté ouest", u"Escalier côté est"]
+PASS_PREF = ["CAILLEBOTIS", "GRATING", "PASSERELLE", "METAL", "MÉTAL", "TOLE", "TÔLE", "ACIER", "STEEL"]
+RAIL_PREF = ["GARDE", "INDUSTRI", "METAL", "MÉTAL", "ACIER", "STEEL", "GUARD", "1100", "1000", "900"]
+STAIR_PREF = ["METAL", "MÉTAL", "ACIER", "STEEL", "INDUSTRI", "MONOLITH"]
+NO_RAIL = u"(aucun type de garde-corps dans le projet)"
+NO_STAIR = u"(type d'escalier par défaut)"
+LVL_PASS = u"HANGAR - Passerelle"
 STRUCT_FIELDS = [
     ('panneaux',   u"Panneaux par ferme",           8.0),
 ]
@@ -187,6 +195,16 @@ PLAYER_INPUTS = [
     ('avec_bandeau',     u"Bandeaux de rive",                       False, None, None, None),
     ('band_mode',        u"Bandeaux : 0 rives des pignons, 1 rives et égouts", 0, 0, 1, 1),
     ('txt_bandeau',      u"Bandeaux : nom du type de bordure de toit (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
+    ('avec_passerelle',  u"Passerelles et escaliers",               False, None, None, None),
+    ('pass_cote',        u"Passerelles : 0 sud, 1 nord, 2 les deux long-pans", 0, 0, 2, 1),
+    ('pass_h',           u"Passerelles : hauteur du plancher (m)",  3.5, 2.2, 12.0, 0.1),
+    ('pass_w',           u"Passerelles : largeur (m)",              1.2, 0.6, 3.0, 0.05),
+    ('pass_l',           u"Passerelles : longueur (m, 0 = toute la longueur)", 0.0, 0.0, 120.0, 0.5),
+    ('esc_pos',          u"Escaliers : 0 côté ouest, 1 côté est",   0, 0, 1, 1),
+    ('esc_w',            u"Escaliers : largeur de volée (m)",       1.0, 0.6, 2.0, 0.05),
+    ('txt_plancher_pass', u"Passerelles : nom du type de sol (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
+    ('txt_garde_corps',  u"Garde-corps : nom du type (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
+    ('txt_escalier',     u"Escaliers : nom du type (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
     ('avec_lant',        u"Lanterneaux",                            True, None, None, None),
     ('sel_lant',         u"Lanterneaux : type chargé (fenêtre de toit)", None, None, None, 'sel:FamilyTypes'),
     ('rfa_lant',         u"Lanterneaux : charger une famille (.rfa)", "", None, None, 'file'),
@@ -205,7 +223,7 @@ PLAYER_INPUTS = [
 ]
 PLAYER_INT_KEYS = ('treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes', 'bard_mode', 'roof_mode',
                    'porte_style', 'evac_mode', 'lant_rangs', 'lant_pas', 'acro_tour',
-                   'auv_cote', 'band_mode')
+                   'auv_cote', 'band_mode', 'pass_cote', 'esc_pos')
 
 FOOT_PREF = ["RECTANG", "SEMELLE", "FOOTING", "ISOL", "FONDATION"]
 PIER_KW = ("BETON", "BÉTON", "CONCRETE")
@@ -372,6 +390,119 @@ def collect_skylight_symbols():
 def is_skylight(label):
     t = (u"%s" % label).upper()
     return any(k in t for k in LANT_PREF)
+
+
+def collect_railing_types():
+    try:
+        from Autodesk.Revit.DB.Architecture import RailingType
+        res = list(DB.FilteredElementCollector(doc).OfClass(RailingType).ToElements())
+    except Exception:
+        res = []
+    res.sort(key=lambda t: (0 if any(k in elem_name(t).upper() for k in RAIL_PREF) else 1, elem_name(t)))
+    return res
+
+
+def collect_stairs_types():
+    try:
+        from Autodesk.Revit.DB.Architecture import StairsType
+        res = list(DB.FilteredElementCollector(doc).OfClass(StairsType).ToElements())
+    except Exception:
+        res = []
+    res.sort(key=lambda t: (0 if any(k in elem_name(t).upper() for k in STAIR_PREF) else 1, elem_name(t)))
+    return res
+
+
+def stair_rules(stype):
+    """(hauteur de marche maxi, giron mini) en pieds, lus sur le type d'escalier."""
+    riser, tread = m2ft(0.18), m2ft(0.28)
+    if stype is None:
+        try:
+            stype = doc.GetElement(doc.GetDefaultElementTypeId(DB.ElementTypeGroup.StairsType))
+        except Exception:
+            stype = None
+    if stype is not None:
+        for nm, which in (('STAIRS_ATTR_MAX_RISER_HEIGHT', 0), ('STAIRS_ATTR_MINIMUM_TREAD_DEPTH', 1)):
+            try:
+                prm = stype.get_Parameter(getattr(DB.BuiltInParameter, nm))
+                if prm is not None and prm.AsDouble() > 1e-3:
+                    if which == 0:
+                        riser = prm.AsDouble()
+                    else:
+                        tread = prm.AsDouble()
+            except Exception:
+                pass
+    return riser, tread
+
+
+def failure_preprocessor():
+    """Préprocesseur d'échecs : supprime les avertissements à la validation."""
+    import uuid
+
+    def pre(self, fa):
+        try:
+            for f in list(fa.GetFailureMessages()):
+                if f.GetSeverity() == DB.FailureSeverity.Warning:
+                    fa.DeleteWarning(f)
+        except Exception:
+            pass
+        return DB.FailureProcessingResult.Continue
+    cls = type('HangarFP', (DB.IFailuresPreprocessor,),
+               {'__namespace__': 'HangarFP_' + uuid.uuid4().hex[:10], 'PreprocessFailures': pre})
+    return cls()
+
+
+def build_stairs(jobs, log):
+    """Escaliers Revit (hors transaction Dynamo : StairsEditScope l'exige)."""
+    from Autodesk.Revit.DB.Architecture import StairsRun, StairsRunJustification, Railing, \
+        RailingPlacementPosition
+    nb = 0
+    for jb in jobs:
+        t = None
+        try:
+            scope = DB.StairsEditScope(doc, u"Hangar - escalier")
+            sid = scope.Start(jb['base'].Id, jb['top'].Id)
+            t = DB.Transaction(doc, u"Hangar - volée d'escalier")
+            t.Start()
+            run = StairsRun.CreateStraightRun(doc, sid, DB.Line.CreateBound(jb['p0'], jb['p1']),
+                                              StairsRunJustification.Center)
+            try:
+                run.ActualRunWidth = jb['w']
+            except Exception:
+                pass
+            t.Commit()
+            t = None
+            try:
+                scope.Commit(failure_preprocessor())
+            except Exception:
+                scope.Commit(None)
+            t = DB.Transaction(doc, u"Hangar - escalier : type et garde-corps")
+            t.Start()
+            stairs = doc.GetElement(sid)
+            if jb.get('type') is not None:
+                try:
+                    stairs.ChangeTypeId(jb['type'].Id)
+                except Exception:
+                    pass
+            tag_element(stairs)
+            if jb.get('rail') is not None:
+                try:
+                    for rid in Railing.Create(doc, sid, jb['rail'].Id, RailingPlacementPosition.Treads):
+                        tag_element(doc.GetElement(rid))
+                except Exception as ex:
+                    log.append(u"Garde-corps d'escalier non créé : {0}".format(ex))
+            t.Commit()
+            t = None
+            nb += 1
+        except Exception as ex:
+            if t is not None:
+                try:
+                    t.RollBack()
+                except Exception:
+                    pass
+            log.append(u"Escalier {0} non créé : {1}".format(jb.get('side', u''), ex))
+    if jobs:
+        log.append(u"Escaliers : {0} (volée droite de {1:g} m, {2} marches)".format(
+            nb, round(ft2m(jobs[0]['len']), 2), jobs[0]['nr']))
 
 
 def collect_fascia_types():
@@ -600,6 +731,12 @@ def find_existing_ids():
         try:
             if rp.Name.startswith(RP_NAME):
                 ids.append(rp.Id)
+        except Exception:
+            pass
+    for lv in DB.FilteredElementCollector(doc).OfClass(DB.Level).ToElements():
+        try:
+            if lv.Name.startswith(LVL_PASS):
+                ids.append(lv.Id)
         except Exception:
             pass
     return ids
@@ -1282,6 +1419,13 @@ def validate(v):
             err.append(u"Fondations : épaisseur entre 0,10 m et 3 m.")
         if not (0.0 <= v.get('fond_p', 0.3) <= 3.0):
             err.append(u"Fondations : profondeur d'arase entre 0 et 3 m.")
+    if v.get('avec_passerelle'):
+        if not (2.2 <= v.get('pass_h', 3.5) <= v['h_sabliere'] - 1.0):
+            err.append(u"Passerelle : hauteur entre 2,20 m et la sablière - 1 m.")
+        run = (math.ceil(v.get('pass_h', 3.5) / 0.18) - 1) * 0.28
+        nb_p = 2 if int(v.get('pass_cote', 0)) == 2 else 1
+        if run > v['largeur'] - nb_p * v.get('pass_w', 1.2) - 0.8:
+            err.append(u"Escalier : la volée ({0:.1f} m) ne tient pas dans la largeur du hangar.".format(run))
     if v.get('avec_auvent'):
         if int(v.get('auv_cote', 0)) < 3 and v.get('auv_h', 4.0) > v['h_sabliere'] - 0.3:
             err.append(u"Auvent : la hauteur doit rester sous la sablière (- 0,30 m).")
@@ -1329,8 +1473,10 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                  purlin_symbol=None, brace_symbol=None, bard_type=None,
                  post_symbol=None, girt_symbol=None, foot_symbol=None, pier_symbol=None,
                  gutter_type=None, pipe_type=None, door_symbol=None, skylight_symbol=None,
-                 sweep_type=None, coping_profile=None, fascia_type=None):
+                 sweep_type=None, coping_profile=None, fascia_type=None,
+                 pass_floor=None, rail_type=None, stair_type=None):
     log = []
+    build_hangar.stairs_jobs = []
     x0, y0 = m2ft(v['origine_x']), m2ft(v['origine_y'])
     L, W = m2ft(v['longueur']), m2ft(v['largeur'])
     He, Hr = m2ft(v['h_sabliere']), m2ft(v['h_faitage'])
@@ -2024,6 +2170,114 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             if groups:
                 log.append(u"Bandeaux : {0} ({1}, type {2})".format(
                     nb_b, BAND_MODES[int(v.get('band_mode', 0))], elem_name(fascia_type)))
+
+    # ---- Passerelles : niveau + sol + ossature + garde-corps (Revit) -----
+    if v.get('avec_passerelle'):
+        hpas = m2ft(v.get('pass_h', 3.5))
+        wp = m2ft(v.get('pass_w', 1.2))
+        ew = m2ft(v.get('esc_w', 1.0))
+        lvp = None
+        try:
+            lvp = DB.Level.Create(doc, level.Elevation + hpas)
+            try:
+                lvp.Name = LVL_PASS + u" +{0:.2f}".format(ft2m(hpas))
+            except Exception:
+                pass
+        except Exception as ex:
+            log.append(u"Niveau de passerelle non créé : {0}".format(ex))
+        mode_p = int(v.get('pass_cote', 0))
+        sides_p = [u"sud", u"nord"] if mode_p == 2 else ([u"nord"] if mode_p == 1 else [u"sud"])
+        ft_p = pass_floor if pass_floor is not None else floor_type
+        ft_th = roof_thickness(ft_p, m2ft(0.05)) if ft_p is not None else 0.0
+        bsym = purlin_symbol or truss_symbol
+        bh = section_height(bsym, m2ft(0.15)) if bsym is not None else 0.0
+        psym = post_symbol or col_symbol
+        lp = m2ft(v.get('pass_l', 0.0))
+        xa_, xb_ = x0 + chc, x0 + L - chc
+        if lp > 1e-3 and lp < xb_ - xa_:
+            xm_ = (xa_ + xb_) / 2.0
+            xa_, xb_ = xm_ - lp / 2.0, xm_ + lp / 2.0
+        riser, tread = stair_rules(stair_type)
+        nr = int(math.ceil(hpas / riser - 1e-6))
+        run_len = (nr - 1) * tread
+        nb_f, nb_r, nb_s = 0, 0, 0
+        zf = z0 + hpas
+        for k_p, side in enumerate(sides_p):
+            if side == u"sud":
+                yw, ye, sg = y0 + chc, y0 + chc + wp, 1.0      # mur -> bord libre
+            else:
+                yw, ye, sg = y0 + W - chc, y0 + W - chc - wp, -1.0
+            ya_, yb_ = min(yw, ye), max(yw, ye)
+            # escalier : côté choisi, l'autre passerelle à l'opposé
+            west = (int(v.get('esc_pos', 0)) == 0) != (k_p == 1)
+            xs_c = (xa_ + ew / 2.0 + m2ft(0.15)) if west else (xb_ - ew / 2.0 - m2ft(0.15))
+            # sol
+            if ft_p is None or lvp is None:
+                log.append(u"Passerelle {0} : sol non créé (aucun type de sol / niveau)".format(side))
+            else:
+                try:
+                    cs_ = [pt(xa_, ya_, zf), pt(xb_, ya_, zf), pt(xb_, yb_, zf), pt(xa_, yb_, zf)]
+                    lp_ = DB.CurveLoop()
+                    for i in range(4):
+                        lp_.Append(DB.Line.CreateBound(cs_[i], cs_[(i + 1) % 4]))
+                    ll_ = List[DB.CurveLoop]()
+                    ll_.Add(lp_)
+                    fl_ = DB.Floor.Create(doc, ll_, ft_p.Id, lvp.Id)
+                    tag_element(fl_)
+                    nb_f += 1
+                except Exception as ex:
+                    log.append(u"Passerelle {0} : sol non créé : {1}".format(side, ex))
+            # ossature : poutres transversales + longrine de rive + poteaux
+            if bsym is not None:
+                zb = zf - ft_th - bh / 2.0
+                xb_list = [x for x in xs if xa_ - 1e-3 <= x <= xb_ + 1e-3]
+                for x_ in sorted(set([xa_, xb_] + xb_list)):
+                    place_member(DB.XYZ(x_, yw, zb), DB.XYZ(x_, ye, zb), bsym, level, False, True)
+                place_member(DB.XYZ(xa_, ye, zb), DB.XYZ(xb_, ye, zb), bsym, level, False, True)
+                if psym is not None:
+                    for x_ in sorted(set([xa_, xb_] + xb_list)):
+                        try:
+                            fi = doc.Create.NewFamilyInstance(DB.XYZ(x_, ye - sg * m2ft(0.1), z0), psym, level,
+                                                              StructuralType.Column)
+                            fi.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_PARAM).Set(level.Id)
+                            fi.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM).Set(
+                                hpas - ft_th - bh)
+                            tag_element(fi)
+                        except Exception:
+                            pass
+            # garde-corps : bord libre (interrompu à l'arrivée de l'escalier) + extrémités
+            if rail_type is None or lvp is None:
+                if k_p == 0:
+                    log.append(u"Garde-corps non créés : aucun type de garde-corps dans le projet")
+            else:
+                g0, g1 = xs_c - ew / 2.0, xs_c + ew / 2.0
+                runs_r = [[pt(xa_, yw, zf), pt(xa_, ye, zf), pt(g0, ye, zf)],
+                          [pt(g1, ye, zf), pt(xb_, ye, zf), pt(xb_, yw, zf)]]
+                for pts_r in runs_r:
+                    try:
+                        cl_ = DB.CurveLoop()
+                        for i in range(len(pts_r) - 1):
+                            if pts_r[i].DistanceTo(pts_r[i + 1]) > m2ft(0.05):
+                                cl_.Append(DB.Line.CreateBound(pts_r[i], pts_r[i + 1]))
+                        from Autodesk.Revit.DB.Architecture import Railing
+                        rl_ = Railing.Create(doc, cl_, rail_type.Id, lvp.Id)
+                        tag_element(rl_)
+                        nb_r += 1
+                    except Exception as ex:
+                        log.append(u"Garde-corps {0} non créé : {1}".format(side, ex))
+            # escalier : volée perpendiculaire, arrivée sur le bord libre
+            if lvp is not None:
+                p1 = DB.XYZ(xs_c, ye, z0)
+                p0 = DB.XYZ(xs_c, ye + sg * run_len, z0)
+                build_hangar.stairs_jobs.append({'base': level, 'top': lvp, 'p0': p0, 'p1': p1, 'w': ew,
+                                                 'type': stair_type, 'rail': rail_type, 'side': side,
+                                                 'len': run_len, 'nr': nr})
+                nb_s += 1
+        log.append(u"Passerelles : {0} ({1}, plancher à {2:g} m, largeur {3:g} m{4})".format(
+            nb_f, PASS_MODES[mode_p], v.get('pass_h', 3.5), v.get('pass_w', 1.2),
+            u", sol " + elem_name(ft_p) if ft_p is not None else u""))
+        if rail_type is not None:
+            log.append(u"Garde-corps : {0} x {1}".format(nb_r, elem_name(rail_type)))
 
     # ---- Lanterneaux (fenêtres de toit hébergées par la couverture) -----
     if v.get('avec_lant'):
@@ -2722,6 +2976,42 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         cb_bmode.Enabled = bool(ck_band.Checked)
         cb_band.Enabled = bool(ck_band.Checked)
 
+    # Passerelles et escaliers
+    section(u"Passerelles et escaliers")
+    ck_pass = WF.CheckBox()
+    ck_pass.Text = u"Créer passerelles et escaliers"
+    ck_pass.Location = SD.Point(X0, cur['y'] + 2)
+    ck_pass.Size = SD.Size(CW, 24)
+    ck_pass.Font = SD.Font("Segoe UI", 10.0)
+    ck_pass.ForeColor = TXT
+    ck_pass.Checked = bool(saved.get('avec_passerelle', False))
+    cfg.Controls.Add(ck_pass)
+    cur['y'] += 32
+    cb_pass = left_combo(PASS_MODES, int(saved.get('pass_cote', 0)))
+    add_slider('pass_h', u"Hauteur du plancher", u"m", 3.5, 2.2, 12.0, 0.1)
+    add_slider('pass_w', u"Largeur de passerelle", u"m", 1.2, 0.6, 3.0, 0.05)
+    add_slider('pass_l', u"Longueur (0 = toute la longueur)", u"m", 0.0, 0.0, 120.0, 0.5)
+    cb_esc = left_combo(ESC_POS, int(saved.get('esc_pos', 0)))
+    add_slider('esc_w', u"Largeur de volée d'escalier", u"m", 1.0, 0.6, 2.0, 0.05)
+    pfl_entries = sorted([('type', t, elem_name(t)) for t in floor_types],
+                         key=lambda e: 0 if any(k in e[2].upper() for k in PASS_PREF) else 1) \
+        or [('none', None, u"(aucun type de sol)")]
+    cb_pfl = left_family_combo(u"Sol de passerelle (type de sol Revit)", pfl_entries,
+                               saved.get('type_plancher_pass'), PASS_PREF, False)
+    rail_entries = [('type', t, elem_name(t)) for t in extra.get('railing_types', [])] or [('none', None, NO_RAIL)]
+    cb_rail = left_family_combo(u"Garde-corps (type Revit)", rail_entries, saved.get('type_garde_corps'),
+                                RAIL_PREF, False)
+    stair_entries = [('none', None, NO_STAIR)] + [('type', t, elem_name(t)) for t in extra.get('stairs_types', [])]
+    cb_stair = left_family_combo(u"Escalier (type Revit)", stair_entries, saved.get('type_escalier'),
+                                 STAIR_PREF, False)
+
+    def on_pass(sender=None, args=None):
+        on = bool(ck_pass.Checked)
+        for k in ('pass_h', 'pass_w', 'pass_l', 'esc_w'):
+            boxes[k].Enabled = on
+        for c in (cb_pass, cb_esc, cb_pfl, cb_rail, cb_stair):
+            c.Enabled = on
+
     # Lanterneaux
     section(u"Lanterneaux (toiture)")
     ck_lant = WF.CheckBox()
@@ -2993,6 +3283,9 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['auv_cote'] = int(cb_auv.SelectedIndex)
         v['avec_bandeau'] = bool(ck_band.Checked)
         v['band_mode'] = int(cb_bmode.SelectedIndex)
+        v['avec_passerelle'] = bool(ck_pass.Checked)
+        v['pass_cote'] = int(cb_pass.SelectedIndex)
+        v['esc_pos'] = int(cb_esc.SelectedIndex)
         v['evac_mode'] = int(cb_evac.SelectedIndex)
         v['avec_cv'] = cb_brc.SelectedIndex > 0
         v['cv_travees'] = int(cb_bays.SelectedIndex)
@@ -3148,6 +3441,15 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
                     p1, p2 = S(lay, v, yy, 0.0), S(lay, v, yy, sb)
                     g.DrawLine(pen_soub, P(p1.X + dxp, p1.Y), P(p2.X + dxp, p2.Y))
         slope = (Hr - He) / (W / 2.0)
+        if v.get('avec_passerelle'):
+            # passerelles vues en coupe (plancher + garde-corps)
+            pen_pas = SD.Pen(SD.Color.FromArgb(240, 170, 60), 3.0)
+            hpp, wpp = v.get('pass_h', 3.5), v.get('pass_w', 1.2)
+            mp = int(v.get('pass_cote', 0))
+            for yy, sg_, ok_ in ((0.0, 1.0, mp in (0, 2)), (W, -1.0, mp in (1, 2))):
+                if ok_:
+                    g.DrawLine(pen_pas, S(lay, v, yy, hpp), S(lay, v, yy + sg_ * wpp, hpp))
+                    g.DrawLine(pen_pas, S(lay, v, yy + sg_ * wpp, hpp), S(lay, v, yy + sg_ * wpp, hpp + 1.1))
         if v.get('avec_auvent') and int(v.get('auv_cote', 0)) < 3:
             # auvents de long-pan vus en coupe
             ca_ = colors.get('couverture', DEF_COL_ROOF)
@@ -3394,6 +3696,12 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         state['lant_entry'] = lant_entries[cb_lant.SelectedIndex]
         state['sweep_type'] = couv_entries[cb_couv.SelectedIndex][1]
         state['fascia_type'] = band_entries[cb_band.SelectedIndex][1]
+        state['pass_floor'] = pfl_entries[cb_pfl.SelectedIndex][1]
+        state['rail_type'] = rail_entries[cb_rail.SelectedIndex][1]
+        state['stair_type'] = stair_entries[cb_stair.SelectedIndex][1]
+        v['type_plancher_pass'] = str(cb_pfl.SelectedItem)
+        v['type_garde_corps'] = str(cb_rail.SelectedItem)
+        v['type_escalier'] = str(cb_stair.SelectedItem)
         v['type_bandeau'] = str(cb_band.SelectedItem)
         state['prof_entry'] = prof_entries[cb_prof.SelectedIndex]
         v['type_couvertine'] = str(cb_couv.SelectedItem)
@@ -3448,6 +3756,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         c.CheckedChanged += safe(on_auv)
     cb_auv.SelectedIndexChanged += h_refresh
     on_auv()
+    ck_pass.CheckedChanged += h_refresh
+    ck_pass.CheckedChanged += safe(on_pass)
+    cb_pass.SelectedIndexChanged += h_refresh
+    on_pass()
     cb_evac.SelectedIndexChanged += h_refresh
     cb_col.SelectedIndexChanged += h_refresh
     cb_trs.SelectedIndexChanged += h_refresh
@@ -3824,19 +4136,27 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
                                  ('cheneau_type', chen_list, 'type_cheneau', 'txt_cheneau'),
                                  ('sweep_type', extra.get('sweep_types', []), 'type_couvertine', 'txt_couvertine'),
                                  ('fascia_type', extra.get('fascia_types', []), 'type_bandeau', 'txt_bandeau'),
+                                 ('pass_floor', sorted(floor_types, key=lambda t: 0 if any(
+                                     k in elem_name(t).upper() for k in PASS_PREF) else 1),
+                                  'type_plancher_pass', 'txt_plancher_pass'),
+                                 ('rail_type', extra.get('railing_types', []), 'type_garde_corps', 'txt_garde_corps'),
+                                 ('stair_type', extra.get('stairs_types', []), 'type_escalier', 'txt_escalier'),
                                  ('pipe_type', extra.get('pipe_types', []), 'type_descente', 'txt_descente')):
         chosen = find_type_by_name(lst, pick.get(tkey))
         if chosen is None and pick.get(tkey):
             bad_types.append(u"« {0} » ({1})".format(pick.get(tkey),
                              {'gutter_type': u"gouttière", 'cheneau_type': u"chéneau",
                               'sweep_type': u"relief de mur",
-                              'fascia_type': u"bordure de toit"}.get(key, u"canalisation")))
+                              'fascia_type': u"bordure de toit", 'pass_floor': u"sol",
+                              'rail_type': u"garde-corps", 'stair_type': u"escalier"}.get(key, u"canalisation")))
         if chosen is None:
             chosen = find_type_by_name(lst, saved.get(skey), exact=True)
         if chosen is None and lst:
             chosen = lst[0]
         st[key] = chosen
-        v[skey] = elem_name(chosen) if chosen is not None else ({'pipe_type': NO_PIPE, 'sweep_type': NO_COUV, 'fascia_type': NO_BAND}.get(key, NO_GUT))
+        v[skey] = elem_name(chosen) if chosen is not None else ({'pipe_type': NO_PIPE, 'sweep_type': NO_COUV, 'fascia_type': NO_BAND,
+                                                                'pass_floor': u"(aucun)", 'rail_type': NO_RAIL,
+                                                                'stair_type': NO_STAIR}.get(key, NO_GUT))
     v['avec_poteaux'] = st['col_entry'][0] != 'none'
     v['avec_fermes'] = st['trs_entry'][0] != 'none'
     v['avec_pannes'] = st['pur_entry'][0] != 'none'
@@ -3895,7 +4215,8 @@ def main():
              'door_symbols': collect_door_symbols(), 'lib_doors': lib_doors,
              'skylight_symbols': collect_skylight_symbols(), 'lib_skylights': lib_skys,
              'sweep_types': collect_sweep_types(), 'profile_symbols': collect_profile_symbols(),
-             'lib_profiles': lib_profs, 'fascia_types': collect_fascia_types()}
+             'lib_profiles': lib_profs, 'fascia_types': collect_fascia_types(),
+             'railing_types': collect_railing_types(), 'stairs_types': collect_stairs_types()}
 
     saved = load_settings()
     existing = len(find_existing_ids())
@@ -4008,13 +4329,23 @@ def main():
                                        purlin_symbol, brace_symbol, bard_type,
                                        post_symbol, girt_symbol, foot_symbol, pier_symbol,
                                        g_type, st.get('pipe_type'), door_symbol, skylight_symbol,
-                                       st.get('sweep_type'), coping_profile, st.get('fascia_type'))
+                                       st.get('sweep_type'), coping_profile, st.get('fascia_type'),
+                                       st.get('pass_floor'), st.get('rail_type'), st.get('stair_type'))
         sub.Commit()
     except Exception:
         sub.RollBack()
         TransactionManager.Instance.TransactionTaskDone()
         raise
     TransactionManager.Instance.TransactionTaskDone()
+
+    # Escaliers : StairsEditScope exige qu'aucune transaction ne soit ouverte
+    jobs = getattr(build_hangar, 'stairs_jobs', [])
+    if jobs:
+        try:
+            TransactionManager.Instance.ForceCloseTransaction()
+        except Exception:
+            pass
+        build_stairs(jobs, log)
 
     merged = dict(saved)
     merged.update(v)
