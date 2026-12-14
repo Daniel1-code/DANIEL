@@ -569,6 +569,31 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
     form.Controls.Add(bt_del)
 
     # --- Logique --------------------------------------------------------
+    # Une exception non interceptée dans un gestionnaire d'événement .NET
+    # fait planter Revit : chaque gestionnaire est donc protégé.
+    def safe(fn):
+        def wrapper(sender=None, args=None):
+            try:
+                fn(sender, args)
+            except Exception as ex:
+                try:
+                    lb_info.ForeColor = SD.Color.Firebrick
+                    lb_info.Text = u"Erreur interne : {0}".format(ex)
+                except Exception:
+                    pass
+        return wrapper
+
+    def polyline(g, pen, pts, closed=False):
+        n = len(pts)
+        for i in range(n if closed else n - 1):
+            g.DrawLine(pen, pts[i], pts[(i + 1) % n])
+
+    def text(g, s, font, brush, pt):
+        try:
+            g.DrawString(s, font, brush, pt.X, pt.Y)
+        except Exception:
+            pass
+
     def read_values():
         v = {}
         for k in list(boxes.keys()):
@@ -632,18 +657,16 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
             return P(cx + (y - W / 2.0) * s, base - z * s)
 
         g.DrawLine(pen_frame, P(10, base), P(half - 10, base))
-        g.DrawLines(pen_wall, System.Array[SD.PointF]([S(0, He), S(0, 0), S(W, 0), S(W, He)]))
+        polyline(g, pen_wall, [S(0, He), S(0, 0), S(W, 0), S(W, He)])
         slope = (Hr - He) / (W / 2.0)
-        g.DrawLines(pen_roof, System.Array[SD.PointF](
-            [S(-ov, He - ov * slope), S(W / 2.0, Hr), S(W + ov, He - ov * slope)]))
+        polyline(g, pen_roof, [S(-ov, He - ov * slope), S(W / 2.0, Hr), S(W + ov, He - ov * slope)])
         if v['door_mode'] != 0:
             dl, dh = v['porte_l'], v['porte_h']
-            g.DrawLines(pen_door, System.Array[SD.PointF](
-                [S(W / 2.0 - dl / 2.0, 0), S(W / 2.0 - dl / 2.0, dh),
-                 S(W / 2.0 + dl / 2.0, dh), S(W / 2.0 + dl / 2.0, 0)]))
-        g.DrawString(u"Portée {0:g} m".format(W), font, txt, P(cx - 30, base + 5))
-        g.DrawString(u"{0:g} m".format(Hr), font, txt, S(W / 2.0 + 0.3, Hr + 0.0))
-        g.DrawString(u"{0:g} m".format(He), font, txt, P(8, base - He * s - 8))
+            polyline(g, pen_door, [S(W / 2.0 - dl / 2.0, 0), S(W / 2.0 - dl / 2.0, dh),
+                                   S(W / 2.0 + dl / 2.0, dh), S(W / 2.0 + dl / 2.0, 0)])
+        text(g, u"Portée {0:g} m".format(W), font, txt, P(cx - 30, base + 5))
+        text(g, u"{0:g} m".format(Hr), font, txt, S(W / 2.0 + 0.3, Hr + 0.0))
+        text(g, u"{0:g} m".format(He), font, txt, P(8, base - He * s - 8))
 
         # Plan
         L = v['longueur']
@@ -658,16 +681,16 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
         for i in range(n + 1):
             x = L * i / float(n)
             g.DrawLine(pen_frame, Q(x, 0), Q(x, W))
-        g.DrawPolygon(pen_wall, System.Array[SD.PointF]([Q(0, 0), Q(L, 0), Q(L, W), Q(0, W)]))
+        polyline(g, pen_wall, [Q(0, 0), Q(L, 0), Q(L, W), Q(0, W)], closed=True)
         if v['door_mode'] != 0:
             dl = v['porte_l']
             if v['door_mode'] in (1, 3):
                 g.DrawLine(pen_door, Q(0, W / 2.0 - dl / 2.0), Q(0, W / 2.0 + dl / 2.0))
             if v['door_mode'] in (2, 3):
                 g.DrawLine(pen_door, Q(L, W / 2.0 - dl / 2.0), Q(L, W / 2.0 + dl / 2.0))
-        g.DrawString(u"Longueur {0:g} m".format(L), font, txt, P(ox + L * sp / 2.0 - 35, oy + W * sp + 5))
-        g.DrawString(u"O", font, txt, P(ox - 14, oy + W * sp / 2.0 - 7))
-        g.DrawString(u"E", font, txt, P(ox + L * sp + 4, oy + W * sp / 2.0 - 7))
+        text(g, u"Longueur {0:g} m".format(L), font, txt, P(ox + L * sp / 2.0 - 35, oy + W * sp + 5))
+        text(g, u"O", font, txt, P(ox - 14, oy + W * sp / 2.0 - 7))
+        text(g, u"E", font, txt, P(ox + L * sp + 4, oy + W * sp / 2.0 - 7))
 
     def on_ok(sender, args):
         try:
@@ -703,15 +726,16 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
         form.DialogResult = WF.DialogResult.Cancel
         form.Close()
 
+    h_refresh = safe(refresh)
     for tb in boxes.values():
-        tb.TextChanged += refresh
-    cb_door.SelectedIndexChanged += refresh
-    panel.Paint += on_paint
-    bt_ok.Click += on_ok
-    bt_del.Click += on_delete
-    bt_cancel.Click += on_cancel
+        tb.TextChanged += h_refresh
+    cb_door.SelectedIndexChanged += h_refresh
+    panel.Paint += safe(on_paint)
+    bt_ok.Click += safe(on_ok)
+    bt_del.Click += safe(on_delete)
+    bt_cancel.Click += safe(on_cancel)
 
-    refresh()
+    h_refresh()
     form.ShowDialog()
     form.Dispose()
     return state
