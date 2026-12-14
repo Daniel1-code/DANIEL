@@ -63,6 +63,42 @@ Les poteaux et les fermes apparaissent dans l'aperçu.
 - **Simplification** : les gouttières sont horizontales, sans pente d'écoulement.
 - **Condition** : il faut une couverture.
 
+### Ondulations du bardage et de la couverture
+
+Section « Enveloppe » : *Profil du bardage* et *Profil de la couverture* —
+lisse, ondulé (ondes 76 mm), nervuré (pas 250 mm), trapézoïdal (pas 333 mm),
+petites ondes (18 mm) — et le *sens des ondes* de la couverture (dans la pente
+ou parallèles à l'égout ; à inverser si le rendu est tourné). Les ondes sont
+un **motif de surface Revit** (lignes au pas de l'onde, verticales sur le
+bardage) sur le matériau, visibles en vue ombrée / réaliste. Avec un type du
+projet, une copie « … - ondes N mm » du type est créée, avec une copie de son
+matériau extérieur portant le motif : le type d'origine n'est pas modifié.
+Remarque : les murs et toits système de Revit sont plats ; le relief réel
+d'une tôle n'est pas modélisable avec eux, le motif en donne l'aspect.
+
+### Fermes automatiques et portiques
+
+- **Types et panneaux auto selon la portée** (case à côté du treillis) : dans
+  la famille de profil choisie, le type est choisi par la portée —
+  membrures ≈ portée / 120, treillis ≈ 70 % des membrures, nombre de
+  panneaux ≈ portée / 2,5 m (pair) ; en portique, traverses ≈ portée / 40.
+  C'est un **pré-dimensionnement indicatif**, à valider par un calcul.
+- **Portique (traverses)** dans la liste du treillis : chaque portique n'a
+  que deux traverses (poutres) sur les poteaux, sans entrait ni treillis, et
+  les **pannes sont posées directement sur les traverses** (calées sur leur
+  hauteur de section réelle).
+
+### Contreventement des poutres de roulement
+
+Avec le pont roulant, au choix :
+- **palées de roulement** : croix dans le plan des files de poteaux, du pied
+  des poteaux jusque sous les corbeaux, dans les travées d'extrémité, + centre,
+  ou toutes ;
+- **poutre de freinage** : treillis horizontal en zigzag entre la file de
+  poteaux et l'axe de la poutre de roulement, juste sous le dessus du rail.
+
+Profil : celui des contreventements (à choisir dans « Contrevent. »).
+
 ### Ponts roulants et poutres de roulement
 
 Section « Ponts roulants et poutres de roulement » — uniquement des familles

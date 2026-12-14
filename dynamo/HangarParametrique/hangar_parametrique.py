@@ -108,7 +108,11 @@ NO_CRANE = u"(aucune : pont en profilés Revit)"
 STRUCT_FIELDS = [
     ('panneaux',   u"Panneaux par ferme",           8.0),
 ]
-TRUSS_KINDS = [u"Pratt", u"Howe", u"Warren"]
+TRUSS_KINDS = [u"Pratt", u"Howe", u"Warren", u"Portique (traverses)"]
+ONDE_STYLES = [(u"Lisse", 0.0), (u"Ondulée (ondes 76 mm)", 0.076), (u"Nervurée (pas 250 mm)", 0.250),
+               (u"Trapézoïdale (pas 333 mm)", 0.333), (u"Petites ondes (18 mm)", 0.018)]
+ONDE_SENS = [u"Ondes dans la pente", u"Ondes parallèles à l'égout"]
+PRCV_MODES = [u"Aucun", u"Travées d'extrémité", u"Extrémités + centre", u"Toutes les travées"]
 CREATE_BARD = u"(créer : bardage bac acier)"
 CREATE_ROOF = u"(créer : couverture bac acier)"
 DEF_COL_BARD = [176, 184, 192]
@@ -139,7 +143,8 @@ PLAYER_INPUTS = [
     ('avec_fermes',      u"Fermes",                                 True, None, None, None),
     ('sel_ferme',        u"Fermes : type chargé",                   None, None, None, 'sel:StructuralFramingTypes'),
     ('rfa_ferme',        u"Fermes : charger une famille (.rfa)",    "", None, None, 'file'),
-    ('treillis',         u"Treillis : 0 Pratt, 1 Howe, 2 Warren",   0, 0, 2, 1),
+    ('treillis',         u"Treillis : 0 Pratt, 1 Howe, 2 Warren, 3 portique (traverses, pannes posées dessus)", 0, 0, 3, 1),
+    ('fermes_auto',      u"Fermes : types et panneaux automatiques selon la portée", False, None, None, None),
     ('panneaux',         u"Panneaux par ferme",                     8, 2, 24, 2),
     ('avec_pannes',      u"Pannes",                                 True, None, None, None),
     ('sel_panne',        u"Pannes : type chargé",                   None, None, None, 'sel:StructuralFramingTypes'),
@@ -171,10 +176,13 @@ PLAYER_INPUTS = [
     ('txt_col_bardage',  u"Bardage : couleur (#B0B8C0, 176,184,192 ou nom : gris, anthracite, blanc…)", "", None, None, 'text'),
     ('soubassement',     u"Soubassement maçonné (m)",               1.0, 0.0, 3.0, 0.05),
     ('ep_bardage',       u"Épaisseur du bardage (mm)",              80.0, 20.0, 300.0, 5.0),
+    ('onde_bardage',     u"Bardage : 0 lisse, 1 ondulé 76, 2 nervuré 250, 3 trapézoïdal 333, 4 petites ondes 18", 1, 0, 4, 1),
     ('roof_mode',        u"Couverture : 0 aucune, 1 bac acier créé, 2 type de toit du projet", 1, 0, 2, 1),
     ('txt_couverture',   u"Couverture : nom du type de toit (si 2, nom ou partie du nom)", "", None, None, 'text'),
     ('txt_col_couverture', u"Couverture : couleur (#606870, 96,104,112 ou nom)", "", None, None, 'text'),
     ('ep_couverture',    u"Épaisseur de couverture (mm)",           80.0, 20.0, 300.0, 5.0),
+    ('onde_couverture',  u"Couverture : 0 lisse, 1 ondulée 76, 2 nervurée 250, 3 trapézoïdale 333, 4 petites ondes 18", 3, 0, 4, 1),
+    ('onde_sens',        u"Couverture : 0 ondes dans la pente, 1 parallèles à l'égout", 0, 0, 1, 1),
     ('avec_eaux',        u"Gouttières et descentes",                True, None, None, None),
     ('txt_col_eaux',     u"Gouttières et descentes : couleur (#969CA2, 150,156,162 ou nom)", "", None, None, 'text'),
     ('txt_gouttiere',    u"Gouttière : nom du type Revit (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
@@ -219,6 +227,8 @@ PLAYER_INPUTS = [
     ('pr_pos',           u"Pont roulant : position le long du hangar (%)", 50, 0, 100, 1),
     ('pr_emp',           u"Pont roulant : empattement des sommiers (m)", 2.5, 1.0, 6.0, 0.05),
     ('pr_rail',          u"Pont roulant : hauteur du rail (mm)",    50, 0, 150, 5),
+    ('pr_cv',            u"Contreventement de roulement : 0 aucun, 1 extrémités, 2 + centre, 3 toutes", 1, 0, 3, 1),
+    ('pr_frein',         u"Poutre de freinage (treillis horizontal au niveau du rail)", True, None, None, None),
     ('sel_rw',           u"Poutres de roulement : type chargé",     None, None, None, 'sel:StructuralFramingTypes'),
     ('sel_brk',          u"Corbeaux (consoles) : type chargé",      None, None, None, 'sel:StructuralFramingTypes'),
     ('sel_pg',           u"Poutre(s) du pont : type chargé",        None, None, None, 'sel:StructuralFramingTypes'),
@@ -240,7 +250,7 @@ PLAYER_INPUTS = [
     ('fond_p',           u"Profondeur d'arase sous le niveau (m)",  0.3, 0.0, 1.5, 0.05),
     ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
 ]
-PLAYER_INT_KEYS = ('treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes', 'bard_mode', 'roof_mode',
+PLAYER_INT_KEYS = ('onde_bardage', 'onde_couverture', 'onde_sens', 'pr_cv', 'treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes', 'bard_mode', 'roof_mode',
                    'porte_style', 'evac_mode', 'lant_rangs', 'lant_pas', 'acro_tour',
                    'auv_cote', 'band_mode', 'pass_cote', 'esc_pos', 'pr_type', 'pr_pos', 'pr_rail')
 
@@ -659,13 +669,20 @@ DOOR_W = ["Width", "Largeur", "Largeur de la porte", "Largeur brute", "Rough Wid
 DOOR_H = ["Height", "Hauteur", "Hauteur de la porte", "Hauteur brute", "Rough Height"]
 
 
-def patterned_material(name, rgb, spacing):
+def patterned_material(name, rgb, spacing, angle=0.0, mat=None):
     """Matériau coloré avec, si spacing > 0, un motif de surface de lignes
-    horizontales parallèles (aspect ondulé / nervuré du tablier)."""
-    mat = get_material(name, rgb)
+    parallèles (aspect ondulé / nervuré) ; angle en degrés (0 = horizontal)."""
+    if mat is None:
+        mat = get_material(name, rgb)
+    if rgb is None:
+        try:
+            c_ = mat.Color
+            rgb = [c_.Red, c_.Green, c_.Blue]
+        except Exception:
+            rgb = [160, 160, 160]
     try:
         if spacing > 1e-6:
-            pname = u"Hangar - lignes {0:.0f} mm".format(spacing * 1000.0)
+            pname = u"Hangar - lignes {0:.0f} mm{1}".format(spacing * 1000.0, u" {0:.0f}°".format(angle) if angle else u"")
             fpe = None
             for f in DB.FilteredElementCollector(doc).OfClass(DB.FillPatternElement).ToElements():
                 if f.Name == pname:
@@ -673,7 +690,7 @@ def patterned_material(name, rgb, spacing):
                     break
             if fpe is None:
                 fp = DB.FillPattern(pname, DB.FillPatternTarget.Model,
-                                    DB.FillPatternHostOrientation.ToHost, 0.0, m2ft(spacing))
+                                    DB.FillPatternHostOrientation.ToHost, math.radians(angle), m2ft(spacing))
                 fpe = DB.FillPatternElement.Create(doc, fp)
             mat.SurfaceForegroundPatternId = fpe.Id
             r, g, b = [max(0, int(c) - 70) for c in rgb]
@@ -683,6 +700,65 @@ def patterned_material(name, rgb, spacing):
     except Exception:
         pass
     return mat
+
+
+def corrugated_type(t, cls, spacing, angle, rgb=None):
+    """Type de mur / toit existant -> copie « … - ondes N mm » dont la couche
+    extérieure porte un matériau à motif d'ondes (copie du matériau d'origine)."""
+    if spacing <= 1e-6 or t is None:
+        return t
+    tag = u" - ondes {0:.0f} mm".format(spacing * 1000.0)
+    name = elem_name(t) + tag
+    for e in DB.FilteredElementCollector(doc).OfClass(cls).ToElements():
+        if elem_name(e) == name:
+            t2 = e
+            break
+    else:
+        t2 = t.Duplicate(name)
+    cs = t2.GetCompoundStructure()
+    if cs is None:
+        return t
+    idx = 0
+    try:
+        idx = cs.GetFirstCoreLayerIndex() if cs.LayerCount == 1 else 0
+    except Exception:
+        idx = 0
+    try:
+        mid = cs.GetMaterialId(idx)
+        src = doc.GetElement(mid) if mid != DB.ElementId.InvalidElementId else None
+        mname = (src.Name if src is not None else u"Hangar - acier") + tag
+        mat = None
+        for m in DB.FilteredElementCollector(doc).OfClass(DB.Material).ToElements():
+            if m.Name == mname:
+                mat = m
+                break
+        if mat is None:
+            mat = doc.GetElement(src.Duplicate(mname).Id) if src is not None else get_material(mname, rgb or [160, 160, 160])
+        mat = patterned_material(mname, None, spacing, angle, mat)
+        cs.SetMaterialId(idx, mat.Id)
+        t2.SetCompoundStructure(cs)
+    except Exception:
+        return t
+    return t2
+
+
+def auto_member_type(sym, target):
+    """Type de la même famille que sym dont la hauteur de section est la plus
+    petite >= target (sinon la plus grande)."""
+    if sym is None:
+        return None
+    cands = []
+    for x in family_symbols(sym.Family):
+        h = section_height(x, 0.0)
+        if h > 1e-6:
+            cands.append((h, x))
+    if not cands:
+        return sym
+    cands.sort(key=lambda t: t[0])
+    for h, x in cands:
+        if h >= target - 1e-6:
+            return x
+    return cands[-1][1]
 
 
 def set_door_material(dtype, mat):
@@ -979,6 +1055,12 @@ def truss_members(W, He, Hr, npan, kind):
         npan += 1
     ys = [W * k / float(npan) for k in range(npan + 1)]
     mid = npan // 2
+    if kind == 3:
+        # Portique : deux traverses (poutres) seulement ; les pannes sont
+        # posées directement dessus.
+        if Hr - He < 1e-6:
+            return [((0.0, He), (W, He), 'membrure')]
+        return [((0.0, He), (yc, Hr), 'membrure'), ((yc, Hr), (W, He), 'membrure')]
     bars = [((0.0, He), (W, He), 'membrure'),
             ((0.0, He), (yc, Hr), 'membrure'),
             ((yc, Hr), (W, He), 'membrure')]
@@ -1260,18 +1342,30 @@ def resolve_envelope(entry, kind, v, wall_types, roof_types):
     if entry is None or entry[0] == 'none':
         return None, None
     if entry[0] == 'type':
-        return entry[1], None
+        # type du projet : copie avec couche extérieure à motif d'ondes
+        try:
+            if kind == 'wall':
+                sp = ONDE_STYLES[int(v.get('onde_bardage', 0))][1]
+                return corrugated_type(entry[1], DB.WallType, sp, 90.0), None
+            sp = ONDE_STYLES[int(v.get('onde_couverture', 0))][1]
+            ang_r = 90.0 if int(v.get('onde_sens', 0)) == 0 else 0.0
+            return corrugated_type(entry[1], DB.RoofType, sp, ang_r), None
+        except Exception:
+            return entry[1], None
     if kind == 'wall':
         bases = [w for w in wall_types if has_layers(w)]
         mm = v.get('ep_bardage', 80.0)
         name = u"Bardage bac acier {0:g} mm (hangar)".format(mm)
-        mat = get_material(u"Hangar - bardage acier", v.get('couleur_bardage', DEF_COL_BARD))
+        sp = ONDE_STYLES[int(v.get('onde_bardage', 0))][1]
+        mat = patterned_material(u"Hangar - bardage acier", v.get('couleur_bardage', DEF_COL_BARD), sp, 90.0)
         cls = DB.WallType
     else:
         bases = [r for r in roof_types if has_layers(r)]
         mm = v.get('ep_couverture', 80.0)
         name = u"Couverture bac acier {0:g} mm (hangar)".format(mm)
-        mat = get_material(u"Hangar - couverture acier", v.get('couleur_couverture', DEF_COL_ROOF))
+        sp = ONDE_STYLES[int(v.get('onde_couverture', 0))][1]
+        ang_r = 90.0 if int(v.get('onde_sens', 0)) == 0 else 0.0
+        mat = patterned_material(u"Hangar - couverture acier", v.get('couleur_couverture', DEF_COL_ROOF), sp, ang_r)
         cls = DB.RoofType
     if not bases:
         return None, u"ATTENTION : aucun type de base pour créer « {0} »".format(name)
@@ -1512,7 +1606,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                  post_symbol=None, girt_symbol=None, foot_symbol=None, pier_symbol=None,
                  gutter_type=None, pipe_type=None, door_symbol=None, skylight_symbol=None,
                  sweep_type=None, coping_profile=None, fascia_type=None,
-                 pass_floor=None, rail_type=None, stair_type=None, crane=None):
+                 pass_floor=None, rail_type=None, stair_type=None, crane=None, web_symbol=None):
     log = []
     build_hangar.stairs_jobs = []
     x0, y0 = m2ft(v['origine_x']), m2ft(v['origine_y'])
@@ -1773,19 +1867,29 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             truss_symbol.Activate()
             doc.Regenerate()
         bars = truss_members(W, He, Hr, int(v.get('panneaux', 8)), int(v.get('treillis', 0)))
+        wsym = web_symbol or truss_symbol
+        if not wsym.IsActive:
+            wsym.Activate()
+            doc.Regenerate()
         nb, fails = 0, 0
         for x in xs:
             for (ya, za), (yb, zb), role in bars:
                 fi = place_member(DB.XYZ(x, y0 + ya, z0 + za), DB.XYZ(x, y0 + yb, z0 + zb),
-                                  truss_symbol, level, role == 'treillis', role == 'treillis')
+                                  wsym if role == 'treillis' else truss_symbol, level,
+                                  role == 'treillis', role == 'treillis')
                 if fi is None:
                     fails += 1
                 else:
                     center_justify(fi)
                     nb += 1
         kind = TRUSS_KINDS[int(v.get('treillis', 0))]
-        log.append(u"Fermes {0} : {1} barres ({2} fermes) en {3}".format(
-            kind, nb, len(xs), symbol_label(truss_symbol)))
+        if int(v.get('treillis', 0)) == 3:
+            log.append(u"Portiques : {0} traverses ({1} portiques) en {2}, pannes posées sur les traverses".format(
+                nb, len(xs), symbol_label(truss_symbol)))
+        else:
+            log.append(u"Fermes {0} : {1} barres ({2} fermes), membrures {3}{4}".format(
+                kind, nb, len(xs), symbol_label(truss_symbol),
+                u", treillis " + symbol_label(wsym) if wsym.Id != truss_symbol.Id else u""))
         if fails:
             log.append(u"ATTENTION : {0} barres de ferme non créées".format(fails))
 
@@ -2272,6 +2376,45 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                         nb_bk += 1
             log.append(u"Corbeaux : {0} x {1} (longueur {2:.3f} m)".format(
                 nb_bk, symbol_label(brk_sym), ft2m(abs(yb_b - ya_b))))
+        # Contreventement de roulement : palées en croix dans le plan des files,
+        # du pied des poteaux au dessous des corbeaux (efforts longitudinaux de
+        # freinage), et poutre de freinage horizontale au niveau du rail.
+        mode_cv = int(v.get('pr_cv', 1))
+        if (mode_cv or v.get('pr_frein')) and brace_symbol is None:
+            log.append(u"Contreventement de roulement non créé : choisir un profil de contreventement")
+        elif rw_sym is not None:
+            if not brace_symbol.IsActive:
+                brace_symbol.Activate()
+                doc.Regenerate()
+            nb_cv, nb_fr = 0, 0
+            if mode_cv:
+                bays_r = braced_bays(len(xs) - 1, mode_cv - 1)
+                z_lo = z0 + m2ft(0.30)
+                z_hi = z_rw_top - rw_h - bk_h - m2ft(0.05)
+                for yl in (y0, y0 + W):
+                    for b_ in bays_r:
+                        xa_c, xb_c = xs[b_], xs[b_ + 1]
+                        for p_, q_ in ((DB.XYZ(xa_c, yl, z_lo), DB.XYZ(xb_c, yl, z_hi)),
+                                       (DB.XYZ(xb_c, yl, z_lo), DB.XYZ(xa_c, yl, z_hi))):
+                            if place_member(p_, q_, brace_symbol, level, True, True) is not None:
+                                nb_cv += 1
+                if v.get('avec_cv') and v.get('cv_longpans'):
+                    log.append(u"NOTE : palées de long-pan et de roulement dans le même plan : "
+                               u"vérifier les travées en commun")
+            if v.get('pr_frein'):
+                z_fr = z_rw_top - m2ft(0.02) - section_height(brace_symbol, m2ft(0.08)) / 2.0
+                for k_, yr in enumerate(y_rw):
+                    yl = y0 if k_ == 0 else y0 + W
+                    for i in range(len(xs) - 1):
+                        xm_ = (xs[i] + xs[i + 1]) / 2.0
+                        for xa_f, xb_f in ((xs[i], xm_), (xm_, xs[i + 1])):
+                            ya_f, yb_f = (yl, yr) if (xa_f == xs[i]) else (yr, yl)
+                            if place_member(DB.XYZ(xa_f, ya_f, z_fr), DB.XYZ(xb_f, yb_f, z_fr),
+                                            brace_symbol, level, True, True) is not None:
+                                nb_fr += 1
+            log.append(u"Contreventement de roulement : {0} diagonales de palées ({1}), "
+                       u"{2} barres de poutre de freinage ({3})".format(
+                           nb_cv, PRCV_MODES[mode_cv], nb_fr, symbol_label(brace_symbol)))
         # Pont : position le long du hangar, sans dépasser les butées
         emp = m2ft(v.get('pr_emp', 2.5))
         x_lo, x_hi = x0 + emp / 2.0 + m2ft(0.3), x0 + L - emp / 2.0 - m2ft(0.3)
@@ -3028,6 +3171,13 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     cb_rt, roof_entries, bt_croof, pick_roof, on_roof = env_block(
         u"Couverture", 'couverture', CREATE_ROOF, roof_types, saved.get('type_couverture'),
         'ep_couverture', u"Épaisseur de couverture")
+    lbl(u"Profil du bardage (ondes)", X0, cur['y'], CW, 20, 9.5, MUTED)
+    cur['y'] += 22
+    cb_ob = left_combo([o[0] for o in ONDE_STYLES], int(saved.get('onde_bardage', 1)))
+    lbl(u"Profil de la couverture (ondes)", X0, cur['y'], CW, 20, 9.5, MUTED)
+    cur['y'] += 22
+    cb_oc = left_combo([o[0] for o in ONDE_STYLES], int(saved.get('onde_couverture', 3)))
+    cb_os = left_combo(ONDE_SENS, int(saved.get('onde_sens', 0)))
 
     # Gouttières et descentes
     section(u"Gouttières et descentes")
@@ -3175,6 +3325,18 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     add_slider('pr_rail', u"Hauteur du rail", u"mm", 50, 0, 150, 5)
     add_slider('pr_pos', u"Position du pont le long du hangar", u"%", 50, 0, 100, 1)
     add_slider('pr_emp', u"Empattement des sommiers", u"m", 2.5, 1.0, 6.0, 0.05)
+    lbl(u"Contreventement de roulement (profil des contreventements)", X0, cur['y'], CW, 20, 9.5, MUTED)
+    cur['y'] += 22
+    cb_prcv = left_combo(PRCV_MODES, int(saved.get('pr_cv', 1)))
+    ck_frein = WF.CheckBox()
+    ck_frein.Text = u"Poutre de freinage (treillis horizontal)"
+    ck_frein.Location = SD.Point(X0, cur['y'] + 2)
+    ck_frein.Size = SD.Size(CW, 24)
+    ck_frein.Font = SD.Font("Segoe UI", 10.0)
+    ck_frein.ForeColor = TXT
+    ck_frein.Checked = bool(saved.get('pr_frein', True))
+    cfg.Controls.Add(ck_frein)
+    cur['y'] += 32
     rw_entries = family_entries(frm_symbols, lib_frms, u"(aucun profil de poutre)")
     cb_rw = left_family_combo(u"Poutres de roulement (profil)", rw_entries, saved.get('type_rw'), RW_PREF)
     brk_entries = family_entries(frm_symbols, lib_frms, u"(aucun profil de poutre)")
@@ -3192,7 +3354,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         on = bool(ck_pr.Checked)
         for k in ('pr_h', 'pr_excent', 'pr_rail', 'pr_pos', 'pr_emp'):
             boxes[k].Enabled = on
-        for c in (cb_prt, cb_rw, cb_brk, cb_pg, cb_ec, cb_cr):
+        for c in (cb_prt, cb_rw, cb_brk, cb_pg, cb_ec, cb_cr, cb_prcv, ck_frein):
             c.Enabled = on
 
     # Passerelles et escaliers
@@ -3363,8 +3525,15 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     cb_kind.Size = SD.Size(110, 23)
     for k in TRUSS_KINDS:
         cb_kind.Items.Add(k)
-    cb_kind.SelectedIndex = min(2, max(0, int(saved.get('treillis', 0))))
+    cb_kind.Size = SD.Size(170, 23)
+    cb_kind.SelectedIndex = min(3, max(0, int(saved.get('treillis', 0))))
     g_str.Controls.Add(cb_kind)
+    ck_auto = WF.CheckBox()
+    ck_auto.Text = u"Types et panneaux auto selon la portée"
+    ck_auto.Location = SD.Point(292, 80)
+    ck_auto.Size = SD.Size(300, 23)
+    ck_auto.Checked = bool(saved.get('fermes_auto', False))
+    g_str.Controls.Add(ck_auto)
 
     cb_pur, pur_entries, bt_pur, browse_pur = struct_combo(
         u"Pannes", frm_symbols, lib_frms, saved.get('type_panne'), 110, PURLIN_PREF)
@@ -3485,6 +3654,12 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
             v[k] = parse_num(boxes[k].Text)
         v['h_faitage'] = v['h_sabliere'] + v['releve']
         v['door_mode'] = int(cb_door.SelectedIndex)
+        v['onde_bardage'] = int(cb_ob.SelectedIndex)
+        v['onde_couverture'] = int(cb_oc.SelectedIndex)
+        v['onde_sens'] = int(cb_os.SelectedIndex)
+        v['fermes_auto'] = bool(ck_auto.Checked)
+        v['pr_cv'] = int(cb_prcv.SelectedIndex)
+        v['pr_frein'] = bool(ck_frein.Checked)
         v['avec_poteaux'] = cb_col.SelectedIndex > 0
         v['avec_fermes'] = cb_trs.SelectedIndex > 0
         v['treillis'] = int(cb_kind.SelectedIndex)
@@ -4006,6 +4181,9 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     ck_pr.CheckedChanged += h_refresh
     ck_pr.CheckedChanged += safe(on_pr)
     cb_prt.SelectedIndexChanged += h_refresh
+    for c in (cb_ob, cb_oc, cb_os):
+        c.SelectedIndexChanged += h_refresh
+    ck_auto.CheckedChanged += h_refresh
     on_pr()
     cb_evac.SelectedIndexChanged += h_refresh
     cb_col.SelectedIndexChanged += h_refresh
@@ -4295,7 +4473,8 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     st['pur_entry'] = player_struct_entry(v['avec_pannes'], frm_symbols, lib_frms,
                                           saved.get('type_panne'), PURLIN_PREF,
                                           pick.get('sel_panne'), pick.get('rfa_panne'))
-    st['brc_entry'] = player_struct_entry(v['cv_toiture'] or v['cv_longpans'], frm_symbols, lib_frms,
+    st['brc_entry'] = player_struct_entry(v['cv_toiture'] or v['cv_longpans'] or (
+        bool(v.get('avec_pr')) and (int(v.get('pr_cv', 1)) > 0 or bool(v.get('pr_frein')))), frm_symbols, lib_frms,
                                           saved.get('type_cv'), BRACE_PREF,
                                           pick.get('sel_cv'), pick.get('rfa_cv'))
     st['pot_entry'] = player_struct_entry(v['avec_potelets'], col_symbols, lib_cols,
@@ -4534,6 +4713,28 @@ def main():
         coping_profile = resolve_entry(pent, COUV_PREF)
         if coping_profile is None:
             load_log.append(u"ATTENTION : profil de couvertine non chargé ({0})".format(pent[2]))
+    web_symbol = None
+    if v.get('fermes_auto') and truss_symbol is not None:
+        span = v['largeur']
+        portal = int(v.get('treillis', 0)) == 3
+        # pré-dimensionnement indicatif : traverse de portique ~ L/40,
+        # membrures de ferme ~ L/120, treillis ~ 70 % des membrures
+        t_ch = m2ft(span / 40.0 if portal else max(0.10, span / 120.0))
+        chord = auto_member_type(truss_symbol, t_ch)
+        if chord is not None:
+            truss_symbol = chord
+        if not portal:
+            web_symbol = auto_member_type(truss_symbol, m2ft(max(0.08, span / 120.0 * 0.7)))
+            npan = int(round(span / 2.5))
+            v['panneaux'] = max(4, npan + (npan % 2))
+        if not truss_symbol.IsActive:
+            truss_symbol.Activate()
+        v['type_ferme'] = symbol_label(truss_symbol)
+        load_log.append(u"Fermes automatiques (portée {0:g} m) : {1}{2}{3} — pré-dimensionnement "
+                        u"indicatif, à vérifier par le calcul".format(
+                            span, symbol_label(truss_symbol),
+                            u", treillis " + symbol_label(web_symbol) if web_symbol is not None else u"",
+                            u", {0} panneaux".format(v['panneaux']) if not portal else u""))
     crane = {}
     if v.get('avec_pr'):
         for ck_, ek_, pf_, lab_ in (('rw', 'rw_entry', RW_PREF, u"poutre de roulement"),
@@ -4604,7 +4805,7 @@ def main():
                                        g_type, st.get('pipe_type'), door_symbol, skylight_symbol,
                                        st.get('sweep_type'), coping_profile, st.get('fascia_type'),
                                        st.get('pass_floor'), st.get('rail_type'), st.get('stair_type'),
-                                       crane)
+                                       crane, web_symbol)
         sub.Commit()
     except Exception:
         sub.RollBack()
