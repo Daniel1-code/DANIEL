@@ -63,6 +63,31 @@ Les poteaux et les fermes apparaissent dans l'aperçu.
 - **Simplification** : les gouttières sont horizontales, sans pente d'écoulement.
 - **Condition** : il faut une couverture.
 
+### Ponts roulants et poutres de roulement
+
+Section « Ponts roulants et poutres de roulement » — uniquement des familles
+Revit d'ossature (profils choisis) et, en option, une famille Revit de pont
+roulant. Le **calage est calculé à partir des sections réelles** des types :
+
+| Élément | Position |
+|---|---|
+| Rail | dessus à la cote *Dessus de rail* ; hauteur du rail réglable (50 mm) |
+| Poutres de roulement | dessus = dessus de rail - rail ; axe à l'*excentrement* de l'axe des poteaux ; une poutre par travée, de poteau à poteau, justifiée au centre |
+| Excentrement | augmenté automatiquement si la semelle de la poutre toucherait le poteau (le journal l'indique) |
+| Corbeaux | à chaque poteau, sous la poutre : dessus de corbeau = dessous de poutre ; du nu intérieur du poteau au nu extérieur de la poutre |
+| Sommiers | posés sur le rail, longueur = empattement, centrés sur l'axe de roulement |
+| Poutre(s) du pont | posées sur les sommiers (mono ou bipoutre), d'un nu extérieur de sommier à l'autre |
+| Portée | largeur - 2 x excentrement |
+
+Le pont est placé à la position choisie (en % de la longueur, sans dépasser les
+pignons). Le journal donne la portée, les cotes, et le **gabarit** entre le
+dessus du pont et le dessous des fermes : en dessous de 100 mm il affiche un
+avertissement. Si une **famille Revit de pont roulant** est choisie (familles
+chargées dont le nom contient PONT / CRANE / ROULANT / PALAN, ou .rfa dans le
+Player), elle remplace les profilés du pont : son paramètre de portée (Portée /
+Span) est réglé et elle est posée au dessus de rail, tournée pour porter sur
+les deux rails.
+
 ### Passerelles et escaliers
 
 Section « Passerelles et escaliers » — uniquement des éléments Revit :
@@ -254,6 +279,11 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
 Les **types de gouttière et de canalisation** se choisissent en tapant leur nom, ou une partie du nom (par exemple « moulure », « PVC »). Laissé vide, le champ reprend le choix de la fenêtre, sinon le premier type du projet. Un nom introuvable bloque le lancement, et le compte rendu liste alors les types disponibles.
 
 Une famille chargée depuis le Player apparaît ensuite dans la liste « type chargé » aux lancements suivants.
+
+Player — ponts roulants : *Ponts roulants* (oui/non), dessus de rail,
+excentrement, *0 monopoutre / 1 bipoutre*, position (%), empattement, hauteur
+du rail, types chargés des poutres de roulement, corbeaux, poutre du pont et
+sommiers, et une famille complète de pont (.rfa) facultative.
 
 Player — passerelles : *Passerelles et escaliers* (oui/non), *0 sud, 1 nord,
 2 les deux*, hauteur, largeur, longueur, *escalier 0 ouest / 1 est*, largeur de

@@ -98,6 +98,13 @@ STAIR_PREF = ["METAL", "MÉTAL", "ACIER", "STEEL", "INDUSTRI", "MONOLITH"]
 NO_RAIL = u"(aucun type de garde-corps dans le projet)"
 NO_STAIR = u"(type d'escalier par défaut)"
 LVL_PASS = u"HANGAR - Passerelle"
+PR_MODES = [u"Monopoutre", u"Bipoutre"]
+RW_PREF = ["HEB300", "HEA300", "HEB 300", "HEA 300", "HEB280", "HEA280", "HEB", "HEA", "IPE300", "IPE", "W12"]
+BRK_PREF = ["HEA200", "HEA 200", "HEB200", "HEA", "HEB", "IPE200", "IPE", "W8"]
+PG_PREF = ["HEB400", "HEA400", "HEB 400", "HEA 400", "IPE400", "HEB", "HEA", "IPE", "W16"]
+EC_PREF = ["UPN200", "UPN 200", "UPN", "HEA200", "HEA", "C200", "C8"]
+CRANE_KW = ("PONT", "CRANE", "ROULANT", "PALAN", "HOIST")
+NO_CRANE = u"(aucune : pont en profilés Revit)"
 STRUCT_FIELDS = [
     ('panneaux',   u"Panneaux par ferme",           8.0),
 ]
@@ -205,6 +212,18 @@ PLAYER_INPUTS = [
     ('txt_plancher_pass', u"Passerelles : nom du type de sol (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
     ('txt_garde_corps',  u"Garde-corps : nom du type (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
     ('txt_escalier',     u"Escaliers : nom du type (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
+    ('avec_pr',          u"Ponts roulants",                         False, None, None, None),
+    ('pr_h',             u"Pont roulant : hauteur du dessus de rail (m)", 6.0, 2.5, 30.0, 0.05),
+    ('pr_excent',        u"Pont roulant : axe poteau → axe poutre de roulement (m)", 0.6, 0.2, 2.0, 0.01),
+    ('pr_type',          u"Pont roulant : 0 monopoutre, 1 bipoutre", 0, 0, 1, 1),
+    ('pr_pos',           u"Pont roulant : position le long du hangar (%)", 50, 0, 100, 1),
+    ('pr_emp',           u"Pont roulant : empattement des sommiers (m)", 2.5, 1.0, 6.0, 0.05),
+    ('pr_rail',          u"Pont roulant : hauteur du rail (mm)",    50, 0, 150, 5),
+    ('sel_rw',           u"Poutres de roulement : type chargé",     None, None, None, 'sel:StructuralFramingTypes'),
+    ('sel_brk',          u"Corbeaux (consoles) : type chargé",      None, None, None, 'sel:StructuralFramingTypes'),
+    ('sel_pg',           u"Poutre(s) du pont : type chargé",        None, None, None, 'sel:StructuralFramingTypes'),
+    ('sel_ec',           u"Sommiers du pont : type chargé",         None, None, None, 'sel:StructuralFramingTypes'),
+    ('rfa_pont',         u"Pont roulant : famille Revit complète (.rfa, facultatif)", "", None, None, 'file'),
     ('avec_lant',        u"Lanterneaux",                            True, None, None, None),
     ('sel_lant',         u"Lanterneaux : type chargé (fenêtre de toit)", None, None, None, 'sel:FamilyTypes'),
     ('rfa_lant',         u"Lanterneaux : charger une famille (.rfa)", "", None, None, 'file'),
@@ -223,7 +242,7 @@ PLAYER_INPUTS = [
 ]
 PLAYER_INT_KEYS = ('treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes', 'bard_mode', 'roof_mode',
                    'porte_style', 'evac_mode', 'lant_rangs', 'lant_pas', 'acro_tour',
-                   'auv_cote', 'band_mode', 'pass_cote', 'esc_pos')
+                   'auv_cote', 'band_mode', 'pass_cote', 'esc_pos', 'pr_type', 'pr_pos', 'pr_rail')
 
 FOOT_PREF = ["RECTANG", "SEMELLE", "FOOTING", "ISOL", "FONDATION"]
 PIER_KW = ("BETON", "BÉTON", "CONCRETE")
@@ -390,6 +409,20 @@ def collect_skylight_symbols():
 def is_skylight(label):
     t = (u"%s" % label).upper()
     return any(k in t for k in LANT_PREF)
+
+
+def collect_crane_symbols():
+    """Familles de pont roulant / palan déjà chargées (toutes catégories utiles)."""
+    res = []
+    for bic in (DB.BuiltInCategory.OST_SpecialityEquipment, DB.BuiltInCategory.OST_GenericModel,
+                DB.BuiltInCategory.OST_MechanicalEquipment, DB.BuiltInCategory.OST_StructuralFraming):
+        try:
+            for sy in DB.FilteredElementCollector(doc).OfCategory(bic).OfClass(DB.FamilySymbol).ToElements():
+                if any(k in symbol_label(sy).upper() for k in CRANE_KW):
+                    res.append(sy)
+        except Exception:
+            pass
+    return res
 
 
 def collect_railing_types():
@@ -1419,6 +1452,11 @@ def validate(v):
             err.append(u"Fondations : épaisseur entre 0,10 m et 3 m.")
         if not (0.0 <= v.get('fond_p', 0.3) <= 3.0):
             err.append(u"Fondations : profondeur d'arase entre 0 et 3 m.")
+    if v.get('avec_pr'):
+        if not (2.5 <= v.get('pr_h', 6.0) <= v['h_sabliere'] - 0.8):
+            err.append(u"Pont roulant : dessus de rail entre 2,50 m et la sablière - 0,80 m.")
+        if v['largeur'] - 2 * v.get('pr_excent', 0.6) < 3.0:
+            err.append(u"Pont roulant : portée trop faible (largeur - 2 x excentrement < 3 m).")
     if v.get('avec_passerelle'):
         if not (2.2 <= v.get('pass_h', 3.5) <= v['h_sabliere'] - 1.0):
             err.append(u"Passerelle : hauteur entre 2,20 m et la sablière - 1 m.")
@@ -1474,7 +1512,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                  post_symbol=None, girt_symbol=None, foot_symbol=None, pier_symbol=None,
                  gutter_type=None, pipe_type=None, door_symbol=None, skylight_symbol=None,
                  sweep_type=None, coping_profile=None, fascia_type=None,
-                 pass_floor=None, rail_type=None, stair_type=None):
+                 pass_floor=None, rail_type=None, stair_type=None, crane=None):
     log = []
     build_hangar.stairs_jobs = []
     x0, y0 = m2ft(v['origine_x']), m2ft(v['origine_y'])
@@ -2170,6 +2208,150 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             if groups:
                 log.append(u"Bandeaux : {0} ({1}, type {2})".format(
                     nb_b, BAND_MODES[int(v.get('band_mode', 0))], elem_name(fascia_type)))
+
+    # ---- Ponts roulants : corbeaux + poutres de roulement + pont ---------
+    # Calage (tout est déduit des sections réelles des types choisis) :
+    #   dessus de rail = pr_h ; dessus de poutre de roulement = pr_h - rail ;
+    #   axe de poutre de roulement à pr_excent de l'axe des poteaux (ajusté
+    #   pour que la semelle ne touche pas le poteau) ; corbeau sous la poutre,
+    #   du nu intérieur du poteau jusqu'au nu extérieur de la poutre ;
+    #   sommiers posés sur le rail ; poutre(s) du pont posée(s) sur les
+    #   sommiers ; contrôle du gabarit sous les fermes.
+    crane = crane or {}
+    if v.get('avec_pr'):
+        rw_sym, brk_sym = crane.get('rw'), crane.get('brk')
+        pg_sym, ec_sym, cr_sym = crane.get('pg'), crane.get('ec'), crane.get('family')
+        for sy_ in (rw_sym, brk_sym, pg_sym, ec_sym, cr_sym):
+            if sy_ is not None and not sy_.IsActive:
+                sy_.Activate()
+        doc.Regenerate()
+        h_rail = m2ft(v.get('pr_rail', 50) / 1000.0)
+        z_rail = z0 + m2ft(v.get('pr_h', 6.0))          # dessus de rail
+        z_rw_top = z_rail - h_rail                       # dessus de poutre de roulement
+        rw_h = section_height(rw_sym, m2ft(0.30)) if rw_sym is not None else 0.0
+        rw_b = section_width(rw_sym, m2ft(0.30)) if rw_sym is not None else 0.0
+        bk_h = section_height(brk_sym, m2ft(0.20)) if brk_sym is not None else 0.0
+        bk_b = section_width(brk_sym, m2ft(0.20)) if brk_sym is not None else 0.0
+        exc = m2ft(v.get('pr_excent', 0.6))
+        exc_min = chc + rw_b / 2.0 + m2ft(0.03)
+        if exc < exc_min:
+            log.append(u"Pont roulant : excentrement porté de {0:.3f} à {1:.3f} m "
+                       u"(la semelle de la poutre de roulement touchait le poteau)".format(
+                           ft2m(exc), ft2m(exc_min)))
+            exc = exc_min
+        y_rw = (y0 + exc, y0 + W - exc)                  # axes des poutres de roulement
+        span = W - 2.0 * exc                             # portée du pont
+        nb_rw, nb_bk = 0, 0
+        if rw_sym is None:
+            log.append(u"Poutres de roulement non créées : aucun profil choisi")
+        else:
+            z_rw = z_rw_top - rw_h / 2.0
+            for yr in y_rw:
+                for i in range(len(xs) - 1):
+                    fi = place_member(DB.XYZ(xs[i], yr, z_rw), DB.XYZ(xs[i + 1], yr, z_rw),
+                                      rw_sym, level, False, False)
+                    if fi is not None:
+                        center_justify(fi)
+                        nb_rw += 1
+            log.append(u"Poutres de roulement : {0} x {1} (dessus à {2:.3f} m, axe à {3:.3f} m des files, "
+                       u"portée du pont {4:.3f} m)".format(nb_rw, symbol_label(rw_sym),
+                                                           ft2m(z_rw_top - z0), ft2m(exc), ft2m(span)))
+        if brk_sym is None:
+            log.append(u"Corbeaux non créés : aucun profil choisi")
+        elif rw_sym is not None:
+            z_bk = z_rw_top - rw_h - bk_h / 2.0         # dessus de corbeau = dessous de poutre
+            for k_, yr in enumerate(y_rw):
+                sg = 1.0 if k_ == 0 else -1.0
+                ya_b = (y0 if k_ == 0 else y0 + W) + sg * chc            # nu intérieur du poteau
+                yb_b = yr + sg * (rw_b / 2.0 + m2ft(0.02))               # nu extérieur de la poutre
+                for x_ in xs:
+                    fi = place_member(DB.XYZ(x_, ya_b, z_bk), DB.XYZ(x_, yb_b, z_bk),
+                                      brk_sym, level, False, True)
+                    if fi is not None:
+                        center_justify(fi)
+                        nb_bk += 1
+            log.append(u"Corbeaux : {0} x {1} (longueur {2:.3f} m)".format(
+                nb_bk, symbol_label(brk_sym), ft2m(abs(yb_b - ya_b))))
+        # Pont : position le long du hangar, sans dépasser les butées
+        emp = m2ft(v.get('pr_emp', 2.5))
+        x_lo, x_hi = x0 + emp / 2.0 + m2ft(0.3), x0 + L - emp / 2.0 - m2ft(0.3)
+        x_c = x_lo + (x_hi - x_lo) * max(0.0, min(1.0, v.get('pr_pos', 50) / 100.0))
+        bip_ = int(v.get('pr_type', 0)) == 1
+        top_bridge = z_rail
+        if cr_sym is not None:
+            try:
+                ctype, ok_c = sized_type(cr_sym, u"Hangar pont {0:.2f} m".format(ft2m(span)), [
+                    ([u"Portée", u"Portee", u"Span", u"Span Length", u"Longueur portée", u"L"], span)])
+                if not ctype.IsActive:
+                    ctype.Activate()
+                    doc.Regenerate()
+                fi = doc.Create.NewFamilyInstance(DB.XYZ(x_c, y0 + W / 2.0, z0), ctype, level,
+                                                  StructuralType.NonStructural)
+                set_double(fi, [u"Décalage", u"Offset", u"Élévation depuis le niveau", u"Elevation from Level"],
+                           z_rail - z0, (DB.BuiltInParameter.INSTANCE_ELEVATION_PARAM,
+                                         DB.BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM))
+                tag_element(fi)
+                doc.Regenerate()
+                bb = fi.get_BoundingBox(None)
+                if bb is not None:
+                    top_bridge = bb.Max.Z
+                    # la famille doit porter sur les deux rails : sinon on la tourne
+                    if (bb.Max.Y - bb.Min.Y) < (bb.Max.X - bb.Min.X) and span > emp:
+                        DB.ElementTransformUtils.RotateElement(
+                            doc, fi.Id, DB.Line.CreateBound(DB.XYZ(x_c, y0 + W / 2.0, z0),
+                                                            DB.XYZ(x_c, y0 + W / 2.0, z0 + 1.0)),
+                            math.pi / 2.0)
+                log.append(u"Pont roulant : famille {0} à {1:.2f} m du pignon ouest{2}".format(
+                    symbol_label(ctype), ft2m(x_c - x0),
+                    u"" if ok_c else u" (ATTENTION : portée non réglable dans la famille, vérifier)"))
+            except Exception as ex:
+                log.append(u"Pont roulant (famille) non posé : {0}".format(ex))
+        else:
+            ec_h = section_height(ec_sym, m2ft(0.20)) if ec_sym is not None else 0.0
+            ec_b = section_width(ec_sym, m2ft(0.08)) if ec_sym is not None else 0.0
+            pg_h = section_height(pg_sym, m2ft(0.40)) if pg_sym is not None else 0.0
+            pg_b = section_width(pg_sym, m2ft(0.20)) if pg_sym is not None else 0.0
+            n_parts = 0
+            if ec_sym is not None:
+                z_ec = z_rail + ec_h / 2.0                       # sommier posé sur le rail
+                for yr in y_rw:
+                    fi = place_member(DB.XYZ(x_c - emp / 2.0, yr, z_ec), DB.XYZ(x_c + emp / 2.0, yr, z_ec),
+                                      ec_sym, level, False, True)
+                    if fi is not None:
+                        center_justify(fi)
+                        n_parts += 1
+            top_ec = z_rail + ec_h
+            if pg_sym is not None:
+                # poutre posée sur les sommiers : elle passe au-dessus des rails
+                # et des poutres de roulement sans les toucher
+                z_pg = top_ec + pg_h / 2.0 if ec_sym is not None else z_rail + m2ft(0.02) + pg_h / 2.0
+                gx = [x_c] if not bip_ else [x_c - (emp / 2.0 - pg_b / 2.0 - m2ft(0.15)),
+                                             x_c + (emp / 2.0 - pg_b / 2.0 - m2ft(0.15))]
+                for gx_ in gx:
+                    fi = place_member(DB.XYZ(gx_, y_rw[0] - ec_b / 2.0, z_pg),
+                                      DB.XYZ(gx_, y_rw[1] + ec_b / 2.0, z_pg), pg_sym, level, False, True)
+                    if fi is not None:
+                        center_justify(fi)
+                        n_parts += 1
+                top_bridge = max(top_ec, z_pg + pg_h / 2.0)
+            else:
+                top_bridge = top_ec
+            log.append(u"Pont roulant {0} : {1} profilés (poutre {2}, sommiers {3}), portée {4:.3f} m, "
+                       u"à {5:.2f} m du pignon ouest".format(
+                           PR_MODES[1 if bip_ else 0], n_parts,
+                           symbol_label(pg_sym) if pg_sym is not None else u"-",
+                           symbol_label(ec_sym) if ec_sym is not None else u"-", ft2m(span), ft2m(x_c - x0)))
+        # Gabarit : le pont doit passer sous les fermes (membrure inférieure)
+        tr_h = section_height(truss_symbol, m2ft(0.2)) if truss_symbol is not None else 0.0
+        z_low = z0 + He - tr_h / 2.0
+        marge = z_low - top_bridge
+        if marge < m2ft(0.10):
+            log.append(u"ATTENTION : le pont roulant touche les fermes (marge {0:.0f} mm, "
+                       u"100 mm mini) : baisser le dessus de rail".format(ft2m(marge) * 1000))
+        else:
+            log.append(u"Gabarit pont / fermes : {0:.0f} mm".format(ft2m(marge) * 1000))
+        if v.get('avec_passerelle') and abs(v.get('pass_h', 3.5) - v.get('pr_h', 6.0)) < 2.2:
+            log.append(u"ATTENTION : passerelle et poutres de roulement dans la même zone, vérifier")
 
     # ---- Passerelles : niveau + sol + ossature + garde-corps (Revit) -----
     if v.get('avec_passerelle'):
@@ -2976,6 +3158,43 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         cb_bmode.Enabled = bool(ck_band.Checked)
         cb_band.Enabled = bool(ck_band.Checked)
 
+    # Ponts roulants
+    section(u"Ponts roulants et poutres de roulement")
+    ck_pr = WF.CheckBox()
+    ck_pr.Text = u"Créer pont roulant et poutres de roulement"
+    ck_pr.Location = SD.Point(X0, cur['y'] + 2)
+    ck_pr.Size = SD.Size(CW, 24)
+    ck_pr.Font = SD.Font("Segoe UI", 10.0)
+    ck_pr.ForeColor = TXT
+    ck_pr.Checked = bool(saved.get('avec_pr', False))
+    cfg.Controls.Add(ck_pr)
+    cur['y'] += 32
+    cb_prt = left_combo(PR_MODES, int(saved.get('pr_type', 0)))
+    add_slider('pr_h', u"Dessus de rail", u"m", 6.0, 2.5, 30.0, 0.05)
+    add_slider('pr_excent', u"Axe poteau → axe poutre de roulement", u"m", 0.6, 0.2, 2.0, 0.01)
+    add_slider('pr_rail', u"Hauteur du rail", u"mm", 50, 0, 150, 5)
+    add_slider('pr_pos', u"Position du pont le long du hangar", u"%", 50, 0, 100, 1)
+    add_slider('pr_emp', u"Empattement des sommiers", u"m", 2.5, 1.0, 6.0, 0.05)
+    rw_entries = family_entries(frm_symbols, lib_frms, u"(aucun profil de poutre)")
+    cb_rw = left_family_combo(u"Poutres de roulement (profil)", rw_entries, saved.get('type_rw'), RW_PREF)
+    brk_entries = family_entries(frm_symbols, lib_frms, u"(aucun profil de poutre)")
+    cb_brk = left_family_combo(u"Corbeaux / consoles (profil)", brk_entries, saved.get('type_brk'), BRK_PREF)
+    pg_entries = family_entries(frm_symbols, lib_frms, u"(aucun profil de poutre)")
+    cb_pg = left_family_combo(u"Poutre(s) du pont (profil)", pg_entries, saved.get('type_pg'), PG_PREF)
+    ec_entries = family_entries(frm_symbols, lib_frms, u"(aucun profil de poutre)")
+    cb_ec = left_family_combo(u"Sommiers du pont (profil)", ec_entries, saved.get('type_ec'), EC_PREF)
+    cr_entries = [('none', None, NO_CRANE)] + [('sym', sy, symbol_label(sy))
+                                               for sy in extra.get('crane_symbols', [])]
+    cb_cr = left_family_combo(u"Famille Revit de pont roulant (facultatif)", cr_entries,
+                              saved.get('type_pont'), [])
+
+    def on_pr(sender=None, args=None):
+        on = bool(ck_pr.Checked)
+        for k in ('pr_h', 'pr_excent', 'pr_rail', 'pr_pos', 'pr_emp'):
+            boxes[k].Enabled = on
+        for c in (cb_prt, cb_rw, cb_brk, cb_pg, cb_ec, cb_cr):
+            c.Enabled = on
+
     # Passerelles et escaliers
     section(u"Passerelles et escaliers")
     ck_pass = WF.CheckBox()
@@ -3284,6 +3503,8 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['avec_bandeau'] = bool(ck_band.Checked)
         v['band_mode'] = int(cb_bmode.SelectedIndex)
         v['avec_passerelle'] = bool(ck_pass.Checked)
+        v['avec_pr'] = bool(ck_pr.Checked)
+        v['pr_type'] = int(cb_prt.SelectedIndex)
         v['pass_cote'] = int(cb_pass.SelectedIndex)
         v['esc_pos'] = int(cb_esc.SelectedIndex)
         v['evac_mode'] = int(cb_evac.SelectedIndex)
@@ -3441,6 +3662,20 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
                     p1, p2 = S(lay, v, yy, 0.0), S(lay, v, yy, sb)
                     g.DrawLine(pen_soub, P(p1.X + dxp, p1.Y), P(p2.X + dxp, p2.Y))
         slope = (Hr - He) / (W / 2.0)
+        if v.get('avec_pr'):
+            # pont roulant en coupe : poutres de roulement, corbeaux, pont
+            pen_pr = SD.Pen(SD.Color.FromArgb(250, 200, 40), 3.0)
+            hr_ = v.get('pr_h', 6.0) - v.get('pr_rail', 50) / 1000.0
+            ex_ = v.get('pr_excent', 0.6)
+            for yy, sg_ in ((0.0, 1.0), (W, -1.0)):
+                yr_ = yy + sg_ * ex_
+                polyline(g, pen_pr, [S(lay, v, yr_ - 0.15, hr_), S(lay, v, yr_ + 0.15, hr_),
+                                     S(lay, v, yr_ + 0.15, hr_ - 0.3), S(lay, v, yr_ - 0.15, hr_ - 0.3),
+                                     S(lay, v, yr_ - 0.15, hr_)])
+                g.DrawLine(pen_pr, S(lay, v, yy, hr_ - 0.4), S(lay, v, yr_ + sg_ * 0.15, hr_ - 0.4))
+            zp_ = v.get('pr_h', 6.0) + 0.2
+            g.DrawLine(pen_pr, S(lay, v, ex_, zp_), S(lay, v, W - ex_, zp_))
+            g.DrawLine(pen_pr, S(lay, v, ex_, zp_ + 0.4), S(lay, v, W - ex_, zp_ + 0.4))
         if v.get('avec_passerelle'):
             # passerelles vues en coupe (plancher + garde-corps)
             pen_pas = SD.Pen(SD.Color.FromArgb(240, 170, 60), 3.0)
@@ -3697,6 +3932,14 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         state['sweep_type'] = couv_entries[cb_couv.SelectedIndex][1]
         state['fascia_type'] = band_entries[cb_band.SelectedIndex][1]
         state['pass_floor'] = pfl_entries[cb_pfl.SelectedIndex][1]
+        state['rw_entry'] = rw_entries[cb_rw.SelectedIndex]
+        state['brk_entry'] = brk_entries[cb_brk.SelectedIndex]
+        state['pg_entry'] = pg_entries[cb_pg.SelectedIndex]
+        state['ec_entry'] = ec_entries[cb_ec.SelectedIndex]
+        state['cr_entry'] = cr_entries[cb_cr.SelectedIndex]
+        for k_, c_ in (('type_rw', cb_rw), ('type_brk', cb_brk), ('type_pg', cb_pg),
+                       ('type_ec', cb_ec), ('type_pont', cb_cr)):
+            v[k_] = str(c_.SelectedItem)
         state['rail_type'] = rail_entries[cb_rail.SelectedIndex][1]
         state['stair_type'] = stair_entries[cb_stair.SelectedIndex][1]
         v['type_plancher_pass'] = str(cb_pfl.SelectedItem)
@@ -3760,6 +4003,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     ck_pass.CheckedChanged += safe(on_pass)
     cb_pass.SelectedIndexChanged += h_refresh
     on_pass()
+    ck_pr.CheckedChanged += h_refresh
+    ck_pr.CheckedChanged += safe(on_pr)
+    cb_prt.SelectedIndexChanged += h_refresh
+    on_pr()
     cb_evac.SelectedIndexChanged += h_refresh
     cb_col.SelectedIndexChanged += h_refresh
     cb_trs.SelectedIndexChanged += h_refresh
@@ -4057,6 +4304,19 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     st['lis_entry'] = player_struct_entry(v['avec_lisses'], frm_symbols, lib_frms,
                                           saved.get('type_lisse'), GIRT_PREF,
                                           pick.get('sel_lisse'), pick.get('rfa_lisse'))
+    for ek, sk, sel_k, prefs_ in (('rw_entry', 'type_rw', 'sel_rw', RW_PREF),
+                                  ('brk_entry', 'type_brk', 'sel_brk', BRK_PREF),
+                                  ('pg_entry', 'type_pg', 'sel_pg', PG_PREF),
+                                  ('ec_entry', 'type_ec', 'sel_ec', EC_PREF)):
+        st[ek] = player_struct_entry(bool(v.get('avec_pr')), frm_symbols, lib_frms,
+                                     saved.get(sk), prefs_, pick.get(sel_k), None)
+        v[sk] = st[ek][2]
+    if pick.get('rfa_pont'):
+        st['cr_entry'] = ('file', pick.get('rfa_pont'), LIB_TAG + os.path.basename(pick.get('rfa_pont')))
+    else:
+        cs_ = [c for c in extra.get('crane_symbols', []) if symbol_label(c) == saved.get('type_pont')]
+        st['cr_entry'] = ('sym', cs_[0], symbol_label(cs_[0])) if cs_ else ('none', None, NO_CRANE)
+    v['type_pont'] = st['cr_entry'][2]
     st['bard_entry'] = player_env_entry(v.pop('bard_mode', 1), wall_types,
                                         saved.get('type_bardage'), CREATE_BARD,
                                         pick.get('sel_bardage'), None)
@@ -4216,7 +4476,8 @@ def main():
              'skylight_symbols': collect_skylight_symbols(), 'lib_skylights': lib_skys,
              'sweep_types': collect_sweep_types(), 'profile_symbols': collect_profile_symbols(),
              'lib_profiles': lib_profs, 'fascia_types': collect_fascia_types(),
-             'railing_types': collect_railing_types(), 'stairs_types': collect_stairs_types()}
+             'railing_types': collect_railing_types(), 'stairs_types': collect_stairs_types(),
+             'crane_symbols': collect_crane_symbols()}
 
     saved = load_settings()
     existing = len(find_existing_ids())
@@ -4273,6 +4534,18 @@ def main():
         coping_profile = resolve_entry(pent, COUV_PREF)
         if coping_profile is None:
             load_log.append(u"ATTENTION : profil de couvertine non chargé ({0})".format(pent[2]))
+    crane = {}
+    if v.get('avec_pr'):
+        for ck_, ek_, pf_, lab_ in (('rw', 'rw_entry', RW_PREF, u"poutre de roulement"),
+                                    ('brk', 'brk_entry', BRK_PREF, u"corbeau"),
+                                    ('pg', 'pg_entry', PG_PREF, u"poutre de pont"),
+                                    ('ec', 'ec_entry', EC_PREF, u"sommier"),
+                                    ('family', 'cr_entry', [], u"pont roulant")):
+            ent_ = st.get(ek_)
+            if ent_ is not None and ent_[0] in ('sym', 'file'):
+                crane[ck_] = resolve_entry(ent_, pf_)
+                if crane[ck_] is None:
+                    load_log.append(u"ATTENTION : famille de {0} non chargée ({1})".format(lab_, ent_[2]))
     g_type = st.get('gutter_type')
     if int(v.get('evac_mode', 0)) == 1:
         g_type = st.get('cheneau_type') or g_type
@@ -4330,7 +4603,8 @@ def main():
                                        post_symbol, girt_symbol, foot_symbol, pier_symbol,
                                        g_type, st.get('pipe_type'), door_symbol, skylight_symbol,
                                        st.get('sweep_type'), coping_profile, st.get('fascia_type'),
-                                       st.get('pass_floor'), st.get('rail_type'), st.get('stair_type'))
+                                       st.get('pass_floor'), st.get('rail_type'), st.get('stair_type'),
+                                       crane)
         sub.Commit()
     except Exception:
         sub.RollBack()
