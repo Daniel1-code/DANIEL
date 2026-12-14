@@ -455,6 +455,54 @@ def section_height(sym, default):
     return default
 
 
+def center_justify(fi):
+    """Cale la barre sur son axe (justification Y et Z au centre) pour que
+    les axes des membrures et du treillis se coupent aux noeuds."""
+    for bip, val in ((DB.BuiltInParameter.Z_JUSTIFICATION, 1),    # Centre
+                     (DB.BuiltInParameter.Y_JUSTIFICATION, 1)):    # Centre
+        try:
+            p = fi.get_Parameter(bip)
+            if p is not None and not p.IsReadOnly:
+                p.Set(val)
+        except Exception:
+            pass
+    for bip in (DB.BuiltInParameter.START_EXTENSION, DB.BuiltInParameter.END_EXTENSION):
+        try:
+            p = fi.get_Parameter(bip)
+            if p is not None and not p.IsReadOnly:
+                p.Set(0.0)
+        except Exception:
+            pass
+
+
+def rotate_section(fi, angle, normal):
+    """Fait pivoter la section de la barre autour de son axe pour que son
+    « haut » suive la normale du versant. Le sens de rotation de Revit est
+    vérifié sur la transformation obtenue ; il est inversé au besoin."""
+    if abs(angle) < 1e-6:
+        return
+    p = fi.get_Parameter(DB.BuiltInParameter.STRUCTURAL_BEND_DIR_ANGLE)
+    if p is None or p.IsReadOnly:
+        return
+
+    def score():
+        try:
+            doc.Regenerate()
+            t = fi.GetTransform()
+            return t.BasisZ.DotProduct(normal)
+        except Exception:
+            return None
+
+    p.Set(angle)
+    s1 = score()
+    if s1 is None or s1 >= math.cos(abs(angle)) - 0.02:
+        return
+    p.Set(-angle)
+    s2 = score()
+    if s2 is not None and s2 < s1:
+        p.Set(angle)
+
+
 def place_member(p1, p2, sym, level, as_brace, free_ends=False):
     """Crée une barre d'ossature ; renvoie None en cas d'échec."""
     if abs(p1.X - p2.X) < 1e-6 and abs(p1.Y - p2.Y) < 1e-6:
@@ -739,7 +787,14 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     has_ridge = (Hr - He) > 1e-3
     # Les pannes reposent sur les fermes et portent la couverture :
     # la toiture est relevée de la hauteur de panne.
-    hp = section_height(purlin_symbol, m2ft(0.15)) if purlin_symbol is not None else 0.0
+    # Les membrures des fermes sont calées sur leur axe : la panne repose sur
+    # le dessus de la membrure supérieure (demi-hauteur de ferme), et elle est
+    # perpendiculaire au versant. hp = relevage vertical de la couverture.
+    hp_sec = section_height(purlin_symbol, m2ft(0.15)) if purlin_symbol is not None else 0.0
+    hc_half = section_height(truss_symbol, m2ft(0.16)) / 2.0 if truss_symbol is not None else 0.0
+    roof_ang = math.atan2(Hr - He, W / 2.0)
+    lift = hp_sec + hc_half          # distance perpendiculaire au versant
+    hp = lift / math.cos(roof_ang)
 
     def pt(x, y, z=0.0):
         return DB.XYZ(x, y, z)
@@ -914,6 +969,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                 if fi is None:
                     fails += 1
                 else:
+                    center_justify(fi)
                     nb += 1
         kind = TRUSS_KINDS[int(v.get('treillis', 0))]
         log.append(u"Fermes {0} : {1} barres ({2} fermes) en {3}".format(
@@ -928,17 +984,32 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             doc.Regenerate()
         nb, fails = 0, 0
         pos = purlin_positions(W, He, Hr, m2ft(v.get('entraxe_pannes', 1.5)))
+        yc = W / 2.0
+        sa, ca = math.sin(roof_ang), math.cos(roof_ang)
         for (yy, zz) in pos:
-            # ligne de calage = dessus de panne = sous-face de couverture
-            fi = place_member(DB.XYZ(x0 - ovx, y0 + yy, z0 + zz + hp),
-                              DB.XYZ(x0 + L + ovx, y0 + yy, z0 + zz + hp),
+            # Normale au versant : vers -Y côté sud, vers +Y côté nord,
+            # verticale pour la panne faîtière.
+            if abs(yy - yc) < 1e-6 or roof_ang < 1e-6:
+                ny, nz, ang = 0.0, 1.0, 0.0
+            elif yy < yc:
+                ny, nz, ang = -sa, ca, roof_ang
+            else:
+                ny, nz, ang = sa, ca, -roof_ang
+            # ligne de calage = dessus de panne = sous-face de couverture,
+            # décalée perpendiculairement au versant depuis l'axe de la membrure
+            dy, dz = ny * lift, nz * lift
+            if ang == 0.0:
+                dz = hp    # faîtière : sous la ligne de faîtage de la couverture
+            fi = place_member(DB.XYZ(x0 - ovx, y0 + yy + dy, z0 + zz + dz),
+                              DB.XYZ(x0 + L + ovx, y0 + yy + dy, z0 + zz + dz),
                               purlin_symbol, level, False)
             if fi is None:
                 fails += 1
             else:
+                rotate_section(fi, ang, DB.XYZ(0.0, ny, nz))
                 nb += 1
-        log.append(u"Pannes : {0} files en {1} (hauteur {2:.0f} mm, toiture relevée d'autant)".format(
-            nb, symbol_label(purlin_symbol), ft2m(hp) * 1000.0))
+        log.append(u"Pannes : {0} files en {1} (hauteur {2:.0f} mm, perpendiculaires au versant ; toiture relevée de {3:.0f} mm)".format(
+            nb, symbol_label(purlin_symbol), ft2m(hp_sec) * 1000.0, ft2m(hp) * 1000.0))
         if fails:
             log.append(u"ATTENTION : {0} pannes non créées".format(fails))
 
