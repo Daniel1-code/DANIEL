@@ -280,51 +280,101 @@ def frame_count(v):
 # --------------------------------------------------------------------------
 # Construction du hangar
 # --------------------------------------------------------------------------
+def attach_top(wall, target):
+    """Attache le haut du mur à la toiture (API Revit 2024+)."""
+    try:
+        wall.AddAttachment(target.Id, DB.AttachmentLocation.Top)
+        return True
+    except Exception:
+        return False
+
+
 def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol):
     log = []
-    z0 = level.ProjectElevation
     x0, y0 = m2ft(v['origine_x']), m2ft(v['origine_y'])
     L, W = m2ft(v['longueur']), m2ft(v['largeur'])
     He, Hr = m2ft(v['h_sabliere']), m2ft(v['h_faitage'])
     ov = m2ft(v['debord'])
     has_ridge = (Hr - He) > 1e-3
 
-    p00 = DB.XYZ(x0, y0, z0)
-    p10 = DB.XYZ(x0 + L, y0, z0)
-    p11 = DB.XYZ(x0 + L, y0 + W, z0)
-    p01 = DB.XYZ(x0, y0 + W, z0)
+    # Coins en plan (z = 0 provisoire ; les murs sont posés par niveau)
+    def pt(x, y, z=0.0):
+        return DB.XYZ(x, y, z)
+    p00, p10 = pt(x0, y0), pt(x0 + L, y0)
+    p11, p01 = pt(x0 + L, y0 + W), pt(x0, y0 + W)
+
+    # ---- Murs : 4 murs rectangulaires posés sur le niveau -------------
+    # Tracé horaire => face extérieure vers l'extérieur.
+    # Pignons montés jusqu'au faîtage puis attachés à la toiture : Revit
+    # découpe lui-même la pointe du pignon selon les pentes du toit.
+    walls = {}
+    specs = (('ouest', p00, p01, Hr), ('nord', p01, p11, He),
+             ('est', p11, p10, Hr), ('sud', p10, p00, He))
+    for key, a, b, h in specs:
+        w = DB.Wall.Create(doc, DB.Line.CreateBound(a, b), wall_type.Id, level.Id, h, 0.0, False, False)
+        tag_element(w)
+        walls[key] = w
+    doc.Regenerate()
+
+    # Altitude réelle du niveau en coordonnées internes, lue sur un mur créé
+    # (évite tout décalage point de base / origine interne).
+    z0 = walls['sud'].get_BoundingBox(None).Min.Z
+    log.append(u"Murs : 4 x " + elem_name(wall_type))
 
     # ---- Dalle --------------------------------------------------------
     if floor_type is not None:
         loop = DB.CurveLoop()
         for a, b in ((p00, p10), (p10, p11), (p11, p01), (p01, p00)):
-            loop.Append(DB.Line.CreateBound(a, b))
+            loop.Append(DB.Line.CreateBound(pt(a.X, a.Y, z0), pt(b.X, b.Y, z0)))
         loops = List[DB.CurveLoop]()
         loops.Add(loop)
         fl = DB.Floor.Create(doc, loops, floor_type.Id, level.Id)
         tag_element(fl)
         log.append(u"Dalle : " + elem_name(floor_type))
 
-    # ---- Longs pans (tracé horaire => face extérieure vers l'extérieur) --
-    walls = {}
-    for key, a, b in (('nord', p01, p11), ('sud', p10, p00)):
-        w = DB.Wall.Create(doc, DB.Line.CreateBound(a, b), wall_type.Id, level.Id, He, 0.0, False, False)
-        tag_element(w)
-        walls[key] = w
-
-    # ---- Pignons (profil à deux pentes) -------------------------------
-    def gable(x, normal):
-        pts = [DB.XYZ(x, y0, z0), DB.XYZ(x, y0 + W, z0), DB.XYZ(x, y0 + W, z0 + He)]
+    # ---- Toiture par extrusion ---------------------------------------
+    roof = None
+    if roof_type is not None:
+        view = plan_view_for_refplane()
+        rp = doc.Create.NewReferencePlane(pt(x0, y0, z0), pt(x0, y0 + W, z0), DB.XYZ(0, 0, 1), view)
+        try:
+            rp.Name = RP_NAME
+        except Exception:
+            pass
+        slope = (Hr - He) / (W / 2.0)
+        prof = DB.CurveArray()
+        a = pt(x0, y0 - ov, z0 + He - ov * slope)
+        c = pt(x0, y0 + W + ov, z0 + He - ov * slope)
         if has_ridge:
-            pts.append(DB.XYZ(x, y0 + W / 2.0, z0 + Hr))
-        pts.append(DB.XYZ(x, y0, z0 + He))
-        w = DB.Wall.Create(doc, curve_list(pts), wall_type.Id, level.Id, False, normal)
-        tag_element(w)
-        return w
+            b = pt(x0, y0 + W / 2.0, z0 + Hr)
+            prof.Append(DB.Line.CreateBound(a, b))
+            prof.Append(DB.Line.CreateBound(b, c))
+        else:
+            prof.Append(DB.Line.CreateBound(a, c))
+        # Sens d'extrusion selon la normale réelle du plan de référence
+        if rp.Normal.X >= 0:
+            s, e = -ov, L + ov
+        else:
+            s, e = -(L + ov), ov
+        roof = doc.Create.NewExtrusionRoof(prof, rp, level, roof_type, s, e)
+        tag_element(roof)
+        doc.Regenerate()
+        pente = math.degrees(math.atan(slope)) if has_ridge else 0.0
+        log.append(u"Toiture : {0} (pente {1:.1f}°)".format(elem_name(roof_type), pente))
 
-    walls['ouest'] = gable(x0, DB.XYZ(-1, 0, 0))
-    walls['est'] = gable(x0 + L, DB.XYZ(1, 0, 0))
-    log.append(u"Murs : 4 x " + elem_name(wall_type))
+        failed = [k for k in ('ouest', 'est', 'nord', 'sud') if not attach_top(walls[k], roof)]
+        if failed:
+            log.append(u"ATTENTION : murs non attachés à la toiture : {0}. "
+                       u"Sélectionnez-les puis « Attacher haut/base » sur le toit.".format(", ".join(failed)))
+        else:
+            log.append(u"Murs attachés à la toiture (pignons découpés aux pentes)")
+    else:
+        # Sans toiture : pignons arasés à la sablière
+        for k in ('ouest', 'est'):
+            p = walls[k].get_Parameter(DB.BuiltInParameter.WALL_USER_HEIGHT_PARAM)
+            if p is not None and not p.IsReadOnly:
+                p.Set(He)
+        log.append(u"Sans toiture : pignons arasés à la hauteur sablière")
 
     # ---- Portes (ouvertures rectangulaires en pignon) -----------------
     dm = v['door_mode']
@@ -338,41 +388,10 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol):
             targets.append(('est', x0 + L))
         for key, x in targets:
             try:
-                doc.Create.NewOpening(walls[key],
-                                      DB.XYZ(x, yc - dw / 2.0, z0),
-                                      DB.XYZ(x, yc + dw / 2.0, z0 + dh))
+                doc.Create.NewOpening(walls[key], pt(x, yc - dw / 2.0, z0), pt(x, yc + dw / 2.0, z0 + dh))
                 log.append(u"Porte pignon " + key)
             except Exception as ex:
                 log.append(u"Porte pignon {0} non créée : {1}".format(key, ex))
-
-    # ---- Toiture par extrusion ---------------------------------------
-    if roof_type is not None:
-        view = plan_view_for_refplane()
-        rp = doc.Create.NewReferencePlane(DB.XYZ(x0, y0, z0), DB.XYZ(x0, y0 + W, z0),
-                                          DB.XYZ(0, 0, 1), view)
-        try:
-            rp.Name = RP_NAME
-        except Exception:
-            pass
-        slope = (Hr - He) / (W / 2.0)
-        prof = DB.CurveArray()
-        a = DB.XYZ(x0, y0 - ov, z0 + He - ov * slope)
-        c = DB.XYZ(x0, y0 + W + ov, z0 + He - ov * slope)
-        if has_ridge:
-            b = DB.XYZ(x0, y0 + W / 2.0, z0 + Hr)
-            prof.Append(DB.Line.CreateBound(a, b))
-            prof.Append(DB.Line.CreateBound(b, c))
-        else:
-            prof.Append(DB.Line.CreateBound(a, c))
-        # Sens d'extrusion selon la normale réelle du plan de référence
-        if rp.Normal.X >= 0:
-            s, e = -ov, L + ov
-        else:
-            s, e = -(L + ov), ov
-        roof = doc.Create.NewExtrusionRoof(prof, rp, level, roof_type, s, e)
-        tag_element(roof)
-        pente = math.degrees(math.atan(slope)) if has_ridge else 0.0
-        log.append(u"Toiture : {0} (pente {1:.1f}°)".format(elem_name(roof_type), pente))
 
     # ---- Poteaux de portiques ----------------------------------------
     if col_symbol is not None:
