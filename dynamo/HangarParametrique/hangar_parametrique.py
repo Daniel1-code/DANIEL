@@ -76,6 +76,10 @@ STRUCT_FIELDS = [
     ('panneaux',   u"Panneaux par ferme",           8.0),
 ]
 TRUSS_KINDS = [u"Pratt", u"Howe", u"Warren"]
+CREATE_BARD = u"(créer : bardage bac acier)"
+CREATE_ROOF = u"(créer : couverture bac acier)"
+DEF_COL_BARD = [176, 184, 192]
+DEF_COL_ROOF = [96, 104, 112]
 BRACE_BAYS = [u"Travées d'extrémité", u"Extrémités + centre", u"Toutes les travées"]
 PURLIN_PREF = ["IPE140", "IPE 140", "C150", "Z150", "W6X9", "140", "150"]
 BRACE_PREF = ["L80X80X8", "L 80X80X8", "L80", "CHS", "RD20", "L3X3", "80"]
@@ -474,6 +478,88 @@ def place_member(p1, p2, sym, level, as_brace, free_ends=False):
 
 
 # --------------------------------------------------------------------------
+# Enveloppe : bardage et couverture
+# --------------------------------------------------------------------------
+def get_material(name, rgb):
+    mat = None
+    for m in DB.FilteredElementCollector(doc).OfClass(DB.Material).ToElements():
+        if m.Name == name:
+            mat = m
+            break
+    if mat is None:
+        mat = doc.GetElement(DB.Material.Create(doc, name))
+    r, g, b = [max(0, min(255, int(c))) for c in rgb]
+    col = DB.Color(System.Byte(r), System.Byte(g), System.Byte(b))
+    mat.Color = col
+    try:
+        mat.UseRenderAppearanceForShading = False
+    except Exception:
+        pass
+    for attr in ('SurfaceForegroundPatternColor', 'CutForegroundPatternColor'):
+        try:
+            setattr(mat, attr, col)
+        except Exception:
+            pass
+    return mat
+
+
+def single_layer_type(cls, base_type, name, thickness, mat):
+    """Type à une couche (épaisseur, matériau), créé ou mis à jour."""
+    t = None
+    for e in DB.FilteredElementCollector(doc).OfClass(cls).ToElements():
+        if elem_name(e) == name:
+            t = e
+            break
+    if t is None:
+        t = base_type.Duplicate(name)
+    cs = DB.CompoundStructure.CreateSingleLayerCompoundStructure(
+        DB.MaterialFunctionAssignment.Structure, thickness, mat.Id)
+    t.SetCompoundStructure(cs)
+    return t
+
+
+def has_layers(t):
+    try:
+        return t.GetCompoundStructure() is not None
+    except Exception:
+        return False
+
+
+def resolve_envelope(entry, kind, v, wall_types, roof_types):
+    """entry = ('none'|'create'|'type', type, libellé). Renvoie (type, message)."""
+    if entry is None or entry[0] == 'none':
+        return None, None
+    if entry[0] == 'type':
+        return entry[1], None
+    if kind == 'wall':
+        bases = [w for w in wall_types if has_layers(w)]
+        mm = v.get('ep_bardage', 80.0)
+        name = u"Bardage bac acier {0:g} mm (hangar)".format(mm)
+        mat = get_material(u"Hangar - bardage acier", v.get('couleur_bardage', DEF_COL_BARD))
+        cls = DB.WallType
+    else:
+        bases = [r for r in roof_types if has_layers(r)]
+        mm = v.get('ep_couverture', 80.0)
+        name = u"Couverture bac acier {0:g} mm (hangar)".format(mm)
+        mat = get_material(u"Hangar - couverture acier", v.get('couleur_couverture', DEF_COL_ROOF))
+        cls = DB.RoofType
+    if not bases:
+        return None, u"ATTENTION : aucun type de base pour créer « {0} »".format(name)
+    t = single_layer_type(cls, bases[0], name, m2ft(mm / 1000.0), mat)
+    return t, None
+
+
+def wall_width(wt, default):
+    try:
+        w = wt.Width
+        if w > 0:
+            return w
+    except Exception:
+        pass
+    return default
+
+
+# --------------------------------------------------------------------------
 # Paramètres mémorisés
 # --------------------------------------------------------------------------
 def load_settings():
@@ -523,6 +609,13 @@ def validate(v):
             err.append(u"La porte est trop large pour le pignon.")
         if v['porte_h'] > v['h_sabliere'] - 0.1:
             err.append(u"La porte doit rester sous la hauteur sablière.")
+    if v.get('avec_bardage'):
+        if not (0 <= v.get('soubassement', 0) <= v['h_sabliere'] - 0.5):
+            err.append(u"Soubassement : entre 0 et la hauteur sablière moins 0,50 m.")
+        if not (10 <= v.get('ep_bardage', 80) <= 500):
+            err.append(u"Épaisseur de bardage : entre 10 et 500 mm.")
+    if v.get('avec_couverture') and not (10 <= v.get('ep_couverture', 80) <= 500):
+        err.append(u"Épaisseur de couverture : entre 10 et 500 mm.")
     if v.get('avec_pannes') and not (0.3 <= v.get('entraxe_pannes', 1.5) <= 10):
         err.append(u"Pannes : entraxe entre 0,30 m et 10 m.")
     if v.get('avec_fermes'):
@@ -550,7 +643,7 @@ def attach_top(wall, target):
 
 
 def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol=None,
-                 purlin_symbol=None, brace_symbol=None):
+                 purlin_symbol=None, brace_symbol=None, bard_type=None):
     log = []
     x0, y0 = m2ft(v['origine_x']), m2ft(v['origine_y'])
     L, W = m2ft(v['longueur']), m2ft(v['largeur'])
@@ -561,42 +654,72 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     # la toiture est relevée de la hauteur de panne.
     hp = section_height(purlin_symbol, m2ft(0.15)) if purlin_symbol is not None else 0.0
 
-    # Coins en plan (z = 0 provisoire ; les murs sont posés par niveau)
     def pt(x, y, z=0.0):
         return DB.XYZ(x, y, z)
-    p00, p10 = pt(x0, y0), pt(x0 + L, y0)
-    p11, p01 = pt(x0 + L, y0 + W), pt(x0, y0 + W)
 
-    # ---- Murs : 4 murs rectangulaires posés sur le niveau -------------
-    # Tracé horaire => face extérieure vers l'extérieur.
-    # Pignons montés jusqu'au faîtage puis attachés à la toiture : Revit
-    # découpe lui-même la pointe du pignon selon les pentes du toit.
-    walls = {}
-    specs = (('ouest', p00, p01, Hr + hp), ('nord', p01, p11, He),
-             ('est', p11, p10, Hr + hp), ('sud', p10, p00, He))
-    for key, a, b, h in specs:
-        w = DB.Wall.Create(doc, DB.Line.CreateBound(a, b), wall_type.Id, level.Id, h, 0.0, False, False)
-        tag_element(w)
-        walls[key] = w
+    # ---- Enveloppe : soubassement + bardage, ou murs pleine hauteur ------
+    # Avec bardage, les parois sont posées à l'extérieur des poteaux (face
+    # intérieure contre la semelle du poteau). Sans bardage, murs dans l'axe.
+    ch = section_height(col_symbol, m2ft(0.30)) / 2.0 if (col_symbol is not None and bard_type is not None) else 0.0
+    H_gable = Hr + hp
+    layers = []   # (nom, type, base, haut long-pan, haut pignon, décalage d'axe, couche de tête ?)
+    if bard_type is not None:
+        soub = m2ft(v.get('soubassement', 0.0))
+        if soub > 1e-3:
+            ws = wall_width(wall_type, m2ft(0.2))
+            layers.append(('soubassement', wall_type, 0.0, soub, soub, ch + ws / 2.0, False))
+        wb = wall_width(bard_type, m2ft(0.08))
+        layers.append(('bardage', bard_type, soub if soub > 1e-3 else 0.0, He, H_gable, ch + wb / 2.0, True))
+        eo = ch + wb          # nu extérieur du bardage
+    else:
+        layers.append(('murs', wall_type, 0.0, He, H_gable, 0.0, True))
+        eo = 0.0
+    ovx = ov + eo             # débord mesuré depuis le nu extérieur
+
+    walls = {}                # (couche, côté) -> (mur, base, haut, décalage)
+    top_walls = []
+    for name, wt, base, h_long, h_gable, e, is_top in layers:
+        xa, xb = x0 - e, x0 + L + e
+        ya, yb = y0 - e, y0 + W + e
+        # tracé horaire => face extérieure vers l'extérieur
+        sides = (('ouest', pt(xa, ya), pt(xa, yb), h_gable),
+                 ('nord', pt(xa, yb), pt(xb, yb), h_long),
+                 ('est', pt(xb, yb), pt(xb, ya), h_gable),
+                 ('sud', pt(xb, ya), pt(xa, ya), h_long))
+        for side, a, b, h in sides:
+            w = DB.Wall.Create(doc, DB.Line.CreateBound(a, b), wt.Id, level.Id, h - base, base, False, False)
+            tag_element(w)
+            walls[(name, side)] = (w, base, h, e)
+            if is_top:
+                top_walls.append((side, w, base))
     doc.Regenerate()
 
-    # Altitude réelle du niveau en coordonnées internes, lue sur un mur créé
+    # Altitude réelle du niveau en coordonnées internes, lue sur un mur posé
     # (évite tout décalage point de base / origine interne).
-    z0 = walls['sud'].get_BoundingBox(None).Min.Z
-    log.append(u"Murs : 4 x " + elem_name(wall_type))
+    first = walls[(layers[0][0], 'sud')]
+    z0 = first[0].get_BoundingBox(None).Min.Z - first[1]
+    for name, wt, base, h_long, h_gable, e, is_top in layers:
+        if name == 'soubassement':
+            log.append(u"Soubassement : {0} sur {1:g} m".format(elem_name(wt), round(ft2m(h_long), 2)))
+        elif name == 'bardage':
+            log.append(u"Bardage : {0} (à l'extérieur des poteaux)".format(elem_name(wt)))
+        else:
+            log.append(u"Murs : 4 x " + elem_name(wt))
 
-    # ---- Dalle --------------------------------------------------------
+    # ---- Dalle (jusqu'au nu intérieur de l'enveloppe) --------------------
     if floor_type is not None:
+        fx0, fx1, fy0, fy1 = x0 - ch, x0 + L + ch, y0 - ch, y0 + W + ch
+        corners = [pt(fx0, fy0, z0), pt(fx1, fy0, z0), pt(fx1, fy1, z0), pt(fx0, fy1, z0)]
         loop = DB.CurveLoop()
-        for a, b in ((p00, p10), (p10, p11), (p11, p01), (p01, p00)):
-            loop.Append(DB.Line.CreateBound(pt(a.X, a.Y, z0), pt(b.X, b.Y, z0)))
+        for i in range(4):
+            loop.Append(DB.Line.CreateBound(corners[i], corners[(i + 1) % 4]))
         loops = List[DB.CurveLoop]()
         loops.Add(loop)
         fl = DB.Floor.Create(doc, loops, floor_type.Id, level.Id)
         tag_element(fl)
         log.append(u"Dalle : " + elem_name(floor_type))
 
-    # ---- Toiture par extrusion ---------------------------------------
+    # ---- Couverture (toiture par extrusion) -------------------------------
     roof = None
     if roof_type is not None:
         view = plan_view_for_refplane()
@@ -607,8 +730,8 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             pass
         slope = (Hr - He) / (W / 2.0)
         prof = DB.CurveArray()
-        a = pt(x0, y0 - ov, z0 + hp + He - ov * slope)
-        c = pt(x0, y0 + W + ov, z0 + hp + He - ov * slope)
+        a = pt(x0, y0 - ovx, z0 + hp + He - ovx * slope)
+        c = pt(x0, y0 + W + ovx, z0 + hp + He - ovx * slope)
         if has_ridge:
             b = pt(x0, y0 + W / 2.0, z0 + hp + Hr)
             prof.Append(DB.Line.CreateBound(a, b))
@@ -617,45 +740,56 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             prof.Append(DB.Line.CreateBound(a, c))
         # Sens d'extrusion selon la normale réelle du plan de référence
         if rp.Normal.X >= 0:
-            s, e = -ov, L + ov
+            s, e = -ovx, L + ovx
         else:
-            s, e = -(L + ov), ov
+            s, e = -(L + ovx), ovx
         roof = doc.Create.NewExtrusionRoof(prof, rp, level, roof_type, s, e)
         tag_element(roof)
         doc.Regenerate()
         pente = math.degrees(math.atan(slope)) if has_ridge else 0.0
-        log.append(u"Toiture : {0} (pente {1:.1f}°)".format(elem_name(roof_type), pente))
+        log.append(u"Couverture : {0} (pente {1:.1f}°)".format(elem_name(roof_type), pente))
 
-        failed = [k for k in ('ouest', 'est', 'nord', 'sud') if not attach_top(walls[k], roof)]
+        failed = [side for side, w, base in top_walls if not attach_top(w, roof)]
         if failed:
-            log.append(u"ATTENTION : murs non attachés à la toiture : {0}. "
+            log.append(u"ATTENTION : parois non attachées à la couverture : {0}. "
                        u"Sélectionnez-les puis « Attacher haut/base » sur le toit.".format(", ".join(failed)))
         else:
-            log.append(u"Murs attachés à la toiture (pignons découpés aux pentes)")
+            log.append(u"Parois attachées à la couverture (pignons découpés aux pentes)")
     else:
-        # Sans toiture : pignons arasés à la sablière
-        for k in ('ouest', 'est'):
-            p = walls[k].get_Parameter(DB.BuiltInParameter.WALL_USER_HEIGHT_PARAM)
-            if p is not None and not p.IsReadOnly:
-                p.Set(He)
-        log.append(u"Sans toiture : pignons arasés à la hauteur sablière")
+        # Sans couverture : pignons arasés à la sablière
+        for side, w, base in top_walls:
+            if side in ('ouest', 'est'):
+                p = w.get_Parameter(DB.BuiltInParameter.WALL_USER_HEIGHT_PARAM)
+                if p is not None and not p.IsReadOnly:
+                    p.Set(He - base)
+        log.append(u"Sans couverture : pignons arasés à la hauteur sablière")
 
-    # ---- Portes (ouvertures rectangulaires en pignon) -----------------
+    # ---- Portes (ouverture dans chaque paroi du pignon) -------------------
     dm = v['door_mode']
     if dm != 0:
         dw, dh = m2ft(v['porte_l']), m2ft(v['porte_h'])
         yc = y0 + W / 2.0
-        targets = []
+        door_sides = []
         if dm in (1, 3):
-            targets.append(('ouest', x0))
+            door_sides.append('ouest')
         if dm in (2, 3):
-            targets.append(('est', x0 + L))
-        for key, x in targets:
-            try:
-                doc.Create.NewOpening(walls[key], pt(x, yc - dw / 2.0, z0), pt(x, yc + dw / 2.0, z0 + dh))
-                log.append(u"Porte pignon " + key)
-            except Exception as ex:
-                log.append(u"Porte pignon {0} non créée : {1}".format(key, ex))
+            door_sides.append('est')
+        for side in door_sides:
+            ok = True
+            for name, wt, base, h_long, h_gable, e, is_top in layers:
+                w, wbase, wtop, e = walls[(name, side)]
+                zb = max(0.0, wbase)
+                zt = dh if is_top else min(dh, wtop)
+                if zt - zb < 1e-3:
+                    continue
+                x = (x0 - e) if side == 'ouest' else (x0 + L + e)
+                try:
+                    doc.Create.NewOpening(w, pt(x, yc - dw / 2.0, z0 + zb), pt(x, yc + dw / 2.0, z0 + zt))
+                except Exception as ex:
+                    ok = False
+                    log.append(u"Porte pignon {0} ({1}) non créée : {2}".format(side, name, ex))
+            if ok:
+                log.append(u"Porte pignon " + side)
 
     # ---- Poteaux de portiques ----------------------------------------
     n = frame_count(v)
@@ -707,8 +841,8 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         pos = purlin_positions(W, He, Hr, m2ft(v.get('entraxe_pannes', 1.5)))
         for (yy, zz) in pos:
             # ligne de calage = dessus de panne = sous-face de couverture
-            fi = place_member(DB.XYZ(x0 - ov, y0 + yy, z0 + zz + hp),
-                              DB.XYZ(x0 + L + ov, y0 + yy, z0 + zz + hp),
+            fi = place_member(DB.XYZ(x0 - ovx, y0 + yy, z0 + zz + hp),
+                              DB.XYZ(x0 + L + ovx, y0 + yy, z0 + zz + hp),
                               purlin_symbol, level, False)
             if fi is None:
                 fails += 1
@@ -871,11 +1005,65 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     lvl_labels = [level_name(l) for l in levels]
     wt_labels = [elem_name(w) for w in wall_types]
     ft_labels = [elem_name(f) for f in floor_types]
-    rt_labels = [elem_name(r) for r in roof_types]
     cb_lvl = add_combo(g_typ, u"Niveau", lvl_labels, saved.get('niveau'), 10, 24)
-    cb_wt = add_combo(g_typ, u"Murs", wt_labels, saved.get('type_mur'), 10, 52)
+    cb_wt = add_combo(g_typ, u"Maçonnerie", wt_labels, saved.get('type_mur'), 10, 52)
     cb_ft = add_combo(g_typ, u"Dalle", ft_labels, saved.get('type_dalle'), 10, 80, True)
-    cb_rt = add_combo(g_typ, u"Toiture", rt_labels, saved.get('type_toit'), 10, 108, True)
+
+    # --- Groupe enveloppe : bardage + couverture --------------------------
+    g_env = WF.GroupBox()
+    g_env.Text = u"Enveloppe (bardage et couverture)"
+    g_env.Location = SD.Point(12, 428)
+    g_env.Size = SD.Size(265, 224)
+    form.Controls.Add(g_env)
+    colors = {'bardage': list(saved.get('couleur_bardage', DEF_COL_BARD)),
+              'couverture': list(saved.get('couleur_couverture', DEF_COL_ROOF))}
+    add_box(g_env, 'soubassement', u"Soubassement (m)", saved.get('soubassement', 1.0), 10, 22)
+
+    def env_block(title, key, y, create_label, types, saved_label, ep_key, ep_label):
+        add_label(g_env, title, 10, y, 120)
+        bt = WF.Button()
+        bt.Text = u"Couleur…"
+        bt.Location = SD.Point(150, y - 2)
+        bt.Size = SD.Size(105, 24)
+        c0 = colors[key]
+        bt.BackColor = SD.Color.FromArgb(int(c0[0]), int(c0[1]), int(c0[2]))
+        g_env.Controls.Add(bt)
+        cb = WF.ComboBox()
+        cb.DropDownStyle = WF.ComboBoxStyle.DropDownList
+        cb.Location = SD.Point(10, y + 24)
+        cb.Size = SD.Size(245, 23)
+        entries = [('none', None, NONE_LABEL), ('create', None, create_label)]
+        for t in types:
+            entries.append(('type', t, elem_name(t)))
+        for e in entries:
+            cb.Items.Add(e[2])
+        labels = [e[2] for e in entries]
+        cb.SelectedIndex = labels.index(saved_label) if saved_label in labels else 1
+        g_env.Controls.Add(cb)
+        add_box(g_env, ep_key, ep_label, saved.get(ep_key, 80.0), 10, y + 52)
+
+        def pick_color(sender, args):
+            dlg = WF.ColorDialog()
+            c1 = colors[key]
+            dlg.Color = SD.Color.FromArgb(int(c1[0]), int(c1[1]), int(c1[2]))
+            if dlg.ShowDialog() == WF.DialogResult.OK:
+                c = dlg.Color
+                colors[key] = [int(c.R), int(c.G), int(c.B)]
+                bt.BackColor = c
+                panel.Invalidate()
+
+        def on_type(sender=None, args=None):
+            creating = entries[cb.SelectedIndex][0] == 'create'
+            bt.Enabled = creating
+            boxes[ep_key].Enabled = creating
+        return cb, entries, bt, pick_color, on_type
+
+    cb_bard, bard_entries, bt_cbard, pick_bard, on_bard = env_block(
+        u"Bardage", 'bardage', 52, CREATE_BARD, wall_types, saved.get('type_bardage'),
+        'ep_bardage', u"Épaisseur bardage (mm)")
+    cb_rt, roof_entries, bt_croof, pick_roof, on_roof = env_block(
+        u"Couverture", 'couverture', 138, CREATE_ROOF, roof_types, saved.get('type_couverture'),
+        'ep_couverture', u"Épaisseur couverture (mm)")
 
     # --- Groupe structure : poteaux + fermes ---------------------------
     g_str = WF.GroupBox()
@@ -1061,6 +1249,9 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['avec_fermes'] = cb_trs.SelectedIndex > 0
         v['treillis'] = int(cb_kind.SelectedIndex)
         v['avec_pannes'] = cb_pur.SelectedIndex > 0
+        v['avec_bardage'] = cb_bard.SelectedIndex > 0
+        v['avec_couverture'] = roof_entries[cb_rt.SelectedIndex][0] == 'create'
+        v['avec_toiture'] = cb_rt.SelectedIndex > 0
         v['avec_cv'] = cb_brc.SelectedIndex > 0
         v['cv_travees'] = int(cb_bays.SelectedIndex)
         v['cv_toiture'] = bool(ck_roof.Checked)
@@ -1186,7 +1377,8 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         font_b = SD.Font("Segoe UI", 8.5, SD.FontStyle.Bold)
         txt = SD.SolidBrush(SD.Color.DimGray)
         pen_wall = SD.Pen(SD.Color.FromArgb(60, 60, 60), 2.0)
-        pen_roof = SD.Pen(SD.Color.FromArgb(190, 60, 50), 2.5)
+        cr = colors['couverture'] if v.get('avec_couverture') else [190, 60, 50]
+        pen_roof = SD.Pen(SD.Color.FromArgb(int(cr[0]), int(cr[1]), int(cr[2])), 3.0)
         pen_door = SD.Pen(SD.Color.FromArgb(30, 110, 200), 1.5)
         pen_frame = SD.Pen(SD.Color.FromArgb(150, 150, 150), 1.0)
         pen_frame.DashStyle = D2D.DashStyle.Dash
@@ -1199,6 +1391,18 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         base = lay['base']
         g.DrawLine(pen_frame, P(10, base), P(half - 10, base))
         polyline(g, pen_wall, [S(lay, v, 0, He), S(lay, v, 0, 0), S(lay, v, W, 0), S(lay, v, W, He)])
+        if v.get('avec_bardage'):
+            cb_ = colors['bardage']
+            pen_bard = SD.Pen(SD.Color.FromArgb(int(cb_[0]), int(cb_[1]), int(cb_[2])), 4.0)
+            sb = max(0.0, min(v.get('soubassement', 0.0), He))
+            for yy, dxp in ((0.0, -4.0), (W, 4.0)):
+                p1, p2 = S(lay, v, yy, sb), S(lay, v, yy, He)
+                g.DrawLine(pen_bard, P(p1.X + dxp, p1.Y), P(p2.X + dxp, p2.Y))
+            if sb > 0:
+                pen_soub = SD.Pen(SD.Color.FromArgb(120, 120, 120), 4.0)
+                for yy, dxp in ((0.0, -4.0), (W, 4.0)):
+                    p1, p2 = S(lay, v, yy, 0.0), S(lay, v, yy, sb)
+                    g.DrawLine(pen_soub, P(p1.X + dxp, p1.Y), P(p2.X + dxp, p2.Y))
         slope = (Hr - He) / (W / 2.0)
         polyline(g, pen_roof, [S(lay, v, -ov, He - ov * slope), S(lay, v, W / 2.0, Hr),
                                S(lay, v, W + ov, He - ov * slope)])
@@ -1351,10 +1555,15 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['type_mur'] = str(cb_wt.SelectedItem)
         v['type_dalle'] = str(cb_ft.SelectedItem)
         v['type_toit'] = str(cb_rt.SelectedItem)
+        v['type_bardage'] = str(cb_bard.SelectedItem)
+        v['type_couverture'] = str(cb_rt.SelectedItem)
+        v['couleur_bardage'] = colors['bardage']
+        v['couleur_couverture'] = colors['couverture']
+        state['bard_entry'] = bard_entries[cb_bard.SelectedIndex]
+        state['roof_entry'] = roof_entries[cb_rt.SelectedIndex]
         v['type_poteau'] = str(cb_col.SelectedItem)
         v['type_ferme'] = str(cb_trs.SelectedItem)
-        v['idx'] = (cb_lvl.SelectedIndex, cb_wt.SelectedIndex, cb_ft.SelectedIndex,
-                    cb_rt.SelectedIndex)
+        v['idx'] = (cb_lvl.SelectedIndex, cb_wt.SelectedIndex, cb_ft.SelectedIndex)
         state['col_entry'] = col_entries[cb_col.SelectedIndex]
         state['trs_entry'] = trs_entries[cb_trs.SelectedIndex]
         state['pur_entry'] = pur_entries[cb_pur.SelectedIndex]
@@ -1386,6 +1595,14 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     cb_trs.SelectedIndexChanged += h_refresh
     cb_kind.SelectedIndexChanged += h_refresh
     cb_pur.SelectedIndexChanged += h_refresh
+    cb_bard.SelectedIndexChanged += h_refresh
+    cb_rt.SelectedIndexChanged += h_refresh
+    cb_bard.SelectedIndexChanged += safe(on_bard)
+    cb_rt.SelectedIndexChanged += safe(on_roof)
+    bt_cbard.Click += safe(pick_bard)
+    bt_croof.Click += safe(pick_roof)
+    on_bard()
+    on_roof()
     cb_brc.SelectedIndexChanged += h_refresh
     cb_bays.SelectedIndexChanged += h_refresh
     ck_roof.CheckedChanged += h_refresh
@@ -1443,11 +1660,10 @@ def main():
         return u"Hangar supprimé ({0} éléments).".format(n)
 
     v = st['values']
-    i_lvl, i_wt, i_ft, i_rt = v.pop('idx')
+    i_lvl, i_wt, i_ft = v.pop('idx')
     level = levels[i_lvl]
     wall_type = wall_types[i_wt]
     floor_type = floor_types[i_ft - 1] if i_ft > 0 else None
-    roof_type = roof_types[i_rt - 1] if i_rt > 0 else None
 
     TransactionManager.Instance.EnsureInTransaction(doc)
     # Chargement éventuel des familles de structure (hors sous-transaction)
@@ -1479,8 +1695,11 @@ def main():
     sub.Start()
     try:
         n_del = delete_existing()
+        bard_type, msg_b = resolve_envelope(st['bard_entry'], 'wall', v, wall_types, roof_types)
+        roof_type, msg_r = resolve_envelope(st['roof_entry'], 'roof', v, wall_types, roof_types)
+        load_log += [m for m in (msg_b, msg_r) if m]
         log = load_log + build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol,
-                                       purlin_symbol, brace_symbol)
+                                       purlin_symbol, brace_symbol, bard_type)
         sub.Commit()
     except Exception:
         sub.RollBack()

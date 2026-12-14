@@ -18,7 +18,8 @@ Le hangar se pilote depuis une petite fenêtre de saisie. **On n'ouvre jamais le
 | Dimensions | longueur, largeur (portée), hauteur à la sablière, hauteur au faîtage, entraxe des portiques, débord de toiture |
 | Portes | emplacement (aucune / pignon Ouest / pignon Est / les deux), largeur, hauteur |
 | Position | origine X / Y (coin Sud-Ouest) |
-| Types Revit | niveau, type de mur, dalle, toiture |
+| Types Revit | niveau, maçonnerie (murs ou soubassement), dalle |
+| Enveloppe | hauteur du soubassement ; bardage et couverture : type existant, ou type bac acier créé selon l'épaisseur et la couleur saisies |
 | Structure | familles des poteaux, des barres de ferme, des pannes et des contreventements ; type de treillis (Pratt, Howe, Warren) ; nombre de panneaux par ferme ; entraxe des pannes ; travées contreventées ; poutre au vent et palées de stabilité |
 
 ### Poteaux et fermes
@@ -31,6 +32,15 @@ Les listes « Poteaux » et « Fermes (barres) » proposent :
 Pour une famille avec catalogue de types, un profil courant est choisi (HEA300 pour les poteaux, IPE160 pour les fermes, s'ils existent). Vous pouvez changer le type ensuite dans Revit.
 Chaque portique reçoit deux poteaux et une ferme triangulaire : un entrait à la sablière, deux arbalétriers sous la toiture, ainsi que les montants et les diagonales du treillis choisi.
 Les poteaux et les fermes apparaissent dans l'aperçu.
+
+### Bardage et couverture
+
+- **Bardage** : avec l'option « (créer : bardage bac acier) », le script crée le type de mur « Bardage bac acier XX mm (hangar) ». Ce type a une seule couche, de l'épaisseur saisie, avec le matériau « Hangar - bardage acier » dans la couleur choisie. Vous pouvez aussi utiliser un type de mur existant.
+- **Soubassement** : sous le bardage, un soubassement en maçonnerie est créé avec le type « Maçonnerie », sur la hauteur saisie (0 = aucun soubassement).
+- **Pose** : le soubassement et le bardage sont posés à l'extérieur des poteaux, leur face intérieure contre la semelle des poteaux. Le bardage monte jusqu'à la couverture, et les portes traversent le soubassement comme le bardage.
+- **Couverture** : avec l'option « (créer : couverture bac acier) », le script crée de la même façon le type de toit « Couverture bac acier XX mm (hangar) ». Le débord se mesure depuis le nu extérieur du bardage.
+- **Mise à jour** : si vous changez l'épaisseur ou la couleur et relancez le script, le type et le matériau existants sont mis à jour.
+- **Sans bardage** : on retrouve le comportement d'origine, avec des murs dans l'axe sur toute la hauteur.
 
 ### Pannes
 
@@ -80,6 +90,7 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
 - des ouvertures de porte dans les pignons ;
 - des poteaux structurels à chaque portique, sur les deux longs pans (facultatifs) ;
 - une ferme en treillis à chaque portique, faite de barres d'ossature (facultative) ;
+- un soubassement et un bardage, posés à l'extérieur des poteaux (facultatifs) ;
 - des pannes (facultatives) ;
 - des contreventements de toiture et de long pans (facultatifs).
 
