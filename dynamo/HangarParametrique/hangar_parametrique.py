@@ -132,6 +132,9 @@ PLAYER_INPUTS = [
 ]
 PLAYER_INT_KEYS = ('treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes')
 
+FOOT_PREF = ["RECTANG", "SEMELLE", "FOOTING", "ISOL", "FONDATION"]
+PIER_KW = ("BETON", "BÉTON", "CONCRETE")
+DS_LABEL = u"(forme 3D sans famille)"
 POST_PREF = ["HEA200", "HEA 200", "IPE200", "IPE 200", "HEB200", "W8X31", "200"]
 GIRT_PREF = ["UPN120", "UPN 120", "UPE120", "C120", "Z120", "IPE120", "IPE 120", "C6X8", "120"]
 PURLIN_PREF = ["IPE140", "IPE 140", "C150", "Z150", "W6X9", "140", "150"]
@@ -211,6 +214,115 @@ def collect_column_symbols():
                .OfClass(DB.FamilySymbol).ToElements())
     res.sort(key=lambda s: (s.FamilyName, elem_name(s)))
     return res
+
+
+def collect_foundation_symbols():
+    """Types de fondations isolées (familles posées sur un niveau)."""
+    res = []
+    for sy in (DB.FilteredElementCollector(doc)
+               .OfCategory(DB.BuiltInCategory.OST_StructuralFoundation)
+               .OfClass(DB.FamilySymbol).ToElements()):
+        try:
+            if sy.Family.FamilyPlacementType == DB.FamilyPlacementType.OneLevelBased:
+                res.append(sy)
+        except Exception:
+            pass
+    res.sort(key=lambda s: (s.FamilyName, elem_name(s)))
+    return res
+
+
+def collect_gutter_types():
+    try:
+        from Autodesk.Revit.DB.Architecture import GutterType
+        res = list(DB.FilteredElementCollector(doc).OfClass(GutterType).ToElements())
+    except Exception:
+        res = []
+    res.sort(key=lambda t: elem_name(t))
+    return res
+
+
+def collect_pipe_types():
+    try:
+        from Autodesk.Revit.DB.Plumbing import PipeType
+        res = list(DB.FilteredElementCollector(doc).OfClass(PipeType).ToElements())
+    except Exception:
+        res = []
+    res.sort(key=lambda t: elem_name(t))
+    return res
+
+
+def pick_pipe_system():
+    """Type de réseau de canalisation : eaux pluviales de préférence."""
+    try:
+        from Autodesk.Revit.DB.Plumbing import PipingSystemType
+        systems = list(DB.FilteredElementCollector(doc).OfClass(PipingSystemType).ToElements())
+    except Exception:
+        return None
+    if not systems:
+        return None
+    names = [elem_name(x) for x in systems]
+    i = pick_preferred(names, ["PLUVI", "STORM", "RAIN", "EP", "EAUX", "SANITA", "SANITARY"])
+    return systems[max(0, i)]
+
+
+def set_double(el, names, val, bips=()):
+    """Affecte une longueur au premier paramètre modifiable trouvé."""
+    for bip in bips:
+        try:
+            p = el.get_Parameter(bip)
+            if p is not None and not p.IsReadOnly:
+                p.Set(val)
+                return True
+        except Exception:
+            pass
+    for nm in names:
+        try:
+            p = el.LookupParameter(nm)
+            if p is not None and not p.IsReadOnly and p.StorageType == DB.StorageType.Double:
+                p.Set(val)
+                return True
+        except Exception:
+            pass
+    return False
+
+
+def sized_type(sym, name, dims):
+    """Type dupliqué « name » de la famille de sym, avec les dimensions
+    dims = [(noms possibles, valeur)]. Renvoie (type, toutes cotes appliquées ?)."""
+    for x in family_symbols(sym.Family):
+        if elem_name(x) == name:
+            return x, True
+    try:
+        new = sym.Duplicate(name)
+    except Exception:
+        return sym, False
+    ok = True
+    for names, val in dims:
+        ok = set_double(new, names, val) and ok
+    return new, ok
+
+
+FOOT_W = ["Width", "Largeur", "Largeur de la fondation", "b", "B"]
+FOOT_L = ["Length", "Longueur", "Longueur de la fondation", "a", "A"]
+FOOT_T = ["Foundation Thickness", "Épaisseur de la fondation", "Epaisseur de la fondation",
+          "Épaisseur", "Epaisseur", "Thickness", "h", "H", "Hauteur"]
+PIER_B = ["b", "Width", "Largeur", "B"]
+PIER_H = ["h", "Depth", "Profondeur", "Hauteur de section", "H"]
+
+
+def find_pier_entry(col_symbols, lib_cols):
+    """Famille de poteau béton rectangulaire (chargée ou en bibliothèque)."""
+    def is_concrete(txt):
+        t = txt.upper()
+        return any(k in t for k in PIER_KW)
+    for sy in col_symbols:
+        if is_concrete(sy.FamilyName) or is_concrete(elem_name(sy)):
+            return ('sym', sy, symbol_label(sy))
+    cands = [f for f in lib_cols if is_concrete(f)]
+    if cands:
+        i = pick_preferred([os.path.basename(f) for f in cands], ["RECTANG", "CARR", "SQUARE"])
+        return ('file', cands[max(0, i)], LIB_TAG + os.path.basename(cands[max(0, i)]))
+    return None
 
 
 def symbol_label(s):
@@ -311,7 +423,8 @@ def library_rfa():
             roots.append(r)
     col_kw = ("poteaux porteurs", "structural columns", "poteaux")
     frm_kw = ("ossature", "structural framing", "charpente")
-    cols, frms, seen, visited = [], [], set(), 0
+    fnd_kw = ("fondation", "structural foundation", "foundation")
+    cols, frms, fnds, seen, visited = [], [], [], set(), 0
     for root in roots:
         if not root or not os.path.isdir(root):
             continue
@@ -327,11 +440,14 @@ def library_rfa():
                 if full in seen:
                     continue
                 seen.add(full)
-                if any(k in low for k in col_kw):
+                if any(k in low for k in fnd_kw):
+                    fnds.append(full)
+                elif any(k in low for k in col_kw):
                     cols.append(full)
                 elif any(k in low for k in frm_kw):
                     frms.append(full)
     key = lambda p: os.path.basename(p).lower()
+    library_rfa.foundations = sorted(fnds, key=key)[:80]
     return sorted(cols, key=key)[:80], sorted(frms, key=key)[:80]
 
 
@@ -754,6 +870,78 @@ def polygon_loop(pts):
     return loop
 
 
+def roof_eave_refs(roof, y_south, y_north, tol=0.05):
+    """Références des arêtes supérieures d'égout (parallèles à X) de la toiture,
+    côté sud (y_south) et nord (y_north), pour poser de vraies gouttières."""
+    opt = DB.Options()
+    opt.ComputeReferences = True
+    found = {u"sud": [], u"nord": []}
+    for obj in roof.get_Geometry(opt):
+        edges = None
+        try:
+            edges = obj.Edges
+        except Exception:
+            edges = None
+        if edges is None:
+            continue
+        for e in edges:
+            try:
+                c = e.AsCurve()
+                p, q = c.GetEndPoint(0), c.GetEndPoint(1)
+            except Exception:
+                continue
+            if abs(p.Y - q.Y) > tol or abs(p.Z - q.Z) > tol or abs(p.X - q.X) < tol:
+                continue
+            for side, yv in ((u"sud", y_south), (u"nord", y_north)):
+                if abs(p.Y - yv) < tol and e.Reference is not None:
+                    found[side].append((p.Z, e.Reference))
+    out = {}
+    for side, lst in found.items():
+        if lst:
+            zmax = max(z for z, _r in lst)
+            out[side] = [rf for z, rf in lst if abs(z - zmax) < tol]
+    return out
+
+
+def make_pipe_run(pts, pipe_type, level, diameter):
+    """Canalisations Revit le long de la polyligne pts (descente EP), avec
+    coudes si les préférences de routage le permettent."""
+    from Autodesk.Revit.DB.Plumbing import Pipe
+    system = pick_pipe_system()
+    if system is None:
+        raise Exception(u"aucun type de réseau de canalisation dans le projet")
+    pipes = []
+    for a, b in zip(pts[:-1], pts[1:]):
+        if a.DistanceTo(b) < 0.05:
+            continue
+        pp = Pipe.Create(doc, system.Id, pipe_type.Id, level.Id, a, b)
+        try:
+            pp.get_Parameter(DB.BuiltInParameter.RBS_PIPE_DIAMETER_PARAM).Set(diameter)
+        except Exception:
+            pass
+        tag_element(pp)
+        pipes.append((pp, a, b))
+    for (p1, a1, b1), (p2, a2, b2) in zip(pipes[:-1], pipes[1:]):
+        try:
+            c1 = closest_connector(p1, b1)
+            c2 = closest_connector(p2, a2)
+            if c1 is not None and c2 is not None:
+                el = doc.Create.NewElbowFitting(c1, c2)
+                tag_element(el)
+        except Exception:
+            pass      # pas de coude disponible : tronçons laissés bout à bout
+    return len(pipes) > 0
+
+
+def closest_connector(pipe, pt):
+    best, dmin = None, None
+    for c in pipe.ConnectorManager.Connectors:
+        d = c.Origin.DistanceTo(pt)
+        if dmin is None or d < dmin:
+            best, dmin = c, d
+    return best
+
+
 def cylinder(p1, p2, r, mat):
     d = p2.Subtract(p1)
     length = d.GetLength()
@@ -896,7 +1084,8 @@ def attach_top(wall, target):
 
 def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol=None,
                  purlin_symbol=None, brace_symbol=None, bard_type=None,
-                 post_symbol=None, girt_symbol=None):
+                 post_symbol=None, girt_symbol=None, foot_symbol=None, pier_symbol=None,
+                 gutter_type=None, pipe_type=None):
     log = []
     x0, y0 = m2ft(v['origine_x']), m2ft(v['origine_y'])
     L, W = m2ft(v['longueur']), m2ft(v['largeur'])
@@ -1244,7 +1433,63 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         else:
             nb_f, fails_f = 0, 0
             vol = 0.0
+            real_f = 0
+            foot_cache, pier_cache = {}, {}
             for (fx, fy, a, c, what) in supports:
+                if foot_symbol is not None:
+                    try:
+                        # --- semelle : vraie famille de fondation isolée ---
+                        key_f = (round(a, 4), round(fh, 4))
+                        if key_f not in foot_cache:
+                            nm = u"Hangar {0:.0f}x{0:.0f}x{1:.0f}".format(ft2m(a) * 1000, ft2m(fh) * 1000)
+                            foot_cache[key_f] = sized_type(foot_symbol, nm,
+                                                           [(FOOT_W, a), (FOOT_L, a), (FOOT_T, fh)])
+                        sym_f, ok_f = foot_cache[key_f]
+                        if not sym_f.IsActive:
+                            sym_f.Activate()
+                            doc.Regenerate()
+                        fi = doc.Create.NewFamilyInstance(DB.XYZ(fx, fy, z0), sym_f, level,
+                                                          StructuralType.Footing)
+                        # dessus de semelle à l'arase (-fp sous le niveau)
+                        set_double(fi, ["Height Offset From Level", "Décalage de hauteur par rapport au niveau"],
+                                   -fp, (DB.BuiltInParameter.FLOOR_HEIGHTABOVELEVEL_PARAM,
+                                         DB.BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM))
+                        tag_element(fi)
+                        vol += ft2m(a) * ft2m(a) * ft2m(fh)
+                        # --- fût : poteau béton si la famille existe ---
+                        if fp > m2ft(0.01):
+                            hc_ = min(c, a)
+                            if pier_symbol is not None:
+                                key_p = round(hc_, 4)
+                                if key_p not in pier_cache:
+                                    nm = u"Hangar fût {0:.0f}x{0:.0f}".format(ft2m(hc_) * 1000)
+                                    pier_cache[key_p] = sized_type(pier_symbol, nm, [(PIER_B, hc_), (PIER_H, hc_)])
+                                sym_p = pier_cache[key_p][0]
+                                if not sym_p.IsActive:
+                                    sym_p.Activate()
+                                    doc.Regenerate()
+                                pc = doc.Create.NewFamilyInstance(DB.XYZ(fx, fy, z0), sym_p, level,
+                                                                  StructuralType.Column)
+                                try:
+                                    pc.get_Parameter(DB.BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM).Set(-fp)
+                                    pc.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_PARAM).Set(level.Id)
+                                    pc.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM).Set(0.0)
+                                except Exception:
+                                    pass
+                                tag_element(pc)
+                            else:
+                                h2 = hc_ / 2.0
+                                ztop = z0 - fp
+                                loop2 = polygon_loop([DB.XYZ(fx - h2, fy - h2, ztop), DB.XYZ(fx + h2, fy - h2, ztop),
+                                                      DB.XYZ(fx + h2, fy + h2, ztop), DB.XYZ(fx - h2, fy + h2, ztop)])
+                                make_directshape([extrude_loop(loop2, DB.XYZ(0, 0, 1), fp, mat_b)],
+                                                 DB.BuiltInCategory.OST_StructuralFoundation, u"Fût " + what)
+                            vol += ft2m(hc_) * ft2m(hc_) * ft2m(fp)
+                        nb_f += 1
+                        real_f += 1
+                        continue
+                    except Exception as ex:
+                        log.append(u"Semelle (famille) non créée, forme 3D à la place : {0}".format(ex))
                 try:
                     ztop = z0 - fp
                     h = a / 2.0
@@ -1269,6 +1514,14 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                            v.get('fond_p', 0.3), vol))
             if fails_f:
                 log.append(u"ATTENTION : {0} semelles non créées".format(fails_f))
+            if real_f:
+                txt = u"Semelles : famille {0}".format(symbol_label(foot_symbol))
+                if any(not ok for (_t, ok) in foot_cache.values()):
+                    txt += u" (ATTENTION : cotes du type non modifiables, vérifier les dimensions)"
+                if fp > m2ft(0.01):
+                    txt += u" ; fûts : " + (u"famille " + symbol_label(pier_symbol) if pier_symbol is not None
+                                            else u"forme 3D (aucune famille de poteau béton trouvée)")
+                log.append(txt)
 
     # ---- Lisses de bardage ---------------------------------------------
     if girt_symbol is not None:
@@ -1341,40 +1594,102 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             xa, xb = x0 - ovx, x0 + L + ovx
             downs = downpipe_positions(xs, v.get('descentes', 2), m2ft(0.4))
             nb_g, nb_d, fails = 0, 0, 0
+            real_g, real_d = 0, 0
+            # Vraies gouttières Revit (famille système Gouttière) sur les arêtes d'égout
+            gut_type = None
+            if gutter_type is not None:
+                gut_type = gutter_type
+                try:
+                    nm = u"Hangar - gouttière"
+                    same = [t for t in collect_gutter_types() if elem_name(t) == nm]
+                    gut_type = same[0] if same else gutter_type.Duplicate(nm)
+                    for pn in ("Material", "Matériau"):
+                        pm = gut_type.LookupParameter(pn)
+                        if pm is not None and not pm.IsReadOnly:
+                            pm.Set(mat.Id)
+                            break
+                except Exception:
+                    gut_type = gutter_type
+                doc.Regenerate()
+                edges = roof_eave_refs(roof, y0 - ovx, y0 + W + ovx)
             for side, sgn, yedge, yface in ((u"sud", -1.0, y0 - ovx, y0 - face),
                                             (u"nord", 1.0, y0 + W + ovx, y0 + W + face)):
                 # Gouttière en U, un quart sous la couverture, le reste en saillie
                 y_in = yedge - sgn * 0.25 * wg
                 y_out = y_in + sgn * wg
+                g_bot, g_mid = z_bot, (y_in + y_out) / 2.0
+                made = False
+                if gut_type is not None and edges.get(side):
+                    try:
+                        ra = DB.ReferenceArray()
+                        for rf in edges[side]:
+                            ra.Append(rf)
+                        gu = doc.Create.NewGutter(gut_type, ra)
+                        tag_element(gu)
+                        doc.Regenerate()
+                        bb = gu.get_BoundingBox(None)
+                        if bb is not None:
+                            g_bot = bb.Min.Z
+                            g_mid = (bb.Min.Y + bb.Max.Y) / 2.0
+                        nb_g += 1
+                        real_g += 1
+                        made = True
+                    except Exception as ex:
+                        log.append(u"Gouttière {0} (famille) non créée, forme 3D à la place : {1}".format(side, ex))
+                elif gut_type is not None:
+                    log.append(u"Gouttière {0} : arête d'égout introuvable, forme 3D à la place".format(side))
                 prof = [(y_in, z_top), (y_in, z_bot), (y_out, z_bot), (y_out, z_top),
                         (y_out - sgn * t, z_top), (y_out - sgn * t, z_bot + t),
                         (y_in + sgn * t, z_bot + t), (y_in + sgn * t, z_top)]
                 try:
+                    if made:
+                        raise StopIteration()
                     so = extrude_loop(polygon_loop([DB.XYZ(xa, yy, zz) for yy, zz in prof]),
                                       DB.XYZ(1, 0, 0), xb - xa, mat)
                     make_directshape([so], getattr(DB.BuiltInCategory, 'OST_Gutter', DB.BuiltInCategory.OST_GenericModel), u"Gouttière " + side)
                     nb_g += 1
+                except StopIteration:
+                    pass
                 except Exception as ex:
                     fails += 1
                     log.append(u"Gouttière {0} non créée : {1}".format(side, ex))
                 # Descentes : tube vertical contre la paroi puis dévoiement jusqu'à la gouttière
                 y_pipe = yface + sgn * (r + m2ft(0.03))
-                y_g = (y_in + y_out) / 2.0
-                z_kink = z_bot - m2ft(0.30)
+                y_g = g_mid
+                zb_d = g_bot          # fond de la gouttière réellement posée
+                z_kink = zb_d - m2ft(0.30)
                 for x in downs:
+                    if pipe_type is not None:
+                        try:
+                            pts = [DB.XYZ(x, y_pipe, z0 + m2ft(0.10)), DB.XYZ(x, y_pipe, z_kink)]
+                            if abs(y_g - y_pipe) > m2ft(0.01):
+                                pts.append(DB.XYZ(x, y_g, zb_d))
+                            else:
+                                pts.append(DB.XYZ(x, y_pipe, zb_d))
+                            if make_pipe_run(pts, pipe_type, level, 2.0 * r):
+                                nb_d += 1
+                                real_d += 1
+                                continue
+                        except Exception as ex:
+                            log.append(u"Descente {0} (canalisation) non créée, forme 3D à la place : {1}".format(side, ex))
                     try:
                         solids = [cylinder(DB.XYZ(x, y_pipe, z0 + m2ft(0.10)), DB.XYZ(x, y_pipe, z_kink), r, mat)]
                         if abs(y_g - y_pipe) > m2ft(0.01):
-                            solids.append(cylinder(DB.XYZ(x, y_pipe, z_kink), DB.XYZ(x, y_g, z_bot), r, mat))
+                            solids.append(cylinder(DB.XYZ(x, y_pipe, z_kink), DB.XYZ(x, y_g, zb_d), r, mat))
                         else:
-                            solids.append(cylinder(DB.XYZ(x, y_pipe, z_kink), DB.XYZ(x, y_pipe, z_bot), r, mat))
+                            solids.append(cylinder(DB.XYZ(x, y_pipe, z_kink), DB.XYZ(x, y_pipe, zb_d), r, mat))
                         make_directshape(solids, DB.BuiltInCategory.OST_GenericModel, u"Descente EP " + side)
                         nb_d += 1
                     except Exception as ex:
                         fails += 1
                         log.append(u"Descente {0} non créée : {1}".format(side, ex))
-            log.append(u"Gouttières : {0} ({1:g} mm) ; descentes : {2} (Ø {3:g} mm)".format(
-                nb_g, v.get('gout_l', 150), nb_d, v.get('desc_d', 100)))
+            log.append(u"Gouttières : {0} ({1}) ; descentes : {2} (Ø {3:g} mm, {4})".format(
+                nb_g,
+                (u"famille " + elem_name(gutter_type)) if real_g == nb_g and real_g else
+                (u"forme 3D {0:g} mm".format(v.get('gout_l', 150)) if not real_g else u"mixte"),
+                nb_d, v.get('desc_d', 100),
+                (u"canalisations " + elem_name(pipe_type)) if real_d == nb_d and real_d else
+                (u"formes 3D" if not real_d else u"mixte")))
 
     return log
 
@@ -1383,7 +1698,8 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
 # Interface graphique
 # --------------------------------------------------------------------------
 def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_symbols,
-                lib_cols, lib_frms, saved, existing_count):
+                lib_cols, lib_frms, saved, existing_count, extra=None):
+    extra = extra or {}
     state = {'action': None, 'values': None}
     boxes = {}
 
@@ -1591,6 +1907,57 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         cur['y'] += 36
         return cb
 
+    def family_entries(symbols, files, fallback_label):
+        entries = [('ds', None, fallback_label)]
+        loaded = set()
+        for sy in symbols:
+            entries.append(('sym', sy, symbol_label(sy)))
+            loaded.add(sy.FamilyName)
+        for f in files:
+            if os.path.splitext(os.path.basename(f))[0] not in loaded:
+                entries.append(('file', f, LIB_TAG + os.path.basename(f)))
+        return entries
+
+    def left_family_combo(title, entries, saved_label, prefs, browse=True):
+        lbl(title, X0, cur['y'], CW, 20, 9.5, MUTED)
+        cur['y'] += 22
+        labels = [e[2] for e in entries]
+        if saved_label in labels:
+            idx = labels.index(saved_label)
+        elif len(entries) > 1:
+            idx = 1 + max(0, pick_preferred(labels[1:], prefs))
+        else:
+            idx = 0
+        cb = WF.ComboBox()
+        cb.DropDownStyle = WF.ComboBoxStyle.DropDownList
+        cb.Location = SD.Point(X0, cur['y'])
+        cb.Size = SD.Size(CW - (92 if browse else 0), 24)
+        cb.Font = SD.Font("Segoe UI", 9.5)
+        for it in labels:
+            cb.Items.Add(it)
+        cb.SelectedIndex = idx
+        cfg.Controls.Add(cb)
+        bt = None
+        if browse:
+            bt = WF.Button()
+            bt.Text = u"Parcourir…"
+            bt.Location = SD.Point(X0 + CW - 86, cur['y'] - 1)
+            bt.Size = SD.Size(86, 26)
+            cfg.Controls.Add(bt)
+
+            def do_browse(sender, args):
+                dlg = WF.OpenFileDialog()
+                dlg.Filter = u"Familles Revit (*.rfa)|*.rfa"
+                dlg.Title = title
+                if dlg.ShowDialog() == WF.DialogResult.OK:
+                    f = dlg.FileName
+                    entries.append(('file', f, LIB_TAG + os.path.basename(f)))
+                    cb.Items.Add(entries[-1][2])
+                    cb.SelectedIndex = len(entries) - 1
+            bt.Click += guard(do_browse)
+        cur['y'] += 36
+        return cb
+
     def color_button(rgb, x, y):
         bt = WF.Button()
         bt.Text = u"Couleur…"
@@ -1694,6 +2061,11 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     cfg.Controls.Add(ck_eaux)
     bt_ceau = color_button(colors['eaux'], X0 + CW - 110, cur['y'])
     cur['y'] += 36
+    gut_entries = [('ds', None, DS_LABEL)] + [('type', t, elem_name(t)) for t in extra.get('gutter_types', [])]
+    cb_gut = left_family_combo(u"Gouttière (type Revit)", gut_entries, saved.get('type_gouttiere'), [], False)
+    pip_entries = [('ds', None, DS_LABEL)] + [('type', t, elem_name(t)) for t in extra.get('pipe_types', [])]
+    cb_pip = left_family_combo(u"Descentes (type de canalisation)", pip_entries, saved.get('type_descente'),
+                               ["PVC", "ZINC", "PLUVI"], False)
     add_slider('gout_l',    u"Largeur de gouttière",    u"mm", 150, 50, 500, 10)
     add_slider('descentes', u"Descentes par long-pan",  u"",   2, 1, 20, 1)
     add_slider('desc_d',    u"Diamètre des descentes",  u"mm", 100, 40, 300, 5)
@@ -1713,6 +2085,8 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         for k in ('gout_l', 'descentes', 'desc_d'):
             boxes[k].Enabled = on
         bt_ceau.Enabled = on
+        cb_gut.Enabled = on
+        cb_pip.Enabled = on
 
     # Fondations
     section(u"Fondations")
@@ -1725,6 +2099,8 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     ck_fond.Checked = bool(saved.get('avec_fondations', True))
     cfg.Controls.Add(ck_fond)
     cur['y'] += 36
+    foot_entries = family_entries(extra.get('foot_symbols', []), extra.get('lib_foots', []), DS_LABEL)
+    cb_foot = left_family_combo(u"Famille de semelle isolée", foot_entries, saved.get('type_semelle'), FOOT_PREF)
     add_slider('fond_a', u"Semelle sous poteau (côté)",  u"m", 1.5, 0.5, 4.0, 0.05)
     add_slider('fond_b', u"Semelle sous potelet (côté)", u"m", 0.8, 0.4, 3.0, 0.05)
     add_slider('fond_h', u"Épaisseur des semelles",      u"m", 0.5, 0.2, 1.5, 0.05)
@@ -1734,6 +2110,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         on = bool(ck_fond.Checked)
         for k in ('fond_a', 'fond_b', 'fond_h', 'fond_p'):
             boxes[k].Enabled = on
+        cb_foot.Enabled = on
 
     # Position
     section(u"Position dans le projet")
@@ -2324,6 +2701,12 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         state['brc_entry'] = brc_entries[cb_brc.SelectedIndex]
         state['pot_entry'] = pot_entries[cb_pot.SelectedIndex]
         state['lis_entry'] = lis_entries[cb_lis.SelectedIndex]
+        state['foot_entry'] = foot_entries[cb_foot.SelectedIndex]
+        state['gutter_type'] = gut_entries[cb_gut.SelectedIndex][1]
+        state['pipe_type'] = pip_entries[cb_pip.SelectedIndex][1]
+        v['type_semelle'] = str(cb_foot.SelectedItem)
+        v['type_gouttiere'] = str(cb_gut.SelectedItem)
+        v['type_descente'] = str(cb_pip.SelectedItem)
         v['type_potelet'] = str(cb_pot.SelectedItem)
         v['type_lisse'] = str(cb_lis.SelectedItem)
         v['type_panne'] = str(cb_pur.SelectedItem)
@@ -2461,7 +2844,8 @@ def player_env_entry(enabled, types, saved_label, create_label):
 
 
 def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbols, frm_symbols,
-                 lib_cols, lib_frms, saved):
+                 lib_cols, lib_frms, saved, extra=None):
+    extra = extra or {}
     """Construit l'équivalent du résultat de la fenêtre à partir des entrées
     Dynamo Player. Les types Revit et les familles sont ceux choisis lors du
     dernier passage par la fenêtre (parametres.json), sinon des valeurs par
@@ -2525,6 +2909,24 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
                      ('type_bardage', 'bard_entry'), ('type_couverture', 'roof_entry')):
         v[key] = st[ent][2]
     v['type_toit'] = v['type_couverture']
+    # Semelles, gouttières, descentes : choix mémorisé, sinon première famille
+    # disponible, sinon forme 3D.
+    fe = player_struct_entry(True, extra.get('foot_symbols', []), extra.get('lib_foots', []),
+                             saved.get('type_semelle'), FOOT_PREF)
+    if saved.get('type_semelle') == DS_LABEL or fe[0] == 'none':
+        fe = ('ds', None, DS_LABEL)
+    st['foot_entry'] = fe
+    v['type_semelle'] = fe[2]
+    for key, lst, skey in (('gutter_type', extra.get('gutter_types', []), 'type_gouttiere'),
+                           ('pipe_type', extra.get('pipe_types', []), 'type_descente')):
+        chosen = None
+        if saved.get(skey) != DS_LABEL and lst:
+            chosen = lst[0]
+            for t in lst:
+                if elem_name(t) == saved.get(skey):
+                    chosen = t
+        st[key] = chosen
+        v[skey] = elem_name(chosen) if chosen is not None else DS_LABEL
     v['avec_poteaux'] = st['col_entry'][0] != 'none'
     v['avec_fermes'] = st['trs_entry'][0] != 'none'
     v['avec_pannes'] = st['pur_entry'][0] != 'none'
@@ -2557,8 +2959,11 @@ def main():
     frm_symbols = collect_framing_symbols()
     try:
         lib_cols, lib_frms = library_rfa()
+        lib_foots = list(getattr(library_rfa, 'foundations', []))
     except Exception:
-        lib_cols, lib_frms = [], []
+        lib_cols, lib_frms, lib_foots = [], [], []
+    extra = {'foot_symbols': collect_foundation_symbols(), 'lib_foots': lib_foots,
+             'gutter_types': collect_gutter_types(), 'pipe_types': collect_pipe_types()}
 
     saved = load_settings()
     existing = len(find_existing_ids())
@@ -2571,12 +2976,12 @@ def main():
         player_inputs = []
     if player_inputs:
         st = player_state(player_inputs, levels, wall_types, floor_types, roof_types, col_symbols,
-                          frm_symbols, lib_cols, lib_frms, saved)
+                          frm_symbols, lib_cols, lib_frms, saved, extra)
         if st['action'] == 'error':
             return st['message']
     else:
         st = show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_symbols,
-                         lib_cols, lib_frms, saved, existing)
+                         lib_cols, lib_frms, saved, existing, extra)
 
     if st['action'] is None:
         return u"Annulé par l'utilisateur. Aucun changement."
@@ -2602,6 +3007,18 @@ def main():
     brace_symbol = resolve_entry(st['brc_entry'], BRACE_PREF)
     post_symbol = resolve_entry(st['pot_entry'], POST_PREF)
     girt_symbol = resolve_entry(st['lis_entry'], GIRT_PREF)
+    foot_symbol, pier_symbol = None, None
+    if v.get('avec_fondations'):
+        fent = st.get('foot_entry')
+        if fent is not None and fent[0] in ('sym', 'file'):
+            foot_symbol = resolve_entry(fent, FOOT_PREF)
+            if foot_symbol is None:
+                load_log.append(u"ATTENTION : famille de semelle non chargée ({0}) : forme 3D".format(fent[2]))
+            else:
+                v['type_semelle'] = symbol_label(foot_symbol)
+                pent = find_pier_entry(col_symbols, lib_cols)
+                if pent is not None:
+                    pier_symbol = resolve_entry(pent, ["RECTANG"])
     for entry, sym, key, what in ((st['pur_entry'], purlin_symbol, 'type_panne', u"panne"),
                                   (st['brc_entry'], brace_symbol, 'type_cv', u"contreventement"),
                                   (st['pot_entry'], post_symbol, 'type_potelet', u"potelet"),
@@ -2632,7 +3049,8 @@ def main():
         load_log += [m for m in (msg_b, msg_r) if m]
         log = load_log + build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol,
                                        purlin_symbol, brace_symbol, bard_type,
-                                       post_symbol, girt_symbol)
+                                       post_symbol, girt_symbol, foot_symbol, pier_symbol,
+                                       st.get('gutter_type'), st.get('pipe_type'))
         sub.Commit()
     except Exception:
         sub.RollBack()

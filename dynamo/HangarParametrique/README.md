@@ -51,19 +51,24 @@ Les poteaux et les fermes apparaissent dans l'aperçu.
 
 ### Gouttières et descentes
 
-Ces éléments sont modélisés en formes 3D directes (DirectShape), sans famille à charger. Ils sont colorés avec le matériau « Hangar - zinc ».
-- **Gouttières** : une gouttière en U sur chaque long pan, sur toute la longueur de l'égout. Elle est placée sous le bord de la couverture, avec un quart de sa largeur sous le toit. Sa hauteur vaut 0,7 fois sa largeur.
-- **Descentes** : des tubes ronds placés contre le bardage, au droit des portiques et répartis régulièrement, à au moins 40 cm des angles. Chaque tube monte du sol (+10 cm) puis fait un dévoiement jusqu'au fond de la gouttière.
-- **Simplifications** : la gouttière est horizontale, sans pente d'écoulement. Les descentes n'ont pas de dauphin ni de raccordement au réseau.
-- **Condition** : il faut une couverture pour créer les gouttières.
+- **Gouttières** : de vraies gouttières Revit (famille système Toit → Gouttière), posées sur l'arête d'égout de la couverture de chaque long pan.
+  - **Type** : celui choisi dans la liste « Gouttière (type Revit) ». Un type « Hangar - gouttière » est dupliqué, avec le matériau « Hangar - zinc ».
+  - **Taille** : elle dépend du profil du type. Le curseur de largeur ne sert qu'à la forme 3D de secours.
+- **Descentes** : de vraies canalisations Revit, du type choisi dans la liste « Descentes (type de canalisation) », sur le réseau « eaux pluviales » s'il existe.
+  - **Tracé** : un tronçon vertical contre le bardage, puis un dévoiement jusqu'au fond de la gouttière, avec un coude si les préférences de routage le permettent.
+  - **Diamètre** : celui du curseur.
+- **Formes de secours** : faute de type de gouttière ou de canalisation dans le projet, une forme 3D (DirectShape) est créée à la place. Le compte rendu le signale.
+- **Simplification** : les gouttières sont horizontales, sans pente d'écoulement.
+- **Condition** : il faut une couverture.
 
 ### Fondations
 
-- **Semelles isolées** : une semelle carrée en béton est centrée sous chaque poteau de portique et sous chaque potelet de pignon.
-- **Fûts** : quand la profondeur d'arase est non nulle, un fût en béton remonte du dessus de la semelle jusqu'au niveau.
-- **Réglages** : le côté de la semelle (séparément sous poteau et sous potelet), son épaisseur, et la profondeur d'arase, c'est-à-dire la profondeur du dessus de la semelle sous le niveau.
-- **Modélisation** : formes 3D directes (DirectShape) de catégorie Fondations, avec le matériau « Hangar - béton ».
-- **Compte rendu** : il indique le nombre de semelles et le volume de béton approximatif.
+- **Semelles isolées** : de vraies familles de fondation isolée (catégorie Fondations, posées sur un niveau).
+  - **Choix de la famille** : liste « Famille de semelle isolée » de la fenêtre. Elle propose les familles chargées, celles de la bibliothèque Revit, ou un fichier choisi avec « Parcourir… ».
+  - **Type par taille** : un type `Hangar 1500x1500x500` est dupliqué pour chaque taille. Sa largeur, sa longueur et son épaisseur sont renseignées : `Width/Largeur/b`, `Length/Longueur/a`, `Foundation Thickness/Épaisseur de la fondation/h`.
+  - **Position** : le dessus de la semelle est à la profondeur d'arase sous le niveau.
+- **Fûts** : un poteau béton (famille de poteau porteur dont le nom contient « béton » ou « concrete », chargée ou en bibliothèque) va de l'arase jusqu'au niveau. Il reçoit un type `Hangar fût 500x500`.
+- **Formes de secours** : faute de famille, les semelles ou les fûts sont créés en forme 3D (DirectShape). Le compte rendu le signale.
 - **Condition** : il faut des poteaux ou des potelets.
 
 ### Potelets de pignon et lisses de bardage
