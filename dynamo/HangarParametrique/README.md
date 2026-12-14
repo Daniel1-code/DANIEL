@@ -26,7 +26,7 @@ Le hangar se pilote de deux façons. **Dans les deux cas, on n'ouvre jamais le g
 | Position | origine X / Y (coin Sud-Ouest) |
 | Types Revit | niveau, maçonnerie (murs ou soubassement), dalle |
 | Enveloppe | hauteur du soubassement ; bardage et couverture : type existant, ou type bac acier créé selon l'épaisseur et la couleur saisies |
-| Gouttières et descentes | création oui ou non, couleur, largeur de gouttière, nombre de descentes par long pan, diamètre des descentes |
+| Gouttières et descentes | création oui ou non, couleur, type de gouttière Revit, type de canalisation, nombre de descentes par long pan, diamètre des descentes |
 | Structure | familles des poteaux, des barres de ferme, des pannes, des contreventements, des potelets de pignon et des lisses de bardage ; entraxe des potelets et des lisses ; type de treillis (Pratt, Howe, Warren) ; nombre de panneaux par ferme ; entraxe des pannes ; travées contreventées ; poutre au vent et palées de stabilité |
 
 ### Poteaux et fermes
@@ -53,11 +53,13 @@ Les poteaux et les fermes apparaissent dans l'aperçu.
 
 - **Gouttières** : de vraies gouttières Revit (famille système Toit → Gouttière), posées sur l'arête d'égout de la couverture de chaque long pan.
   - **Type** : celui choisi dans la liste « Gouttière (type Revit) ». Un type « Hangar - gouttière » est dupliqué, avec le matériau « Hangar - zinc ».
-  - **Taille** : elle dépend du profil du type. Le curseur de largeur ne sert qu'à la forme 3D de secours.
+  - **Taille** : elle dépend du profil du type.
 - **Descentes** : de vraies canalisations Revit, du type choisi dans la liste « Descentes (type de canalisation) », sur le réseau « eaux pluviales » s'il existe.
   - **Tracé** : un tronçon vertical contre le bardage, puis un dévoiement jusqu'au fond de la gouttière, avec un coude si les préférences de routage le permettent.
   - **Diamètre** : celui du curseur.
-- **Formes de secours** : faute de type de gouttière ou de canalisation dans le projet, une forme 3D (DirectShape) est créée à la place. Le compte rendu le signale.
+- **Uniquement des éléments Revit** : aucune forme 3D n'est générée.
+  - Sans type de gouttière dans le projet, les gouttières ne sont pas créées. Le compte rendu indique comment en ajouter un : **Gérer → Transférer les normes du projet → Types de gouttière**.
+  - Sans type de canalisation, les descentes ne sont pas créées. Il faut transférer les types de canalisation et les types de réseau de canalisation depuis un gabarit plomberie.
 - **Simplification** : les gouttières sont horizontales, sans pente d'écoulement.
 - **Condition** : il faut une couverture.
 
@@ -68,7 +70,10 @@ Les poteaux et les fermes apparaissent dans l'aperçu.
   - **Type par taille** : un type `Hangar 1500x1500x500` est dupliqué pour chaque taille. Sa largeur, sa longueur et son épaisseur sont renseignées : `Width/Largeur/b`, `Length/Longueur/a`, `Foundation Thickness/Épaisseur de la fondation/h`.
   - **Position** : le dessus de la semelle est à la profondeur d'arase sous le niveau.
 - **Fûts** : un poteau béton (famille de poteau porteur dont le nom contient « béton » ou « concrete », chargée ou en bibliothèque) va de l'arase jusqu'au niveau. Il reçoit un type `Hangar fût 500x500`.
-- **Formes de secours** : faute de famille, les semelles ou les fûts sont créés en forme 3D (DirectShape). Le compte rendu le signale.
+- **Uniquement des familles Revit** : aucune forme 3D n'est générée.
+  - Sans famille de semelle isolée, les fondations ne sont pas créées.
+  - Sans famille de poteau béton, les fûts ne sont pas créés.
+  - Le compte rendu le signale.
 - **Condition** : il faut des poteaux ou des potelets.
 
 ### Potelets de pignon et lisses de bardage
@@ -130,7 +135,7 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
    - **« … : type chargé »** : une liste déroulante des types déjà chargés dans le projet.
    - **« … : charger une famille (.rfa) »** : un bouton « Parcourir » pour choisir un fichier `.rfa`, par exemple dans `C:\ProgramData\Autodesk\RVT 2026\Libraries\…`. La famille est chargée dans le projet, et le profil préféré est retenu (HEA300, IPE160, etc.).
    - **Priorité** : le fichier `.rfa`, s'il est renseigné, passe avant le type choisi dans la liste.
-   - **Pour les semelles**, seul un type de la catégorie Fondations est retenu dans la liste. Sinon, c'est la famille mémorisée, ou la forme 3D.
+   - **Pour les semelles**, seul un type de la catégorie Fondations est retenu dans la liste. Sinon, c'est la famille mémorisée, ou la première famille de fondation disponible.
 4. **Bardage et couverture** : chacun se règle avec un curseur à trois positions.
    - **0** : aucun ;
    - **1** : type bac acier créé par le script, à l'épaisseur du curseur ;
@@ -145,8 +150,7 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
 9. Cliquer sur ▶. Le compte rendu s'affiche en sortie.
 10. Pour supprimer le hangar, activer la dernière entrée, « Supprimer le hangar », puis lancer.
 
-Ce qui ne se choisit que dans la fenêtre, et qui est repris par le Player :
-- les types de gouttière et de canalisation.
+Les **types de gouttière et de canalisation** se choisissent en tapant leur nom, ou une partie du nom (par exemple « moulure », « PVC »). Laissé vide, le champ reprend le choix de la fenêtre, sinon le premier type du projet. Un nom introuvable bloque le lancement, et le compte rendu liste alors les types disponibles.
 
 Une famille chargée depuis le Player apparaît ensuite dans la liste « type chargé » aux lancements suivants.
 
