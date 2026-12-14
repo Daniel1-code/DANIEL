@@ -18,7 +18,7 @@ Le hangar se pilote depuis une petite fenêtre de saisie. **On n'ouvre jamais le
 
 | Groupe | Paramètres |
 |---|---|
-| Dimensions | longueur, largeur (portée), hauteur à la sablière, hauteur au faîtage, entraxe des portiques, débord de toiture |
+| Dimensions | longueur, portée transversale, hauteur des poteaux, relèvement du faîtage (hauteur du faîtage au-dessus des poteaux), entraxe des portiques, débord de toiture |
 | Portes | emplacement (aucune / pignon Ouest / pignon Est / les deux), largeur, hauteur |
 | Position | origine X / Y (coin Sud-Ouest) |
 | Types Revit | niveau, maçonnerie (murs ou soubassement), dalle |

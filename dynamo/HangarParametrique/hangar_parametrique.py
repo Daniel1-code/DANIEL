@@ -723,9 +723,9 @@ def validate(v):
     if v['longueur'] > 1000 or v['largeur'] > 500:
         err.append(u"Dimensions hors limites (longueur ≤ 1000 m, largeur ≤ 500 m).")
     if v['h_sabliere'] <= 0:
-        err.append(u"La hauteur sablière doit être > 0.")
+        err.append(u"La hauteur des poteaux doit être > 0.")
     if v['h_faitage'] < v['h_sabliere']:
-        err.append(u"La hauteur au faîtage doit être ≥ la hauteur sablière.")
+        err.append(u"Le relèvement du faîtage ne peut pas être négatif.")
     if v['entraxe'] <= 0:
         err.append(u"L'entraxe des portiques doit être > 0.")
     if v['debord'] < 0:
@@ -755,7 +755,7 @@ def validate(v):
         err.append(u"Pannes : entraxe entre 0,30 m et 10 m.")
     if v.get('avec_fermes'):
         if v['h_faitage'] - v['h_sabliere'] < 0.3:
-            err.append(u"Fermes : il faut au moins 0,30 m entre sablière et faîtage.")
+            err.append(u"Fermes : le relèvement du faîtage doit être d'au moins 0,30 m.")
         if not (2 <= v.get('panneaux', 8) <= 40):
             err.append(u"Fermes : nombre de panneaux entre 2 et 40.")
     return err
@@ -1344,7 +1344,12 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     add_slider('largeur',    u"Portée transversale",     u"m", 20.0, 5.0, 60.0, 0.5)
     add_slider('longueur',   u"Longueur",                u"m", 40.0, 5.0, 150.0, 0.5)
     add_slider('h_sabliere', u"Hauteur des poteaux",     u"m", 7.0, 2.0, 20.0, 0.1)
-    add_slider('h_faitage',  u"Hauteur au faîtage",      u"m", 9.0, 2.0, 30.0, 0.1)
+    # Relèvement du faîtage = hauteur du faîtage au-dessus des poteaux ;
+    # la hauteur au faîtage s'en déduit (sablière + relèvement).
+    rel0 = saved.get('releve')
+    if rel0 is None:
+        rel0 = max(0.0, float(saved.get('h_faitage', 9.0)) - float(saved.get('h_sabliere', 7.0)))
+    add_slider('releve',     u"Relèvement du faîtage",   u"m", rel0, 0.0, 10.0, 0.1)
     add_slider('entraxe',    u"Entraxe des portiques",   u"m", 5.0, 2.0, 12.0, 0.1)
     add_slider('debord',     u"Débord de toiture",       u"m", 0.5, 0.0, 2.0, 0.05)
 
@@ -1632,6 +1637,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v = {}
         for k in list(boxes.keys()):
             v[k] = parse_num(boxes[k].Text)
+        v['h_faitage'] = v['h_sabliere'] + v['releve']
         v['door_mode'] = int(cb_door.SelectedIndex)
         v['avec_poteaux'] = cb_col.SelectedIndex > 0
         v['avec_fermes'] = cb_trs.SelectedIndex > 0
@@ -1660,8 +1666,8 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
             pente = math.degrees(math.atan((v['h_faitage'] - v['h_sabliere']) / (v['largeur'] / 2.0)))
             lb_info.ForeColor = SD.Color.FromArgb(210, 210, 210)
             lb_info.Text = (u"Surface au sol : {0:.1f} m²    Volume : {1:.0f} m³    Pente toiture : {2:.1f}°\n"
-                            u"Portiques : {3} (entraxe réel {4:.2f} m)").format(
-                surf, vol, pente, n + 1, v['longueur'] / n)
+                            u"Portiques : {3} (entraxe réel {4:.2f} m)    Hauteur au faîtage : {5:.2f} m").format(
+                surf, vol, pente, n + 1, v['longueur'] / n, v['h_faitage'])
             bt_ok.Enabled = True
         else:
             lb_info.ForeColor = SD.Color.FromArgb(255, 120, 110)
@@ -1918,9 +1924,11 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         s, sp = lay['s'], lay['sp']
         key = d['key']
         if key == 'h_faitage':
-            set_box('h_faitage', max(v0['h_sabliere'], snap(v0['h_faitage'] - dy / s)))
+            hr = max(v0['h_sabliere'], snap(v0['h_faitage'] - dy / s))
+            set_box('releve', max(0.0, snap(hr - v0['h_sabliere'])))
         elif key == 'h_sabliere':
-            he = min(v0['h_faitage'], max(0.5, snap(v0['h_sabliere'] - dy / s)))
+            # le relèvement est conservé : le faîtage suit les poteaux
+            he = max(0.5, snap(v0['h_sabliere'] - dy / s))
             set_box('h_sabliere', he)
         elif key == 'largeur':
             set_box('largeur', max(1.0, snap(v0['largeur'] + 2.0 * dx / s)))
