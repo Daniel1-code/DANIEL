@@ -10,6 +10,8 @@
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontSize="12" FontFamily="{DynamicResource Fx.Font.Base}"
         Background="{DynamicResource Fx.Night}" Foreground="{DynamicResource Fx.Text}">
     <Window.Resources>
+        <th:SafeBrushConverter x:Key="SafeBrush"/>
+        <th:SafeFontConverter x:Key="SafeFont"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <vm:LotColorConverter x:Key="LotColor"/>
         <vm:PathGeometryConverter x:Key="PathGeo"/>
@@ -696,7 +698,7 @@
                             <Grid.Tag><MultiBinding Converter="{StaticResource IconTint}"><Binding Path="Tag" RelativeSource="{RelativeSource TemplatedParent}"/><Binding Path="Color" Source="{x:Static th:IconTint.Current}"/></MultiBinding></Grid.Tag>
                             <Border x:Name="bg" CornerRadius="3,10,3,10" Background="Transparent"/>
                             <!-- Voile de la couleur de la page, qui s'efface vers la droite. -->
-                            <Border x:Name="wash" CornerRadius="3,10,3,10" Opacity="0" Background="{Binding Tag, ElementName=navRoot}">
+                            <Border x:Name="wash" CornerRadius="3,10,3,10" Opacity="0" Background="{Binding Tag, ElementName=navRoot, Converter={StaticResource SafeBrush}}">
                                 <Border.OpacityMask>
                                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                         <GradientStop Color="#FF000000" Offset="0"/>
@@ -729,16 +731,16 @@
                                                 </LinearGradientBrush>
                                             </Path.Fill>
                                         </Path>
-                                        <Path x:Name="tile" Data="M6,0 L28,0 L28,22 L22,28 L0,28 L0,6 Z" Opacity="0.15" Fill="{Binding Tag, ElementName=navRoot}"/>
-                                        <Path x:Name="edgeGlow" Visibility="Collapsed" Data="M6,0 L28,0 L28,22 L22,28 L0,28 L0,6 Z" Opacity="0" Stroke="{Binding Tag, ElementName=navRoot}" StrokeThickness="2.2" IsHitTestVisible="False">
+                                        <Path x:Name="tile" Data="M6,0 L28,0 L28,22 L22,28 L0,28 L0,6 Z" Opacity="0.15" Fill="{Binding Tag, ElementName=navRoot, Converter={StaticResource SafeBrush}}"/>
+                                        <Path x:Name="edgeGlow" Visibility="Collapsed" Data="M6,0 L28,0 L28,22 L22,28 L0,28 L0,6 Z" Opacity="0" Stroke="{Binding Tag, ElementName=navRoot, Converter={StaticResource SafeBrush}}" StrokeThickness="2.2" IsHitTestVisible="False">
                                             <Path.Effect><BlurEffect Radius="5"/></Path.Effect>
                                         </Path>
-                                        <Path x:Name="tileEdge" Data="M6,0 L28,0 L28,22 L22,28 L0,28 L0,6 Z" Opacity="0.4" Stroke="{Binding Tag, ElementName=navRoot}" StrokeThickness="1"/>
-                                        <Path x:Name="icoGlow" Visibility="Collapsed" Width="15" Height="15" Stretch="Uniform" Opacity="0" Fill="{Binding Tag, ElementName=navRoot}" IsHitTestVisible="False"
+                                        <Path x:Name="tileEdge" Data="M6,0 L28,0 L28,22 L22,28 L0,28 L0,6 Z" Opacity="0.4" Stroke="{Binding Tag, ElementName=navRoot, Converter={StaticResource SafeBrush}}" StrokeThickness="1"/>
+                                        <Path x:Name="icoGlow" Visibility="Collapsed" Width="15" Height="15" Stretch="Uniform" Opacity="0" Fill="{Binding Tag, ElementName=navRoot, Converter={StaticResource SafeBrush}}" IsHitTestVisible="False"
                                               Data="{Binding Path=(vm:NavIcons.Icon), RelativeSource={RelativeSource TemplatedParent}}">
                                             <Path.Effect><BlurEffect Radius="6"/></Path.Effect>
                                         </Path>
-                                        <Path x:Name="ico" Width="15" Height="15" Stretch="Uniform" Fill="{Binding Tag, ElementName=navRoot}"
+                                        <Path x:Name="ico" Width="15" Height="15" Stretch="Uniform" Fill="{Binding Tag, ElementName=navRoot, Converter={StaticResource SafeBrush}}"
                                               Data="{Binding Path=(vm:NavIcons.Icon), RelativeSource={RelativeSource TemplatedParent}}" RenderTransformOrigin="0.5,0.5">
                                             <Path.RenderTransform><TransformGroup><ScaleTransform x:Name="icoScale"/><RotateTransform x:Name="icoTurn"/></TransformGroup></Path.RenderTransform>
                                         </Path>
@@ -747,15 +749,15 @@
                                 </DockPanel>
                             </Border>
                             <!-- Equerres de visee a droite (survol : discretes, page ouverte : nettes). -->
-                            <Path x:Name="brTop" Data="M0,0 L7,0 L7,7" Stroke="{Binding Tag, ElementName=navRoot}" StrokeThickness="1.2" Opacity="0"
+                            <Path x:Name="brTop" Data="M0,0 L7,0 L7,7" Stroke="{Binding Tag, ElementName=navRoot, Converter={StaticResource SafeBrush}}" StrokeThickness="1.2" Opacity="0"
                                   HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,4,0" IsHitTestVisible="False"/>
-                            <Path x:Name="brBottom" Data="M7,0 L7,7 L0,7" Stroke="{Binding Tag, ElementName=navRoot}" StrokeThickness="1.2" Opacity="0"
+                            <Path x:Name="brBottom" Data="M7,0 L7,7 L0,7" Stroke="{Binding Tag, ElementName=navRoot, Converter={StaticResource SafeBrush}}" StrokeThickness="1.2" Opacity="0"
                                   HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,3" IsHitTestVisible="False"/>
                             <!-- Barre de gauche et son halo qui respire. -->
-                            <Border x:Name="barGlow" Visibility="Collapsed" Width="5" HorizontalAlignment="Left" CornerRadius="2" Margin="-1,6,0,6" Opacity="0" Background="{Binding Tag, ElementName=navRoot}" IsHitTestVisible="False">
+                            <Border x:Name="barGlow" Visibility="Collapsed" Width="5" HorizontalAlignment="Left" CornerRadius="2" Margin="-1,6,0,6" Opacity="0" Background="{Binding Tag, ElementName=navRoot, Converter={StaticResource SafeBrush}}" IsHitTestVisible="False">
                                 <Border.Effect><BlurEffect Radius="7"/></Border.Effect>
                             </Border>
-                            <Border x:Name="bar" Width="3" HorizontalAlignment="Left" CornerRadius="0,2,2,0" Margin="0,8,0,8" Opacity="0" Background="{Binding Tag, ElementName=navRoot}"/>
+                            <Border x:Name="bar" Width="3" HorizontalAlignment="Left" CornerRadius="0,2,2,0" Margin="0,8,0,8" Opacity="0" Background="{Binding Tag, ElementName=navRoot, Converter={StaticResource SafeBrush}}"/>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -1465,14 +1467,14 @@
                         <Grid x:Name="PageTileHost" DockPanel.Dock="Left" Width="46" Height="46" Margin="0,0,14,0" VerticalAlignment="Center">
                             <!-- 0.233.0 : couleur de la page, ou celle choisie pour les icones (Reglages > Interface). -->
                             <Grid.Tag><MultiBinding Converter="{StaticResource IconTint}"><Binding Path="PageAccent"/><Binding Path="Color" Source="{x:Static th:IconTint.Current}"/></MultiBinding></Grid.Tag>
-                            <Border CornerRadius="16" BorderThickness="1" BorderBrush="{Binding Tag, ElementName=PageTileHost}" Margin="-4" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                            <Border CornerRadius="16" BorderThickness="1" BorderBrush="{Binding Tag, ElementName=PageTileHost, Converter={StaticResource SafeBrush}}" Margin="-4" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
                                 <Border.RenderTransform><ScaleTransform x:Name="PageHaloScale"/></Border.RenderTransform>
                             </Border>
                             <Grid x:Name="PageTile" RenderTransformOrigin="0.5,0.5">
                                 <Grid.RenderTransform><ScaleTransform x:Name="PageTileFlip"/></Grid.RenderTransform>
-                                <Border CornerRadius="13" Background="{Binding Tag, ElementName=PageTileHost}">
+                                <Border CornerRadius="13" Background="{Binding Tag, ElementName=PageTileHost, Converter={StaticResource SafeBrush}}">
                                     <Border.Effect>
-                                        <DropShadowEffect Color="{Binding PageAccent}" BlurRadius="22" ShadowDepth="0" Opacity="0.55"/>
+                                        <DropShadowEffect x:Name="PageTileGlow" BlurRadius="22" ShadowDepth="0" Opacity="0.55"/>
                                     </Border.Effect>
                                 </Border>
                                 <Border CornerRadius="13" BorderThickness="0,1,0,0" BorderBrush="#66FFFFFF">
@@ -1490,13 +1492,13 @@
                         <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
                             <!-- Fil d'Ariane : etape > page -->
                             <TextBlock FontSize="10.5">
-                                <Run Text="{Binding PageGroup, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}"/><Run Text="  ›  " Foreground="{DynamicResource Fx.Chic.Sub}"/><Run Text="{Binding PageTitle, Mode=OneWay}" Foreground="{Binding PageAccent}"/>
+                                <Run Text="{Binding PageGroup, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Label}"/><Run Text="  ›  " Foreground="{DynamicResource Fx.Chic.Sub}"/><Run Text="{Binding PageTitle, Mode=OneWay}" Foreground="{Binding PageAccent, Converter={StaticResource SafeBrush}}"/>
                             </TextBlock>
                             <!-- Grand titre : reflet lumineux qui passe ; les lettres se « decodent » au changement de page. -->
                             <!-- Couleur et reflet poses par le code (PaintPageTitle) : suivent le style choisi (0.127.0). -->
                             <TextBlock x:Name="PageTitleText" FontSize="23" FontWeight="SemiBold" Margin="0,1,0,0" Foreground="{DynamicResource Fx.Chic.Title}"/>
                             <!-- Trait lumineux de la couleur de la page -->
-                            <Border x:Name="PageUnderline" Height="3" Width="70" HorizontalAlignment="Left" CornerRadius="2" Margin="0,3,0,0" Background="{Binding PageAccent}">
+                            <Border x:Name="PageUnderline" Height="3" Width="70" HorizontalAlignment="Left" CornerRadius="2" Margin="0,3,0,0" Background="{Binding PageAccent, Converter={StaticResource SafeBrush}}">
                                 <Border.OpacityMask>
                                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                         <GradientStop Color="#FF000000" Offset="0"/>
@@ -1504,26 +1506,26 @@
                                     </LinearGradientBrush>
                                 </Border.OpacityMask>
                                 <Border.Effect>
-                                    <DropShadowEffect Color="{Binding PageAccent}" BlurRadius="10" ShadowDepth="0" Opacity="0.8"/>
+                                    <DropShadowEffect x:Name="PageUnderlineGlow" BlurRadius="10" ShadowDepth="0" Opacity="0.8"/>
                                 </Border.Effect>
                             </Border>
                         </StackPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,2,0"
                                     Visibility="{Binding HasPageStep, Converter={StaticResource BoolToVis}}" ToolTip="Où vous en êtes dans le travail : maquette, métré, prix et devis, planning, chantier.">
                             <TextBlock Text="{Binding PageStepText}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource Fx.Chic.Sub}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                            <Border Height="8" CornerRadius="4" Margin="0,0,4,0" Background="{Binding PageAccent}"
+                            <Border Height="8" CornerRadius="4" Margin="0,0,4,0" Background="{Binding PageAccent, Converter={StaticResource SafeBrush}}"
                                     Width="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=1:width}"
                                     Opacity="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=1:opacity}"/>
-                            <Border Height="8" CornerRadius="4" Margin="0,0,4,0" Background="{Binding PageAccent}"
+                            <Border Height="8" CornerRadius="4" Margin="0,0,4,0" Background="{Binding PageAccent, Converter={StaticResource SafeBrush}}"
                                     Width="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=2:width}"
                                     Opacity="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=2:opacity}"/>
-                            <Border Height="8" CornerRadius="4" Margin="0,0,4,0" Background="{Binding PageAccent}"
+                            <Border Height="8" CornerRadius="4" Margin="0,0,4,0" Background="{Binding PageAccent, Converter={StaticResource SafeBrush}}"
                                     Width="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=3:width}"
                                     Opacity="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=3:opacity}"/>
-                            <Border Height="8" CornerRadius="4" Margin="0,0,4,0" Background="{Binding PageAccent}"
+                            <Border Height="8" CornerRadius="4" Margin="0,0,4,0" Background="{Binding PageAccent, Converter={StaticResource SafeBrush}}"
                                     Width="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=4:width}"
                                     Opacity="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=4:opacity}"/>
-                            <Border Height="8" CornerRadius="4" Margin="0,0,4,0" Background="{Binding PageAccent}"
+                            <Border Height="8" CornerRadius="4" Margin="0,0,4,0" Background="{Binding PageAccent, Converter={StaticResource SafeBrush}}"
                                     Width="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=5:width}"
                                     Opacity="{Binding PageStep, Converter={StaticResource Step}, ConverterParameter=5:opacity}"/>
                         </StackPanel>
@@ -1625,7 +1627,7 @@
                                             </Border>
                                             <StackPanel Orientation="Horizontal" Margin="10,0,12,0">
                                             <!-- Losange lumineux a la couleur de l'information -->
-                                            <Rectangle Width="7" Height="7" Fill="{Binding Color}" VerticalAlignment="Center" Margin="0,0,10,0" RenderTransformOrigin="0.5,0.5">
+                                            <Rectangle Width="7" Height="7" Fill="{Binding Color, Converter={StaticResource SafeBrush}}" VerticalAlignment="Center" Margin="0,0,10,0" RenderTransformOrigin="0.5,0.5">
                                                 <Rectangle.RenderTransform>
                                                     <RotateTransform Angle="45"/>
                                                 </Rectangle.RenderTransform>
@@ -1810,7 +1812,7 @@
                                                 <ch:ScoreRing Width="32" Height="32" Visuals="{Binding Visuals}"/>
                                             </Grid>
                                             <StackPanel VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding ScoreText}" Foreground="{Binding ScoreColor}" FontSize="15" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding ScoreText}" Foreground="{Binding ScoreColor, Converter={StaticResource SafeBrush}}" FontSize="15" FontWeight="SemiBold"/>
                                                 <TextBlock Text="note de santé du devis" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10"/>
                                             </StackPanel>
                                         </StackPanel>
@@ -1879,7 +1881,7 @@
                                                             <Border x:Name="cell" Background="Transparent" Padding="18,14,18,14">
                                                                 <ContentPresenter/>
                                                             </Border>
-                                                            <Border x:Name="edge" Height="2" VerticalAlignment="Bottom" Margin="16,0" CornerRadius="1" Background="{Binding Color}" Opacity="0"/>
+                                                            <Border x:Name="edge" Height="2" VerticalAlignment="Bottom" Margin="16,0" CornerRadius="1" Background="{Binding Color, Converter={StaticResource SafeBrush}}" Opacity="0"/>
                                                             <TextBlock x:Name="go" Text="›" FontSize="16" Foreground="{DynamicResource Fx.Chic.Sub}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,12,0" Opacity="0"/>
                                                         </Grid>
                                                         <ControlTemplate.Triggers>
@@ -1897,7 +1899,7 @@
                                                 </Button.Template>
                                                 <StackPanel>
                                                     <StackPanel Orientation="Horizontal">
-                                                        <Border Width="8" Height="8" CornerRadius="2.5" Background="{Binding Color}" VerticalAlignment="Center" Margin="0,1,8,0"/>
+                                                        <Border Width="8" Height="8" CornerRadius="2.5" Background="{Binding Color, Converter={StaticResource SafeBrush}}" VerticalAlignment="Center" Margin="0,1,8,0"/>
                                                         <TextBlock Text="{Binding Label}" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="12" Foreground="{DynamicResource Fx.Chic.Sub}"
                                                                    TextTrimming="CharacterEllipsis"/>
                                                     </StackPanel>
@@ -1915,7 +1917,7 @@
                                                                     <ColumnDefinition Width="{Binding GaugeStar}"/>
                                                                     <ColumnDefinition Width="{Binding GaugeRestStar}"/>
                                                                 </Grid.ColumnDefinitions>
-                                                                <Border CornerRadius="3" Background="{Binding Color}" v:Rolling.GrowKey="{Binding Gauge}"/>
+                                                                <Border CornerRadius="3" Background="{Binding Color, Converter={StaticResource SafeBrush}}" v:Rolling.GrowKey="{Binding Gauge}"/>
                                                             </Grid>
                                                         </Grid>
                                                         <TextBlock Grid.Column="1" Text="{Binding GaugeText}" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="11"
@@ -1975,7 +1977,7 @@
                                             <DataTemplate>
                                                 <Grid Height="4" Margin="0,0,6,0" ToolTip="{Binding Label}">
                                                     <Border CornerRadius="2" Background="{DynamicResource Fx.Chic.Track}"/>
-                                                    <Border CornerRadius="2" Background="{Binding Color}" Opacity="{Binding Opacity}"
+                                                    <Border CornerRadius="2" Background="{Binding Color, Converter={StaticResource SafeBrush}}" Opacity="{Binding Opacity}"
                                                             v:Rolling.GrowSeconds="4.5" v:Rolling.GrowKey="{Binding GrowKey}"/>
                                                 </Grid>
                                             </DataTemplate>
@@ -2119,10 +2121,10 @@
                                                     <StackPanel>
                                                         <DockPanel>
                                                             <Grid DockPanel.Dock="Right" VerticalAlignment="Center" Visibility="{Binding HasOrigin, Converter={StaticResource BoolToVis}}">
-                                                                <Border CornerRadius="8" Background="{Binding OriginColor}" Opacity="0.16"/>
-                                                                <TextBlock Text="{Binding Origin}" Foreground="{Binding OriginColor}" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="10" Margin="7,1,7,2"/>
+                                                                <Border CornerRadius="8" Background="{Binding OriginColor, Converter={StaticResource SafeBrush}}" Opacity="0.16"/>
+                                                                <TextBlock Text="{Binding Origin}" Foreground="{Binding OriginColor, Converter={StaticResource SafeBrush}}" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="10" Margin="7,1,7,2"/>
                                                             </Grid>
-                                                            <Border Width="8" Height="8" CornerRadius="2.5" Background="{Binding Color}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                            <Border Width="8" Height="8" CornerRadius="2.5" Background="{Binding Color, Converter={StaticResource SafeBrush}}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                                             <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="11.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                                         </DockPanel>
                                                         <TextBlock Margin="0,5,0,6">
@@ -2190,10 +2192,10 @@
                                                                 </DockPanel>
                                                                 <DockPanel Margin="0,5,0,0">
                                                                     <Grid DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0">
-                                                                        <Border CornerRadius="7" Background="{Binding OriginColor}" Opacity="0.16"/>
-                                                                        <TextBlock Text="{Binding Origin}" Foreground="{Binding OriginColor}" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="9.5" Margin="6,0,6,1"/>
+                                                                        <Border CornerRadius="7" Background="{Binding OriginColor, Converter={StaticResource SafeBrush}}" Opacity="0.16"/>
+                                                                        <TextBlock Text="{Binding Origin}" Foreground="{Binding OriginColor, Converter={StaticResource SafeBrush}}" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="9.5" Margin="6,0,6,1"/>
                                                                     </Grid>
-                                                                    <Border Height="3" Width="{Binding BarWidth}" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="1.5" Background="{Binding OriginColor}" v:Rolling.GrowKey="{Binding}"/>
+                                                                    <Border Height="3" Width="{Binding BarWidth}" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="1.5" Background="{Binding OriginColor, Converter={StaticResource SafeBrush}}" v:Rolling.GrowKey="{Binding}"/>
                                                                 </DockPanel>
                                                             </StackPanel>
                                                         </Border>
@@ -2437,7 +2439,7 @@
                                         <v:SectionTitle Title="Ce qui a changé" Subtitle="Depuis la précédente analyse de la maquette (même périmètre)" Accent="#FF38E0A0"
                                                         Icon="{x:Static vm:NavIcons.Tracking}" Chip="{Binding Chip}"/>
                                         <TextBlock Text="{Binding Header}" Style="{StaticResource Optional}" Foreground="{DynamicResource Fx.Muted}" FontSize="10.5"/>
-                                        <TextBlock Text="{Binding DeltaText}" Style="{StaticResource Optional}" Foreground="{Binding DeltaColor}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="22" Margin="0,4,0,0"/>
+                                        <TextBlock Text="{Binding DeltaText}" Style="{StaticResource Optional}" Foreground="{Binding DeltaColor, Converter={StaticResource SafeBrush}}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="22" Margin="0,4,0,0"/>
                                         <TextBlock Text="{Binding Counts}" Style="{StaticResource Optional}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5" TextWrapping="Wrap" Margin="0,0,0,6"/>
                                         <TextBlock Text="{Binding Message}" Style="{StaticResource Optional}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,6"/>
                                         <ItemsControl ItemsSource="{Binding Rows}">
@@ -2454,21 +2456,21 @@
                                                                     <ColumnDefinition Width="110"/>
                                                                 </Grid.ColumnDefinitions>
                                                                 <Grid Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                                                    <Ellipse Fill="{Binding Color}" Opacity="0.18"/>
-                                                                    <Ellipse Stroke="{Binding Color}" StrokeThickness="1" Opacity="0.55"/>
-                                                                    <TextBlock Text="{Binding Arrow}" Foreground="{Binding Color}" FontWeight="Bold" FontSize="10.5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                    <Ellipse Fill="{Binding Color, Converter={StaticResource SafeBrush}}" Opacity="0.18"/>
+                                                                    <Ellipse Stroke="{Binding Color, Converter={StaticResource SafeBrush}}" StrokeThickness="1" Opacity="0.55"/>
+                                                                    <TextBlock Text="{Binding Arrow}" Foreground="{Binding Color, Converter={StaticResource SafeBrush}}" FontWeight="Bold" FontSize="10.5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                                 </Grid>
                                                                 <StackPanel Grid.Column="1" Margin="0,0,10,0">
                                                                     <TextBlock TextTrimming="CharacterEllipsis" FontSize="11.5">
                                                                         <Run Text="{Binding Code, Mode=OneWay}" Foreground="{DynamicResource Fx.Muted}"/>
                                                                         <Run Text="{Binding Designation, Mode=OneWay}"/>
                                                                     </TextBlock>
-                                                                    <TextBlock Text="{Binding Cause}" Foreground="{Binding Color}" FontSize="10"/>
+                                                                    <TextBlock Text="{Binding Cause}" Foreground="{Binding Color, Converter={StaticResource SafeBrush}}" FontSize="10"/>
                                                                 </StackPanel>
                                                                 <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Sub}" Margin="0,0,10,0">
                                                                     <Run Text="{Binding Before, Mode=OneWay}"/><Run Text="  →  "/><Run Text="{Binding After, Mode=OneWay}" FontWeight="SemiBold"/>
                                                                 </TextBlock>
-                                                                <TextBlock Grid.Column="3" Text="{Binding DeltaText}" Foreground="{Binding Color}" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                                <TextBlock Grid.Column="3" Text="{Binding DeltaText}" Foreground="{Binding Color, Converter={StaticResource SafeBrush}}" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                                             </Grid>
                                                         </Border>
                                                     </Button>
@@ -2691,10 +2693,10 @@
                                                         </Border>
                                                         <TextBlock Grid.Column="1" Text="{Binding Designation}" Foreground="{DynamicResource Fx.Chic.Label}" FontSize="11.5" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" VerticalAlignment="Center"/>
                                                         <Grid Grid.Column="2" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                                            <Border CornerRadius="8" Background="{Binding OriginColor}" Opacity="0.16"/>
+                                                            <Border CornerRadius="8" Background="{Binding OriginColor, Converter={StaticResource SafeBrush}}" Opacity="0.16"/>
                                                             <StackPanel Orientation="Horizontal" Margin="7,1,8,2">
-                                                                <Ellipse Width="6" Height="6" Fill="{Binding OriginColor}" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                                                <TextBlock Text="{Binding Origin}" Foreground="{Binding OriginColor}" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="10.5"/>
+                                                                <Ellipse Width="6" Height="6" Fill="{Binding OriginColor, Converter={StaticResource SafeBrush}}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                                <TextBlock Text="{Binding Origin}" Foreground="{Binding OriginColor, Converter={StaticResource SafeBrush}}" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="10.5"/>
                                                             </StackPanel>
                                                         </Grid>
                                                         <TextBlock Grid.Column="3" Text="{Binding Unit}" Foreground="{DynamicResource Fx.Chic.Sub}" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="11.5" VerticalAlignment="Center"/>
@@ -2741,7 +2743,7 @@
                                                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
-                                                            <Border Width="{Binding Width}" Height="10" Background="{Binding Color}" ToolTip="{Binding Tooltip}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource Fx.Chic.Card}"/>
+                                                            <Border Width="{Binding Width}" Height="10" Background="{Binding Color, Converter={StaticResource SafeBrush}}" ToolTip="{Binding Tooltip}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource Fx.Chic.Card}"/>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
@@ -2770,7 +2772,7 @@
                                                         </Button.Template>
                                                         <DockPanel>
                                                             <TextBlock DockPanel.Dock="Right" Text="{Binding Share}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="18" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                                                            <Border Width="4" Height="28" CornerRadius="2" Background="{Binding Color}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                            <Border Width="4" Height="28" CornerRadius="2" Background="{Binding Color, Converter={StaticResource SafeBrush}}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                                             <StackPanel VerticalAlignment="Center">
                                                                 <DockPanel>
                                                                     <TextBlock DockPanel.Dock="Right" Text="{Binding Amount}" Foreground="{DynamicResource Fx.Chic.Label}" FontFamily="{DynamicResource Fx.Font.Body}" FontSize="11.5" Margin="8,0,0,0"/>
@@ -2851,17 +2853,17 @@
                                                             <ColumnDefinition Width="110"/>
                                                             <ColumnDefinition Width="56"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <Border CornerRadius="6" Padding="5,0" BorderThickness="1" BorderBrush="{Binding Color}" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding Code}" Foreground="{Binding Color}" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="11"/>
+                                                        <Border CornerRadius="6" Padding="5,0" BorderThickness="1" BorderBrush="{Binding Color, Converter={StaticResource SafeBrush}}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Code}" Foreground="{Binding Color, Converter={StaticResource SafeBrush}}" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="11"/>
                                                         </Border>
                                                         <TextBlock Grid.Column="1" Text="{Binding Designation}" Foreground="{DynamicResource Fx.Text}" TextTrimming="CharacterEllipsis"/>
                                                         <Viewbox Grid.Column="2" Stretch="Fill" Height="8" Margin="0,0,10,0" VerticalAlignment="Center">
                                                             <Border Height="8" Width="260" Background="{DynamicResource Fx.Chic.Track}" CornerRadius="4">
-                                                                <Border Height="8" Width="{Binding BarWidth}" HorizontalAlignment="Left" Background="{Binding Color}" CornerRadius="4"/>
+                                                                <Border Height="8" Width="{Binding BarWidth}" HorizontalAlignment="Left" Background="{Binding Color, Converter={StaticResource SafeBrush}}" CornerRadius="4"/>
                                                             </Border>
                                                         </Viewbox>
                                                         <TextBlock Grid.Column="3" Text="{Binding Amount}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Title}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                                        <TextBlock Grid.Column="4" Text="{Binding Share}" Foreground="{Binding Color}" FontFamily="{DynamicResource Fx.Font.Body}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                        <TextBlock Grid.Column="4" Text="{Binding Share}" Foreground="{Binding Color, Converter={StaticResource SafeBrush}}" FontFamily="{DynamicResource Fx.Font.Body}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                                     </Grid>
                                                         </Button>
                                                     </DockPanel>
@@ -2880,14 +2882,14 @@
                                                             Command="{Binding DataContext.DashboardNavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
                                                     <Border CornerRadius="8" Margin="0,0,0,4" Padding="8,6" Background="{DynamicResource Fx.Chic.Chip}" BorderBrush="{DynamicResource Fx.Chic.Edge}" BorderThickness="1"><DockPanel>
                                                         <Grid Width="18" Height="18" DockPanel.Dock="Left" Margin="0,1,10,0" VerticalAlignment="Top">
-                                                            <Ellipse Fill="{Binding Color}" Opacity="0.2"/>
-                                                            <Ellipse Width="8" Height="8" Fill="{Binding Color}"/>
+                                                            <Ellipse Fill="{Binding Color, Converter={StaticResource SafeBrush}}" Opacity="0.2"/>
+                                                            <Ellipse Width="8" Height="8" Fill="{Binding Color, Converter={StaticResource SafeBrush}}"/>
                                                         </Grid>
-                                                        <TextBlock DockPanel.Dock="Right" Text="›" Foreground="{Binding Color}" FontSize="14" VerticalAlignment="Center"/>
+                                                        <TextBlock DockPanel.Dock="Right" Text="›" Foreground="{Binding Color, Converter={StaticResource SafeBrush}}" FontSize="14" VerticalAlignment="Center"/>
                                                         <StackPanel>
                                                             <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Fx.Chic.Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                                             <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Fx.Muted}" FontSize="11" TextWrapping="Wrap" Style="{StaticResource Optional}"/>
-                                                            <TextBlock Text="{Binding Action}" Foreground="{Binding Color}" FontSize="11" TextWrapping="Wrap" Style="{StaticResource Optional}"/>
+                                                            <TextBlock Text="{Binding Action}" Foreground="{Binding Color, Converter={StaticResource SafeBrush}}" FontSize="11" TextWrapping="Wrap" Style="{StaticResource Optional}"/>
                                                         </StackPanel>
                                                     </DockPanel></Border>
                                                     </Button>
@@ -2963,7 +2965,7 @@
                                                         </Grid.ColumnDefinitions>
                                                         <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Fx.Chic.Text}" VerticalAlignment="Center"/>
                                                         <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{DynamicResource Fx.Chic.Title}" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="13" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                                        <TextBlock Grid.Column="2" Text="{Binding Measured}" Foreground="{Binding MeasuredColor}" FontSize="11" HorizontalAlignment="Right"/>
+                                                        <TextBlock Grid.Column="2" Text="{Binding Measured}" Foreground="{Binding MeasuredColor, Converter={StaticResource SafeBrush}}" FontSize="11" HorizontalAlignment="Right"/>
                                                         <Button Grid.Column="3" Style="{StaticResource Pick}"
                                                                 Command="{Binding DataContext.DashboardSelectCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
                                                     </Grid>
@@ -3358,7 +3360,7 @@
                                 <Border Width="3" Height="14" CornerRadius="1.5" Background="#FFFFC233" Margin="0,0,8,0" VerticalAlignment="Center"/><TextBlock Text="Contrôle de la maquette" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="12.5" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center" Margin="0,0,16,0"/>
                                 <TextBlock Text="{Binding ModelCheckScore}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                 <Border Width="160" Height="8" CornerRadius="4" Background="{DynamicResource Fx.Chic.Track}" VerticalAlignment="Center" Margin="0,0,12,0">
-                                    <Border Width="{Binding ModelCheckBar}" HorizontalAlignment="Left" CornerRadius="4" Background="{Binding ModelCheckColor}"/>
+                                    <Border Width="{Binding ModelCheckBar}" HorizontalAlignment="Left" CornerRadius="4" Background="{Binding ModelCheckColor, Converter={StaticResource SafeBrush}}"/>
                                 </Border>
                                 <TextBlock Text="{Binding ModelCheckVerdict}" FontWeight="SemiBold" Foreground="{Binding ModelCheckColor, Converter={StaticResource Ink}}" VerticalAlignment="Center" Margin="0,0,12,0"/>
                                 <TextBlock Text="{Binding ModelCheckSummary}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11" VerticalAlignment="Center" Margin="0,0,14,0"/>
@@ -3376,7 +3378,7 @@
                                                         Command="{Binding DataContext.SelectCharterCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
                                                         IsEnabled="{Binding CanSelect}" ToolTip="Sélectionne et zoome dans Revit les éléments concernés."/>
                                                 <TextBlock DockPanel.Dock="Right" Text="{Binding Weight}" Foreground="{DynamicResource Fx.Chic.Note}" FontSize="10" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                                                <Border DockPanel.Dock="Left" Width="88" CornerRadius="8" Padding="6,1" Margin="0,0,10,0" Background="{Binding StatusColor}" VerticalAlignment="Center">
+                                                <Border DockPanel.Dock="Left" Width="88" CornerRadius="8" Padding="6,1" Margin="0,0,10,0" Background="{Binding StatusColor, Converter={StaticResource SafeBrush}}" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding StatusLabel}" Foreground="#FF070D1A" FontWeight="SemiBold" FontSize="11" HorizontalAlignment="Center"/>
                                                 </Border>
                                                 <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Fx.Chic.Text}">
@@ -3415,8 +3417,8 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
-                                        <Rectangle Width="7" Height="7" Fill="{Binding SeverityColor}" VerticalAlignment="Center" Margin="0,1,7,0"/>
-                                        <TextBlock Text="{Binding Severity}" Foreground="{Binding SeverityColor}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <Rectangle Width="7" Height="7" Fill="{Binding SeverityColor, Converter={StaticResource SafeBrush}}" VerticalAlignment="Center" Margin="0,1,7,0"/>
+                                        <TextBlock Text="{Binding Severity}" Foreground="{Binding SeverityColor, Converter={StaticResource SafeBrush}}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -3526,7 +3528,7 @@
                                 <ItemsControl ItemsSource="{Binding ApprovalSteps}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderThickness="3,0,0,0" BorderBrush="{Binding Color}" Padding="10,7" Margin="0,0,0,6" Background="{DynamicResource Fx.Chic.Overlay}" CornerRadius="0,10,10,0">
+                                            <Border BorderThickness="3,0,0,0" BorderBrush="{Binding Color, Converter={StaticResource SafeBrush}}" Padding="10,7" Margin="0,0,0,6" Background="{DynamicResource Fx.Chic.Overlay}" CornerRadius="0,10,10,0">
                                                 <DockPanel>
                                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                                         <Button Content="Viser cette étape" Tag="primary"
@@ -3536,7 +3538,7 @@
                                                                 Command="{Binding DataContext.RejectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
                                                                 ToolTip="Renvoie l'étape à son auteur : le commentaire ci-dessous est obligatoire et inscrit au journal."/>
                                                     </StackPanel>
-                                                    <Border DockPanel.Dock="Left" Width="140" CornerRadius="8" Padding="6,1" Margin="0,0,10,0" Background="{Binding Color}" VerticalAlignment="Center">
+                                                    <Border DockPanel.Dock="Left" Width="140" CornerRadius="8" Padding="6,1" Margin="0,0,10,0" Background="{Binding Color, Converter={StaticResource SafeBrush}}" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding StatusLabel}" Foreground="#FF070D1A" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="11" HorizontalAlignment="Center"/>
                                                     </Border>
                                                     <StackPanel>
@@ -4152,7 +4154,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" Margin="0,2,14,2" ToolTip="{Binding Label}">
-                                                <Border Width="8" Height="14" CornerRadius="2" Background="{Binding Color}" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                                <Border Width="8" Height="14" CornerRadius="2" Background="{Binding Color, Converter={StaticResource SafeBrush}}" Margin="0,0,4,0" VerticalAlignment="Center"/>
                                                 <TextBlock Text="{Binding Lot}" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="{DynamicResource Fx.Chic.Text}"/>
                                                 <ComboBox Width="52" ItemsSource="{x:Static vm:CrewRow.Choices}" SelectedItem="{Binding Crews}"/>
                                             </StackPanel>
@@ -4289,7 +4291,7 @@
                                                 </Grid>
                                                 <Canvas Width="{Binding DataContext.GanttWidth, RelativeSource={RelativeSource AncestorType=Window}}" Height="26">
                                                     <Border Canvas.Left="{Binding BarLeft}" Canvas.Top="10" Width="{Binding BarWidth}" Height="6" CornerRadius="3"
-                                                            Background="{Binding Color}" Opacity="0.55"/>
+                                                            Background="{Binding Color, Converter={StaticResource SafeBrush}}" Opacity="0.55"/>
                                                 </Canvas>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" Visibility="{Binding IsTask, Converter={StaticResource BoolToVis}}" ToolTip="{Binding Tooltip}">
@@ -4300,7 +4302,7 @@
                                                     <TextBox Grid.Column="6" Text="{Binding ProgressInput, UpdateSourceTrigger=LostFocus}" Style="{StaticResource GanttCell}" HorizontalContentAlignment="Right" VerticalAlignment="Center"
                                                              Margin="4,1" Padding="1,0" KeyDown="DurationBox_KeyDown"
                                                              ToolTip="Avancement réel en % (0 à 100) : comparé à l'avancement prévu à la date du curseur (date d'état). Vide = non renseigné."/>
-                                                    <Border Width="6" Height="14" CornerRadius="2" Background="{Binding Color}" HorizontalAlignment="Left"/>
+                                                    <Border Width="6" Height="14" CornerRadius="2" Background="{Binding Color, Converter={StaticResource SafeBrush}}" HorizontalAlignment="Left"/>
                                                     <TextBlock Grid.Column="1" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
@@ -4337,7 +4339,7 @@
                                                            DragDelta="GanttBar_DragDelta" DragCompleted="GanttBar_DragCompleted" ToolTip="{Binding Tooltip}">
                                                         <Thumb.Template>
                                                             <ControlTemplate TargetType="Thumb">
-                                                                <Border x:Name="Bar" CornerRadius="8" Background="{Binding Color}" BorderBrush="#40FFFFFF" BorderThickness="1">
+                                                                <Border x:Name="Bar" CornerRadius="8" Background="{Binding Color, Converter={StaticResource SafeBrush}}" BorderBrush="#40FFFFFF" BorderThickness="1">
                                                                     <Grid>
                                                                         <Border HorizontalAlignment="Left" Width="{Binding ProgressWidth}" Background="#80070D1A" CornerRadius="7,0,0,7"/>
                                                                         <!-- reflet : barre « verre » -->
@@ -4393,8 +4395,8 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Grid>
-                                            <Path Data="{Binding Data, Converter={StaticResource PathGeo}}" Stroke="{Binding Color}" StrokeThickness="{Binding Thickness}" Opacity="0.85"/>
-                                            <Path Data="{Binding Arrow, Converter={StaticResource PathGeo}}" Fill="{Binding Color}"/>
+                                            <Path Data="{Binding Data, Converter={StaticResource PathGeo}}" Stroke="{Binding Color, Converter={StaticResource SafeBrush}}" StrokeThickness="{Binding Thickness}" Opacity="0.85"/>
+                                            <Path Data="{Binding Arrow, Converter={StaticResource PathGeo}}" Fill="{Binding Color, Converter={StaticResource SafeBrush}}"/>
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -4585,7 +4587,7 @@
                                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
-                                                        <Border Width="{Binding Width}" Height="34" Background="{Binding Color}" ToolTip="{Binding Tooltip}">
+                                                        <Border Width="{Binding Width}" Height="34" Background="{Binding Color, Converter={StaticResource SafeBrush}}" ToolTip="{Binding Tooltip}">
                                                             <TextBlock Text="{Binding Percent}" Foreground="#FF070D1A" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                                        TextTrimming="CharacterEllipsis"/>
                                                         </Border>
@@ -4602,7 +4604,7 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal" Margin="0,0,22,0" ToolTip="{Binding Tooltip}">
-                                                    <Border Width="14" Height="14" CornerRadius="3" Background="{Binding Color}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                    <Border Width="14" Height="14" CornerRadius="3" Background="{Binding Color, Converter={StaticResource SafeBrush}}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                                     <TextBlock Foreground="{DynamicResource Fx.Chic.Text}" FontSize="13">
                                                         <Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  "/><Run Text="{Binding Percent, Mode=OneWay}"/>
                                                     </TextBlock>
@@ -4631,7 +4633,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" Margin="0,0,16,2" ToolTip="{Binding Tooltip}">
-                                            <Border Width="12" Height="12" CornerRadius="3" Background="{Binding Color}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                            <Border Width="12" Height="12" CornerRadius="3" Background="{Binding Color, Converter={StaticResource SafeBrush}}" Margin="0,0,5,0" VerticalAlignment="Center"/>
                                             <TextBlock Foreground="{DynamicResource Fx.Chic.Text}" FontSize="11">
                                                 <Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="  "/><Run Text="{Binding Percent, Mode=OneWay}"/>
                                             </TextBlock>
@@ -4708,7 +4710,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Border Width="8" Height="14" CornerRadius="2" Background="{Binding LotColor}" Margin="0,0,5,0"/>
+                                                <Border Width="8" Height="14" CornerRadius="2" Background="{Binding LotColor, Converter={StaticResource SafeBrush}}" Margin="0,0,5,0"/>
                                                 <TextBlock Text="{Binding Lot}"/>
                                             </StackPanel>
                                         </DataTemplate>
@@ -4740,7 +4742,7 @@
                                                     <Border Height="5" Width="{Binding PlannedBar}" Background="{DynamicResource Fx.Chic.Sub}" CornerRadius="2.5" HorizontalAlignment="Left"/>
                                                 </Border>
                                                 <Border Height="5" Width="120" Background="{DynamicResource Fx.Chic.Track}" CornerRadius="2.5" HorizontalAlignment="Left" Margin="0,3,0,0">
-                                                    <Border Height="5" Width="{Binding ActualBar}" Background="{Binding StateColor}" CornerRadius="2.5" HorizontalAlignment="Left"/>
+                                                    <Border Height="5" Width="{Binding ActualBar}" Background="{Binding StateColor, Converter={StaticResource SafeBrush}}" CornerRadius="2.5" HorizontalAlignment="Left"/>
                                                 </Border>
                                             </StackPanel>
                                         </DataTemplate>
@@ -4749,7 +4751,7 @@
                                 <DataGridTemplateColumn Header="État (analyse DanCI)" Width="190" IsReadOnly="True">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Border Background="{Binding StateColor}" CornerRadius="8" Padding="8,1" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <Border Background="{Binding StateColor, Converter={StaticResource SafeBrush}}" CornerRadius="8" Padding="8,1" HorizontalAlignment="Left" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding StateLabel}" Foreground="#FF070D1A" FontWeight="SemiBold" FontSize="11"/>
                                             </Border>
                                         </DataTemplate>
@@ -4758,7 +4760,7 @@
                                 <DataGridTemplateColumn Header="Écart" Width="70" IsReadOnly="True">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding Gap}" Foreground="{Binding GapColor}" FontFamily="{DynamicResource Fx.Font.Title}" HorizontalAlignment="Right"/>
+                                            <TextBlock Text="{Binding Gap}" Foreground="{Binding GapColor, Converter={StaticResource SafeBrush}}" FontFamily="{DynamicResource Fx.Font.Title}" HorizontalAlignment="Right"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
@@ -4797,7 +4799,7 @@
                                         <DataGridTemplateColumn Header="Écart" Width="95" IsReadOnly="True">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <TextBlock Text="{Binding Variance}" Foreground="{Binding VarianceColor}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                                    <TextBlock Text="{Binding Variance}" Foreground="{Binding VarianceColor, Converter={StaticResource SafeBrush}}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
@@ -5761,7 +5763,7 @@
                                                                             </LinearGradientBrush>
                                                                         </Border.Background>
                                                                     </Border>
-                                                                    <Border CornerRadius="7" Background="{Binding SampleBrush}" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Sub}"/>
+                                                                    <Border CornerRadius="7" Background="{Binding SampleBrush, Converter={StaticResource SafeBrush}}" BorderThickness="1" BorderBrush="{DynamicResource Fx.Chic.Sub}"/>
                                                                 </Grid>
                                                                 <TextBlock Text="{Binding Title}" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="14" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>
                                                             </StackPanel>
@@ -5775,7 +5777,7 @@
                                                                     <DataTemplate>
                                                                         <Button Style="{StaticResource Hit}" Margin="0,0,5,5" ToolTip="{Binding Name}" Cursor="Hand"
                                                                                 Command="{Binding DataContext.PickCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
-                                                                            <Border Width="22" Height="22" CornerRadius="11" Background="{Binding Brush}" BorderThickness="1" BorderBrush="#40FFFFFF"/>
+                                                                            <Border Width="22" Height="22" CornerRadius="11" Background="{Binding Brush, Converter={StaticResource SafeBrush}}" BorderThickness="1" BorderBrush="#40FFFFFF"/>
                                                                         </Button>
                                                                     </DataTemplate>
                                                                 </ItemsControl.ItemTemplate>
@@ -5965,7 +5967,7 @@
                                             <DataTemplate>
                                                 <Button Style="{StaticResource Hit}" Margin="0,0,10,10" Width="200" ToolTip="{Binding Description}"
                                                         Command="{Binding DataContext.PickThemeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
-                                                    <Border CornerRadius="10" Background="{Binding BackgroundBrush}" BorderThickness="2" Padding="10,9" ClipToBounds="True">
+                                                    <Border CornerRadius="10" Background="{Binding BackgroundBrush, Converter={StaticResource SafeBrush}}" BorderThickness="2" Padding="10,9" ClipToBounds="True">
                                                         <Border.Style>
                                                             <Style TargetType="Border">
                                                                 <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
@@ -5978,20 +5980,20 @@
                                                             <!-- Petit apercu : bandeau, carte, barres a la couleur d'accent -->
                                                             <Grid Height="38" Margin="0,0,0,8">
                                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                                <Border CornerRadius="3" Background="{Binding PanelBrush}">
-                                                                    <Border Height="4" CornerRadius="2" Background="{Binding AccentBrush}" Margin="3,5,3,0" VerticalAlignment="Top"/>
+                                                                <Border CornerRadius="3" Background="{Binding PanelBrush, Converter={StaticResource SafeBrush}}">
+                                                                    <Border Height="4" CornerRadius="2" Background="{Binding AccentBrush, Converter={StaticResource SafeBrush}}" Margin="3,5,3,0" VerticalAlignment="Top"/>
                                                                 </Border>
-                                                                <Border Grid.Column="2" CornerRadius="4" Background="{Binding PanelBrush}" BorderBrush="{Binding AccentBrush}" BorderThickness="0,0,0,1.5" Padding="6,5">
+                                                                <Border Grid.Column="2" CornerRadius="4" Background="{Binding PanelBrush, Converter={StaticResource SafeBrush}}" BorderBrush="{Binding AccentBrush, Converter={StaticResource SafeBrush}}" BorderThickness="0,0,0,1.5" Padding="6,5">
                                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
-                                                                        <Border Width="6" Height="10" CornerRadius="1.5,1.5,0,0" Background="{Binding AccentBrush}" VerticalAlignment="Bottom" Margin="0,0,3,0" Opacity="0.6"/>
-                                                                        <Border Width="6" Height="20" CornerRadius="1.5,1.5,0,0" Background="{Binding AccentBrush}" VerticalAlignment="Bottom" Margin="0,0,3,0"/>
-                                                                        <Border Width="6" Height="15" CornerRadius="1.5,1.5,0,0" Background="{Binding AccentBrush}" VerticalAlignment="Bottom" Margin="0,0,8,0" Opacity="0.8"/>
+                                                                        <Border Width="6" Height="10" CornerRadius="1.5,1.5,0,0" Background="{Binding AccentBrush, Converter={StaticResource SafeBrush}}" VerticalAlignment="Bottom" Margin="0,0,3,0" Opacity="0.6"/>
+                                                                        <Border Width="6" Height="20" CornerRadius="1.5,1.5,0,0" Background="{Binding AccentBrush, Converter={StaticResource SafeBrush}}" VerticalAlignment="Bottom" Margin="0,0,3,0"/>
+                                                                        <Border Width="6" Height="15" CornerRadius="1.5,1.5,0,0" Background="{Binding AccentBrush, Converter={StaticResource SafeBrush}}" VerticalAlignment="Bottom" Margin="0,0,8,0" Opacity="0.8"/>
                                                                         <Border Width="40" Height="4" CornerRadius="2" Background="#33FFFFFF" VerticalAlignment="Center"/>
                                                                     </StackPanel>
                                                                 </Border>
                                                             </Grid>
                                                             <DockPanel>
-                                                                <Path DockPanel.Dock="Right" Data="M4,12.5 L9.5,18 L20,6.5" Stroke="{Binding AccentBrush}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                                <Path DockPanel.Dock="Right" Data="M4,12.5 L9.5,18 L20,6.5" Stroke="{Binding AccentBrush, Converter={StaticResource SafeBrush}}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                                                       Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center" Visibility="{Binding IsSelected, Converter={StaticResource BoolToVis}}"/>
                                                                 <StackPanel>
                                                                     <TextBlock Text="{Binding Name}" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="13" Foreground="#FFF2F6FF"/>
@@ -6022,7 +6024,7 @@
                                                         Command="{Binding DataContext.PickCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
                                                     <StackPanel Margin="3">
                                                         <!-- Apercu de la fenetre dans cette teinte : barre de titre, panneaux, accent -->
-                                                        <Border Height="72" CornerRadius="8" Background="{Binding Brush}" BorderThickness="2" ClipToBounds="True">
+                                                        <Border Height="72" CornerRadius="8" Background="{Binding Brush, Converter={StaticResource SafeBrush}}" BorderThickness="2" ClipToBounds="True">
                                                             <Border.Style>
                                                                 <Style TargetType="Border">
                                                                     <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
@@ -6032,11 +6034,11 @@
                                                                 </Style>
                                                             </Border.Style>
                                                             <DockPanel>
-                                                                <Border DockPanel.Dock="Top" Height="10" Background="{Binding BarBrush}" CornerRadius="6,6,0,0"/>
+                                                                <Border DockPanel.Dock="Top" Height="10" Background="{Binding BarBrush, Converter={StaticResource SafeBrush}}" CornerRadius="6,6,0,0"/>
                                                                 <Grid Margin="7,6,7,7">
                                                                     <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                                    <Border CornerRadius="3" Background="{Binding PanelBrush}"/>
-                                                                    <Border Grid.Column="2" CornerRadius="4" Background="{Binding PanelBrush}" Padding="5">
+                                                                    <Border CornerRadius="3" Background="{Binding PanelBrush, Converter={StaticResource SafeBrush}}"/>
+                                                                    <Border Grid.Column="2" CornerRadius="4" Background="{Binding PanelBrush, Converter={StaticResource SafeBrush}}" Padding="5">
                                                                         <StackPanel VerticalAlignment="Bottom">
                                                                             <Border Height="4" CornerRadius="2" Background="{DynamicResource Fx.Accent}" Margin="0,0,14,4"/>
                                                                             <Border Height="4" CornerRadius="2" Background="#FF21E6A1" Opacity="0.8" Margin="0,0,26,0"/>
@@ -6063,7 +6065,7 @@
                                             <TextBlock Text="Couleur personnalisée" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="13" Foreground="{DynamicResource Fx.Chic.Title}"/>
                                             <TextBlock Text="Code couleur au format #RRGGBB. Seules les teintes sombres sont acceptées (texte lisible)." Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="10.5" Margin="0,2,0,10"/>
                                             <WrapPanel>
-                                                <Border Width="40" Height="30" CornerRadius="6" Margin="0,0,8,0" Background="{Binding SampleBrush}" BorderBrush="{DynamicResource Fx.Chic.Sub}" BorderThickness="1" VerticalAlignment="Center"/>
+                                                <Border Width="40" Height="30" CornerRadius="6" Margin="0,0,8,0" Background="{Binding SampleBrush, Converter={StaticResource SafeBrush}}" BorderBrush="{DynamicResource Fx.Chic.Sub}" BorderThickness="1" VerticalAlignment="Center"/>
                                                 <TextBox Width="110" FontFamily="Consolas" FontSize="13" VerticalAlignment="Center" Text="{Binding Background, UpdateSourceTrigger=PropertyChanged}" ToolTip="Format #RRGGBB, ex. #0A1F3D. Les teintes trop claires sont refusées (texte illisible)."/>
                                                 <Button Content="Essayer" Command="{Binding PreviewCommand}" Margin="10,0,0,0"/>
                                                 <Button Content="Enregistrer" Command="{Binding SaveCommand}" Tag="primary"/>
@@ -6094,7 +6096,7 @@
                                                             </Style>
                                                         </Border.Style>
                                                         <StackPanel>
-                                                            <Border Height="16" CornerRadius="8" Background="{Binding Brush}" Margin="0,0,0,6"/>
+                                                            <Border Height="16" CornerRadius="8" Background="{Binding Brush, Converter={StaticResource SafeBrush}}" Margin="0,0,0,6"/>
                                                             <TextBlock Text="{Binding Name}" FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Text}" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                                         </StackPanel>
                                                     </Border>
@@ -6103,7 +6105,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <WrapPanel Margin="0,4,0,22">
-                                        <Border Width="40" Height="30" CornerRadius="6" Margin="0,0,8,0" Background="{Binding AccentSampleBrush}" BorderBrush="{DynamicResource Fx.Chic.Sub}" BorderThickness="1" VerticalAlignment="Center"/>
+                                        <Border Width="40" Height="30" CornerRadius="6" Margin="0,0,8,0" Background="{Binding AccentSampleBrush, Converter={StaticResource SafeBrush}}" BorderBrush="{DynamicResource Fx.Chic.Sub}" BorderThickness="1" VerticalAlignment="Center"/>
                                         <TextBox Width="110" FontFamily="Consolas" FontSize="13" VerticalAlignment="Center" Text="{Binding Accent, UpdateSourceTrigger=PropertyChanged}"
                                                  ToolTip="Accent personnalisé au format #RRGGBB, ex. #FFC233. Les teintes trop sombres sont refusées."/>
                                         <Button Content="Essayer" Command="{Binding PreviewCommand}" Margin="10,0,0,0"/>
@@ -6145,7 +6147,7 @@
                                                 <ComboBox Width="300" MaxDropDownHeight="440" IsTextSearchEnabled="True" ItemsSource="{Binding RevitFontChoices}" SelectedItem="{Binding RevitFont}" VerticalAlignment="Center">
                                                     <ComboBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ComboBox.ItemsPanel>
                                                     <ComboBox.ItemTemplate>
-                                                        <DataTemplate><TextBlock Text="{Binding}" FontFamily="{Binding}" FontSize="13"/></DataTemplate>
+                                                        <DataTemplate><TextBlock Text="{Binding}" FontFamily="{Binding Converter={StaticResource SafeFont}}" FontSize="13"/></DataTemplate>
                                                     </ComboBox.ItemTemplate>
                                                 </ComboBox>
                                             </WrapPanel>
@@ -6167,12 +6169,12 @@
                                                 <ComboBox Width="300" MaxDropDownHeight="440" IsTextSearchEnabled="True" ItemsSource="{Binding FontChoices}" SelectedItem="{Binding Font}" VerticalAlignment="Center">
                                                     <ComboBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ComboBox.ItemsPanel>
                                                     <ComboBox.ItemTemplate>
-                                                        <DataTemplate><TextBlock Text="{Binding}" FontFamily="{Binding}" FontSize="13"/></DataTemplate>
+                                                        <DataTemplate><TextBlock Text="{Binding}" FontFamily="{Binding Converter={StaticResource SafeFont}}" FontSize="13"/></DataTemplate>
                                                     </ComboBox.ItemTemplate>
                                                 </ComboBox>
                                                 <Button Content="Rétablir Bahnschrift (défaut)" Command="{Binding ResetFontCommand}" Margin="10,0,0,0"/>
                                             </WrapPanel>
-                                            <TextBlock Text="Métré &amp; BOQ — 1 234 567,89 m³ · Gros œuvre · Niveau R+1" FontFamily="{Binding FontPreview}" FontSize="17" Margin="0,12,0,0" Foreground="{DynamicResource Fx.Chic.Title}"/>
+                                            <TextBlock Text="Métré &amp; BOQ — 1 234 567,89 m³ · Gros œuvre · Niveau R+1" FontFamily="{Binding FontPreview, Converter={StaticResource SafeFont}}" FontSize="17" Margin="0,12,0,0" Foreground="{DynamicResource Fx.Chic.Title}"/>
                                             <TextBlock Text="Aperçu de la police choisie (valeurs d'exemple)." FontSize="10.5" Foreground="{DynamicResource Fx.Chic.Note}" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Border>
@@ -6187,7 +6189,7 @@
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel Margin="10" MaxWidth="900" HorizontalAlignment="Left" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
                                     <TextBlock Text="Licence de DanCI, Métré &amp; BOQ" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="22" Foreground="{DynamicResource Fx.Chic.Title}" Margin="0,0,0,10"/>
-                                    <Border CornerRadius="10" Padding="14,10" BorderThickness="3,0,0,0" BorderBrush="{Binding LicenseColor}" Background="{DynamicResource Fx.Chic.Card}">
+                                    <Border CornerRadius="10" Padding="14,10" BorderThickness="3,0,0,0" BorderBrush="{Binding LicenseColor, Converter={StaticResource SafeBrush}}" Background="{DynamicResource Fx.Chic.Card}">
                                         <StackPanel>
                                             <TextBlock Text="{Binding LicenseTitle}" FontFamily="{DynamicResource Fx.Font.Light}" FontSize="20" Foreground="{DynamicResource Fx.Chic.Title}" TextWrapping="Wrap"/>
                                             <TextBlock Text="{Binding LicenseDetail}" Foreground="{DynamicResource Fx.Chic.Sub}" TextWrapping="Wrap" Margin="0,4,0,0"/>
@@ -9051,7 +9053,7 @@
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal">
-                                                <Rectangle Width="10" Height="10" Fill="{Binding Accent}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                                <Rectangle Width="10" Height="10" Fill="{Binding Accent, Converter={StaticResource SafeBrush}}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
                                                 <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Fx.Muted}" Margin="8,0,0,0" FontSize="11" VerticalAlignment="Center"/>
                                             </StackPanel>
@@ -9076,7 +9078,7 @@
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal">
-                                                <Rectangle Width="10" Height="10" Fill="{Binding Swatch}" Stroke="{DynamicResource Fx.Muted}" StrokeThickness="0.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                                <Rectangle Width="10" Height="10" Fill="{Binding Swatch, Converter={StaticResource SafeBrush}}" Stroke="{DynamicResource Fx.Muted}" StrokeThickness="0.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                                 <TextBlock Text="{Binding Name}"/>
                                             </StackPanel>
                                         </DataTemplate>
@@ -9090,7 +9092,7 @@
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal">
-                                                <Rectangle Width="10" Height="10" Fill="{Binding Swatch}" Stroke="{DynamicResource Fx.Muted}" StrokeThickness="0.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                                <Rectangle Width="10" Height="10" Fill="{Binding Swatch, Converter={StaticResource SafeBrush}}" Stroke="{DynamicResource Fx.Muted}" StrokeThickness="0.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                                 <TextBlock Text="{Binding Name}"/>
                                             </StackPanel>
                                         </DataTemplate>
@@ -9147,7 +9149,7 @@
                                                 <Grid Margin="0,0,0,4">
                                                     <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                                     <TextBlock Text="{Binding Field}" Foreground="{DynamicResource Fx.Muted}" FontSize="11" VerticalAlignment="Top"/>
-                                                    <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{Binding ValueColor}" TextWrapping="Wrap"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Value}" Foreground="{Binding ValueColor, Converter={StaticResource SafeBrush}}" TextWrapping="Wrap"/>
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>

@@ -4199,6 +4199,20 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Correctif 0.250.2 — Mise en feuille plus rapide, autotest sans erreur
+
+- **Mise en feuille beaucoup moins lente sur les gros projets.** Revit recalculait tout le modèle plusieurs fois pour chaque feuille (contrôle des chevauchements, vignette 3D, calage de l'habillage), et ce temps grandissait à chaque feuille ajoutée. Maintenant :
+  - le contrôle des chevauchements est fait une seule fois, à la fin, pour toutes les feuilles ;
+  - l'étendue du bâtiment pour la vignette 3D est calculée une seule fois ;
+  - l'échelle de la vignette 3D est calculée d'après son cadrage, sans recalcul du modèle ;
+  - le « calage de l'habillage », qui échouait toujours (« The view does not return transforms ») et remplissait le journal, est retiré : l'habillage reste centré comme avant.
+  - Le journal indique le temps de chaque feuille (« Mise en feuille : … faite en … ms »).
+- **Autotest : « Fenêtre » et « Aperçu avant export » repassent au vert.**
+  - Une couleur ou une police vide ne produit plus d'erreur de liaison : l'affichage par défaut est gardé, comme avant.
+  - La lueur colorée de la tuile et du trait du titre de page est posée par le programme (même couleur qu'avant).
+  - Le contrôle de l'aperçu ne trouvait pas les onglets des feuilles Excel (l'aperçu lui-même fonctionnait) : il les trouve.
+- Rien ne change dans les calculs ni dans les exports.
+
 ### Correctif 0.250.1 — Feuilles : « Name cannot include prohibited characters »
 
 - La vue 3D par défaut de Revit s'appelle « {3D} » ; sa copie « DanCI — {3D} » était refusée par Revit (accolades interdites) et toute la mise en feuille était annulée. Les noms de vues et de feuilles DanCI sont maintenant nettoyés : sans { } [ ] : ; | < > ? ` ~ \ (« {3D} » devient « DanCI — 3D »).

@@ -100,6 +100,7 @@ namespace DanCI.BOQ.Addin.Analysis
                         outcome.Problems.AddRange(plan.Problems);
                         foreach (PlannedSheet ps in plan.Sheets)
                         {
+                            var clock = System.Diagnostics.Stopwatch.StartNew();
                             taken.Add(ps.Number);
                             ViewSheet sheet = NewSheet(doc, ps.Number, ps.Name);
                             foreach (ViewPlacement p in ps.Views)
@@ -108,9 +109,16 @@ namespace DanCI.BOQ.Addin.Analysis
                                 SetScale(view, p.Scale > 0 ? p.Scale : ps.Scale, outcome);
                                 Viewport.Create(doc, sheet.Id, view.Id, new XYZ(p.CenterXMm * Mm, p.CenterYMm * Mm, 0));
                             }
-                            CheckOverlaps(doc, sheet, outcome);
+                            ctx.PlacedSheets.Add(sheet);
                             Finish(ctx, sheet, ps.ScaleText, ps.Views.Count + " vue(s)");
+                            DanCI.BOQ.Core.Diagnostics.BoqLog.Info("Mise en feuille : " + sheet.SheetNumber + " faite en " + clock.ElapsedMilliseconds + " ms.");
                         }
+                    }
+                    // 0.250.2 : chevauchements verifies une seule fois, apres toutes les feuilles (une regeneration au lieu d'une par feuille).
+                    if (ctx.PlacedSheets.Count > 0)
+                    {
+                        doc.Regenerate();
+                        foreach (ViewSheet s in ctx.PlacedSheets) CheckOverlaps(doc, s, outcome);
                     }
                     if (options.DanciViews) DanciViewSheets(ctx);
                     if (options.Schedules) ScheduleSheets(ctx);
@@ -146,6 +154,11 @@ namespace DanCI.BOQ.Addin.Analysis
             public Styles Styles;
             public Styles TableStyles;
             public readonly Dictionary<string, ElementId> Logos = new Dictionary<string, ElementId>();
+            /// <summary>0.250.2 : feuilles de vues du modele, verifiees ensemble a la fin.</summary>
+            public readonly List<ViewSheet> PlacedSheets = new List<ViewSheet>();
+            /// <summary>0.250.2 : boite du batiment calculee une fois pour toutes les vignettes.</summary>
+            public BoundingBoxXYZ Building;
+            public bool BuildingDone;
         }
 
         private static ViewSheet NewSheet(Document doc, string number, string name)
@@ -198,7 +211,6 @@ namespace DanCI.BOQ.Addin.Analysis
         /// <summary>0.249.3 : signale (sans rien casser) une vue qui en chevauche une autre apres pose.</summary>
         private static void CheckOverlaps(Document doc, ViewSheet sheet, SheetBuildOutcome outcome)
         {
-            doc.Regenerate();
             List<Outline> boxes = new FilteredElementCollector(doc, sheet.Id).OfClass(typeof(Viewport)).Cast<Viewport>().Select(v => v.GetBoxOutline()).ToList();
             double tol = 1 * Mm;
             for (int i = 0; i < boxes.Count; i++)
@@ -243,7 +255,11 @@ namespace DanCI.BOQ.Addin.Analysis
             SheetDrawing drawing = SheetDesign.Build(ctx.Info, sheet.SheetNumber, sheet.Name, scaleText, ctx.Format, ctx.Options.Look, DateTime.Today);
             Collect(ctx.Outcome, drawing);
             Draw(ctx.Doc, sheet, drawing, ctx.Styles, ctx.Logos, ctx.Outcome);
-            if (drawing.View3DSlot.HasValue) Vignette(ctx.Doc, sheet, drawing.View3DSlot.Value, ctx.Outcome);
+            if (drawing.View3DSlot.HasValue)
+            {
+                if (!ctx.BuildingDone) { ctx.Building = Extents(ctx.Doc, null); ctx.BuildingDone = true; }
+                Vignette(ctx.Doc, sheet, drawing.View3DSlot.Value, ctx.Outcome, ctx.Building);
+            }
             if (ctx.Outcome.FirstSheet == ElementId.InvalidElementId) ctx.Outcome.FirstSheet = sheet.Id;
             ctx.Outcome.Sheets.Add(sheet.SheetNumber + " — " + sheet.Name + " (" + (string.IsNullOrEmpty(scaleText) ? string.Empty : scaleText + ", ") + ctx.Format.Name + ", " + what + ")");
         }
@@ -253,7 +269,7 @@ namespace DanCI.BOQ.Addin.Analysis
         private const string NoTitleTypeName = "DanCI sans titre";
 
         /// <summary>Petite vue 3D isometrique du batiment, propre a la feuille, ajustee dans la case du cartouche, sans titre.</summary>
-        private static void Vignette(Document doc, ViewSheet sheet, PaperRect slot, SheetBuildOutcome outcome)
+        private static void Vignette(Document doc, ViewSheet sheet, PaperRect slot, SheetBuildOutcome outcome, BoundingBoxXYZ building = null)
         {
             try
             {
@@ -264,10 +280,24 @@ namespace DanCI.BOQ.Addin.Analysis
                 v.Name = Unique(VignettePrefix + sheet.SheetNumber, names);
                 try { v.DisplayStyle = DisplayStyle.ShadingWithEdges; } catch (Exception) { }
                 try { v.DetailLevel = ViewDetailLevel.Coarse; } catch (Exception) { }
-                try { CropToBuilding(doc, v); } catch (Exception) { /* vue entiere */ }
+                bool cropped = false;
+                try { cropped = CropToBuilding(doc, v, building ?? Extents(doc, null), 0); } catch (Exception) { /* vue entiere */ }
                 HideDatums(v);
-                doc.Regenerate();
                 XYZ center = new XYZ((slot.X + slot.W / 2) * Mm, (slot.Y + slot.H / 2) * Mm, 0);
+                if (cropped)
+                {
+                    // 0.250.2 : echelle calculee sur le cadrage (taille reelle connue), sans regeneration du modele :
+                    // les regenerations repetees rendaient la mise en feuille de plus en plus lente.
+                    BoundingBoxXYZ cb = v.CropBox;
+                    double rw = (cb.Max.X - cb.Min.X) / Mm, rh = (cb.Max.Y - cb.Min.Y) / Mm;
+                    double k = Math.Max(rw / slot.W, rh / slot.H) * 1.06;
+                    if (k > 0 && !double.IsInfinity(k)) v.Scale = Math.Max(1, (int)Math.Ceiling(k));
+                    if (!Viewport.CanAddViewToSheet(doc, sheet.Id, v.Id)) { doc.Delete(v.Id); return; }
+                    Viewport placed = Viewport.Create(doc, sheet.Id, v.Id, center);
+                    NoTitle(doc, placed);
+                    return;
+                }
+                doc.Regenerate();
                 if (!Viewport.CanAddViewToSheet(doc, sheet.Id, v.Id)) { doc.Delete(v.Id); return; }
                 Viewport vp = Viewport.Create(doc, sheet.Id, v.Id, center);
                 NoTitle(doc, vp);
@@ -684,10 +714,12 @@ namespace DanCI.BOQ.Addin.Analysis
         }
 
         /// <summary>Cadre la copie d'un plan sur le batiment (+ 1,5 m pour les cotes et etiquettes). La vue d'origine n'est pas touchee.</summary>
-        private static void CropToBuilding(Document doc, View view)
+        private static void CropToBuilding(Document doc, View view) => CropToBuilding(doc, view, Extents(doc, view.Id), 1500);
+
+        /// <summary>Cadre la vue sur une boite donnee (+ marge en mm reels) ; faux si pas de boite.</summary>
+        private static bool CropToBuilding(Document doc, View view, BoundingBoxXYZ ext, double marginMm)
         {
-            BoundingBoxXYZ ext = Extents(doc, view.Id);
-            if (ext == null) return;
+            if (ext == null) return false;
             BoundingBoxXYZ crop = view.CropBox;
             Transform inv = crop.Transform.Inverse;
             var pts = new List<XYZ>();
@@ -695,7 +727,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 foreach (double y in new[] { ext.Min.Y, ext.Max.Y })
                     foreach (double z in new[] { ext.Min.Z, ext.Max.Z })
                         pts.Add(inv.OfPoint(new XYZ(x, y, z)));
-            double m = 1500 * Mm;
+            double m = marginMm * Mm;
             view.CropBox = new BoundingBoxXYZ
             {
                 Transform = crop.Transform,
@@ -704,6 +736,7 @@ namespace DanCI.BOQ.Addin.Analysis
             };
             view.CropBoxActive = true;
             view.CropBoxVisible = false;
+            return true;
         }
 
         /// <summary>Deux coupes par le milieu du batiment : longitudinale (grand cote) et transversale.</summary>
@@ -955,17 +988,9 @@ namespace DanCI.BOQ.Addin.Analysis
             double minY = fills.Min(f => f.Points.Min(q => q.Y)), maxY = fills.Max(f => f.Points.Max(q => q.Y));
             Viewport vp = Viewport.Create(doc, sheet.Id, view.Id, new XYZ((minX + maxX) / 2 * Mm, (minY + maxY) / 2 * Mm, 0));
             NoTitle(doc, vp);
-            doc.Regenerate();
-            // Calage exact : un point du dessin (mm du papier) doit tomber au meme endroit de la feuille.
-            try
-            {
-                XYZ reference = new XYZ(fills[0].Points[0].X * Mm, fills[0].Points[0].Y * Mm, 0);
-                Transform toProjection = view.GetModelToProjectionTransforms().First().GetModelToProjectionTransform();
-                XYZ actual = vp.GetProjectionToSheetTransform().OfPoint(toProjection.OfPoint(reference));
-                XYZ delta = new XYZ(reference.X - actual.X, reference.Y - actual.Y, 0);
-                if (delta.GetLength() > 1e-6) vp.SetBoxCenter(vp.GetBoxCenter() + delta);
-            }
-            catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Calage de l'habillage " + view.Name + " : " + ex.Message); }
+            // 0.250.2 : le calage par « GetModelToProjectionTransforms » echouait toujours sur une vue de dessin
+            // (« The view does not return transforms ») et coutait une regeneration par feuille. Vue a 1:1 et cadre
+            // centre sur l'etendue des aplats : le centre suffit.
         }
 
         private static void Draw(Document doc, ViewSheet sheet, SheetDrawing drawing, Styles st, Dictionary<string, ElementId> logos, SheetBuildOutcome outcome)

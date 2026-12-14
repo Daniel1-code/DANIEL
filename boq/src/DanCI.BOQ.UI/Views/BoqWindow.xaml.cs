@@ -743,9 +743,11 @@ namespace DanCI.BOQ.UI.Views
             if (vm == null) return;
             PageTitleText.Text = vm.PageTitle;
             PaintPageTitle();
+            PaintPageGlow(vm.PageAccent);
             vm.PropertyChanged += (s, e) =>
             {
                 if (e.PropertyName == nameof(BoqWindowViewModel.PageTitle)) { AnimatePageTitle(vm.PageTitle); AnimatePageArrival(); }
+                if (e.PropertyName == nameof(BoqWindowViewModel.PageAccent)) PaintPageGlow(vm.PageAccent);
             };
             if (DanciEmblem.AnimationsAllowed)
             {
@@ -794,6 +796,24 @@ namespace DanCI.BOQ.UI.Views
             {
                 DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Couleur du grand titre non appliquée : " + ex.Message);
                 PageTitleText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "Fx.Chic.Title");
+            }
+        }
+
+        /// <summary>
+        /// 0.250.2 : lueur de la tuile et du trait du titre, de la couleur de la page. Posee par le code :
+        /// une liaison sur un effet n'a pas d'element « parent » et WPF la signalait en erreur (autotest).
+        /// </summary>
+        private void PaintPageGlow(string accent)
+        {
+            try
+            {
+                Color c = string.IsNullOrWhiteSpace(accent) ? Color.FromRgb(0x2E, 0xE6, 0xFF) : (Color)ColorConverter.ConvertFromString(accent.Trim());
+                PageTileGlow.Color = c;
+                PageUnderlineGlow.Color = c;
+            }
+            catch (System.Exception ex)
+            {
+                DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Lueur du titre non appliquée : " + ex.Message);
             }
         }
 

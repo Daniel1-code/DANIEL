@@ -157,7 +157,9 @@ namespace DanCI.BOQ.UI.Diagnostics
                 result.Screens.Add(Capture(window, folder, "apercu_1_PDF"));
                 main.SelectedIndex = 1;
                 Pump();
-                TabControl inner = Find<TabControl>((DependencyObject)((TabItem)main.Items[1]).Content).FirstOrDefault();
+                // 0.250.2 : le contenu de l'onglet Excel EST la liste des feuilles (pas un enfant) : le test ne la trouvait pas.
+                object excel = ((TabItem)main.Items[1]).Content;
+                TabControl inner = excel as TabControl ?? Find<TabControl>(excel as DependencyObject).FirstOrDefault();
                 for (int j = 0; inner != null && j < inner.Items.Count; j++)
                 {
                     inner.SelectedIndex = j;
