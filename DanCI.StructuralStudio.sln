@@ -20,6 +20,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DanCI.Structural.App", "src
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DanCI.Structural.Tests", "tests\DanCI.Structural.Tests\DanCI.Structural.Tests.csproj", "{9B80401A-8B94-463F-95E6-605790711297}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DanCI.Structural.Steel", "src\DanCI.Structural.Steel\DanCI.Structural.Steel.csproj", "{E8FA47A6-DF31-435D-8CF1-BC028DF71754}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -62,6 +64,10 @@ Global
 		{9B80401A-8B94-463F-95E6-605790711297}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9B80401A-8B94-463F-95E6-605790711297}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9B80401A-8B94-463F-95E6-605790711297}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E8FA47A6-DF31-435D-8CF1-BC028DF71754}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E8FA47A6-DF31-435D-8CF1-BC028DF71754}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E8FA47A6-DF31-435D-8CF1-BC028DF71754}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E8FA47A6-DF31-435D-8CF1-BC028DF71754}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

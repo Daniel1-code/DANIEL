@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    DanCI Steel : moteur de generation des charpentes metalliques.
+    Configuration JSON, bibliotheque de profils, geometrie des portiques et des fermes,
+    plan de synchronisation et quantitatif theorique.
+    Ce projet ne doit JAMAIS referencer l'API Revit ni WPF : il se teste sans Revit.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>DanCI.Structural.Steel</RootNamespace>
+    <AssemblyName>DanCI.Structural.Steel</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Profiles\Data\profiles-eu.json" LogicalName="DanCI.Structural.Steel.profiles-eu.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DanCI.Structural.Core\DanCI.Structural.Core.csproj" />
+  </ItemGroup>
+</Project>
