@@ -1119,7 +1119,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     form.MaximizeBox = False
     form.MinimizeBox = False
     form.StartPosition = WF.FormStartPosition.CenterScreen
-    form.ClientSize = SD.Size(900, 850)
+    form.ClientSize = SD.Size(1240, 800)
     form.TopMost = True
     form.Font = SD.Font("Segoe UI", 9.0)
 
@@ -1130,18 +1130,6 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         lb.Size = SD.Size(w, 20)
         parent.Controls.Add(lb)
         return lb
-
-    def add_box(parent, key, label, default, x, y):
-        add_label(parent, label, x, y)
-        tb = WF.TextBox()
-        tb.Location = SD.Point(x + 175, y)
-        tb.Size = SD.Size(70, 23)
-        tb.TextAlign = WF.HorizontalAlignment.Right
-        val = saved.get(key, default)
-        tb.Text = (u"%g" % float(val)).replace('.', ',')
-        parent.Controls.Add(tb)
-        boxes[key] = tb
-        return tb
 
     def add_combo(parent, label, items, saved_label, x, y, with_none=False, none_default=False):
         add_label(parent, label, x, y, 95)
@@ -1165,93 +1153,229 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         parent.Controls.Add(cb)
         return cb
 
-    # --- Groupe dimensions -------------------------------------------
-    g_dim = WF.GroupBox()
-    g_dim.Text = u"Dimensions"
-    g_dim.Location = SD.Point(12, 10)
-    g_dim.Size = SD.Size(265, 200)
-    form.Controls.Add(g_dim)
-    y = 24
-    for k, lbl, d in DIM_FIELDS:
-        add_box(g_dim, k, lbl, d, 10, y)
-        y += 28
+    # ================= Thème sombre ================================
+    BG = SD.Color.FromArgb(24, 24, 24)
+    CARD = SD.Color.FromArgb(30, 30, 30)
+    FIELD = SD.Color.FromArgb(44, 44, 44)
+    TRACK = SD.Color.FromArgb(52, 52, 52)
+    TXT = SD.Color.FromArgb(235, 235, 235)
+    MUTED = SD.Color.FromArgb(165, 165, 165)
+    ACCENT = SD.Color.FromArgb(46, 160, 90)
+    KEEP = "keep"          # Tag : contrôle déjà stylé, ignoré par theme()
+    form.BackColor = BG
+    form.ForeColor = TXT
 
-    # --- Groupe portes ------------------------------------------------
-    g_door = WF.GroupBox()
-    g_door.Text = u"Portes de hangar"
-    g_door.Location = SD.Point(12, 215)
-    g_door.Size = SD.Size(265, 115)
-    form.Controls.Add(g_door)
-    add_label(g_door, u"Emplacement", 10, 24, 100)
-    cb_door = WF.ComboBox()
-    cb_door.DropDownStyle = WF.ComboBoxStyle.DropDownList
-    cb_door.Location = SD.Point(115, 24)
-    cb_door.Size = SD.Size(140, 23)
-    for s in DOOR_MODES:
-        cb_door.Items.Add(s)
-    cb_door.SelectedIndex = int(saved.get('door_mode', 3))
-    g_door.Controls.Add(cb_door)
-    y = 54
-    for k, lbl, d in DOOR_FIELDS:
-        add_box(g_door, k, lbl, d, 10, y)
-        y += 28
+    def guard(fn):
+        # protège les gestionnaires des curseurs (une exception .NET non
+        # interceptée ferait planter Revit)
+        def w(sender=None, args=None):
+            try:
+                fn(sender, args)
+            except Exception:
+                pass
+        return w
 
-    # --- Groupe position ---------------------------------------------
-    g_pos = WF.GroupBox()
-    g_pos.Text = u"Position"
-    g_pos.Location = SD.Point(12, 335)
-    g_pos.Size = SD.Size(265, 88)
-    form.Controls.Add(g_pos)
-    y = 24
-    for k, lbl, d in POS_FIELDS:
-        add_box(g_pos, k, lbl, d, 10, y)
-        y += 28
+    def fmt_num(val):
+        return (u"%g" % round(float(val), 3)).replace('.', ',')
 
-    # --- Groupe types Revit -------------------------------------------
-    g_typ = WF.GroupBox()
-    g_typ.Text = u"Types Revit"
-    g_typ.Location = SD.Point(290, 10)
-    g_typ.Size = SD.Size(598, 142)
-    form.Controls.Add(g_typ)
-    lvl_labels = [level_name(l) for l in levels]
-    wt_labels = [elem_name(w) for w in wall_types]
-    ft_labels = [elem_name(f) for f in floor_types]
-    cb_lvl = add_combo(g_typ, u"Niveau", lvl_labels, saved.get('niveau'), 10, 24)
-    cb_wt = add_combo(g_typ, u"Maçonnerie", wt_labels, saved.get('type_mur'), 10, 52)
-    cb_ft = add_combo(g_typ, u"Dalle", ft_labels, saved.get('type_dalle'), 10, 80, True)
+    # --- Colonne gauche : « Configuration structurelle » (défilante) ---
+    cfg = WF.Panel()
+    cfg.Location = SD.Point(12, 8)
+    cfg.Size = SD.Size(400, 738)
+    cfg.AutoScroll = True
+    cfg.BackColor = CARD
+    cfg.Tag = KEEP
+    form.Controls.Add(cfg)
+    X0, CW = 16, 352          # marge gauche, largeur utile (place pour l'ascenseur)
+    cur = {'y': 14}
 
-    # --- Groupe enveloppe : bardage + couverture --------------------------
-    g_env = WF.GroupBox()
-    g_env.Text = u"Enveloppe (bardage et couverture)"
-    g_env.Location = SD.Point(12, 428)
-    g_env.Size = SD.Size(265, 224)
-    form.Controls.Add(g_env)
-    colors = {'bardage': list(saved.get('couleur_bardage', DEF_COL_BARD)),
-              'couverture': list(saved.get('couleur_couverture', DEF_COL_ROOF))}
-    add_box(g_env, 'soubassement', u"Soubassement (m)", saved.get('soubassement', 1.0), 10, 22)
+    def lbl(text, x, y, w, h=22, size=10.0, color=None, family="Segoe UI"):
+        lb = WF.Label()
+        lb.Text = text
+        lb.Location = SD.Point(x, y)
+        lb.Size = SD.Size(w, h)
+        lb.Font = SD.Font(family, size)
+        lb.BackColor = CARD
+        lb.ForeColor = color if color is not None else TXT
+        lb.Tag = KEEP
+        cfg.Controls.Add(lb)
+        return lb
 
-    def env_block(title, key, y, create_label, types, saved_label, ep_key, ep_label):
-        add_label(g_env, title, 10, y, 120)
-        bt = WF.Button()
-        bt.Text = u"Couleur…"
-        bt.Location = SD.Point(150, y - 2)
-        bt.Size = SD.Size(105, 24)
-        c0 = colors[key]
-        bt.BackColor = SD.Color.FromArgb(int(c0[0]), int(c0[1]), int(c0[2]))
-        g_env.Controls.Add(bt)
+    def section(title):
+        cur['y'] += 6
+        lbl(title, X0, cur['y'], CW, 24, 11.0, TXT, "Segoe UI Semibold")
+        cur['y'] += 32
+
+    def add_slider(key, label, unit, default, lo, hi, step):
+        """Ligne « libellé ............ valeur unité » + curseur à pastille.
+        La case valeur reste modifiable au clavier ; boxes[key] la référence."""
+        y = cur['y']
+        lbl(label, X0, y, CW - 110, 22, 10.0)
+        tb = WF.TextBox()
+        tb.BorderStyle = getattr(WF.BorderStyle, 'None')
+        tb.Location = SD.Point(X0 + CW - 104, y + 2)
+        tb.Size = SD.Size(70, 20)
+        tb.TextAlign = WF.HorizontalAlignment.Right
+        tb.Font = SD.Font("Segoe UI", 10.0)
+        tb.BackColor = CARD
+        tb.ForeColor = TXT
+        tb.Tag = KEEP
+        tb.Text = fmt_num(saved.get(key, default))
+        cfg.Controls.Add(tb)
+        lbl(unit, X0 + CW - 30, y + 2, 34, 20, 10.0)
+        tr = WF.PictureBox()
+        tr.Location = SD.Point(X0, y + 27)
+        tr.Size = SD.Size(CW, 30)
+        tr.BackColor = CARD
+        tr.Cursor = WF.Cursors.Hand
+        tr.Tag = KEEP
+        cfg.Controls.Add(tr)
+        R = 11.0                      # rayon de la pastille
+        st = {'drag': False}
+
+        def frac():
+            try:
+                x = parse_num(tb.Text)
+            except Exception:
+                x = lo
+            return max(0.0, min(1.0, (x - lo) / float(hi - lo)))
+
+        def thumb_x():
+            return R + 2.0 + frac() * (tr.Width - 2.0 * R - 4.0)
+
+        def paint(sender, e):
+            g = e.Graphics
+            g.SmoothingMode = D2D.SmoothingMode.AntiAlias
+            w, h = float(tr.Width), float(tr.Height)
+            th = 18.0                       # épaisseur de la piste
+            top = h / 2.0 - th / 2.0
+            on = bool(tb.Enabled)
+            b_tr = SD.SolidBrush(TRACK)
+            g.FillEllipse(b_tr, SD.RectangleF(1.0, top, th, th))
+            g.FillEllipse(b_tr, SD.RectangleF(w - th - 1.0, top, th, th))
+            g.FillRectangle(b_tr, SD.RectangleF(1.0 + th / 2.0, top, w - th - 2.0, th))
+            x = thumb_x()
+            if on and x > 1.0 + th / 2.0:   # partie active, discrète
+                b_ac = SD.SolidBrush(SD.Color.FromArgb(90, ACCENT.R, ACCENT.G, ACCENT.B))
+                g.FillEllipse(b_ac, SD.RectangleF(1.0, top, th, th))
+                g.FillRectangle(b_ac, SD.RectangleF(1.0 + th / 2.0, top, x - 1.0 - th / 2.0, th))
+                b_ac.Dispose()
+            b_th = SD.SolidBrush(SD.Color.White if on else SD.Color.FromArgb(110, 110, 110))
+            g.FillEllipse(b_th, SD.RectangleF(x - R, h / 2.0 - R, 2.0 * R, 2.0 * R))
+            b_th.Dispose()
+            b_tr.Dispose()
+
+        def set_from_x(px):
+            f = (px - R - 2.0) / float(tr.Width - 2.0 * R - 4.0)
+            f = max(0.0, min(1.0, f))
+            val = lo + f * (hi - lo)
+            val = max(lo, min(hi, round(val / step) * step))
+            txt = fmt_num(val)
+            if tb.Text != txt:
+                tb.Text = txt          # déclenche le recalcul et l'aperçu
+
+        def down(sender, e):
+            if not tb.Enabled:
+                return
+            st['drag'] = True
+            tr.Capture = True
+            set_from_x(float(e.X))
+            tr.Invalidate()
+
+        def move(sender, e):
+            if st['drag']:
+                set_from_x(float(e.X))
+
+        def up(sender, e):
+            st['drag'] = False
+            tr.Capture = False
+
+        def repaint(sender, e):
+            tr.Invalidate()
+
+        tr.Paint += guard(paint)
+        tr.MouseDown += guard(down)
+        tr.MouseMove += guard(move)
+        tr.MouseUp += guard(up)
+        tb.TextChanged += guard(repaint)
+        tb.EnabledChanged += guard(repaint)
+        boxes[key] = tb
+        cur['y'] += 66
+        return tb
+
+    def left_combo(items, idx):
         cb = WF.ComboBox()
         cb.DropDownStyle = WF.ComboBoxStyle.DropDownList
-        cb.Location = SD.Point(10, y + 24)
-        cb.Size = SD.Size(245, 23)
+        cb.Location = SD.Point(X0, cur['y'])
+        cb.Size = SD.Size(CW, 24)
+        cb.Font = SD.Font("Segoe UI", 9.5)
+        for it in items:
+            cb.Items.Add(it)
+        if items:
+            cb.SelectedIndex = max(0, min(len(items) - 1, idx))
+        cfg.Controls.Add(cb)
+        cur['y'] += 36
+        return cb
+
+    def color_button(rgb, x, y):
+        bt = WF.Button()
+        bt.Text = u"Couleur…"
+        bt.Location = SD.Point(x, y)
+        bt.Size = SD.Size(110, 26)
+        bt.FlatStyle = WF.FlatStyle.Flat
+        bt.FlatAppearance.BorderColor = SD.Color.FromArgb(90, 90, 90)
+        bt.ForeColor = SD.Color.Black
+        bt.BackColor = SD.Color.FromArgb(int(rgb[0]), int(rgb[1]), int(rgb[2]))
+        bt.Tag = KEEP
+        cfg.Controls.Add(bt)
+        return bt
+
+    # En-tête
+    lbl(u"Hangar paramétrique", X0, cur['y'], 220, 22, 10.0, MUTED)
+    badge = lbl(u"Revit 2026", X0 + CW - 90, cur['y'], 90, 22, 9.0, ACCENT, "Segoe UI Semibold")
+    badge.TextAlign = SD.ContentAlignment.MiddleCenter
+    badge.BackColor = SD.Color.FromArgb(22, 52, 34)
+    cur['y'] += 32
+    lbl(u"Configuration structurelle", X0, cur['y'], CW, 36, 17.0, TXT, "Segoe UI Semibold")
+    cur['y'] += 44
+
+    # Géométrie
+    section(u"Géométrie")
+    add_slider('largeur',    u"Portée transversale",     u"m", 20.0, 5.0, 60.0, 0.5)
+    add_slider('longueur',   u"Longueur",                u"m", 40.0, 5.0, 150.0, 0.5)
+    add_slider('h_sabliere', u"Hauteur des poteaux",     u"m", 7.0, 2.0, 20.0, 0.1)
+    add_slider('h_faitage',  u"Hauteur au faîtage",      u"m", 9.0, 2.0, 30.0, 0.1)
+    add_slider('entraxe',    u"Entraxe des portiques",   u"m", 5.0, 2.0, 12.0, 0.1)
+    add_slider('debord',     u"Débord de toiture",       u"m", 0.5, 0.0, 2.0, 0.05)
+
+    # Ossature
+    section(u"Ossature")
+    add_slider('panneaux',       u"Panneaux par ferme",  u"",  8, 2, 24, 2)
+    add_slider('entraxe_pannes', u"Entraxe des pannes",  u"m", 1.5, 0.5, 4.0, 0.05)
+
+    # Portes
+    section(u"Portes de hangar")
+    cb_door = left_combo(DOOR_MODES, int(saved.get('door_mode', 3)))
+    add_slider('porte_l', u"Largeur de porte", u"m", 6.0, 1.0, 30.0, 0.1)
+    add_slider('porte_h', u"Hauteur de porte", u"m", 5.0, 1.0, 15.0, 0.1)
+
+    # Enveloppe
+    section(u"Enveloppe")
+    colors = {'bardage': list(saved.get('couleur_bardage', DEF_COL_BARD)),
+              'couverture': list(saved.get('couleur_couverture', DEF_COL_ROOF))}
+    add_slider('soubassement', u"Soubassement maçonné", u"m", saved.get('soubassement', 1.0), 0.0, 3.0, 0.05)
+
+    def env_block(title, key, create_label, types, saved_label, ep_key, ep_label):
+        y = cur['y']
+        lbl(title, X0, y + 3, 150, 22, 10.0)
+        bt = color_button(colors[key], X0 + CW - 110, y)
+        cur['y'] += 34
         entries = [('none', None, NONE_LABEL), ('create', None, create_label)]
         for t in types:
             entries.append(('type', t, elem_name(t)))
-        for e in entries:
-            cb.Items.Add(e[2])
         labels = [e[2] for e in entries]
-        cb.SelectedIndex = labels.index(saved_label) if saved_label in labels else 1
-        g_env.Controls.Add(cb)
-        add_box(g_env, ep_key, ep_label, saved.get(ep_key, 80.0), 10, y + 52)
+        cb = left_combo(labels, labels.index(saved_label) if saved_label in labels else 1)
+        add_slider(ep_key, ep_label, u"mm", saved.get(ep_key, 80.0), 20, 300, 5)
 
         def pick_color(sender, args):
             dlg = WF.ColorDialog()
@@ -1270,31 +1394,28 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         return cb, entries, bt, pick_color, on_type
 
     cb_bard, bard_entries, bt_cbard, pick_bard, on_bard = env_block(
-        u"Bardage", 'bardage', 52, CREATE_BARD, wall_types, saved.get('type_bardage'),
-        'ep_bardage', u"Épaisseur bardage (mm)")
-    # --- Groupe eaux pluviales -------------------------------------------
-    g_eau = WF.GroupBox()
-    g_eau.Text = u"Gouttières et descentes"
-    g_eau.Location = SD.Point(12, 656)
-    g_eau.Size = SD.Size(265, 142)
-    form.Controls.Add(g_eau)
+        u"Bardage", 'bardage', CREATE_BARD, wall_types, saved.get('type_bardage'),
+        'ep_bardage', u"Épaisseur du bardage")
+    cb_rt, roof_entries, bt_croof, pick_roof, on_roof = env_block(
+        u"Couverture", 'couverture', CREATE_ROOF, roof_types, saved.get('type_couverture'),
+        'ep_couverture', u"Épaisseur de couverture")
+
+    # Gouttières et descentes
+    section(u"Gouttières et descentes")
     colors['eaux'] = list(saved.get('couleur_eaux', DEF_COL_EAUX))
     ck_eaux = WF.CheckBox()
-    ck_eaux.Text = u"Créer"
-    ck_eaux.Location = SD.Point(10, 22)
-    ck_eaux.Size = SD.Size(120, 22)
+    ck_eaux.Text = u"Créer gouttières et descentes"
+    ck_eaux.Location = SD.Point(X0, cur['y'] + 2)
+    ck_eaux.Size = SD.Size(230, 24)
+    ck_eaux.Font = SD.Font("Segoe UI", 10.0)
+    ck_eaux.ForeColor = TXT
     ck_eaux.Checked = bool(saved.get('avec_eaux', True))
-    g_eau.Controls.Add(ck_eaux)
-    bt_ceau = WF.Button()
-    bt_ceau.Text = u"Couleur…"
-    bt_ceau.Location = SD.Point(150, 20)
-    bt_ceau.Size = SD.Size(105, 24)
-    ce0 = colors['eaux']
-    bt_ceau.BackColor = SD.Color.FromArgb(int(ce0[0]), int(ce0[1]), int(ce0[2]))
-    g_eau.Controls.Add(bt_ceau)
-    add_box(g_eau, 'gout_l', u"Largeur gouttière (mm)", saved.get('gout_l', 150), 10, 50)
-    add_box(g_eau, 'descentes', u"Descentes par long-pan", saved.get('descentes', 2), 10, 78)
-    add_box(g_eau, 'desc_d', u"Diamètre descente (mm)", saved.get('desc_d', 100), 10, 106)
+    cfg.Controls.Add(ck_eaux)
+    bt_ceau = color_button(colors['eaux'], X0 + CW - 110, cur['y'])
+    cur['y'] += 36
+    add_slider('gout_l',    u"Largeur de gouttière",    u"mm", 150, 50, 500, 10)
+    add_slider('descentes', u"Descentes par long-pan",  u"",   2, 1, 20, 1)
+    add_slider('desc_d',    u"Diamètre des descentes",  u"mm", 100, 40, 300, 5)
 
     def pick_eau(sender, args):
         dlg = WF.ColorDialog()
@@ -1312,15 +1433,30 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
             boxes[k].Enabled = on
         bt_ceau.Enabled = on
 
-    cb_rt, roof_entries, bt_croof, pick_roof, on_roof = env_block(
-        u"Couverture", 'couverture', 138, CREATE_ROOF, roof_types, saved.get('type_couverture'),
-        'ep_couverture', u"Épaisseur couverture (mm)")
+    # Position
+    section(u"Position dans le projet")
+    add_slider('origine_x', u"Origine X", u"m", 0.0, -200.0, 200.0, 0.5)
+    add_slider('origine_y', u"Origine Y", u"m", 0.0, -200.0, 200.0, 0.5)
+    spacer = lbl(u"", X0, cur['y'], 10, 10)
+
+    # --- Groupe types Revit (colonne droite) ---------------------------
+    g_typ = WF.GroupBox()
+    g_typ.Text = u"Types Revit"
+    g_typ.Location = SD.Point(424, 8)
+    g_typ.Size = SD.Size(804, 112)
+    form.Controls.Add(g_typ)
+    lvl_labels = [level_name(l) for l in levels]
+    wt_labels = [elem_name(w) for w in wall_types]
+    ft_labels = [elem_name(f) for f in floor_types]
+    cb_lvl = add_combo(g_typ, u"Niveau", lvl_labels, saved.get('niveau'), 10, 24)
+    cb_wt = add_combo(g_typ, u"Maçonnerie", wt_labels, saved.get('type_mur'), 10, 52)
+    cb_ft = add_combo(g_typ, u"Dalle", ft_labels, saved.get('type_dalle'), 10, 80, True)
 
     # --- Groupe structure : poteaux + fermes ---------------------------
     g_str = WF.GroupBox()
     g_str.Text = u"Structure (poteaux, fermes, pannes, contreventements)"
-    g_str.Location = SD.Point(290, 157)
-    g_str.Size = SD.Size(598, 222)
+    g_str.Location = SD.Point(424, 124)
+    g_str.Size = SD.Size(804, 222)
     form.Controls.Add(g_str)
 
     def struct_combo(label, symbols, files, saved_label, y, prefs):
@@ -1328,7 +1464,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         cb = WF.ComboBox()
         cb.DropDownStyle = WF.ComboBoxStyle.DropDownList
         cb.Location = SD.Point(110, y)
-        cb.Size = SD.Size(370, 23)
+        cb.Size = SD.Size(570, 23)
         entries = [('none', None, NONE_LABEL)]
         loaded_names = set()
         for sy in symbols:
@@ -1354,7 +1490,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         g_str.Controls.Add(cb)
         bt = WF.Button()
         bt.Text = u"Parcourir…"
-        bt.Location = SD.Point(488, y - 1)
+        bt.Location = SD.Point(692, y - 1)
         bt.Size = SD.Size(100, 25)
         g_str.Controls.Add(bt)
 
@@ -1382,11 +1518,9 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         cb_kind.Items.Add(k)
     cb_kind.SelectedIndex = min(2, max(0, int(saved.get('treillis', 0))))
     g_str.Controls.Add(cb_kind)
-    add_box(g_str, 'panneaux', u"Panneaux par ferme", saved.get('panneaux', 8), 240, 80)
 
     cb_pur, pur_entries, bt_pur, browse_pur = struct_combo(
         u"Pannes", frm_symbols, lib_frms, saved.get('type_panne'), 110, PURLIN_PREF)
-    add_box(g_str, 'entraxe_pannes', u"Entraxe des pannes (m)", saved.get('entraxe_pannes', 1.5), 240, 138)
 
     cb_brc, brc_entries, bt_brc, browse_brc = struct_combo(
         u"Contrevent.", frm_symbols, lib_frms, saved.get('type_cv'), 166, BRACE_PREF)
@@ -1414,53 +1548,56 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     # --- Aperçu ---------------------------------------------------------
     g_prev = WF.GroupBox()
     g_prev.Text = u"Aperçu interactif : faites glisser les poignées  (coupe pignon  |  plan)"
-    g_prev.Location = SD.Point(290, 384)
-    g_prev.Size = SD.Size(598, 270)
+    g_prev.Location = SD.Point(424, 352)
+    g_prev.Size = SD.Size(804, 352)
     form.Controls.Add(g_prev)
     # PictureBox : double tampon natif, pas de scintillement pendant le glisser
     panel = WF.PictureBox()
     panel.Location = SD.Point(8, 20)
-    panel.Size = SD.Size(582, 242)
+    panel.Size = SD.Size(788, 324)
     panel.BackColor = SD.Color.White
+    panel.Tag = KEEP
     panel.BorderStyle = WF.BorderStyle.FixedSingle
     g_prev.Controls.Add(panel)
 
     # --- Infos + état -------------------------------------------------
     lb_info = WF.Label()
-    lb_info.Location = SD.Point(290, 660)
-    lb_info.Size = SD.Size(598, 52)
-    lb_info.ForeColor = SD.Color.FromArgb(40, 40, 40)
+    lb_info.Location = SD.Point(424, 708)
+    lb_info.Size = SD.Size(804, 42)
+    lb_info.Tag = KEEP
+    lb_info.ForeColor = SD.Color.FromArgb(210, 210, 210)
     form.Controls.Add(lb_info)
 
     lb_state = WF.Label()
-    lb_state.Location = SD.Point(290, 716)
-    lb_state.Size = SD.Size(598, 40)
+    lb_state.Location = SD.Point(424, 752)
+    lb_state.Size = SD.Size(490, 40)
+    lb_state.Tag = KEEP
     form.Controls.Add(lb_state)
     if existing_count:
         lb_state.Text = u"Un hangar existe déjà dans le modèle ({0} éléments) : il sera remplacé.".format(existing_count)
-        lb_state.ForeColor = SD.Color.DarkOrange
+        lb_state.ForeColor = SD.Color.FromArgb(255, 170, 60)
     else:
         lb_state.Text = u"Aucun hangar dans le modèle : il sera créé."
-        lb_state.ForeColor = SD.Color.DarkGreen
+        lb_state.ForeColor = SD.Color.FromArgb(90, 200, 120)
 
     # --- Boutons --------------------------------------------------------
     bt_ok = WF.Button()
     bt_ok.Text = u"Générer / Mettre à jour"
-    bt_ok.Location = SD.Point(588, 806)
+    bt_ok.Location = SD.Point(930, 756)
     bt_ok.Size = SD.Size(180, 32)
     form.Controls.Add(bt_ok)
     form.AcceptButton = bt_ok
 
     bt_cancel = WF.Button()
     bt_cancel.Text = u"Annuler"
-    bt_cancel.Location = SD.Point(778, 806)
+    bt_cancel.Location = SD.Point(1118, 756)
     bt_cancel.Size = SD.Size(110, 32)
     form.Controls.Add(bt_cancel)
     form.CancelButton = bt_cancel
 
     bt_del = WF.Button()
     bt_del.Text = u"Supprimer le hangar"
-    bt_del.Location = SD.Point(12, 806)
+    bt_del.Location = SD.Point(12, 756)
     bt_del.Size = SD.Size(160, 32)
     bt_del.Enabled = existing_count > 0
     form.Controls.Add(bt_del)
@@ -1474,7 +1611,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
                 fn(sender, args)
             except Exception as ex:
                 try:
-                    lb_info.ForeColor = SD.Color.Firebrick
+                    lb_info.ForeColor = SD.Color.FromArgb(255, 120, 110)
                     lb_info.Text = u"Erreur interne : {0}".format(ex)
                 except Exception:
                     pass
@@ -1521,13 +1658,13 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
             surf = v['longueur'] * v['largeur']
             vol = surf * (v['h_sabliere'] + (v['h_faitage'] - v['h_sabliere']) / 2.0)
             pente = math.degrees(math.atan((v['h_faitage'] - v['h_sabliere']) / (v['largeur'] / 2.0)))
-            lb_info.ForeColor = SD.Color.FromArgb(40, 40, 40)
+            lb_info.ForeColor = SD.Color.FromArgb(210, 210, 210)
             lb_info.Text = (u"Surface au sol : {0:.1f} m²    Volume : {1:.0f} m³    Pente toiture : {2:.1f}°\n"
                             u"Portiques : {3} (entraxe réel {4:.2f} m)").format(
                 surf, vol, pente, n + 1, v['longueur'] / n)
             bt_ok.Enabled = True
         else:
-            lb_info.ForeColor = SD.Color.Firebrick
+            lb_info.ForeColor = SD.Color.FromArgb(255, 120, 110)
             lb_info.Text = u"\n".join(errs)
             bt_ok.Enabled = False
         panel.Invalidate()
@@ -1890,6 +2027,40 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     bt_ok.Click += safe(on_ok)
     bt_del.Click += safe(on_delete)
     bt_cancel.Click += safe(on_cancel)
+
+    def theme(parent):
+        for c in parent.Controls:
+            keep = c.Tag is not None and str(c.Tag) == KEEP
+            if not keep:
+                if isinstance(c, WF.GroupBox):
+                    c.BackColor = BG
+                    c.ForeColor = TXT
+                elif isinstance(c, WF.ComboBox):
+                    c.FlatStyle = WF.FlatStyle.Flat
+                    c.BackColor = FIELD
+                    c.ForeColor = TXT
+                elif isinstance(c, WF.TextBox):
+                    c.BorderStyle = WF.BorderStyle.FixedSingle
+                    c.BackColor = FIELD
+                    c.ForeColor = TXT
+                elif isinstance(c, WF.Button):
+                    c.FlatStyle = WF.FlatStyle.Flat
+                    c.FlatAppearance.BorderColor = SD.Color.FromArgb(80, 80, 80)
+                    c.BackColor = SD.Color.FromArgb(45, 45, 45)
+                    c.ForeColor = TXT
+                elif isinstance(c, (WF.CheckBox, WF.Label)):
+                    c.ForeColor = TXT
+            if c.Controls.Count > 0:
+                theme(c)
+
+    try:
+        theme(form)
+        bt_ok.BackColor = ACCENT
+        bt_ok.ForeColor = SD.Color.White
+        bt_ok.FlatAppearance.BorderColor = ACCENT
+        bt_ok.Font = SD.Font("Segoe UI Semibold", 9.5)
+    except Exception:
+        pass
 
     h_refresh()
     form.ShowDialog()

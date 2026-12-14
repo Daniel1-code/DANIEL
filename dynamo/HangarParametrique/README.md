@@ -11,7 +11,10 @@ Le hangar se pilote depuis une petite fenêtre de saisie. **On n'ouvre jamais le
 
 1. Ouvrir une vue en plan (le plan de référence de la toiture y est créé).
 2. Dans Dynamo Player, cliquer sur ▶ **Hangar paramétrique**.
-3. La fenêtre s'ouvre avec les dernières valeurs utilisées :
+3. La fenêtre s'ouvre en thème sombre avec les dernières valeurs utilisées.
+   - **Colonne de gauche, « Configuration structurelle »** (défilante) : chaque valeur numérique se règle avec un curseur. Tu fais glisser la pastille, ou tu cliques sur la valeur affichée à droite pour la taper au clavier.
+   - **Colonne de droite** : les types Revit, la structure, puis l'aperçu interactif avec ses poignées.
+   - **Liste des réglages** :
 
 | Groupe | Paramètres |
 |---|---|
