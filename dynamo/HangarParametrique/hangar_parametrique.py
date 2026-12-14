@@ -695,21 +695,28 @@ def truss_members(W, He, Hr, npan, kind):
     return bars
 
 
-def purlin_positions(W, He, Hr, spacing):
+def purlin_positions(W, He, Hr, spacing, ridge_off=0.0):
     """Positions (y, z) des pannes sur la ligne d'appui des fermes : sablière,
-    intermédiaires régulières (entraxe <= spacing) et faîtière."""
+    intermédiaires régulières (entraxe <= spacing) et faîtières.
+    Avec ridge_off > 0 (et une pente), deux pannes faîtières jumelles sont
+    posées de part et d'autre du faîtage, à ridge_off (en plan) de l'axe,
+    chacune sur son versant ; sinon une seule panne au faîtage."""
     yc = W / 2.0
     rise = Hr - He
     slope_len = math.hypot(yc, rise)
-    n = max(1, int(math.ceil(slope_len / max(spacing, 0.1) - 1e-9)))
-    pts = []
+    twin = ridge_off > 0 and rise > 1e-6 and ridge_off < yc * 0.5
+    y_top = yc - ridge_off if twin else yc        # dernière panne du versant gauche
+    n = max(1, int(math.ceil((slope_len * y_top / yc) / max(spacing, 0.1) - 1e-9)))
+    left = []
     for j in range(n + 1):
         t = j / float(n)
-        pts.append((yc * t, He + rise * t))
-    for j in range(n - 1, -1, -1):   # versant droit, sans répéter la faîtière
-        t = j / float(n)
-        pts.append((W - yc * t, He + rise * t))
-    return pts
+        y = y_top * t
+        left.append((y, He + rise * y / yc))
+    if twin:
+        right = [(W - y, z) for (y, z) in reversed(left)]
+    else:
+        right = [(W - y, z) for (y, z) in reversed(left[:-1])]
+    return left + right
 
 
 def gable_post_positions(W, spacing, door_w=0.0, clear=0.0):
@@ -774,6 +781,27 @@ def braced_bays(n, mode):
     if mode == 1 and n >= 3:
         bays.append(n // 2)
     return sorted(set(b for b in bays if 0 <= b < n))
+
+
+def section_width(sym, default):
+    """Largeur de semelle d'un profil (paramètre b / largeur), sinon default."""
+    p = None
+    try:
+        p = sym.get_Parameter(DB.BuiltInParameter.STRUCTURAL_SECTION_COMMON_WIDTH)
+    except Exception:
+        p = None
+    if p is None or not p.HasValue:
+        for nm in ("b", "B", "bf", "Largeur", "Width"):
+            p = sym.LookupParameter(nm)
+            if p is not None and p.HasValue:
+                break
+            p = None
+    try:
+        if p is not None and p.AsDouble() > 0:
+            return p.AsDouble()
+    except Exception:
+        pass
+    return default
 
 
 def section_height(sym, default):
@@ -1404,7 +1432,10 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             purlin_symbol.Activate()
             doc.Regenerate()
         nb, fails = 0, 0
-        pos = purlin_positions(W, He, Hr, m2ft(v.get('entraxe_pannes', 1.5)))
+        # faîtières jumelles : bord à bord de part et d'autre du faîtage
+        pw_sec = section_width(purlin_symbol, m2ft(0.075))
+        ridge_off = (pw_sec / 2.0 + m2ft(0.03)) * math.cos(roof_ang)
+        pos = purlin_positions(W, He, Hr, m2ft(v.get('entraxe_pannes', 1.5)), ridge_off)
         yc = W / 2.0
         sa, ca = math.sin(roof_ang), math.cos(roof_ang)
         for (yy, zz) in pos:
@@ -2582,7 +2613,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
                 g.DrawLine(pen_trs, S(lay, v, ya, za), S(lay, v, yb, zb))
         if v.get('avec_pannes') and v.get('entraxe_pannes', 0) >= 0.3:
             br_pur = SD.SolidBrush(SD.Color.FromArgb(0, 140, 70))
-            for (yy, zz) in purlin_positions(W, He, Hr, v['entraxe_pannes']):
+            for (yy, zz) in purlin_positions(W, He, Hr, v['entraxe_pannes'], 0.12):
                 c = S(lay, v, yy, zz)
                 g.FillRectangle(br_pur, SD.RectangleF(float(c.X - 2.5), float(c.Y - 5), 5.0, 5.0))
         if v.get('avec_potelets') and v.get('entraxe_potelets', 0) >= 1.0:

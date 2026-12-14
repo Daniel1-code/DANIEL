@@ -107,6 +107,7 @@ Les poteaux et les fermes apparaissent dans l'aperçu.
 Les pannes sont des files continues sur toute la longueur du hangar, débord de toiture compris. Il y a une panne sablière de chaque côté, une panne faîtière, et des pannes intermédiaires à intervalles réguliers : leur écart, mesuré le long de la pente, ne dépasse jamais l'entraxe saisi.
 Elles reposent sur les arbalétriers des fermes. La toiture est posée sur les pannes : elle est relevée de la hauteur du profil (lue dans le type, 150 mm par défaut), et les pignons suivent.
 Dans l'aperçu, les pannes sont représentées par des carrés verts.
+- **Faîtage** : deux pannes faîtières jumelles sont posées de part et d'autre du faîtage, bord à bord. Chacune est inclinée comme son versant. Il n'y a pas de panne verticale au sommet.
 
 ### Contreventements
 
