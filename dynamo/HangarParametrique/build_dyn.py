@@ -68,6 +68,19 @@ def make_graph(variant):
                 inputs_meta.append({"Id": nid, "Name": name, "Type": "selection",
                                     "Type2": "dropdownSelection", "Value": "",
                                     "Description": label, "SelectedIndex": 0})
+            elif step == "text":
+                # Saisie de texte libre dans Dynamo Player
+                nodes.append({
+                    "ConcreteType": "CoreNodeModels.Input.StringInput, CoreNodeModels",
+                    "InputValue": "",
+                    "NodeType": "StringInputNode",
+                    "Id": nid, "Inputs": [],
+                    "Outputs": [port(oid, "", "String")],
+                    "Replication": "Disabled",
+                    "Description": "Creates a string",
+                })
+                inputs_meta.append({"Id": nid, "Name": name, "Type": "string", "Type2": "string",
+                                    "Value": "", "Description": label, "SelectedIndex": 0})
             elif step == "file":
                 # Chemin de fichier : bouton « Parcourir » dans Dynamo Player
                 nodes.append({

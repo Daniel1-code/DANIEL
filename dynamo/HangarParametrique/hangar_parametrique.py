@@ -129,10 +129,12 @@ PLAYER_INPUTS = [
     ('door_mode',        u"Portes : 0 aucune, 1 ouest, 2 est, 3 les deux", 3, 0, 3, 1),
     ('porte_l',          u"Largeur de porte (m)",                   6.0, 1.0, 30.0, 0.1),
     ('porte_h',          u"Hauteur de porte (m)",                   5.0, 1.0, 15.0, 0.1),
-    ('avec_bardage',     u"Bardage",                                True, None, None, None),
+    ('bard_mode',        u"Bardage : 0 aucun, 1 bac acier créé, 2 type de mur choisi", 1, 0, 2, 1),
+    ('sel_bardage',      u"Bardage : type de mur (si 2)",           None, None, None, 'sel:WallTypes'),
     ('soubassement',     u"Soubassement maçonné (m)",               1.0, 0.0, 3.0, 0.05),
     ('ep_bardage',       u"Épaisseur du bardage (mm)",              80.0, 20.0, 300.0, 5.0),
-    ('avec_couverture',  u"Couverture",                             True, None, None, None),
+    ('roof_mode',        u"Couverture : 0 aucune, 1 bac acier créé, 2 type de toit du projet", 1, 0, 2, 1),
+    ('txt_couverture',   u"Couverture : nom du type de toit (si 2, nom ou partie du nom)", "", None, None, 'text'),
     ('ep_couverture',    u"Épaisseur de couverture (mm)",           80.0, 20.0, 300.0, 5.0),
     ('avec_eaux',        u"Gouttières et descentes",                True, None, None, None),
     ('gout_l',           u"Largeur de gouttière (mm)",              150.0, 50.0, 500.0, 10.0),
@@ -149,7 +151,7 @@ PLAYER_INPUTS = [
     ('fond_p',           u"Profondeur d'arase sous le niveau (m)",  0.3, 0.0, 1.5, 0.05),
     ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
 ]
-PLAYER_INT_KEYS = ('treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes')
+PLAYER_INT_KEYS = ('treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes', 'bard_mode', 'roof_mode')
 
 FOOT_PREF = ["RECTANG", "SEMELLE", "FOOTING", "ISOL", "FONDATION"]
 PIER_KW = ("BETON", "BÉTON", "CONCRETE")
@@ -2882,12 +2884,39 @@ def player_struct_entry(enabled, symbols, files, saved_label, prefs, sel=None, r
     return entries[max(0, pick_preferred([e[2] for e in entries], prefs))]
 
 
-def player_env_entry(enabled, types, saved_label, create_label):
-    if not enabled:
+def player_env_entry(mode, types, saved_label, create_label, sel=None, name=None):
+    """Bardage / couverture dans le Player.
+    mode 0 : aucun ; 1 : type bac acier créé par le script ;
+    2 : type existant du projet, choisi dans la liste déroulante (sel) ou par
+    son nom (name, nom exact ou partie du nom), sinon le type mémorisé par la
+    fenêtre, sinon le premier type du projet."""
+    if mode is True:
+        mode = 1
+    if not mode:
         return ('none', None, NONE_LABEL)
+    if int(mode) == 1:
+        return ('create', None, create_label)
+    if sel is not None:
+        try:
+            sid = sel.Id.IntegerValue
+            for t in types:
+                if t.Id.IntegerValue == sid:
+                    return ('type', t, elem_name(t))
+        except Exception:
+            pass
+    if name:
+        low = name.lower()
+        for t in types:
+            if elem_name(t).lower() == low:
+                return ('type', t, elem_name(t))
+        for t in types:
+            if low in elem_name(t).lower():
+                return ('type', t, elem_name(t))
     for t in types:
         if elem_name(t) == saved_label:
             return ('type', t, saved_label)
+    if types:
+        return ('type', types[0], elem_name(types[0]))
     return ('create', None, create_label)
 
 
@@ -2907,6 +2936,8 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
             val = default
         if step is None:
             v[key] = bool(val)
+        elif step == 'text':
+            v[key] = (u"%s" % val).strip() if val else u""
         elif step == 'file':
             v[key] = (u"%s" % val).strip().strip('"') if val else u""
         elif isinstance(step, str) and step.startswith('sel:'):
@@ -2919,7 +2950,7 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
         v[key] = int(round(float(v[key])))
     # Choix de familles faits dans le Player (retirés de v : non mémorisables)
     pick = {}
-    for key in [k for k in list(v.keys()) if k.startswith('sel_') or k.startswith('rfa_')]:
+    for key in [k for k in list(v.keys()) if k.startswith(('sel_', 'rfa_', 'txt_'))]:
         pick[key] = v.pop(key)
     if v.pop('supprimer', False):
         return {'action': 'delete'}
@@ -2967,10 +2998,12 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     st['lis_entry'] = player_struct_entry(v['avec_lisses'], frm_symbols, lib_frms,
                                           saved.get('type_lisse'), GIRT_PREF,
                                           pick.get('sel_lisse'), pick.get('rfa_lisse'))
-    st['bard_entry'] = player_env_entry(v['avec_bardage'], wall_types,
-                                        saved.get('type_bardage'), CREATE_BARD)
-    st['roof_entry'] = player_env_entry(v['avec_couverture'], roof_types,
-                                        saved.get('type_couverture'), CREATE_ROOF)
+    st['bard_entry'] = player_env_entry(v.pop('bard_mode', 1), wall_types,
+                                        saved.get('type_bardage'), CREATE_BARD,
+                                        pick.get('sel_bardage'), None)
+    st['roof_entry'] = player_env_entry(v.pop('roof_mode', 1), roof_types,
+                                        saved.get('type_couverture'), CREATE_ROOF,
+                                        None, pick.get('txt_couverture'))
     for key, ent in (('type_poteau', 'col_entry'), ('type_ferme', 'trs_entry'),
                      ('type_panne', 'pur_entry'), ('type_cv', 'brc_entry'),
                      ('type_potelet', 'pot_entry'), ('type_lisse', 'lis_entry'),

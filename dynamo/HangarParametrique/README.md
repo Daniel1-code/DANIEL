@@ -131,17 +131,20 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
    - **« … : charger une famille (.rfa) »** : un bouton « Parcourir » pour choisir un fichier `.rfa`, par exemple dans `C:\ProgramData\Autodesk\RVT 2026\Libraries\…`. La famille est chargée dans le projet, et le profil préféré est retenu (HEA300, IPE160, etc.).
    - **Priorité** : le fichier `.rfa`, s'il est renseigné, passe avant le type choisi dans la liste.
    - **Pour les semelles**, seul un type de la catégorie Fondations est retenu dans la liste. Sinon, c'est la famille mémorisée, ou la forme 3D.
-4. Régler les curseurs : portée, longueur, hauteur des poteaux, relèvement du faîtage, entraxes, portes, épaisseurs, gouttières, fondations, origine…
-5. Activer ou désactiver chaque élément avec les interrupteurs.
-6. Les choix à plusieurs options se règlent avec un curseur numéroté :
+4. **Bardage et couverture** : chacun se règle avec un curseur à trois positions.
+   - **0** : aucun ;
+   - **1** : type bac acier créé par le script, à l'épaisseur du curseur ;
+   - **2** : type existant du projet. Pour le bardage, choisir le type de mur dans la liste déroulante. Pour la couverture, saisir le nom du type de toit, ou une partie du nom (par exemple « acier »). Sans saisie, c'est le type mémorisé par la fenêtre, sinon le premier type du projet.
+5. Régler les curseurs : portée, longueur, hauteur des poteaux, relèvement du faîtage, entraxes, portes, épaisseurs, gouttières, fondations, origine…
+6. Activer ou désactiver chaque élément avec les interrupteurs.
+7. Les choix à plusieurs options se règlent avec un curseur numéroté :
    - treillis : 0 Pratt, 1 Howe, 2 Warren ;
    - travées contreventées : 0 extrémités, 1 extrémités + centre, 2 toutes ;
    - portes : 0 aucune, 1 ouest, 2 est, 3 les deux.
-7. Cliquer sur ▶. Le compte rendu s'affiche en sortie.
-8. Pour supprimer le hangar, activer la dernière entrée, « Supprimer le hangar », puis lancer.
+8. Cliquer sur ▶. Le compte rendu s'affiche en sortie.
+9. Pour supprimer le hangar, activer la dernière entrée, « Supprimer le hangar », puis lancer.
 
 Ce qui ne se choisit que dans la fenêtre, et qui est repris par le Player :
-- les types de bardage et de couverture ;
 - les types de gouttière et de canalisation ;
 - les couleurs.
 
