@@ -20,5 +20,10 @@
     <ProjectReference Include="..\..\src\DanCI.Structural.Reinforcement\DanCI.Structural.Reinforcement.csproj" />
     <ProjectReference Include="..\..\src\DanCI.Structural.Engine\DanCI.Structural.Engine.csproj" />
     <ProjectReference Include="..\..\src\DanCI.Structural.Documentation\DanCI.Structural.Documentation.csproj" />
+    <ProjectReference Include="..\..\src\DanCI.Structural.Steel\DanCI.Structural.Steel.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- L'exemple livre dans la documentation est teste : il ne peut pas deriver du code. -->
+    <None Include="..\..\docs\steel\hangar-demo.json" Link="Steel\Samples\hangar-demo.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

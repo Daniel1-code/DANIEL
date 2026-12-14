@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "units": "m",
+  "project": {
+    "name": "Hangar Industriel",
+    "length": 43,
+    "span": 20,
+    "eave_height": 6,
+    "roof_rise": 3,
+    "bay_spacing": 5.5,
+    "bay_layout": "equal"
+  },
+  "structure": {
+    "system": "steel_truss",
+    "truss_type": "Pratt",
+    "column_profile": "HEB 300",
+    "rafter_profile": "IPE 400",
+    "bottom_chord_profile": "IPE 300",
+    "web_profile": "SHS 100x100x6",
+    "steel_grade": "S275"
+  },
+  "components": {
+    "purlins": true,
+    "bracing": true,
+    "side_girts": true,
+    "base_plates": true,
+    "connections": true
+  },
+  "purlins": {
+    "profile": "IPE 160",
+    "max_spacing": 2
+  },
+  "side_girts": {
+    "profile": "IPE 120",
+    "max_spacing": 2
+  },
+  "bracing": {
+    "roof_profile": "CHS 60.3x3.2",
+    "wall_profile": "CHS 76.1x3.2"
+  }
+}

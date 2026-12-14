@@ -20,7 +20,7 @@ jobs:
       - name: Regle de dependance - le moteur ne connait pas Revit
         shell: pwsh
         run: |
-          $engine = 'Core', 'Eurocodes', 'Reinforcement', 'Engine', 'Documentation'
+          $engine = 'Core', 'Eurocodes', 'Reinforcement', 'Engine', 'Documentation', 'Steel'
           $failed = $false
           foreach ($name in $engine) {
             $dir = "src/DanCI.Structural.$name"

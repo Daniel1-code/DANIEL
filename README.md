@@ -33,6 +33,7 @@ SÉLECTION  →  GÉOMÉTRIE  →  MATÉRIAUX  →  EFFORTS  →  COMBINAISONS
 | **DanCI Stair Design** — escaliers droits | ✅ Disponible |
 | **Carnet de ferraillage** — façonnage EC2 §8.3, repérage par forme | ✅ Disponible |
 | Plans automatiques, nomenclature Revit | Phase 9 — en cours |
+| **DanCI Steel** — charpente métallique (portiques, fermes Pratt/Howe/Warren, pannes, lisses, contreventements) | Phase S1 — moteur et JSON testés, **pas encore dans Revit** ([architecture](docs/STEEL-ARCHITECTURE.md), [STEEL-01](docs/validation/STEEL-01.md)) |
 | Notes de calcul complètes, dashboard | Phase 10 |
 
 La feuille de route détaillée est dans [`docs/ARCHITECTURE-V3.md`](docs/ARCHITECTURE-V3.md).
