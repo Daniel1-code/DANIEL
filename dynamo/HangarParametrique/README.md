@@ -156,15 +156,15 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
    - **2** : type existant du projet. Pour le bardage, choisir le type de mur dans la liste déroulante. Pour la couverture, saisir le nom du type de toit, ou une partie du nom (par exemple « acier »). Sans saisie, c'est le type mémorisé par la fenêtre, sinon le premier type du projet.
 5. **Portes** : entrées « type de porte chargé » (liste déroulante) et « charger une famille de porte sectionnelle (.rfa) », puis l'aspect du tablier (0 lisse, 1 ondulée, 2 nervurée, 3 rainurée) et sa couleur.
    - **Attention** : la liste déroulante contient tous les types de famille du projet. Seul un type de la catégorie Portes est retenu ; sinon, c'est le choix de la fenêtre, ou une famille sectionnelle disponible.
-5. **Couleurs** : le bardage, la couverture et les gouttières ou descentes ont chacun un champ couleur. Il accepte `#B0B8C0`, `176,184,192` ou un nom : blanc, noir, gris, gris clair, gris foncé, anthracite, argent, zinc, rouge, bordeaux, tuile, brique, orange, jaune, beige, sable, marron, brun, vert, vert foncé, bleu, bleu foncé, bleu ciel. Laissé vide, il reprend la couleur choisie dans la fenêtre.
-6. Régler les curseurs : portée, longueur, hauteur des poteaux, relèvement du faîtage, entraxes, portes, épaisseurs, gouttières, fondations, origine…
-7. Activer ou désactiver chaque élément avec les interrupteurs.
-8. Les choix à plusieurs options se règlent avec un curseur numéroté :
+6. **Couleurs** : le bardage, la couverture et les gouttières ou descentes ont chacun un champ couleur. Il accepte `#B0B8C0`, `176,184,192` ou un nom : blanc, noir, gris, gris clair, gris foncé, anthracite, argent, zinc, rouge, bordeaux, tuile, brique, orange, jaune, beige, sable, marron, brun, vert, vert foncé, bleu, bleu foncé, bleu ciel. Laissé vide, il reprend la couleur choisie dans la fenêtre.
+7. Régler les curseurs : portée, longueur, hauteur des poteaux, relèvement du faîtage, entraxes, portes, épaisseurs, gouttières, fondations, origine…
+8. Activer ou désactiver chaque élément avec les interrupteurs.
+9. Les choix à plusieurs options se règlent avec un curseur numéroté :
    - treillis : 0 Pratt, 1 Howe, 2 Warren ;
    - travées contreventées : 0 extrémités, 1 extrémités + centre, 2 toutes ;
    - portes : 0 aucune, 1 ouest, 2 est, 3 les deux.
-9. Cliquer sur ▶. Le compte rendu s'affiche en sortie.
-10. Pour supprimer le hangar, activer la dernière entrée, « Supprimer le hangar », puis lancer.
+10. Cliquer sur ▶. Le compte rendu s'affiche en sortie.
+11. Pour supprimer le hangar, activer la dernière entrée, « Supprimer le hangar », puis lancer.
 
 Les **types de gouttière et de canalisation** se choisissent en tapant leur nom, ou une partie du nom (par exemple « moulure », « PVC »). Laissé vide, le champ reprend le choix de la fenêtre, sinon le premier type du projet. Un nom introuvable bloque le lancement, et le compte rendu liste alors les types disponibles.
 
