@@ -52,7 +52,37 @@ def make_graph(variant):
         for i, (key, label, default, lo, hi, step) in enumerate(player_inputs()):
             nid, oid, iid = uid("in", key), uid("in", key, "out"), uid("python", "in", key)
             name = u"%02d · %s" % (i + 1, label)
-            if step is None:
+            if isinstance(step, str) and step.startswith("sel:"):
+                # Liste déroulante Revit (types chargés dans le projet)
+                cls = step.split(":", 1)[1]
+                nodes.append({
+                    "ConcreteType": "DSRevitNodesUI.%s, DSRevitNodesUI" % cls,
+                    "SelectedIndex": 0,
+                    "SelectedString": "",
+                    "NodeType": "ExtensionNode",
+                    "Id": nid, "Inputs": [],
+                    "Outputs": [port(oid, cls, "Élément choisi")],
+                    "Replication": "Disabled",
+                    "Description": "Liste déroulante Revit",
+                })
+                inputs_meta.append({"Id": nid, "Name": name, "Type": "selection",
+                                    "Type2": "dropdownSelection", "Value": "",
+                                    "Description": label, "SelectedIndex": 0})
+            elif step == "file":
+                # Chemin de fichier : bouton « Parcourir » dans Dynamo Player
+                nodes.append({
+                    "ConcreteType": "CoreNodeModels.Input.Filename, CoreNodeModels",
+                    "HintPath": "",
+                    "InputValue": "",
+                    "NodeType": "ExtensionNode",
+                    "Id": nid, "Inputs": [],
+                    "Outputs": [port(oid, "", "Filename")],
+                    "Replication": "Disabled",
+                    "Description": "Allows you to select a file on the system and returns its file path",
+                })
+                inputs_meta.append({"Id": nid, "Name": name, "Type": "string", "Type2": "string",
+                                    "Value": "", "Description": label, "SelectedIndex": 0})
+            elif step is None:
                 nodes.append({
                     "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
                     "NodeType": "BooleanInputNode",

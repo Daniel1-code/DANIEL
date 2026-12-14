@@ -89,6 +89,11 @@ BRACE_BAYS = [u"Travées d'extrémité", u"Extrémités + centre", u"Toutes les 
 # cette liste pour créer les curseurs du fichier HangarParametrique_Player.dyn.
 # --------------------------------------------------------------------------
 PLAYER_INPUTS = [
+    # step 'sel:<Noeud>' = liste déroulante Revit (types chargés dans le projet) ;
+    # step 'file' = chemin de fichier : charge une famille .rfa (prioritaire).
+    ('sel_niveau',       u"Niveau",                                 None, None, None, 'sel:Levels'),
+    ('sel_mur',          u"Type de maçonnerie (murs / soubassement)", None, None, None, 'sel:WallTypes'),
+    ('sel_dalle',        u"Type de dalle",                          None, None, None, 'sel:FloorTypes'),
     ('largeur',          u"Portée transversale (m)",                20.0, 5.0, 60.0, 0.5),
     ('longueur',         u"Longueur (m)",                           40.0, 5.0, 150.0, 0.5),
     ('h_sabliere',       u"Hauteur des poteaux (m)",                7.0, 2.0, 20.0, 0.1),
@@ -96,18 +101,30 @@ PLAYER_INPUTS = [
     ('entraxe',          u"Entraxe des portiques (m)",              5.0, 2.0, 12.0, 0.1),
     ('debord',           u"Débord de toiture (m)",                  0.5, 0.0, 2.0, 0.05),
     ('avec_poteaux',     u"Poteaux",                                True, None, None, None),
+    ('sel_poteau',       u"Poteaux : type chargé",                  None, None, None, 'sel:StructuralColumnTypes'),
+    ('rfa_poteau',       u"Poteaux : charger une famille (.rfa)",   "", None, None, 'file'),
     ('avec_fermes',      u"Fermes",                                 True, None, None, None),
+    ('sel_ferme',        u"Fermes : type chargé",                   None, None, None, 'sel:StructuralFramingTypes'),
+    ('rfa_ferme',        u"Fermes : charger une famille (.rfa)",    "", None, None, 'file'),
     ('treillis',         u"Treillis : 0 Pratt, 1 Howe, 2 Warren",   0, 0, 2, 1),
     ('panneaux',         u"Panneaux par ferme",                     8, 2, 24, 2),
     ('avec_pannes',      u"Pannes",                                 True, None, None, None),
+    ('sel_panne',        u"Pannes : type chargé",                   None, None, None, 'sel:StructuralFramingTypes'),
+    ('rfa_panne',        u"Pannes : charger une famille (.rfa)",    "", None, None, 'file'),
     ('entraxe_pannes',   u"Entraxe des pannes (m)",                 1.5, 0.5, 4.0, 0.05),
     ('avec_cv',          u"Contreventements",                       True, None, None, None),
+    ('sel_cv',           u"Contreventements : type chargé",         None, None, None, 'sel:StructuralFramingTypes'),
+    ('rfa_cv',           u"Contreventements : charger une famille (.rfa)", "", None, None, 'file'),
     ('cv_travees',       u"Travées contreventées : 0 extrémités, 1 + centre, 2 toutes", 0, 0, 2, 1),
     ('cv_toiture',       u"Poutre au vent (toiture)",               True, None, None, None),
     ('cv_longpans',      u"Palées (long-pans)",                     True, None, None, None),
     ('avec_potelets',    u"Potelets de pignon",                     True, None, None, None),
+    ('sel_potelet',      u"Potelets : type chargé",                 None, None, None, 'sel:StructuralColumnTypes'),
+    ('rfa_potelet',      u"Potelets : charger une famille (.rfa)",  "", None, None, 'file'),
     ('entraxe_potelets', u"Entraxe des potelets (m)",               5.0, 2.0, 10.0, 0.1),
     ('avec_lisses',      u"Lisses de bardage",                      True, None, None, None),
+    ('sel_lisse',        u"Lisses : type chargé",                   None, None, None, 'sel:StructuralFramingTypes'),
+    ('rfa_lisse',        u"Lisses : charger une famille (.rfa)",    "", None, None, 'file'),
     ('entraxe_lisses',   u"Entraxe des lisses (m)",                 1.8, 0.8, 3.0, 0.05),
     ('door_mode',        u"Portes : 0 aucune, 1 ouest, 2 est, 3 les deux", 3, 0, 3, 1),
     ('porte_l',          u"Largeur de porte (m)",                   6.0, 1.0, 30.0, 0.1),
@@ -124,6 +141,8 @@ PLAYER_INPUTS = [
     ('origine_x',        u"Origine X (m)",                          0.0, -200.0, 200.0, 0.5),
     ('origine_y',        u"Origine Y (m)",                          0.0, -200.0, 200.0, 0.5),
     ('avec_fondations',  u"Fondations",                             True, None, None, None),
+    ('sel_semelle',      u"Semelles : type chargé (famille de fondation)", None, None, None, 'sel:FamilyTypes'),
+    ('rfa_semelle',      u"Semelles : charger une famille (.rfa)",  "", None, None, 'file'),
     ('fond_a',           u"Semelle sous poteau : côté (m)",         1.5, 0.5, 4.0, 0.05),
     ('fond_b',           u"Semelle sous potelet : côté (m)",        0.8, 0.4, 3.0, 0.05),
     ('fond_h',           u"Épaisseur des semelles (m)",             0.5, 0.2, 1.5, 0.05),
@@ -2814,11 +2833,40 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
 # --------------------------------------------------------------------------
 # Programme principal
 # --------------------------------------------------------------------------
-def player_struct_entry(enabled, symbols, files, saved_label, prefs):
-    """Choix d'une famille de structure sans fenêtre : celle mémorisée par la
-    fenêtre si elle existe encore, sinon le profil préféré disponible."""
+def unwrap(x):
+    """Élément Revit (API) derrière un élément Dynamo."""
+    if x is None:
+        return None
+    try:
+        return UnwrapElement(x)
+    except Exception:
+        pass
+    return getattr(x, 'InternalElement', x)
+
+
+def index_by_id(elems, sel, default):
+    if sel is None:
+        return default
+    try:
+        sid = sel.Id.IntegerValue
+    except Exception:
+        return default
+    for i, e in enumerate(elems):
+        if e.Id.IntegerValue == sid:
+            return i
+    return default
+
+
+def player_struct_entry(enabled, symbols, files, saved_label, prefs, sel=None, rfa=None):
+    """Choix d'une famille de structure sans fenêtre, par ordre de priorité :
+    fichier .rfa indiqué dans le Player, type choisi dans la liste déroulante
+    du Player, choix mémorisé par la fenêtre, profil préféré disponible."""
     if not enabled:
         return ('none', None, NONE_LABEL)
+    if rfa and rfa.lower().endswith('.rfa') and os.path.isfile(rfa):
+        return ('file', rfa, LIB_TAG + os.path.basename(rfa))
+    if sel is not None and isinstance(sel, DB.FamilySymbol):
+        return ('sym', sel, symbol_label(sel))
     entries, loaded = [], set()
     for sy in symbols:
         entries.append(('sym', sy, symbol_label(sy)))
@@ -2859,12 +2907,20 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
             val = default
         if step is None:
             v[key] = bool(val)
+        elif step == 'file':
+            v[key] = (u"%s" % val).strip().strip('"') if val else u""
+        elif isinstance(step, str) and step.startswith('sel:'):
+            v[key] = unwrap(val)
         else:
             v[key] = float(val)
     for key, label, default, lo, hi, step in PLAYER_INPUTS[len(inputs):]:
         v[key] = default            # entrées manquantes : valeurs par défaut
     for key in PLAYER_INT_KEYS:
         v[key] = int(round(float(v[key])))
+    # Choix de familles faits dans le Player (retirés de v : non mémorisables)
+    pick = {}
+    for key in [k for k in list(v.keys()) if k.startswith('sel_') or k.startswith('rfa_')]:
+        pick[key] = v.pop(key)
     if v.pop('supprimer', False):
         return {'action': 'delete'}
     if not v.pop('avec_cv', True):
@@ -2881,6 +2937,12 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     i_lvl = index_of(lvl_labels, saved.get('niveau'))
     i_wt = index_of(wt_labels, saved.get('type_mur'))
     i_ft = index_of(ft_labels, saved.get('type_dalle'), 1 if floor_types else 0)
+    # listes déroulantes du Player prioritaires sur les choix mémorisés
+    i_lvl = index_by_id(levels, pick.get('sel_niveau'), i_lvl)
+    i_wt = index_by_id(wall_types, pick.get('sel_mur'), i_wt)
+    k_ft = index_by_id(floor_types, pick.get('sel_dalle'), -1)
+    if k_ft >= 0:
+        i_ft = k_ft + 1
     v['idx'] = (i_lvl, i_wt, i_ft)
     v['niveau'] = lvl_labels[i_lvl]
     v['type_mur'] = wt_labels[i_wt]
@@ -2888,17 +2950,23 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
 
     st = {'action': 'build'}
     st['col_entry'] = player_struct_entry(v['avec_poteaux'], col_symbols, lib_cols,
-                                          saved.get('type_poteau'), COL_PREF)
+                                          saved.get('type_poteau'), COL_PREF,
+                                          pick.get('sel_poteau'), pick.get('rfa_poteau'))
     st['trs_entry'] = player_struct_entry(v['avec_fermes'], frm_symbols, lib_frms,
-                                          saved.get('type_ferme'), TRUSS_PREF)
+                                          saved.get('type_ferme'), TRUSS_PREF,
+                                          pick.get('sel_ferme'), pick.get('rfa_ferme'))
     st['pur_entry'] = player_struct_entry(v['avec_pannes'], frm_symbols, lib_frms,
-                                          saved.get('type_panne'), PURLIN_PREF)
+                                          saved.get('type_panne'), PURLIN_PREF,
+                                          pick.get('sel_panne'), pick.get('rfa_panne'))
     st['brc_entry'] = player_struct_entry(v['cv_toiture'] or v['cv_longpans'], frm_symbols, lib_frms,
-                                          saved.get('type_cv'), BRACE_PREF)
+                                          saved.get('type_cv'), BRACE_PREF,
+                                          pick.get('sel_cv'), pick.get('rfa_cv'))
     st['pot_entry'] = player_struct_entry(v['avec_potelets'], col_symbols, lib_cols,
-                                          saved.get('type_potelet'), POST_PREF)
+                                          saved.get('type_potelet'), POST_PREF,
+                                          pick.get('sel_potelet'), pick.get('rfa_potelet'))
     st['lis_entry'] = player_struct_entry(v['avec_lisses'], frm_symbols, lib_frms,
-                                          saved.get('type_lisse'), GIRT_PREF)
+                                          saved.get('type_lisse'), GIRT_PREF,
+                                          pick.get('sel_lisse'), pick.get('rfa_lisse'))
     st['bard_entry'] = player_env_entry(v['avec_bardage'], wall_types,
                                         saved.get('type_bardage'), CREATE_BARD)
     st['roof_entry'] = player_env_entry(v['avec_couverture'], roof_types,
@@ -2911,9 +2979,16 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     v['type_toit'] = v['type_couverture']
     # Semelles, gouttières, descentes : choix mémorisé, sinon première famille
     # disponible, sinon forme 3D.
+    sel_f = pick.get('sel_semelle')
+    try:
+        if sel_f is not None and sel_f.Category.Id.IntegerValue != int(DB.BuiltInCategory.OST_StructuralFoundation):
+            sel_f = None        # le type choisi n'est pas une fondation
+    except Exception:
+        sel_f = None
     fe = player_struct_entry(True, extra.get('foot_symbols', []), extra.get('lib_foots', []),
-                             saved.get('type_semelle'), FOOT_PREF)
-    if saved.get('type_semelle') == DS_LABEL or fe[0] == 'none':
+                             saved.get('type_semelle'), FOOT_PREF, sel_f, pick.get('rfa_semelle'))
+    if fe[0] == 'none' or (saved.get('type_semelle') == DS_LABEL and sel_f is None
+                           and not pick.get('rfa_semelle')):
         fe = ('ds', None, DS_LABEL)
     st['foot_entry'] = fe
     v['type_semelle'] = fe[2]

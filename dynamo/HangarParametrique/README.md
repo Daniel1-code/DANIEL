@@ -124,22 +124,28 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
 
 ## Version Dynamo Player (sans fenêtre)
 
-1. Dans Dynamo Player, cliquer sur **Hangar paramétrique (Player)**. La liste des entrées s'affiche, numérotée de 01 à 40.
-2. Régler les curseurs : portée, longueur, hauteur des poteaux, relèvement du faîtage, entraxes, portes, épaisseurs, gouttières, origine…
-3. Activer ou désactiver les éléments avec les interrupteurs : poteaux, fermes, pannes, contreventements, potelets, lisses, bardage, couverture, gouttières.
-4. Les choix à plusieurs options se règlent avec un curseur numéroté :
+1. Dans Dynamo Player, cliquer sur **Hangar paramétrique (Player)**. Les entrées sont numérotées dans l'ordre.
+2. **Types Revit** : choisir le niveau, le type de maçonnerie et le type de dalle dans les listes déroulantes. Elles listent les éléments du projet.
+3. **Familles** : pour les poteaux, les fermes, les pannes, les contreventements, les potelets, les lisses et les semelles, il y a deux entrées.
+   - **« … : type chargé »** : une liste déroulante des types déjà chargés dans le projet.
+   - **« … : charger une famille (.rfa) »** : un bouton « Parcourir » pour choisir un fichier `.rfa`, par exemple dans `C:\ProgramData\Autodesk\RVT 2026\Libraries\…`. La famille est chargée dans le projet, et le profil préféré est retenu (HEA300, IPE160, etc.).
+   - **Priorité** : le fichier `.rfa`, s'il est renseigné, passe avant le type choisi dans la liste.
+   - **Pour les semelles**, seul un type de la catégorie Fondations est retenu dans la liste. Sinon, c'est la famille mémorisée, ou la forme 3D.
+4. Régler les curseurs : portée, longueur, hauteur des poteaux, relèvement du faîtage, entraxes, portes, épaisseurs, gouttières, fondations, origine…
+5. Activer ou désactiver chaque élément avec les interrupteurs.
+6. Les choix à plusieurs options se règlent avec un curseur numéroté :
    - treillis : 0 Pratt, 1 Howe, 2 Warren ;
    - travées contreventées : 0 extrémités, 1 extrémités + centre, 2 toutes ;
    - portes : 0 aucune, 1 ouest, 2 est, 3 les deux.
-5. Cliquer sur ▶. Le compte rendu s'affiche en sortie.
-6. Pour supprimer le hangar, activer l'entrée 40 « Supprimer le hangar », puis lancer.
+7. Cliquer sur ▶. Le compte rendu s'affiche en sortie.
+8. Pour supprimer le hangar, activer la dernière entrée, « Supprimer le hangar », puis lancer.
 
-Les **types Revit et les familles** ne se choisissent pas dans Dynamo Player :
-- par défaut, ce sont ceux choisis lors du dernier passage par la fenêtre (enregistrés dans `parametres.json`) ;
-- sinon, ce sont les profils préférés disponibles : HEA300, IPE160, IPE140, L80, HEA200, UPN120, ainsi que le premier niveau, le premier type de mur et le premier type de dalle ;
-- les couleurs sont aussi celles de la fenêtre.
+Ce qui ne se choisit que dans la fenêtre, et qui est repris par le Player :
+- les types de bardage et de couverture ;
+- les types de gouttière et de canalisation ;
+- les couleurs.
 
-Les deux fichiers partagent ces réglages : on peut choisir les types une fois dans la fenêtre, puis faire varier les dimensions dans Dynamo Player.
+Une famille chargée depuis le Player apparaît ensuite dans la liste « type chargé » aux lancements suivants.
 
 ## Ce qui est créé
 
