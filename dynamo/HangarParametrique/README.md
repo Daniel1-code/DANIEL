@@ -135,18 +135,18 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
    - **0** : aucun ;
    - **1** : type bac acier créé par le script, à l'épaisseur du curseur ;
    - **2** : type existant du projet. Pour le bardage, choisir le type de mur dans la liste déroulante. Pour la couverture, saisir le nom du type de toit, ou une partie du nom (par exemple « acier »). Sans saisie, c'est le type mémorisé par la fenêtre, sinon le premier type du projet.
-5. Régler les curseurs : portée, longueur, hauteur des poteaux, relèvement du faîtage, entraxes, portes, épaisseurs, gouttières, fondations, origine…
-6. Activer ou désactiver chaque élément avec les interrupteurs.
-7. Les choix à plusieurs options se règlent avec un curseur numéroté :
+5. **Couleurs** : le bardage, la couverture et les gouttières ou descentes ont chacun un champ couleur. Il accepte `#B0B8C0`, `176,184,192` ou un nom : blanc, noir, gris, gris clair, gris foncé, anthracite, argent, zinc, rouge, bordeaux, tuile, brique, orange, jaune, beige, sable, marron, brun, vert, vert foncé, bleu, bleu foncé, bleu ciel. Laissé vide, il reprend la couleur choisie dans la fenêtre.
+6. Régler les curseurs : portée, longueur, hauteur des poteaux, relèvement du faîtage, entraxes, portes, épaisseurs, gouttières, fondations, origine…
+7. Activer ou désactiver chaque élément avec les interrupteurs.
+8. Les choix à plusieurs options se règlent avec un curseur numéroté :
    - treillis : 0 Pratt, 1 Howe, 2 Warren ;
    - travées contreventées : 0 extrémités, 1 extrémités + centre, 2 toutes ;
    - portes : 0 aucune, 1 ouest, 2 est, 3 les deux.
-8. Cliquer sur ▶. Le compte rendu s'affiche en sortie.
-9. Pour supprimer le hangar, activer la dernière entrée, « Supprimer le hangar », puis lancer.
+9. Cliquer sur ▶. Le compte rendu s'affiche en sortie.
+10. Pour supprimer le hangar, activer la dernière entrée, « Supprimer le hangar », puis lancer.
 
 Ce qui ne se choisit que dans la fenêtre, et qui est repris par le Player :
-- les types de gouttière et de canalisation ;
-- les couleurs.
+- les types de gouttière et de canalisation.
 
 Une famille chargée depuis le Player apparaît ensuite dans la liste « type chargé » aux lancements suivants.
 

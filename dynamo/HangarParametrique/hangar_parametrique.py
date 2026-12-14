@@ -131,12 +131,15 @@ PLAYER_INPUTS = [
     ('porte_h',          u"Hauteur de porte (m)",                   5.0, 1.0, 15.0, 0.1),
     ('bard_mode',        u"Bardage : 0 aucun, 1 bac acier créé, 2 type de mur choisi", 1, 0, 2, 1),
     ('sel_bardage',      u"Bardage : type de mur (si 2)",           None, None, None, 'sel:WallTypes'),
+    ('txt_col_bardage',  u"Bardage : couleur (#B0B8C0, 176,184,192 ou nom : gris, anthracite, blanc…)", "", None, None, 'text'),
     ('soubassement',     u"Soubassement maçonné (m)",               1.0, 0.0, 3.0, 0.05),
     ('ep_bardage',       u"Épaisseur du bardage (mm)",              80.0, 20.0, 300.0, 5.0),
     ('roof_mode',        u"Couverture : 0 aucune, 1 bac acier créé, 2 type de toit du projet", 1, 0, 2, 1),
     ('txt_couverture',   u"Couverture : nom du type de toit (si 2, nom ou partie du nom)", "", None, None, 'text'),
+    ('txt_col_couverture', u"Couverture : couleur (#606870, 96,104,112 ou nom)", "", None, None, 'text'),
     ('ep_couverture',    u"Épaisseur de couverture (mm)",           80.0, 20.0, 300.0, 5.0),
     ('avec_eaux',        u"Gouttières et descentes",                True, None, None, None),
+    ('txt_col_eaux',     u"Gouttières et descentes : couleur (#969CA2, 150,156,162 ou nom)", "", None, None, 'text'),
     ('gout_l',           u"Largeur de gouttière (mm)",              150.0, 50.0, 500.0, 10.0),
     ('descentes',        u"Descentes par long-pan",                 2, 1, 20, 1),
     ('desc_d',           u"Diamètre des descentes (mm)",            100.0, 40.0, 300.0, 5.0),
@@ -2835,6 +2838,41 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
 # --------------------------------------------------------------------------
 # Programme principal
 # --------------------------------------------------------------------------
+COLOR_NAMES = {
+    u"blanc": [245, 245, 240], u"noir": [30, 30, 30], u"gris": [176, 184, 192],
+    u"gris clair": [205, 208, 210], u"gris fonce": [96, 104, 112], u"gris foncé": [96, 104, 112],
+    u"anthracite": [56, 62, 66], u"argent": [192, 192, 192], u"zinc": [150, 156, 162],
+    u"rouge": [160, 40, 35], u"bordeaux": [110, 30, 35], u"tuile": [180, 80, 50],
+    u"brique": [170, 75, 55], u"orange": [230, 120, 30], u"jaune": [235, 200, 40],
+    u"beige": [215, 200, 170], u"sable": [200, 180, 140], u"marron": [110, 75, 50],
+    u"brun": [90, 60, 40], u"vert": [50, 110, 60], u"vert fonce": [30, 70, 45],
+    u"vert foncé": [30, 70, 45], u"bleu": [40, 80, 150], u"bleu fonce": [25, 45, 90],
+    u"bleu foncé": [25, 45, 90], u"bleu ciel": [120, 170, 220],
+}
+
+
+def parse_color(txt):
+    """Couleur saisie dans le Player : « #RRGGBB », « R,G,B » (ou R;G;B,
+    R G B) ou un nom (gris, anthracite, blanc, rouge…). None si illisible."""
+    if not txt:
+        return None
+    t = (u"%s" % txt).strip().lower()
+    if t in COLOR_NAMES:
+        return list(COLOR_NAMES[t])
+    h = t.lstrip('#')
+    if len(h) == 6 and all(c in '0123456789abcdef' for c in h):
+        return [int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)]
+    parts = [x for x in t.replace(';', ',').replace(' ', ',').split(',') if x]
+    if len(parts) == 3:
+        try:
+            vals = [int(round(float(x))) for x in parts]
+            if all(0 <= x <= 255 for x in vals):
+                return vals
+        except Exception:
+            pass
+    return None
+
+
 def unwrap(x):
     """Élément Revit (API) derrière un élément Dynamo."""
     if x is None:
@@ -3044,10 +3082,19 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     v['avec_bardage'] = st['bard_entry'][0] != 'none'
     v['avec_toiture'] = st['roof_entry'][0] != 'none'
     v['avec_couverture'] = st['roof_entry'][0] == 'create'
-    v['couleur_bardage'] = list(saved.get('couleur_bardage', DEF_COL_BARD))
-    v['couleur_couverture'] = list(saved.get('couleur_couverture', DEF_COL_ROOF))
-    v['couleur_eaux'] = list(saved.get('couleur_eaux', DEF_COL_EAUX))
+    # Couleurs : saisie du Player, sinon couleur mémorisée par la fenêtre
+    bad_cols = []
+    for ck, tk, dflt in (('couleur_bardage', 'txt_col_bardage', DEF_COL_BARD),
+                         ('couleur_couverture', 'txt_col_couverture', DEF_COL_ROOF),
+                         ('couleur_eaux', 'txt_col_eaux', DEF_COL_EAUX)):
+        col = parse_color(pick.get(tk))
+        if col is None and pick.get(tk):
+            bad_cols.append(u"« {0} »".format(pick.get(tk)))
+        v[ck] = col if col is not None else list(saved.get(ck, dflt))
     errs = validate(v)
+    if bad_cols:
+        errs.append(u"Couleur illisible : {0} (exemples : #B0B8C0, 176,184,192, gris, anthracite)".format(
+            u", ".join(bad_cols)))
     if errs:
         return {'action': 'error', 'message': u"ERREUR (réglages Dynamo Player) :\n - " + u"\n - ".join(errs)}
     st['values'] = v
