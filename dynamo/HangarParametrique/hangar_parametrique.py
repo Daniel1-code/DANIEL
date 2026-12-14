@@ -82,6 +82,8 @@ DEF_COL_BARD = [176, 184, 192]
 DEF_COL_ROOF = [96, 104, 112]
 DEF_COL_EAUX = [150, 156, 162]
 BRACE_BAYS = [u"Travées d'extrémité", u"Extrémités + centre", u"Toutes les travées"]
+POST_PREF = ["HEA200", "HEA 200", "IPE200", "IPE 200", "HEB200", "W8X31", "200"]
+GIRT_PREF = ["UPN120", "UPN 120", "UPE120", "C120", "Z120", "IPE120", "IPE 120", "C6X8", "120"]
 PURLIN_PREF = ["IPE140", "IPE 140", "C150", "Z150", "W6X9", "140", "150"]
 BRACE_PREF = ["L80X80X8", "L 80X80X8", "L80", "CHS", "RD20", "L3X3", "80"]
 LIB_TAG = u"[bibliothèque] "
@@ -425,6 +427,60 @@ def purlin_positions(W, He, Hr, spacing):
     return pts
 
 
+def gable_post_positions(W, spacing, door_w=0.0, clear=0.0):
+    """Abscisses (le long du pignon, 0..W) des potelets de pignon : répartis
+    régulièrement (entraxe <= spacing). S'il y a une porte centrée de largeur
+    door_w, les potelets qui tomberaient dans la baie sont remplacés par deux
+    potelets d'encadrement. clear = distance mini aux angles et à la baie."""
+    n = max(1, int(math.ceil(W / max(spacing, 1e-3) - 1e-9)))
+    ys = [W * k / float(n) for k in range(1, n)]
+    if door_w > 0:
+        yc = W / 2.0
+        d0, d1 = yc - door_w / 2.0, yc + door_w / 2.0
+        ys = [y for y in ys if y < d0 - clear or y > d1 + clear]
+        for y in (d0, d1):
+            if clear <= y <= W - clear:
+                ys.append(y)
+    ys = sorted(y for y in ys if clear <= y <= W - clear)
+    out = []
+    for y in ys:              # pas de doublons
+        if not out or y - out[-1] > 1e-6:
+            out.append(y)
+    return out
+
+
+def girt_levels(zb, zt, spacing):
+    """Niveaux des lisses entre zb et zt inclus (entraxe <= spacing) ;
+    renvoie (niveaux, pas réel)."""
+    if zt - zb < 1e-6:
+        return [zb], max(spacing, 1e-3)
+    n = max(1, int(math.ceil((zt - zb) / max(spacing, 1e-3) - 1e-9)))
+    step = (zt - zb) / float(n)
+    return [zb + step * k for k in range(n + 1)], step
+
+
+def gable_girt_spans(W, He, Hr, z, margin, door=None):
+    """Tronçons (y1, y2) d'une lisse de pignon au niveau z : limitée par les
+    rampants (marge 'margin' sous la toiture) et interrompue par la porte
+    door = (largeur, hauteur) centrée."""
+    yc = W / 2.0
+    slope = (Hr - He) / yc if yc > 0 else 0.0
+    if z + margin <= He:
+        a, b = 0.0, W
+    elif slope > 1e-9:
+        hw = yc - (z + margin - He) / slope
+        if hw <= margin:
+            return []
+        a, b = yc - hw, yc + hw
+    else:
+        return []
+    spans = [(a, b)]
+    if door is not None and z < door[1] + margin:
+        d0, d1 = yc - door[0] / 2.0, yc + door[0] / 2.0
+        spans = [(a, min(b, d0)), (max(a, d1), b)]
+    return [(p, q) for p, q in spans if q - p > margin]
+
+
 def braced_bays(n, mode):
     """Indices des travées contreventées (travée i entre portiques i et i+1)."""
     if mode == 2:
@@ -753,6 +809,10 @@ def validate(v):
         err.append(u"Épaisseur de couverture : entre 10 et 500 mm.")
     if v.get('avec_pannes') and not (0.3 <= v.get('entraxe_pannes', 1.5) <= 10):
         err.append(u"Pannes : entraxe entre 0,30 m et 10 m.")
+    if v.get('avec_potelets') and not (1.0 <= v.get('entraxe_potelets', 5.0) <= 15.0):
+        err.append(u"Potelets : entraxe entre 1 m et 15 m.")
+    if v.get('avec_lisses') and not (0.5 <= v.get('entraxe_lisses', 1.8) <= 5.0):
+        err.append(u"Lisses : entraxe entre 0,50 m et 5 m.")
     if v.get('avec_fermes'):
         if v['h_faitage'] - v['h_sabliere'] < 0.3:
             err.append(u"Fermes : le relèvement du faîtage doit être d'au moins 0,30 m.")
@@ -778,7 +838,8 @@ def attach_top(wall, target):
 
 
 def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol=None,
-                 purlin_symbol=None, brace_symbol=None, bard_type=None):
+                 purlin_symbol=None, brace_symbol=None, bard_type=None,
+                 post_symbol=None, girt_symbol=None):
     log = []
     x0, y0 = m2ft(v['origine_x']), m2ft(v['origine_y'])
     L, W = m2ft(v['longueur']), m2ft(v['largeur'])
@@ -803,16 +864,21 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     # Avec bardage, les parois sont posées à l'extérieur des poteaux (face
     # intérieure contre la semelle du poteau). Sans bardage, murs dans l'axe.
     ch = section_height(col_symbol, m2ft(0.30)) / 2.0 if (col_symbol is not None and bard_type is not None) else 0.0
+    # Les lisses sont fixées sur la face extérieure des poteaux ; le bardage
+    # est posé sur les lisses, donc repoussé de leur hauteur de section.
+    chc = section_height(col_symbol, m2ft(0.30)) / 2.0 if col_symbol is not None else 0.0
+    gd = section_height(girt_symbol, m2ft(0.12)) if girt_symbol is not None else 0.0
+    cg = ch + (gd if bard_type is not None else 0.0)
     H_gable = Hr + hp
     layers = []   # (nom, type, base, haut long-pan, haut pignon, décalage d'axe, couche de tête ?)
     if bard_type is not None:
         soub = m2ft(v.get('soubassement', 0.0))
         if soub > 1e-3:
             ws = wall_width(wall_type, m2ft(0.2))
-            layers.append(('soubassement', wall_type, 0.0, soub, soub, ch + ws / 2.0, False))
+            layers.append(('soubassement', wall_type, 0.0, soub, soub, cg + ws / 2.0, False))
         wb = wall_width(bard_type, m2ft(0.08))
-        layers.append(('bardage', bard_type, soub if soub > 1e-3 else 0.0, He, H_gable, ch + wb / 2.0, True))
-        eo = ch + wb          # nu extérieur du bardage
+        layers.append(('bardage', bard_type, soub if soub > 1e-3 else 0.0, He, H_gable, cg + wb / 2.0, True))
+        eo = cg + wb          # nu extérieur du bardage
     else:
         layers.append(('murs', wall_type, 0.0, He, H_gable, 0.0, True))
         eo = 0.0
@@ -1050,6 +1116,103 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             u" + ".join(where), nb, len(bays), symbol_label(brace_symbol)))
         if fails:
             log.append(u"ATTENTION : {0} barres de contreventement non créées".format(fails))
+
+    # ---- Potelets de pignon -------------------------------------------
+    yc_w = W / 2.0
+    slope_w = (Hr - He) / yc_w if yc_w > 0 else 0.0
+
+    def roof_line(y):
+        """Altitude (relative) de l'axe de la membrure supérieure en y."""
+        return He + slope_w * (yc_w - abs(y - yc_w))
+
+    # sous-face de la membrure supérieure (fermes calées sur leur axe)
+    under = hc_half / math.cos(roof_ang) if truss_symbol is not None else 0.0
+    gable_door = {}
+    if v['door_mode'] != 0:
+        dmode = v['door_mode']
+        if dmode in (1, 3):
+            gable_door['ouest'] = (m2ft(v['porte_l']), m2ft(v['porte_h']))
+        if dmode in (2, 3):
+            gable_door['est'] = (m2ft(v['porte_l']), m2ft(v['porte_h']))
+    if post_symbol is not None:
+        if not post_symbol.IsActive:
+            post_symbol.Activate()
+            doc.Regenerate()
+        pw = section_height(post_symbol, m2ft(0.20))
+        nb = 0
+        for side, xg in (('ouest', x0), ('est', x0 + L)):
+            dw = gable_door.get(side, (0.0, 0.0))[0]
+            for yy in gable_post_positions(W, m2ft(v.get('entraxe_potelets', 5.0)), dw,
+                                           max(pw, m2ft(0.30))):
+                ht = roof_line(yy) - under
+                if ht <= m2ft(0.5):
+                    continue
+                fi = doc.Create.NewFamilyInstance(DB.XYZ(xg, y0 + yy, z0), post_symbol, level,
+                                                  StructuralType.Column)
+                try:
+                    fi.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_PARAM).Set(level.Id)
+                    fi.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM).Set(ht)
+                except Exception:
+                    pass
+                tag_element(fi)
+                nb += 1
+        log.append(u"Potelets de pignon : {0} x {1} (entraxe maxi {2:g} m)".format(
+            nb, symbol_label(post_symbol), v.get('entraxe_potelets', 5.0)))
+
+    # ---- Lisses de bardage ---------------------------------------------
+    if girt_symbol is not None:
+        if not girt_symbol.IsActive:
+            girt_symbol.Activate()
+            doc.Regenerate()
+        soub_m = v.get('soubassement', 0.0) if bard_type is not None else 0.0
+        zb = m2ft(soub_m + 0.15) if soub_m > 0.05 else m2ft(0.30)
+        zt = He - m2ft(0.15)
+        levels_l, step = girt_levels(zb, zt, m2ft(v.get('entraxe_lisses', 1.8)))
+        off = chc + gd / 2.0          # axe de la lisse depuis l'axe des poteaux
+        margin = m2ft(0.20)
+        nb, fails = 0, 0
+
+        def girt(p1, p2, normal):
+            fi = place_member(p1, p2, girt_symbol, level, False, True)
+            if fi is None:
+                return 0
+            center_justify(fi)
+            # âme perpendiculaire à la paroi : la lisse travaille au vent
+            rotate_section(fi, math.pi / 2.0, normal)
+            return 1
+
+        # long-pans (sud, nord) : une file continue par niveau
+        for zz in levels_l:
+            for yy, ny in ((y0 - off, -1.0), (y0 + W + off, 1.0)):
+                k = girt(DB.XYZ(x0, yy, z0 + zz), DB.XYZ(x0 + L, yy, z0 + zz), DB.XYZ(0.0, ny, 0.0))
+                nb += k
+                fails += 1 - k
+        # pignons : niveaux prolongés sous les rampants, interrompus par la porte
+        levels_g = list(levels_l)
+        zz = levels_l[-1] + step
+        while zz < Hr - margin:
+            levels_g.append(zz)
+            zz += step
+        for side, xx, nx in (('ouest', x0 - off, -1.0), ('est', x0 + L + off, 1.0)):
+            door = gable_door.get(side)
+            for zz in levels_g:
+                for ya, yb in gable_girt_spans(W, He - under, Hr - under, zz, margin, door):
+                    k = girt(DB.XYZ(xx, y0 + ya, z0 + zz), DB.XYZ(xx, y0 + yb, z0 + zz),
+                             DB.XYZ(nx, 0.0, 0.0))
+                    nb += k
+                    fails += 1 - k
+            if door is not None:
+                # chevêtre au-dessus de la porte
+                k = girt(DB.XYZ(xx, y0 + yc_w - door[0] / 2.0, z0 + door[1] + gd / 2.0),
+                         DB.XYZ(xx, y0 + yc_w + door[0] / 2.0, z0 + door[1] + gd / 2.0),
+                         DB.XYZ(nx, 0.0, 0.0))
+                nb += k
+                fails += 1 - k
+        log.append(u"Lisses de bardage : {0} barres en {1} ({2} niveaux en long-pan, pas {3:.2f} m{4})".format(
+            nb, symbol_label(girt_symbol), len(levels_l), ft2m(step),
+            u", bardage repoussé de {0:.0f} mm".format(ft2m(gd) * 1000.0) if bard_type is not None else u""))
+        if fails:
+            log.append(u"ATTENTION : {0} lisses non créées".format(fails))
 
     # ---- Gouttières et descentes d'eaux pluviales -------------------------
     if v.get('avec_eaux'):
@@ -1357,6 +1520,8 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     section(u"Ossature")
     add_slider('panneaux',       u"Panneaux par ferme",  u"",  8, 2, 24, 2)
     add_slider('entraxe_pannes', u"Entraxe des pannes",  u"m", 1.5, 0.5, 4.0, 0.05)
+    add_slider('entraxe_potelets', u"Entraxe des potelets de pignon", u"m", 5.0, 2.0, 10.0, 0.1)
+    add_slider('entraxe_lisses',   u"Entraxe des lisses de bardage",  u"m", 1.8, 0.8, 3.0, 0.05)
 
     # Portes
     section(u"Portes de hangar")
@@ -1459,9 +1624,9 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
 
     # --- Groupe structure : poteaux + fermes ---------------------------
     g_str = WF.GroupBox()
-    g_str.Text = u"Structure (poteaux, fermes, pannes, contreventements)"
+    g_str.Text = u"Structure (poteaux, fermes, pannes, contreventements, potelets, lisses)"
     g_str.Location = SD.Point(424, 124)
-    g_str.Size = SD.Size(804, 222)
+    g_str.Size = SD.Size(804, 256)
     form.Controls.Add(g_str)
 
     def struct_combo(label, symbols, files, saved_label, y, prefs):
@@ -1528,10 +1693,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         u"Pannes", frm_symbols, lib_frms, saved.get('type_panne'), 110, PURLIN_PREF)
 
     cb_brc, brc_entries, bt_brc, browse_brc = struct_combo(
-        u"Contrevent.", frm_symbols, lib_frms, saved.get('type_cv'), 166, BRACE_PREF)
+        u"Contrevent.", frm_symbols, lib_frms, saved.get('type_cv'), 138, BRACE_PREF)
     cb_bays = WF.ComboBox()
     cb_bays.DropDownStyle = WF.ComboBoxStyle.DropDownList
-    cb_bays.Location = SD.Point(110, 194)
+    cb_bays.Location = SD.Point(110, 166)
     cb_bays.Size = SD.Size(170, 23)
     for k in BRACE_BAYS:
         cb_bays.Items.Add(k)
@@ -1539,27 +1704,31 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     g_str.Controls.Add(cb_bays)
     ck_roof = WF.CheckBox()
     ck_roof.Text = u"Poutre au vent (toiture)"
-    ck_roof.Location = SD.Point(292, 195)
+    ck_roof.Location = SD.Point(292, 167)
     ck_roof.Size = SD.Size(165, 22)
     ck_roof.Checked = bool(saved.get('cv_toiture', True))
     g_str.Controls.Add(ck_roof)
     ck_wall = WF.CheckBox()
     ck_wall.Text = u"Palées (long-pans)"
-    ck_wall.Location = SD.Point(462, 195)
-    ck_wall.Size = SD.Size(130, 22)
+    ck_wall.Location = SD.Point(462, 167)
+    ck_wall.Size = SD.Size(150, 22)
     ck_wall.Checked = bool(saved.get('cv_longpans', True))
     g_str.Controls.Add(ck_wall)
+    cb_pot, pot_entries, bt_pot, browse_pot = struct_combo(
+        u"Potelets", col_symbols, lib_cols, saved.get('type_potelet'), 196, POST_PREF)
+    cb_lis, lis_entries, bt_lis, browse_lis = struct_combo(
+        u"Lisses", frm_symbols, lib_frms, saved.get('type_lisse'), 224, GIRT_PREF)
 
     # --- Aperçu ---------------------------------------------------------
     g_prev = WF.GroupBox()
     g_prev.Text = u"Aperçu interactif : faites glisser les poignées  (coupe pignon  |  plan)"
-    g_prev.Location = SD.Point(424, 352)
-    g_prev.Size = SD.Size(804, 352)
+    g_prev.Location = SD.Point(424, 386)
+    g_prev.Size = SD.Size(804, 318)
     form.Controls.Add(g_prev)
     # PictureBox : double tampon natif, pas de scintillement pendant le glisser
     panel = WF.PictureBox()
     panel.Location = SD.Point(8, 20)
-    panel.Size = SD.Size(788, 324)
+    panel.Size = SD.Size(788, 290)
     panel.BackColor = SD.Color.White
     panel.Tag = KEEP
     panel.BorderStyle = WF.BorderStyle.FixedSingle
@@ -1651,6 +1820,8 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['cv_travees'] = int(cb_bays.SelectedIndex)
         v['cv_toiture'] = bool(ck_roof.Checked)
         v['cv_longpans'] = bool(ck_wall.Checked)
+        v['avec_potelets'] = cb_pot.SelectedIndex > 0
+        v['avec_lisses'] = cb_lis.SelectedIndex > 0
         return v
 
     def refresh(sender=None, args=None):
@@ -1826,6 +1997,20 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
             for (yy, zz) in purlin_positions(W, He, Hr, v['entraxe_pannes']):
                 c = S(lay, v, yy, zz)
                 g.FillRectangle(br_pur, SD.RectangleF(float(c.X - 2.5), float(c.Y - 5), 5.0, 5.0))
+        if v.get('avec_potelets') and v.get('entraxe_potelets', 0) >= 1.0:
+            pen_pot = SD.Pen(SD.Color.FromArgb(70, 110, 170), 2.0)
+            dl_p = v['porte_l'] if v['door_mode'] != 0 else 0.0
+            for yy in gable_post_positions(W, v['entraxe_potelets'], dl_p, 0.3):
+                ztop = He + (Hr - He) * (1.0 - abs(yy - W / 2.0) / (W / 2.0))
+                g.DrawLine(pen_pot, S(lay, v, yy, 0), S(lay, v, yy, ztop))
+        if v.get('avec_lisses') and v.get('entraxe_lisses', 0) >= 0.5:
+            br_lis = SD.SolidBrush(SD.Color.FromArgb(200, 120, 30))
+            sb_l = v.get('soubassement', 0.0) if v.get('avec_bardage') else 0.0
+            zb_l = sb_l + 0.15 if sb_l > 0.05 else 0.3
+            for zz in girt_levels(zb_l, He - 0.15, v['entraxe_lisses'])[0]:
+                for yy, dxp in ((0.0, -9.0), (W, 4.0)):
+                    c = S(lay, v, yy, zz)
+                    g.FillRectangle(br_lis, SD.RectangleF(float(c.X + dxp), float(c.Y - 2.5), 5.0, 5.0))
         if v.get('avec_poteaux'):
             pen_col = SD.Pen(SD.Color.FromArgb(90, 90, 90), 3.0)
             g.DrawLine(pen_col, S(lay, v, 0, 0), S(lay, v, 0, He))
@@ -1981,6 +2166,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         state['trs_entry'] = trs_entries[cb_trs.SelectedIndex]
         state['pur_entry'] = pur_entries[cb_pur.SelectedIndex]
         state['brc_entry'] = brc_entries[cb_brc.SelectedIndex]
+        state['pot_entry'] = pot_entries[cb_pot.SelectedIndex]
+        state['lis_entry'] = lis_entries[cb_lis.SelectedIndex]
+        v['type_potelet'] = str(cb_pot.SelectedItem)
+        v['type_lisse'] = str(cb_lis.SelectedItem)
         v['type_panne'] = str(cb_pur.SelectedItem)
         v['type_cv'] = str(cb_brc.SelectedItem)
         state['values'] = v
@@ -2028,6 +2217,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     bt_brc.Click += safe(browse_brc)
     bt_col.Click += safe(browse_col)
     bt_trs.Click += safe(browse_trs)
+    bt_pot.Click += safe(browse_pot)
+    bt_lis.Click += safe(browse_lis)
+    cb_pot.SelectedIndexChanged += h_refresh
+    cb_lis.SelectedIndexChanged += h_refresh
     panel.Paint += safe(on_paint)
     panel.MouseDown += safe(on_mouse_down)
     panel.MouseMove += safe(on_mouse_move)
@@ -2123,8 +2316,12 @@ def main():
     truss_symbol = resolve_entry(st['trs_entry'], TRUSS_PREF)
     purlin_symbol = resolve_entry(st['pur_entry'], PURLIN_PREF)
     brace_symbol = resolve_entry(st['brc_entry'], BRACE_PREF)
+    post_symbol = resolve_entry(st['pot_entry'], POST_PREF)
+    girt_symbol = resolve_entry(st['lis_entry'], GIRT_PREF)
     for entry, sym, key, what in ((st['pur_entry'], purlin_symbol, 'type_panne', u"panne"),
-                                  (st['brc_entry'], brace_symbol, 'type_cv', u"contreventement")):
+                                  (st['brc_entry'], brace_symbol, 'type_cv', u"contreventement"),
+                                  (st['pot_entry'], post_symbol, 'type_potelet', u"potelet"),
+                                  (st['lis_entry'], girt_symbol, 'type_lisse', u"lisse")):
         if entry[0] != 'none':
             if sym is None:
                 load_log.append(u"ATTENTION : famille de {0} non chargée ({1})".format(what, entry[2]))
@@ -2150,7 +2347,8 @@ def main():
         roof_type, msg_r = resolve_envelope(st['roof_entry'], 'roof', v, wall_types, roof_types)
         load_log += [m for m in (msg_b, msg_r) if m]
         log = load_log + build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol,
-                                       purlin_symbol, brace_symbol, bard_type)
+                                       purlin_symbol, brace_symbol, bard_type,
+                                       post_symbol, girt_symbol)
         sub.Commit()
     except Exception:
         sub.RollBack()

@@ -24,7 +24,7 @@ Le hangar se pilote depuis une petite fenêtre de saisie. **On n'ouvre jamais le
 | Types Revit | niveau, maçonnerie (murs ou soubassement), dalle |
 | Enveloppe | hauteur du soubassement ; bardage et couverture : type existant, ou type bac acier créé selon l'épaisseur et la couleur saisies |
 | Gouttières et descentes | création oui ou non, couleur, largeur de gouttière, nombre de descentes par long pan, diamètre des descentes |
-| Structure | familles des poteaux, des barres de ferme, des pannes et des contreventements ; type de treillis (Pratt, Howe, Warren) ; nombre de panneaux par ferme ; entraxe des pannes ; travées contreventées ; poutre au vent et palées de stabilité |
+| Structure | familles des poteaux, des barres de ferme, des pannes, des contreventements, des potelets de pignon et des lisses de bardage ; entraxe des potelets et des lisses ; type de treillis (Pratt, Howe, Warren) ; nombre de panneaux par ferme ; entraxe des pannes ; travées contreventées ; poutre au vent et palées de stabilité |
 
 ### Poteaux et fermes
 
@@ -53,6 +53,18 @@ Ces éléments sont modélisés en formes 3D directes (DirectShape), sans famill
 - **Descentes** : des tubes ronds placés contre le bardage, au droit des portiques et répartis régulièrement, à au moins 40 cm des angles. Chaque tube monte du sol (+10 cm) puis fait un dévoiement jusqu'au fond de la gouttière.
 - **Simplifications** : la gouttière est horizontale, sans pente d'écoulement. Les descentes n'ont pas de dauphin ni de raccordement au réseau.
 - **Condition** : il faut une couverture pour créer les gouttières.
+
+### Potelets de pignon et lisses de bardage
+
+- **Potelets** : des poteaux intermédiaires sur chaque pignon, régulièrement espacés (l'entraxe se règle avec un curseur). Ils montent du sol jusque sous la membrure supérieure de la ferme de pignon.
+  - Les potelets qui tomberaient dans une porte sont remplacés par deux potelets d'encadrement, de chaque côté de la baie.
+  - Par défaut, le profil proposé est un HEA200, choisi parmi les familles de poteaux.
+- **Lisses** : des barres horizontales fixées sur la face extérieure des poteaux, qui portent le bardage. L'âme est perpendiculaire à la paroi, pour reprendre le vent.
+  - Elles partent du dessus du soubassement (+15 cm), ou de 30 cm au-dessus du sol, et montent jusqu'à 15 cm sous la sablière.
+  - Sur les pignons, elles continuent sous les rampants et s'interrompent au droit des portes.
+  - Un chevêtre est posé au-dessus de chaque porte.
+  - Par défaut, le profil proposé est un UPN120.
+- **Bardage** : quand il y a des lisses, il est repoussé vers l'extérieur de la hauteur de leur section.
 
 ### Pannes
 
@@ -104,6 +116,7 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
 - une ferme en treillis à chaque portique, faite de barres d'ossature (facultative) ;
 - un soubassement et un bardage, posés à l'extérieur des poteaux (facultatifs) ;
 - des gouttières et des descentes d'eaux pluviales (facultatives) ;
+- des potelets de pignon et des lisses de bardage (facultatifs) ;
 - des pannes (facultatives) ;
 - des contreventements de toiture et de long pans (facultatifs).
 
