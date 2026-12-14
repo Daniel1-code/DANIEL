@@ -19,7 +19,7 @@ Le hangar se pilote depuis une petite fenêtre de saisie. **On n'ouvre jamais le
 | Portes | emplacement (aucune / pignon Ouest / pignon Est / les deux), largeur, hauteur |
 | Position | origine X / Y (coin Sud-Ouest) |
 | Types Revit | niveau, type de mur, dalle, toiture |
-| Structure | famille de poteau, famille des barres de ferme, type de treillis (Pratt, Howe, Warren), nombre de panneaux par ferme |
+| Structure | familles des poteaux, des barres de ferme, des pannes et des contreventements ; type de treillis (Pratt, Howe, Warren) ; nombre de panneaux par ferme ; entraxe des pannes ; travées contreventées ; poutre au vent et palées de stabilité |
 
 ### Poteaux et fermes
 
@@ -31,6 +31,20 @@ Les listes « Poteaux » et « Fermes (barres) » proposent :
 Pour une famille avec catalogue de types, un profil courant est choisi (HEA300 pour les poteaux, IPE160 pour les fermes, s'ils existent). Vous pouvez changer le type ensuite dans Revit.
 Chaque portique reçoit deux poteaux et une ferme triangulaire : un entrait à la sablière, deux arbalétriers sous la toiture, ainsi que les montants et les diagonales du treillis choisi.
 Les poteaux et les fermes apparaissent dans l'aperçu.
+
+### Pannes
+
+Les pannes sont des files continues sur toute la longueur du hangar, débord de toiture compris. Il y a une panne sablière de chaque côté, une panne faîtière, et des pannes intermédiaires à intervalles réguliers : leur écart, mesuré le long de la pente, ne dépasse jamais l'entraxe saisi.
+Elles reposent sur les arbalétriers des fermes. La toiture est posée sur les pannes : elle est relevée de la hauteur du profil (lue dans le type, 150 mm par défaut), et les pignons suivent.
+Dans l'aperçu, les pannes sont représentées par des carrés verts.
+
+### Contreventements
+
+- **Poutre au vent** : une croix de Saint-André dans chaque versant de toiture, au niveau des arbalétriers.
+- **Palées de stabilité** : une croix de Saint-André dans chaque long pan, du sol jusqu'à la sablière.
+- **Travées contreventées** : les deux travées d'extrémité, les extrémités plus la travée centrale, ou toutes les travées.
+
+Dans l'aperçu, les contreventements sont représentés en violet sur le plan.
 
 L'aperçu (coupe sur le pignon et plan) ainsi que la surface, le volume et la pente se mettent à jour pendant la saisie.
 
@@ -65,7 +79,9 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
 - une toiture par extrusion à deux versants avec débord (facultative) ;
 - des ouvertures de porte dans les pignons ;
 - des poteaux structurels à chaque portique, sur les deux longs pans (facultatifs) ;
-- une ferme en treillis à chaque portique, faite de barres d'ossature (facultative).
+- une ferme en treillis à chaque portique, faite de barres d'ossature (facultative) ;
+- des pannes (facultatives) ;
+- des contreventements de toiture et de long pans (facultatifs).
 
 Chaque élément porte le commentaire `HANGAR_PARAMETRIQUE`, ce qui permet au script de les retrouver au lancement suivant.
 **Ne pas utiliser ce commentaire sur d'autres éléments**, sinon ils seraient supprimés à la mise à jour.

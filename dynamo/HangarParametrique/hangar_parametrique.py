@@ -76,6 +76,9 @@ STRUCT_FIELDS = [
     ('panneaux',   u"Panneaux par ferme",           8.0),
 ]
 TRUSS_KINDS = [u"Pratt", u"Howe", u"Warren"]
+BRACE_BAYS = [u"Travées d'extrémité", u"Extrémités + centre", u"Toutes les travées"]
+PURLIN_PREF = ["IPE140", "IPE 140", "C150", "Z150", "W6X9", "140", "150"]
+BRACE_PREF = ["L80X80X8", "L 80X80X8", "L80", "CHS", "RD20", "L3X3", "80"]
 LIB_TAG = u"[bibliothèque] "
 COL_PREF = ["HEA300", "HEA 300", "HE300A", "W10X49", "300"]
 TRUSS_PREF = ["IPE160", "IPE 160", "L100X100X10", "W6X15", "160", "100"]
@@ -400,6 +403,76 @@ def truss_members(W, He, Hr, npan, kind):
     return bars
 
 
+def purlin_positions(W, He, Hr, spacing):
+    """Positions (y, z) des pannes sur la ligne d'appui des fermes : sablière,
+    intermédiaires régulières (entraxe <= spacing) et faîtière."""
+    yc = W / 2.0
+    rise = Hr - He
+    slope_len = math.hypot(yc, rise)
+    n = max(1, int(math.ceil(slope_len / max(spacing, 0.1) - 1e-9)))
+    pts = []
+    for j in range(n + 1):
+        t = j / float(n)
+        pts.append((yc * t, He + rise * t))
+    for j in range(n - 1, -1, -1):   # versant droit, sans répéter la faîtière
+        t = j / float(n)
+        pts.append((W - yc * t, He + rise * t))
+    return pts
+
+
+def braced_bays(n, mode):
+    """Indices des travées contreventées (travée i entre portiques i et i+1)."""
+    if mode == 2:
+        return list(range(n))
+    bays = [0, n - 1]
+    if mode == 1 and n >= 3:
+        bays.append(n // 2)
+    return sorted(set(b for b in bays if 0 <= b < n))
+
+
+def section_height(sym, default):
+    p = None
+    try:
+        p = sym.get_Parameter(DB.BuiltInParameter.STRUCTURAL_SECTION_COMMON_HEIGHT)
+    except Exception:
+        p = None
+    if p is None or not p.HasValue:
+        for nm in ("h", "d", "H", "Hauteur", "Height", "Depth"):
+            p = sym.LookupParameter(nm)
+            if p is not None and p.HasValue:
+                break
+            p = None
+    try:
+        if p is not None and p.AsDouble() > 0:
+            return p.AsDouble()
+    except Exception:
+        pass
+    return default
+
+
+def place_member(p1, p2, sym, level, as_brace, free_ends=False):
+    """Crée une barre d'ossature ; renvoie None en cas d'échec."""
+    if abs(p1.X - p2.X) < 1e-6 and abs(p1.Y - p2.Y) < 1e-6:
+        # une poutre ne peut pas être strictement verticale
+        p2 = DB.XYZ(p2.X, p2.Y + 0.003, p2.Z)
+    line = DB.Line.CreateBound(p1, p2)
+    order = (StructuralType.Brace, StructuralType.Beam) if as_brace else (StructuralType.Beam, StructuralType.Brace)
+    for st in order:
+        try:
+            fi = doc.Create.NewFamilyInstance(line, sym, level, st)
+        except Exception:
+            continue
+        if free_ends:
+            for end_i in (0, 1):
+                try:
+                    StructuralFramingUtils.DisallowJoinAtEnd(fi, end_i)
+                except Exception:
+                    pass
+        tag_element(fi)
+        return fi
+    return None
+
+
 # --------------------------------------------------------------------------
 # Paramètres mémorisés
 # --------------------------------------------------------------------------
@@ -450,6 +523,8 @@ def validate(v):
             err.append(u"La porte est trop large pour le pignon.")
         if v['porte_h'] > v['h_sabliere'] - 0.1:
             err.append(u"La porte doit rester sous la hauteur sablière.")
+    if v.get('avec_pannes') and not (0.3 <= v.get('entraxe_pannes', 1.5) <= 10):
+        err.append(u"Pannes : entraxe entre 0,30 m et 10 m.")
     if v.get('avec_fermes'):
         if v['h_faitage'] - v['h_sabliere'] < 0.3:
             err.append(u"Fermes : il faut au moins 0,30 m entre sablière et faîtage.")
@@ -474,13 +549,17 @@ def attach_top(wall, target):
         return False
 
 
-def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol=None):
+def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol=None,
+                 purlin_symbol=None, brace_symbol=None):
     log = []
     x0, y0 = m2ft(v['origine_x']), m2ft(v['origine_y'])
     L, W = m2ft(v['longueur']), m2ft(v['largeur'])
     He, Hr = m2ft(v['h_sabliere']), m2ft(v['h_faitage'])
     ov = m2ft(v['debord'])
     has_ridge = (Hr - He) > 1e-3
+    # Les pannes reposent sur les fermes et portent la couverture :
+    # la toiture est relevée de la hauteur de panne.
+    hp = section_height(purlin_symbol, m2ft(0.15)) if purlin_symbol is not None else 0.0
 
     # Coins en plan (z = 0 provisoire ; les murs sont posés par niveau)
     def pt(x, y, z=0.0):
@@ -493,8 +572,8 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     # Pignons montés jusqu'au faîtage puis attachés à la toiture : Revit
     # découpe lui-même la pointe du pignon selon les pentes du toit.
     walls = {}
-    specs = (('ouest', p00, p01, Hr), ('nord', p01, p11, He),
-             ('est', p11, p10, Hr), ('sud', p10, p00, He))
+    specs = (('ouest', p00, p01, Hr + hp), ('nord', p01, p11, He),
+             ('est', p11, p10, Hr + hp), ('sud', p10, p00, He))
     for key, a, b, h in specs:
         w = DB.Wall.Create(doc, DB.Line.CreateBound(a, b), wall_type.Id, level.Id, h, 0.0, False, False)
         tag_element(w)
@@ -528,10 +607,10 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             pass
         slope = (Hr - He) / (W / 2.0)
         prof = DB.CurveArray()
-        a = pt(x0, y0 - ov, z0 + He - ov * slope)
-        c = pt(x0, y0 + W + ov, z0 + He - ov * slope)
+        a = pt(x0, y0 - ov, z0 + hp + He - ov * slope)
+        c = pt(x0, y0 + W + ov, z0 + hp + He - ov * slope)
         if has_ridge:
-            b = pt(x0, y0 + W / 2.0, z0 + Hr)
+            b = pt(x0, y0 + W / 2.0, z0 + hp + Hr)
             prof.Append(DB.Line.CreateBound(a, b))
             prof.Append(DB.Line.CreateBound(b, c))
         else:
@@ -607,36 +686,76 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         nb, fails = 0, 0
         for x in xs:
             for (ya, za), (yb, zb), role in bars:
-                p1 = DB.XYZ(x, y0 + ya, z0 + za)
-                p2 = DB.XYZ(x, y0 + yb, z0 + zb)
-                if abs(ya - yb) < 1e-6:
-                    # une poutre ne peut pas être strictement verticale
-                    p2 = DB.XYZ(x, y0 + yb + 0.003, z0 + zb)
-                line = DB.Line.CreateBound(p1, p2)
-                fi = None
-                for st in ((StructuralType.Beam, StructuralType.Brace) if role == 'membrure'
-                           else (StructuralType.Brace, StructuralType.Beam)):
-                    try:
-                        fi = doc.Create.NewFamilyInstance(line, truss_symbol, level, st)
-                        break
-                    except Exception:
-                        fi = None
+                fi = place_member(DB.XYZ(x, y0 + ya, z0 + za), DB.XYZ(x, y0 + yb, z0 + zb),
+                                  truss_symbol, level, role == 'treillis', role == 'treillis')
                 if fi is None:
                     fails += 1
-                    continue
-                if role == 'treillis':
-                    for end_i in (0, 1):
-                        try:
-                            StructuralFramingUtils.DisallowJoinAtEnd(fi, end_i)
-                        except Exception:
-                            pass
-                tag_element(fi)
-                nb += 1
+                else:
+                    nb += 1
         kind = TRUSS_KINDS[int(v.get('treillis', 0))]
         log.append(u"Fermes {0} : {1} barres ({2} fermes) en {3}".format(
             kind, nb, len(xs), symbol_label(truss_symbol)))
         if fails:
             log.append(u"ATTENTION : {0} barres de ferme non créées".format(fails))
+
+    # ---- Pannes ----------------------------------------------------------
+    if purlin_symbol is not None:
+        if not purlin_symbol.IsActive:
+            purlin_symbol.Activate()
+            doc.Regenerate()
+        nb, fails = 0, 0
+        pos = purlin_positions(W, He, Hr, m2ft(v.get('entraxe_pannes', 1.5)))
+        for (yy, zz) in pos:
+            # ligne de calage = dessus de panne = sous-face de couverture
+            fi = place_member(DB.XYZ(x0 - ov, y0 + yy, z0 + zz + hp),
+                              DB.XYZ(x0 + L + ov, y0 + yy, z0 + zz + hp),
+                              purlin_symbol, level, False)
+            if fi is None:
+                fails += 1
+            else:
+                nb += 1
+        log.append(u"Pannes : {0} files en {1} (hauteur {2:.0f} mm, toiture relevée d'autant)".format(
+            nb, symbol_label(purlin_symbol), ft2m(hp) * 1000.0))
+        if fails:
+            log.append(u"ATTENTION : {0} pannes non créées".format(fails))
+
+    # ---- Contreventements -----------------------------------------------
+    if brace_symbol is not None and (v.get('cv_toiture') or v.get('cv_longpans')):
+        if not brace_symbol.IsActive:
+            brace_symbol.Activate()
+            doc.Regenerate()
+        bays = braced_bays(n, int(v.get('cv_travees', 0)))
+        nb, fails = 0, 0
+        yc = W / 2.0
+        for b in bays:
+            xa, xb = xs[b], xs[b + 1]
+            crosses = []
+            if v.get('cv_toiture'):
+                # poutre au vent : croix de Saint-André dans chaque versant
+                for ye in (0.0, W):
+                    crosses.append(((xa, ye, He), (xb, yc, Hr)))
+                    crosses.append(((xb, ye, He), (xa, yc, Hr)))
+            if v.get('cv_longpans'):
+                # palées de stabilité dans les deux longs pans
+                for ye in (0.0, W):
+                    crosses.append(((xa, ye, 0.0), (xb, ye, He)))
+                    crosses.append(((xb, ye, 0.0), (xa, ye, He)))
+            for (ax, ay, az), (bx, by, bz) in crosses:
+                fi = place_member(DB.XYZ(ax, y0 + ay, z0 + az), DB.XYZ(bx, y0 + by, z0 + bz),
+                                  brace_symbol, level, True, True)
+                if fi is None:
+                    fails += 1
+                else:
+                    nb += 1
+        where = []
+        if v.get('cv_toiture'):
+            where.append(u"toiture")
+        if v.get('cv_longpans'):
+            where.append(u"long-pans")
+        log.append(u"Contreventements ({0}) : {1} barres dans {2} travée(s) en {3}".format(
+            u" + ".join(where), nb, len(bays), symbol_label(brace_symbol)))
+        if fails:
+            log.append(u"ATTENTION : {0} barres de contreventement non créées".format(fails))
 
     return log
 
@@ -655,7 +774,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     form.MaximizeBox = False
     form.MinimizeBox = False
     form.StartPosition = WF.FormStartPosition.CenterScreen
-    form.ClientSize = SD.Size(900, 700)
+    form.ClientSize = SD.Size(900, 770)
     form.TopMost = True
     form.Font = SD.Font("Segoe UI", 9.0)
 
@@ -760,9 +879,9 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
 
     # --- Groupe structure : poteaux + fermes ---------------------------
     g_str = WF.GroupBox()
-    g_str.Text = u"Structure (poteaux et fermes)"
+    g_str.Text = u"Structure (poteaux, fermes, pannes, contreventements)"
     g_str.Location = SD.Point(290, 157)
-    g_str.Size = SD.Size(598, 112)
+    g_str.Size = SD.Size(598, 222)
     form.Controls.Add(g_str)
 
     def struct_combo(label, symbols, files, saved_label, y, prefs):
@@ -826,29 +945,56 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     g_str.Controls.Add(cb_kind)
     add_box(g_str, 'panneaux', u"Panneaux par ferme", saved.get('panneaux', 8), 240, 80)
 
+    cb_pur, pur_entries, bt_pur, browse_pur = struct_combo(
+        u"Pannes", frm_symbols, lib_frms, saved.get('type_panne'), 110, PURLIN_PREF)
+    add_box(g_str, 'entraxe_pannes', u"Entraxe des pannes (m)", saved.get('entraxe_pannes', 1.5), 240, 138)
+
+    cb_brc, brc_entries, bt_brc, browse_brc = struct_combo(
+        u"Contrevent.", frm_symbols, lib_frms, saved.get('type_cv'), 166, BRACE_PREF)
+    cb_bays = WF.ComboBox()
+    cb_bays.DropDownStyle = WF.ComboBoxStyle.DropDownList
+    cb_bays.Location = SD.Point(110, 194)
+    cb_bays.Size = SD.Size(170, 23)
+    for k in BRACE_BAYS:
+        cb_bays.Items.Add(k)
+    cb_bays.SelectedIndex = min(2, max(0, int(saved.get('cv_travees', 0))))
+    g_str.Controls.Add(cb_bays)
+    ck_roof = WF.CheckBox()
+    ck_roof.Text = u"Poutre au vent (toiture)"
+    ck_roof.Location = SD.Point(292, 195)
+    ck_roof.Size = SD.Size(165, 22)
+    ck_roof.Checked = bool(saved.get('cv_toiture', True))
+    g_str.Controls.Add(ck_roof)
+    ck_wall = WF.CheckBox()
+    ck_wall.Text = u"Palées (long-pans)"
+    ck_wall.Location = SD.Point(462, 195)
+    ck_wall.Size = SD.Size(130, 22)
+    ck_wall.Checked = bool(saved.get('cv_longpans', True))
+    g_str.Controls.Add(ck_wall)
+
     # --- Aperçu ---------------------------------------------------------
     g_prev = WF.GroupBox()
     g_prev.Text = u"Aperçu interactif : faites glisser les poignées  (coupe pignon  |  plan)"
-    g_prev.Location = SD.Point(290, 274)
-    g_prev.Size = SD.Size(598, 300)
+    g_prev.Location = SD.Point(290, 384)
+    g_prev.Size = SD.Size(598, 270)
     form.Controls.Add(g_prev)
     # PictureBox : double tampon natif, pas de scintillement pendant le glisser
     panel = WF.PictureBox()
     panel.Location = SD.Point(8, 20)
-    panel.Size = SD.Size(582, 272)
+    panel.Size = SD.Size(582, 242)
     panel.BackColor = SD.Color.White
     panel.BorderStyle = WF.BorderStyle.FixedSingle
     g_prev.Controls.Add(panel)
 
     # --- Infos + état -------------------------------------------------
     lb_info = WF.Label()
-    lb_info.Location = SD.Point(12, 580)
+    lb_info.Location = SD.Point(12, 660)
     lb_info.Size = SD.Size(876, 36)
     lb_info.ForeColor = SD.Color.FromArgb(40, 40, 40)
     form.Controls.Add(lb_info)
 
     lb_state = WF.Label()
-    lb_state.Location = SD.Point(12, 618)
+    lb_state.Location = SD.Point(12, 696)
     lb_state.Size = SD.Size(876, 22)
     form.Controls.Add(lb_state)
     if existing_count:
@@ -861,21 +1007,21 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     # --- Boutons --------------------------------------------------------
     bt_ok = WF.Button()
     bt_ok.Text = u"Générer / Mettre à jour"
-    bt_ok.Location = SD.Point(588, 652)
+    bt_ok.Location = SD.Point(588, 724)
     bt_ok.Size = SD.Size(180, 32)
     form.Controls.Add(bt_ok)
     form.AcceptButton = bt_ok
 
     bt_cancel = WF.Button()
     bt_cancel.Text = u"Annuler"
-    bt_cancel.Location = SD.Point(778, 652)
+    bt_cancel.Location = SD.Point(778, 724)
     bt_cancel.Size = SD.Size(110, 32)
     form.Controls.Add(bt_cancel)
     form.CancelButton = bt_cancel
 
     bt_del = WF.Button()
     bt_del.Text = u"Supprimer le hangar"
-    bt_del.Location = SD.Point(12, 652)
+    bt_del.Location = SD.Point(12, 724)
     bt_del.Size = SD.Size(160, 32)
     bt_del.Enabled = existing_count > 0
     form.Controls.Add(bt_del)
@@ -914,6 +1060,11 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['avec_poteaux'] = cb_col.SelectedIndex > 0
         v['avec_fermes'] = cb_trs.SelectedIndex > 0
         v['treillis'] = int(cb_kind.SelectedIndex)
+        v['avec_pannes'] = cb_pur.SelectedIndex > 0
+        v['avec_cv'] = cb_brc.SelectedIndex > 0
+        v['cv_travees'] = int(cb_bays.SelectedIndex)
+        v['cv_toiture'] = bool(ck_roof.Checked)
+        v['cv_longpans'] = bool(ck_wall.Checked)
         return v
 
     def refresh(sender=None, args=None):
@@ -1056,6 +1207,11 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
             for (ya, za), (yb, zb), role in truss_members(W, He, Hr, max(2, int(v.get('panneaux', 8))),
                                                          v.get('treillis', 0)):
                 g.DrawLine(pen_trs, S(lay, v, ya, za), S(lay, v, yb, zb))
+        if v.get('avec_pannes') and v.get('entraxe_pannes', 0) >= 0.3:
+            br_pur = SD.SolidBrush(SD.Color.FromArgb(0, 140, 70))
+            for (yy, zz) in purlin_positions(W, He, Hr, v['entraxe_pannes']):
+                c = S(lay, v, yy, zz)
+                g.FillRectangle(br_pur, SD.RectangleF(float(c.X - 2.5), float(c.Y - 5), 5.0, 5.0))
         if v.get('avec_poteaux'):
             pen_col = SD.Pen(SD.Color.FromArgb(90, 90, 90), 3.0)
             g.DrawLine(pen_col, S(lay, v, 0, 0), S(lay, v, 0, He))
@@ -1076,6 +1232,18 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
             x = L * i / float(n)
             g.DrawLine(pen_frame, Q(lay, v, x, 0), Q(lay, v, x, W))
         polyline(g, pen_wall, [Q(lay, v, 0, 0), Q(lay, v, L, 0), Q(lay, v, L, W), Q(lay, v, 0, W)], closed=True)
+        if v.get('avec_cv'):
+            pen_cv = SD.Pen(SD.Color.FromArgb(160, 0, 160), 1.0)
+            pen_cvw = SD.Pen(SD.Color.FromArgb(160, 0, 160), 3.0)
+            for b in braced_bays(n, v.get('cv_travees', 0)):
+                xa, xb = L * b / float(n), L * (b + 1) / float(n)
+                if v.get('cv_toiture'):
+                    for ye in (0.0, W):
+                        g.DrawLine(pen_cv, Q(lay, v, xa, ye), Q(lay, v, xb, W / 2.0))
+                        g.DrawLine(pen_cv, Q(lay, v, xb, ye), Q(lay, v, xa, W / 2.0))
+                if v.get('cv_longpans'):
+                    for ye in (0.0, W):
+                        g.DrawLine(pen_cvw, Q(lay, v, xa, ye), Q(lay, v, xb, ye))
         if v.get('avec_poteaux'):
             br_col = SD.SolidBrush(SD.Color.FromArgb(70, 70, 70))
             for i in range(n + 1):
@@ -1189,6 +1357,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
                     cb_rt.SelectedIndex)
         state['col_entry'] = col_entries[cb_col.SelectedIndex]
         state['trs_entry'] = trs_entries[cb_trs.SelectedIndex]
+        state['pur_entry'] = pur_entries[cb_pur.SelectedIndex]
+        state['brc_entry'] = brc_entries[cb_brc.SelectedIndex]
+        v['type_panne'] = str(cb_pur.SelectedItem)
+        v['type_cv'] = str(cb_brc.SelectedItem)
         state['values'] = v
         state['action'] = 'build'
         form.DialogResult = WF.DialogResult.OK
@@ -1213,6 +1385,13 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     cb_col.SelectedIndexChanged += h_refresh
     cb_trs.SelectedIndexChanged += h_refresh
     cb_kind.SelectedIndexChanged += h_refresh
+    cb_pur.SelectedIndexChanged += h_refresh
+    cb_brc.SelectedIndexChanged += h_refresh
+    cb_bays.SelectedIndexChanged += h_refresh
+    ck_roof.CheckedChanged += h_refresh
+    ck_wall.CheckedChanged += h_refresh
+    bt_pur.Click += safe(browse_pur)
+    bt_brc.Click += safe(browse_brc)
     bt_col.Click += safe(browse_col)
     bt_trs.Click += safe(browse_trs)
     panel.Paint += safe(on_paint)
@@ -1275,6 +1454,15 @@ def main():
     load_log = []
     col_symbol = resolve_entry(st['col_entry'], COL_PREF)
     truss_symbol = resolve_entry(st['trs_entry'], TRUSS_PREF)
+    purlin_symbol = resolve_entry(st['pur_entry'], PURLIN_PREF)
+    brace_symbol = resolve_entry(st['brc_entry'], BRACE_PREF)
+    for entry, sym, key, what in ((st['pur_entry'], purlin_symbol, 'type_panne', u"panne"),
+                                  (st['brc_entry'], brace_symbol, 'type_cv', u"contreventement")):
+        if entry[0] != 'none':
+            if sym is None:
+                load_log.append(u"ATTENTION : famille de {0} non chargée ({1})".format(what, entry[2]))
+            else:
+                v[key] = symbol_label(sym)
     if st['col_entry'][0] != 'none':
         if col_symbol is None:
             load_log.append(u"ATTENTION : famille de poteau non chargée ({0})".format(st['col_entry'][2]))
@@ -1291,7 +1479,8 @@ def main():
     sub.Start()
     try:
         n_del = delete_existing()
-        log = load_log + build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol)
+        log = load_log + build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol,
+                                       purlin_symbol, brace_symbol)
         sub.Commit()
     except Exception:
         sub.RollBack()
