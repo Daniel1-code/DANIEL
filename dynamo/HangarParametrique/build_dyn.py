@@ -140,7 +140,7 @@ def make_graph(variant):
         "Id": node_id,
         "NodeType": "PythonScriptNode",
         "Inputs": py_inputs,
-        "Outputs": [port(out_id, "OUT", "Compte rendu de génération")],
+        "Outputs": [port(out_id, "OUT", "Compte rendu de génération et géométrie pour l'aperçu 3D")],
         "Replication": "Disabled",
         "Description": "Génération du hangar paramétrique",
     })

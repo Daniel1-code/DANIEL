@@ -112,6 +112,10 @@ TRUSS_KINDS = [u"Pratt", u"Howe", u"Warren", u"Portique (traverses)"]
 ONDE_STYLES = [(u"Lisse", 0.0), (u"Ondulée (ondes 76 mm)", 0.076), (u"Nervurée (pas 250 mm)", 0.250),
                (u"Trapézoïdale (pas 333 mm)", 0.333), (u"Petites ondes (18 mm)", 0.018)]
 ONDE_SENS = [u"Ondes dans la pente", u"Ondes parallèles à l'égout"]
+APERCU_MODES = [u"Aucun", u"Axes de la structure", u"Volumes de la structure", u"Volumes de tout le hangar"]
+PLAT_PREF = ["PLATINE", "BASE PLATE", "BASEPLATE", "PLAQUE", "PIED DE POTEAU", "COLUMN BASE"]
+NO_PLAT = u"(aucune famille de platine : choisir une semelle rectangulaire)"
+NO_JAR = u"(même profil que les traverses / membrures)"
 PRCV_MODES = [u"Aucun", u"Travées d'extrémité", u"Extrémités + centre", u"Toutes les travées"]
 CREATE_BARD = u"(créer : bardage bac acier)"
 CREATE_ROOF = u"(créer : couverture bac acier)"
@@ -145,6 +149,15 @@ PLAYER_INPUTS = [
     ('rfa_ferme',        u"Fermes : charger une famille (.rfa)",    "", None, None, 'file'),
     ('treillis',         u"Treillis : 0 Pratt, 1 Howe, 2 Warren, 3 portique (traverses, pannes posées dessus)", 0, 0, 3, 1),
     ('fermes_auto',      u"Fermes : types et panneaux automatiques selon la portée", False, None, None, None),
+    ('avec_jarrets',     u"Jarrets (portique) / jambes de force (ferme)", True, None, None, None),
+    ('jar_l',            u"Jarrets : longueur (m, 0 = auto portée/10)", 0.0, 0.0, 6.0, 0.05),
+    ('jar_h',            u"Jarrets : hauteur au poteau (m, 0 = auto hauteur de traverse)", 0.0, 0.0, 2.0, 0.01),
+    ('sel_jarret',       u"Jarrets : type chargé (vide = profil des traverses)", None, None, None, 'sel:StructuralFramingTypes'),
+    ('avec_platines',    u"Platines de pied de poteau",             True, None, None, None),
+    ('plat_ep',          u"Platines : épaisseur (mm)",              25, 10, 80, 1),
+    ('plat_deb',         u"Platines : débord autour du poteau (mm)", 75, 20, 250, 5),
+    ('txt_platine',      u"Platines : nom de la connexion ou du type (vide = automatique)", "", None, None, 'text'),
+    ('apercu',           u"Aperçu 3D Dynamo : 0 aucun, 1 axes, 2 volumes structure, 3 tout", 2, 0, 3, 1),
     ('panneaux',         u"Panneaux par ferme",                     8, 2, 24, 2),
     ('avec_pannes',      u"Pannes",                                 True, None, None, None),
     ('sel_panne',        u"Pannes : type chargé",                   None, None, None, 'sel:StructuralFramingTypes'),
@@ -250,7 +263,7 @@ PLAYER_INPUTS = [
     ('fond_p',           u"Profondeur d'arase sous le niveau (m)",  0.3, 0.0, 1.5, 0.05),
     ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
 ]
-PLAYER_INT_KEYS = ('onde_bardage', 'onde_couverture', 'onde_sens', 'pr_cv', 'treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes', 'bard_mode', 'roof_mode',
+PLAYER_INT_KEYS = ('apercu', 'plat_ep', 'plat_deb', 'onde_bardage', 'onde_couverture', 'onde_sens', 'pr_cv', 'treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes', 'bard_mode', 'roof_mode',
                    'porte_style', 'evac_mode', 'lant_rangs', 'lant_pas', 'acro_tour',
                    'auv_cote', 'band_mode', 'pass_cote', 'esc_pos', 'pr_type', 'pr_pos', 'pr_rail')
 
@@ -740,6 +753,78 @@ def corrugated_type(t, cls, spacing, angle, rgb=None):
     except Exception:
         return t
     return t2
+
+
+def collect_connection_types():
+    """Types de connexions acier (platines) disponibles dans le projet."""
+    try:
+        from Autodesk.Revit.DB.Structure import StructuralConnectionHandlerType
+        res = list(DB.FilteredElementCollector(doc).OfClass(StructuralConnectionHandlerType).ToElements())
+    except Exception:
+        res = []
+    res.sort(key=lambda t: (0 if any(k in elem_name(t).upper() for k in PLAT_PREF) else 1, elem_name(t)))
+    return res
+
+
+def preview_geometry(mode, limit=4000):
+    """Géométrie Dynamo des éléments du hangar, pour l'aperçu 3D de Dynamo.
+    mode 1 : axes de la structure ; 2 : volumes de la structure ; 3 : tout."""
+    if not mode:
+        return []
+    try:
+        clr.AddReference('RevitNodes')
+        from Revit.GeometryConversion import RevitToProtoCurve, RevitToProtoSolid
+
+        def conv_c(c):
+            return RevitToProtoCurve.ToProtoType(c, True, None)
+
+        def conv_s(so):
+            return RevitToProtoSolid.ToProtoType(so, True)
+    except Exception:
+        return []
+    struct = set(int(b) for b in (DB.BuiltInCategory.OST_StructuralFraming, DB.BuiltInCategory.OST_StructuralColumns,
+                                  DB.BuiltInCategory.OST_StructuralFoundation,
+                                  DB.BuiltInCategory.OST_StructConnections))
+    out = []
+    opt = DB.Options()
+    opt.DetailLevel = DB.ViewDetailLevel.Fine
+
+    def solids(geo, acc):
+        for g in geo:
+            if isinstance(g, DB.Solid):
+                if g.Volume > 1e-9:
+                    acc.append(g)
+            elif isinstance(g, DB.GeometryInstance):
+                solids(g.GetInstanceGeometry(), acc)
+        return acc
+    for eid in find_existing_ids():
+        if len(out) >= limit:
+            break
+        el = doc.GetElement(eid)
+        if el is None or el.Category is None:
+            continue
+        is_struct = el.Category.Id.IntegerValue in struct
+        if mode < 3 and not is_struct:
+            continue
+        try:
+            if mode == 1:
+                loc = el.Location
+                if isinstance(loc, DB.LocationCurve):
+                    out.append(conv_c(loc.Curve))
+                elif isinstance(loc, DB.LocationPoint):
+                    bb = el.get_BoundingBox(None)
+                    if bb is not None and bb.Max.Z - bb.Min.Z > 1e-3:
+                        pp = loc.Point
+                        out.append(conv_c(DB.Line.CreateBound(DB.XYZ(pp.X, pp.Y, bb.Min.Z),
+                                                              DB.XYZ(pp.X, pp.Y, bb.Max.Z))))
+            else:
+                geo = el.get_Geometry(opt)
+                if geo is not None:
+                    for so in solids(geo, []):
+                        out.append(conv_s(so))
+        except Exception:
+            continue
+    return out
 
 
 def auto_member_type(sym, target):
@@ -1606,8 +1691,10 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                  post_symbol=None, girt_symbol=None, foot_symbol=None, pier_symbol=None,
                  gutter_type=None, pipe_type=None, door_symbol=None, skylight_symbol=None,
                  sweep_type=None, coping_profile=None, fascia_type=None,
-                 pass_floor=None, rail_type=None, stair_type=None, crane=None, web_symbol=None):
+                 pass_floor=None, rail_type=None, stair_type=None, crane=None, web_symbol=None,
+                 haunch_symbol=None, plate=None):
     log = []
+    col_bases = []          # (poteau, type) pour les platines
     build_hangar.stairs_jobs = []
     x0, y0 = m2ft(v['origine_x']), m2ft(v['origine_y'])
     L, W = m2ft(v['longueur']), m2ft(v['largeur'])
@@ -1852,6 +1939,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         for x in xs:
             for y in (y0, y0 + W):
                 fi = doc.Create.NewFamilyInstance(DB.XYZ(x, y, z0), col_symbol, level, StructuralType.Column)
+                col_bases.append((fi, col_symbol))
                 try:
                     fi.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_PARAM).Set(level.Id)
                     fi.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM).Set(He)
@@ -1892,6 +1980,41 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                 u", treillis " + symbol_label(wsym) if wsym.Id != truss_symbol.Id else u""))
         if fails:
             log.append(u"ATTENTION : {0} barres de ferme non créées".format(fails))
+
+        # ---- Jarrets (portique) / jambes de force (ferme) ------------------
+        # Barre inclinée sous la traverse (ou l'entrait), du nu intérieur du
+        # poteau jusqu'à la sous-face de la traverse à la longueur du jarret.
+        if v.get('avec_jarrets'):
+            portal = int(v.get('treillis', 0)) == 3
+            jsym = haunch_symbol or truss_symbol
+            if not jsym.IsActive:
+                jsym.Activate()
+                doc.Regenerate()
+            hr = section_height(truss_symbol, m2ft(0.30))
+            hs = section_height(jsym, m2ft(0.30))
+            jl = m2ft(v.get('jar_l', 0.0)) or W / 10.0
+            jl = min(jl, W / 2.0 - chc - m2ft(0.2))
+            jd = m2ft(v.get('jar_h', 0.0)) or hr
+            sl_ = ((Hr - He) / (W / 2.0)) if portal else 0.0
+            ca_ = math.cos(math.atan(sl_))
+
+            def under(yy):      # sous-face de la traverse / de l'entrait
+                return He + sl_ * yy - hr / (2.0 * ca_)
+            nb_j = 0
+            for x in xs:
+                for side in (0, 1):
+                    ya, yb = chc, chc + jl
+                    za = under(ya) - jd              # pied du jarret contre le poteau
+                    zb = under(yb) - hs / 2.0        # tête contre la sous-face de traverse
+                    if side == 1:
+                        ya, yb = W - ya, W - yb
+                    fi = place_member(DB.XYZ(x, y0 + ya, z0 + za), DB.XYZ(x, y0 + yb, z0 + zb),
+                                      jsym, level, False, True)
+                    if fi is not None:
+                        center_justify(fi)
+                        nb_j += 1
+            log.append(u"{0} : {1} x {2} (longueur {3:.2f} m, hauteur au poteau {4:.2f} m)".format(
+                u"Jarrets" if portal else u"Jambes de force", nb_j, symbol_label(jsym), ft2m(jl), ft2m(jd)))
 
     # ---- Pannes ----------------------------------------------------------
     if purlin_symbol is not None:
@@ -2002,6 +2125,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                     continue
                 fi = doc.Create.NewFamilyInstance(DB.XYZ(xg, y0 + yy, z0), post_symbol, level,
                                                   StructuralType.Column)
+                col_bases.append((fi, post_symbol))
                 try:
                     fi.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_PARAM).Set(level.Id)
                     fi.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM).Set(ht)
@@ -2011,6 +2135,85 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                 nb += 1
         log.append(u"Potelets de pignon : {0} x {1} (entraxe maxi {2:g} m)".format(
             nb, symbol_label(post_symbol), v.get('entraxe_potelets', 5.0)))
+
+    # ---- Platines de pied de poteau ---------------------------------------
+    # 1) connexion acier Revit (StructuralConnectionHandler) si un type existe ;
+    # 2) sinon famille de semelle rectangulaire dupliquée à la taille du
+    #    poteau + débord, épaisseur de platine, matériau acier, dessus au niveau.
+    plate = plate or {}
+    if v.get('avec_platines') and col_bases:
+        deb = m2ft(v.get('plat_deb', 75) / 1000.0)
+        ep = m2ft(v.get('plat_ep', 25) / 1000.0)
+        nb_p, fails_p = 0, 0
+        if plate.get('conn') is not None:
+            from Autodesk.Revit.DB.Structure import StructuralConnectionHandler
+            for fi, _sy in col_bases:
+                try:
+                    ids_ = List[DB.ElementId]()
+                    ids_.Add(fi.Id)
+                    ch_ = StructuralConnectionHandler.Create(doc, ids_, plate['conn'].Id)
+                    tag_element(ch_)
+                    nb_p += 1
+                except Exception as ex:
+                    fails_p += 1
+                    if fails_p == 1:
+                        log.append(u"Platine (connexion) non créée : {0}".format(ex))
+            log.append(u"Platines : {0} connexions « {1} »".format(nb_p, elem_name(plate['conn'])))
+        elif plate.get('sym') is not None:
+            psym = plate['sym']
+            steel = get_material(u"Hangar - acier platines", [110, 112, 118])
+            cache = {}
+            for fi, sy in col_bases:
+                try:
+                    key = sy.Id.IntegerValue
+                    if key not in cache:
+                        bw = section_width(sy, m2ft(0.20)) + 2.0 * deb
+                        bl = section_height(sy, m2ft(0.30)) + 2.0 * deb
+                        nm = u"Hangar platine {0:.0f}x{1:.0f}x{2:.0f}".format(
+                            ft2m(bw) * 1000, ft2m(bl) * 1000, ft2m(ep) * 1000)
+                        pt_, ok_ = sized_type(psym, nm, [(FOOT_W, bw), (FOOT_L, bl), (FOOT_T, ep)])
+                        for bip in (DB.BuiltInParameter.STRUCTURAL_MATERIAL_PARAM,
+                                    DB.BuiltInParameter.MATERIAL_ID_PARAM):
+                            try:
+                                pm = pt_.get_Parameter(bip)
+                                if pm is not None and not pm.IsReadOnly:
+                                    pm.Set(steel.Id)
+                                    break
+                            except Exception:
+                                pass
+                        if not pt_.IsActive:
+                            pt_.Activate()
+                            doc.Regenerate()
+                        cache[key] = (pt_, ok_)
+                    pt_, ok_ = cache[key]
+                    lp_ = fi.Location.Point
+                    is_found = pt_.Category is not None and pt_.Category.Id.IntegerValue == int(
+                        DB.BuiltInCategory.OST_StructuralFoundation)
+                    pl_ = doc.Create.NewFamilyInstance(DB.XYZ(lp_.X, lp_.Y, z0), pt_, level,
+                                                       StructuralType.Footing if is_found else StructuralType.NonStructural)
+                    set_double(pl_, [u"Décalage", u"Offset", u"Hauteur de décalage"], 0.0,
+                               (DB.BuiltInParameter.FLOOR_HEIGHTABOVELEVEL_PARAM,
+                                DB.BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM))
+                    rot = 0.0
+                    try:
+                        rot = fi.Location.Rotation
+                    except Exception:
+                        pass
+                    if abs(rot) > 1e-6:
+                        DB.ElementTransformUtils.RotateElement(
+                            doc, pl_.Id, DB.Line.CreateBound(DB.XYZ(lp_.X, lp_.Y, z0), DB.XYZ(lp_.X, lp_.Y, z0 + 1.0)), rot)
+                    tag_element(pl_)
+                    nb_p += 1
+                except Exception as ex:
+                    fails_p += 1
+                    if fails_p == 1:
+                        log.append(u"Platine non créée : {0}".format(ex))
+            log.append(u"Platines : {0} (famille {1}, épaisseur {2:g} mm, débord {3:g} mm, acier)".format(
+                nb_p, psym.FamilyName, v.get('plat_ep', 25), v.get('plat_deb', 75)))
+            if any(not c[1] for c in cache.values()):
+                log.append(u"ATTENTION : dimensions de platine non modifiables dans la famille, vérifier")
+        else:
+            log.append(u"Platines non créées : aucune connexion acier ni famille de semelle rectangulaire")
 
     # ---- Fondations : semelles isolées + fûts ----------------------------
     # Une semelle carrée centrée sous chaque poteau de portique et chaque
@@ -3308,6 +3511,49 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         cb_bmode.Enabled = bool(ck_band.Checked)
         cb_band.Enabled = bool(ck_band.Checked)
 
+    # Jarrets et platines
+    section(u"Jarrets et platines de pied de poteau")
+    ck_jar = WF.CheckBox()
+    ck_jar.Text = u"Jarrets (portique) / jambes de force (ferme)"
+    ck_jar.Location = SD.Point(X0, cur['y'] + 2)
+    ck_jar.Size = SD.Size(CW, 24)
+    ck_jar.Font = SD.Font("Segoe UI", 10.0)
+    ck_jar.ForeColor = TXT
+    ck_jar.Checked = bool(saved.get('avec_jarrets', True))
+    cfg.Controls.Add(ck_jar)
+    cur['y'] += 32
+    add_slider('jar_l', u"Longueur du jarret (0 = portée / 10)", u"m", 0.0, 0.0, 6.0, 0.05)
+    add_slider('jar_h', u"Hauteur au poteau (0 = hauteur de traverse)", u"m", 0.0, 0.0, 2.0, 0.01)
+    jar_entries = [('none', None, NO_JAR)] + family_entries(frm_symbols, lib_frms, NO_JAR)
+    jar_entries = [e for i, e in enumerate(jar_entries) if e[0] != 'none' or i == 0]
+    cb_jar = left_family_combo(u"Profil des jarrets", jar_entries, saved.get('type_jarret'), [])
+    ck_plat = WF.CheckBox()
+    ck_plat.Text = u"Platines de pied de poteau"
+    ck_plat.Location = SD.Point(X0, cur['y'] + 2)
+    ck_plat.Size = SD.Size(CW, 24)
+    ck_plat.Font = SD.Font("Segoe UI", 10.0)
+    ck_plat.ForeColor = TXT
+    ck_plat.Checked = bool(saved.get('avec_platines', True))
+    cfg.Controls.Add(ck_plat)
+    cur['y'] += 32
+    add_slider('plat_ep', u"Épaisseur de platine", u"mm", 25, 10, 80, 1)
+    add_slider('plat_deb', u"Débord autour du poteau", u"mm", 75, 20, 250, 5)
+    plat_entries = [('conn', t, u"Connexion acier : " + elem_name(t)) for t in extra.get('conn_types', [])]
+    plat_entries += family_entries(extra.get('foot_symbols', []), extra.get('lib_foots', []), NO_PLAT)
+    cb_plat = left_family_combo(u"Platine (connexion acier ou famille de semelle)", plat_entries,
+                                saved.get('type_platine'), PLAT_PREF + ["RECTANG"])
+    lbl(u"Aperçu 3D dans Dynamo", X0, cur['y'], CW, 20, 9.5, MUTED)
+    cur['y'] += 22
+    cb_apercu = left_combo(APERCU_MODES, int(saved.get('apercu', 2)))
+
+    def on_jar(sender=None, args=None):
+        for k in ('jar_l', 'jar_h'):
+            boxes[k].Enabled = bool(ck_jar.Checked)
+        cb_jar.Enabled = bool(ck_jar.Checked)
+        for k in ('plat_ep', 'plat_deb'):
+            boxes[k].Enabled = bool(ck_plat.Checked)
+        cb_plat.Enabled = bool(ck_plat.Checked)
+
     # Ponts roulants
     section(u"Ponts roulants et poutres de roulement")
     ck_pr = WF.CheckBox()
@@ -3658,6 +3904,9 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['onde_couverture'] = int(cb_oc.SelectedIndex)
         v['onde_sens'] = int(cb_os.SelectedIndex)
         v['fermes_auto'] = bool(ck_auto.Checked)
+        v['avec_jarrets'] = bool(ck_jar.Checked)
+        v['avec_platines'] = bool(ck_plat.Checked)
+        v['apercu'] = int(cb_apercu.SelectedIndex)
         v['pr_cv'] = int(cb_prcv.SelectedIndex)
         v['pr_frein'] = bool(ck_frein.Checked)
         v['avec_poteaux'] = cb_col.SelectedIndex > 0
@@ -4108,6 +4357,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         state['fascia_type'] = band_entries[cb_band.SelectedIndex][1]
         state['pass_floor'] = pfl_entries[cb_pfl.SelectedIndex][1]
         state['rw_entry'] = rw_entries[cb_rw.SelectedIndex]
+        state['jar_entry'] = jar_entries[cb_jar.SelectedIndex]
+        state['plat_entry'] = plat_entries[cb_plat.SelectedIndex]
+        v['type_jarret'] = str(cb_jar.SelectedItem)
+        v['type_platine'] = str(cb_plat.SelectedItem)
         state['brk_entry'] = brk_entries[cb_brk.SelectedIndex]
         state['pg_entry'] = pg_entries[cb_pg.SelectedIndex]
         state['ec_entry'] = ec_entries[cb_ec.SelectedIndex]
@@ -4185,6 +4438,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         c.SelectedIndexChanged += h_refresh
     ck_auto.CheckedChanged += h_refresh
     on_pr()
+    for c in (ck_jar, ck_plat):
+        c.CheckedChanged += h_refresh
+        c.CheckedChanged += safe(on_jar)
+    on_jar()
     cb_evac.SelectedIndexChanged += h_refresh
     cb_col.SelectedIndexChanged += h_refresh
     cb_trs.SelectedIndexChanged += h_refresh
@@ -4490,6 +4747,40 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
         st[ek] = player_struct_entry(bool(v.get('avec_pr')), frm_symbols, lib_frms,
                                      saved.get(sk), prefs_, pick.get(sel_k), None)
         v[sk] = st[ek][2]
+    sel_j = pick.get('sel_jarret')
+    if sel_j is not None:
+        st['jar_entry'] = ('sym', sel_j, symbol_label(sel_j))
+    else:
+        js_ = [x for x in frm_symbols if symbol_label(x) == saved.get('type_jarret')]
+        st['jar_entry'] = ('sym', js_[0], symbol_label(js_[0])) if js_ else ('none', None, NO_JAR)
+    v['type_jarret'] = st['jar_entry'][2]
+    # Platine : texte (connexion puis type de semelle), choix mémorisé, auto
+    conns = extra.get('conn_types', [])
+    foots = extra.get('foot_symbols', [])
+    txt_p = pick.get('txt_platine')
+    pe = None
+    if txt_p:
+        c_ = find_type_by_name(conns, txt_p)
+        if c_ is not None:
+            pe = ('conn', c_, u"Connexion acier : " + elem_name(c_))
+        else:
+            f_ = [f for f in foots if txt_p.upper() in symbol_label(f).upper()]
+            if f_:
+                pe = ('sym', f_[0], symbol_label(f_[0]))
+            else:
+                bad_types.append(u"« {0} » (platine)".format(txt_p))
+    if pe is None:
+        allp = [('conn', c_, u"Connexion acier : " + elem_name(c_)) for c_ in conns] + \
+               [('sym', f, symbol_label(f)) for f in foots]
+        sv = [e for e in allp if e[2] == saved.get('type_platine')]
+        if sv:
+            pe = sv[0]
+        elif allp:
+            pe = allp[max(0, pick_preferred([e[2] for e in allp], PLAT_PREF + ["RECTANG"]))]
+        else:
+            pe = ('none', None, NO_PLAT)
+    st['plat_entry'] = pe
+    v['type_platine'] = pe[2]
     if pick.get('rfa_pont'):
         st['cr_entry'] = ('file', pick.get('rfa_pont'), LIB_TAG + os.path.basename(pick.get('rfa_pont')))
     else:
@@ -4656,7 +4947,7 @@ def main():
              'sweep_types': collect_sweep_types(), 'profile_symbols': collect_profile_symbols(),
              'lib_profiles': lib_profs, 'fascia_types': collect_fascia_types(),
              'railing_types': collect_railing_types(), 'stairs_types': collect_stairs_types(),
-             'crane_symbols': collect_crane_symbols()}
+             'crane_symbols': collect_crane_symbols(), 'conn_types': collect_connection_types()}
 
     saved = load_settings()
     existing = len(find_existing_ids())
@@ -4735,6 +5026,18 @@ def main():
                             span, symbol_label(truss_symbol),
                             u", treillis " + symbol_label(web_symbol) if web_symbol is not None else u"",
                             u", {0} panneaux".format(v['panneaux']) if not portal else u""))
+    haunch_symbol = None
+    jent = st.get('jar_entry')
+    if v.get('avec_jarrets') and jent is not None and jent[0] in ('sym', 'file'):
+        haunch_symbol = resolve_entry(jent, [])
+    plate = {}
+    pent_ = st.get('plat_entry')
+    if v.get('avec_platines') and pent_ is not None:
+        if pent_[0] == 'conn':
+            plate['conn'] = pent_[1]
+        elif pent_[0] in ('sym', 'file'):
+            plate['sym'] = resolve_entry(pent_, ["RECTANG"])
+    main.apercu = int(v.get('apercu', 2))
     crane = {}
     if v.get('avec_pr'):
         for ck_, ek_, pf_, lab_ in (('rw', 'rw_entry', RW_PREF, u"poutre de roulement"),
@@ -4805,7 +5108,7 @@ def main():
                                        g_type, st.get('pipe_type'), door_symbol, skylight_symbol,
                                        st.get('sweep_type'), coping_profile, st.get('fascia_type'),
                                        st.get('pass_floor'), st.get('rail_type'), st.get('stair_type'),
-                                       crane, web_symbol)
+                                       crane, web_symbol, haunch_symbol, plate)
         sub.Commit()
     except Exception:
         sub.RollBack()
@@ -4834,6 +5137,13 @@ def main():
 
 
 try:
-    OUT = main()
+    main.apercu = 0
+    _rapport = main()
+    # Aperçu 3D Dynamo : géométrie de ce qui vient d'être créé dans Revit
+    try:
+        _geo = preview_geometry(getattr(main, 'apercu', 0))
+    except Exception:
+        _geo = []
+    OUT = [_rapport, _geo] if _geo else _rapport
 except Exception as e:
     OUT = u"ERREUR : " + str(e) + u"\n" + traceback.format_exc()

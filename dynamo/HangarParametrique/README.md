@@ -63,6 +63,33 @@ Les poteaux et les fermes apparaissent dans l'aperçu.
 - **Simplification** : les gouttières sont horizontales, sans pente d'écoulement.
 - **Condition** : il faut une couverture.
 
+### Jarrets et platines de pied de poteau
+
+**Jarrets** — en portique (traverses), une barre inclinée en profil Revit sous
+chaque traverse, de part et d'autre de chaque portique : pied contre le nu
+intérieur du poteau à *hauteur au poteau* sous la traverse (auto = hauteur de
+la traverse), tête contre la sous-face de la traverse à *longueur du jarret*
+(auto = portée / 10). En ferme treillis, la même barre sert de **jambe de
+force** sous l'entrait. Profil : celui des traverses, ou un type choisi.
+
+**Platines de pied de poteau** — sous chaque poteau et potelet :
+1. si le projet contient des **connexions acier Revit** (types de connexion,
+   par ex. « Base plate » / « Platine »), une connexion est créée sur chaque
+   poteau ;
+2. sinon, une **famille Revit de semelle rectangulaire** est dupliquée en
+   « Hangar platine LxBxe » à la taille de la section du poteau + débord,
+   épaisseur de platine, matériau acier, dessus au niveau, orientée comme le
+   poteau.
+
+### Voir la structure dans Dynamo (aperçu 3D)
+
+Le nœud renvoie maintenant **le compte rendu et la géométrie** de ce qui vient
+d'être créé dans Revit : l'aperçu 3D de Dynamo (Ctrl + B pour basculer
+graphe / aperçu) montre la structure comme dans Revit. Réglage *Aperçu 3D
+Dynamo* : aucun, axes de la structure (rapide), volumes de la structure
+(par défaut), volumes de tout le hangar (plus lent). Ce n'est qu'un aperçu
+Dynamo : le modèle, lui, est dans Revit.
+
 ### Ondulations du bardage et de la couverture
 
 Section « Enveloppe » : *Profil du bardage* et *Profil de la couverture* —
@@ -360,11 +387,11 @@ Chaque élément porte le commentaire `HANGAR_PARAMETRIQUE`, ce qui permet au sc
 Les dernières valeurs saisies sont enregistrées dans `%APPDATA%\HangarParametrique\parametres.json`.
 Toute la génération se fait dans une seule sous-transaction : en cas d'erreur, rien n'est laissé à moitié construit.
 
-## L'aperçu 3D de Dynamo reste vide : c'est normal
+## L'aperçu 3D de Dynamo
 
-Le script crée directement des **éléments Revit** (murs, toits, poteaux…) : le
-résultat se voit **dans Revit** (vue 3D), pas dans l'aperçu 3D de Dynamo, qui
-ne montre que la géométrie Dynamo. Si Dynamo n'affiche qu'une grille, c'est
+Le script crée des **éléments Revit** ; il renvoie en plus leur géométrie pour
+l'aperçu 3D de Dynamo (voir « Voir la structure dans Dynamo »). Avec l'aperçu
+réglé sur « Aucun », seul Revit montre le hangar. Si Dynamo n'affiche qu'une grille, c'est
 que l'**aperçu en arrière-plan** est au premier plan : cliquer sur l'icône de
 droite en haut à droite (graphe) ou faire **Ctrl + B** pour revenir au graphe
 (le nœud Python et, dans la version Player, les nœuds d'entrée).
