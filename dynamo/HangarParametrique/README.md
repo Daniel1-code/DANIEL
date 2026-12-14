@@ -63,6 +63,28 @@ Les poteaux et les fermes apparaissent dans l'aperçu.
 - **Simplification** : les gouttières sont horizontales, sans pente d'écoulement.
 - **Condition** : il faut une couverture.
 
+### Chéneaux et lanterneaux (toiture)
+
+**Chéneaux** — dans « Gouttières et descentes », la liste *Évacuation en rive*
+propose « Gouttières pendantes » ou « Chéneaux ». En mode chéneaux, le script
+pose un **type de gouttière Revit** (Toit > Gouttière) choisi dans la liste
+*Chéneau* : les types dont le nom contient CHÉNEAU, CAISSON, BOX, RECTANG… sont
+proposés en premier. La forme du chéneau est celle du **profil** du type : pour
+un vrai chéneau, créez (ou chargez) un type de gouttière avec un profil
+rectangulaire / caisson. Rien n'est généré par le script. Les descentes se
+raccordent comme pour les gouttières.
+
+**Lanterneaux** — section « Lanterneaux (toiture) » : une **famille Revit de
+fenêtre de toit / lanterneau** (catégorie Fenêtres, hébergée par un toit) est
+posée dans la couverture. Familles proposées : celles chargées dont le nom
+évoque un lanterneau (lanterneau, skylight, dôme, exutoire, velux, toit…), les
+familles de la bibliothèque Revit (dossier Fenêtres) et « Parcourir… ».
+Une fenêtre ordinaire n'est jamais prise d'office. Réglages : largeur (le long
+de l'égout), longueur dans la pente, rangées par versant, une travée sur N.
+Le type est dupliqué en « Hangar lanterneau LxH » avec ces dimensions.
+Les lanterneaux sont centrés dans les travées, entre deux fermes ; vérifiez
+qu'ils ne coupent pas une panne (ajustez l'entraxe des pannes ou la longueur).
+
 ### Portes sectionnelles
 
 - **Famille** : une vraie famille de porte Revit, hébergée dans le mur du pignon, au centre.
@@ -170,6 +192,11 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
 Les **types de gouttière et de canalisation** se choisissent en tapant leur nom, ou une partie du nom (par exemple « moulure », « PVC »). Laissé vide, le champ reprend le choix de la fenêtre, sinon le premier type du projet. Un nom introuvable bloque le lancement, et le compte rendu liste alors les types disponibles.
 
 Une famille chargée depuis le Player apparaît ensuite dans la liste « type chargé » aux lancements suivants.
+
+Player — chéneaux et lanterneaux : curseur *Évacuation en rive* (0 = gouttières,
+1 = chéneaux) et champ *Chéneaux : nom du type* ; *Lanterneaux* (oui/non), liste
+*type chargé* (choisir un type de la catégorie Fenêtres), *charger une famille
+(.rfa)* et les curseurs de dimensions / rangées / travées.
 
 ## Ce qui est créé
 

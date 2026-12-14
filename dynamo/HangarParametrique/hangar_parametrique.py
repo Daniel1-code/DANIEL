@@ -78,6 +78,10 @@ DOOR_STYLES = [(u"Lisse", 0.0), (u"Ondulée (ondes 76 mm)", 0.076),
 DOOR_PREF = ["SECTION", "OVERHEAD", "GARAGE", "BASCUL", "ENROUL", "ROLLING", "INDUSTRI"]
 NO_DOOR = u"(aucune famille de porte : simple ouverture)"
 DEF_COL_PORTE = [225, 228, 230]
+EVAC_MODES = [u"Gouttières pendantes", u"Chéneaux"]
+CHEN_PREF = ["CHENEAU", "CHÉNEAU", "BOX", "CAISSON", "RECTANG", "CARR"]
+LANT_PREF = ["LANTERN", "SKYLIGHT", "TOIT", "DOME", "DÔME", "EXUTOIRE", "LUCARNE", "VELUX", "ROOF"]
+NO_LANT = u"(aucune famille de lanterneau trouvée)"
 STRUCT_FIELDS = [
     ('panneaux',   u"Panneaux par ferme",           8.0),
 ]
@@ -151,11 +155,20 @@ PLAYER_INPUTS = [
     ('avec_eaux',        u"Gouttières et descentes",                True, None, None, None),
     ('txt_col_eaux',     u"Gouttières et descentes : couleur (#969CA2, 150,156,162 ou nom)", "", None, None, 'text'),
     ('txt_gouttiere',    u"Gouttière : nom du type Revit (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
+    ('evac_mode',        u"Évacuation en rive : 0 gouttières pendantes, 1 chéneaux", 0, 0, 1, 1),
+    ('txt_cheneau',      u"Chéneaux : nom du type de gouttière caisson (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
     ('txt_descente',     u"Descentes : nom du type de canalisation (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
     ('descentes',        u"Descentes par long-pan",                 2, 1, 20, 1),
     ('desc_d',           u"Diamètre des descentes (mm)",            100.0, 40.0, 300.0, 5.0),
     ('origine_x',        u"Origine X (m)",                          0.0, -200.0, 200.0, 0.5),
     ('origine_y',        u"Origine Y (m)",                          0.0, -200.0, 200.0, 0.5),
+    ('avec_lant',        u"Lanterneaux",                            True, None, None, None),
+    ('sel_lant',         u"Lanterneaux : type chargé (fenêtre de toit)", None, None, None, 'sel:FamilyTypes'),
+    ('rfa_lant',         u"Lanterneaux : charger une famille (.rfa)", "", None, None, 'file'),
+    ('lant_l',           u"Lanterneaux : largeur (m, le long de l'égout)", 1.2, 0.5, 4.0, 0.05),
+    ('lant_h',           u"Lanterneaux : longueur dans la pente (m)", 2.4, 0.5, 6.0, 0.05),
+    ('lant_rangs',       u"Lanterneaux : rangées par versant",      1, 1, 3, 1),
+    ('lant_pas',         u"Lanterneaux : une travée sur… (1 = toutes)", 1, 1, 4, 1),
     ('avec_fondations',  u"Fondations",                             True, None, None, None),
     ('sel_semelle',      u"Semelles : type chargé (famille de fondation)", None, None, None, 'sel:FamilyTypes'),
     ('rfa_semelle',      u"Semelles : charger une famille (.rfa)",  "", None, None, 'file'),
@@ -166,7 +179,7 @@ PLAYER_INPUTS = [
     ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
 ]
 PLAYER_INT_KEYS = ('treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes', 'bard_mode', 'roof_mode',
-                   'porte_style')
+                   'porte_style', 'evac_mode', 'lant_rangs', 'lant_pas')
 
 FOOT_PREF = ["RECTANG", "SEMELLE", "FOOTING", "ISOL", "FONDATION"]
 PIER_KW = ("BETON", "BÉTON", "CONCRETE")
@@ -286,6 +299,24 @@ def collect_door_symbols():
         return (0 if any(k in n for k in DOOR_PREF) else 1, n)
     res.sort(key=rank)
     return res
+
+
+def collect_skylight_symbols():
+    """Types de fenêtres (lanterneaux / fenêtres de toit en tête)."""
+    res = list(DB.FilteredElementCollector(doc)
+               .OfCategory(DB.BuiltInCategory.OST_Windows)
+               .OfClass(DB.FamilySymbol).ToElements())
+
+    def rank(sy):
+        n = symbol_label(sy).upper()
+        return (0 if any(k in n for k in LANT_PREF) else 1, n)
+    res.sort(key=rank)
+    return res
+
+
+def is_skylight(label):
+    t = (u"%s" % label).upper()
+    return any(k in t for k in LANT_PREF)
 
 
 def collect_gutter_types():
@@ -537,6 +568,9 @@ def library_rfa():
     col_kw = ("poteaux porteurs", "structural columns", "poteaux")
     frm_kw = ("ossature", "structural framing", "charpente")
     fnd_kw = ("fondation", "structural foundation", "foundation")
+    win_kw = ("fenêtres", "fenetres", "windows")
+    win_name_kw = ("toit", "skylight", "lanterneau", "dome", "dôme", "exutoire", "lucarne", "velux", "roof")
+    wins = []
     door_kw = ("portes", "doors")
     door_name_kw = ("section", "overhead", "garage", "bascul", "enroul", "rolling", "industri")
     cols, frms, fnds, drs, seen, visited = [], [], [], [], set(), 0
@@ -555,7 +589,10 @@ def library_rfa():
                 if full in seen:
                     continue
                 seen.add(full)
-                if any(k in low for k in door_kw):
+                if any(k in low for k in win_kw):
+                    if any(k in f.lower() for k in win_name_kw):
+                        wins.append(full)
+                elif any(k in low for k in door_kw):
                     if any(k in f.lower() for k in door_name_kw):
                         drs.append(full)
                 elif any(k in low for k in fnd_kw):
@@ -567,6 +604,7 @@ def library_rfa():
     key = lambda p: os.path.basename(p).lower()
     library_rfa.foundations = sorted(fnds, key=key)[:80]
     library_rfa.doors = sorted(drs, key=key)[:80]
+    library_rfa.skylights = sorted(wins, key=key)[:80]
     return sorted(cols, key=key)[:80], sorted(frms, key=key)[:80]
 
 
@@ -1140,6 +1178,13 @@ def validate(v):
             err.append(u"Fondations : épaisseur entre 0,10 m et 3 m.")
         if not (0.0 <= v.get('fond_p', 0.3) <= 3.0):
             err.append(u"Fondations : profondeur d'arase entre 0 et 3 m.")
+    if v.get('avec_lant'):
+        if not (0.3 <= v.get('lant_l', 1.2) <= 6.0) or not (0.3 <= v.get('lant_h', 2.4) <= 10.0):
+            err.append(u"Lanterneaux : dimensions entre 0,30 m et 6 m (largeur) / 10 m (longueur).")
+        if v.get('lant_h', 2.4) > math.hypot(v['largeur'] / 2.0, v['h_faitage'] - v['h_sabliere']) - 0.6:
+            err.append(u"Lanterneaux : trop longs pour le versant.")
+        if v.get('lant_l', 1.2) > v['entraxe'] - 0.4:
+            err.append(u"Lanterneaux : plus larges que la travée.")
     if v.get('avec_potelets') and not (1.0 <= v.get('entraxe_potelets', 5.0) <= 15.0):
         err.append(u"Potelets : entraxe entre 1 m et 15 m.")
     if v.get('avec_lisses') and not (0.5 <= v.get('entraxe_lisses', 1.8) <= 5.0):
@@ -1171,7 +1216,7 @@ def attach_top(wall, target):
 def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol=None,
                  purlin_symbol=None, brace_symbol=None, bard_type=None,
                  post_symbol=None, girt_symbol=None, foot_symbol=None, pier_symbol=None,
-                 gutter_type=None, pipe_type=None, door_symbol=None):
+                 gutter_type=None, pipe_type=None, door_symbol=None, skylight_symbol=None):
     log = []
     x0, y0 = m2ft(v['origine_x']), m2ft(v['origine_y'])
     L, W = m2ft(v['longueur']), m2ft(v['largeur'])
@@ -1642,6 +1687,56 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             if fails_f:
                 log.append(u"ATTENTION : {0} semelles non créées".format(fails_f))
 
+    # ---- Lanterneaux (fenêtres de toit hébergées par la couverture) -----
+    if v.get('avec_lant'):
+        if roof is None:
+            log.append(u"Lanterneaux non créés : il faut une couverture")
+        elif skylight_symbol is None:
+            log.append(u"Lanterneaux non créés : aucune famille de lanterneau / fenêtre de toit "
+                       u"(en charger une, par exemple depuis la bibliothèque Revit : Fenêtres).")
+        else:
+            ll, lh = m2ft(v.get('lant_l', 1.2)), m2ft(v.get('lant_h', 2.4))
+            nm = u"Hangar lanterneau {0:.0f}x{1:.0f}".format(ft2m(ll) * 1000, ft2m(lh) * 1000)
+            ltype, ok_l = sized_type(skylight_symbol, nm, [
+                (["Width", "Largeur", "Largeur brute", "Rough Width"], ll,
+                 (DB.BuiltInParameter.WINDOW_WIDTH, DB.BuiltInParameter.FAMILY_WIDTH_PARAM)),
+                (["Height", "Hauteur", "Longueur", "Length", "Hauteur brute", "Rough Height"], lh,
+                 (DB.BuiltInParameter.WINDOW_HEIGHT, DB.BuiltInParameter.FAMILY_HEIGHT_PARAM))])
+            if not ltype.IsActive:
+                ltype.Activate()
+                doc.Regenerate()
+            rangs = max(1, int(v.get('lant_rangs', 1)))
+            pas = max(1, int(v.get('lant_pas', 1)))
+            slope_l = (Hr - He) / (W / 2.0)
+            nb_l, fails_l = 0, 0
+            for i in range(0, len(xs) - 1, pas):
+                xm = (xs[i] + xs[i + 1]) / 2.0
+                for k in range(1, rangs + 1):
+                    t = k / float(rangs + 1)          # position dans le versant
+                    for yy in (W / 2.0 * t, W - W / 2.0 * t):
+                        zz = z0 + hp + He + slope_l * (W / 2.0 - abs(yy - W / 2.0))
+                        try:
+                            fi = doc.Create.NewFamilyInstance(DB.XYZ(xm, y0 + yy, zz), ltype, roof,
+                                                              level, StructuralType.NonStructural)
+                            tag_element(fi)
+                            nb_l += 1
+                        except Exception:
+                            try:
+                                fi = doc.Create.NewFamilyInstance(DB.XYZ(xm, y0 + yy, zz), ltype, roof,
+                                                                  StructuralType.NonStructural)
+                                tag_element(fi)
+                                nb_l += 1
+                            except Exception as ex:
+                                fails_l += 1
+                                if fails_l == 1:
+                                    log.append(u"Lanterneau non posé : {0}".format(ex))
+            log.append(u"Lanterneaux : {0} x {1} ({2:g} x {3:g} m, {4} rangée(s) par versant, une travée sur {5})".format(
+                nb_l, symbol_label(ltype), v.get('lant_l', 1.2), v.get('lant_h', 2.4), rangs, pas))
+            if not ok_l:
+                log.append(u"ATTENTION : dimensions du type de lanterneau non modifiables, vérifier")
+            if fails_l:
+                log.append(u"ATTENTION : {0} lanterneaux non posés (la famille doit être hébergée par un toit)".format(fails_l))
+
     # ---- Lisses de bardage ---------------------------------------------
     if girt_symbol is not None:
         if not girt_symbol.IsActive:
@@ -1711,14 +1806,16 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             downs = downpipe_positions(xs, v.get('descentes', 2), m2ft(0.4))
             nb_g, nb_d = 0, 0
             gut_type, edges = None, {}
+            evac = int(v.get('evac_mode', 0))
+            what_g = u"Chéneaux" if evac == 1 else u"Gouttières"
             if gutter_type is None:
-                log.append(u"Gouttières non créées : aucun type de gouttière dans le projet "
+                log.append(what_g + u" non créés : aucun type de gouttière dans le projet "
                            u"(Gérer → Transférer les normes du projet → Types de gouttière, "
                            u"ou Toit → Gouttière pour en créer un).")
             else:
                 gut_type = gutter_type
                 try:
-                    nm = u"Hangar - gouttière"
+                    nm = u"Hangar - chéneau" if evac == 1 else u"Hangar - gouttière"
                     same = [gt for gt in collect_gutter_types() if elem_name(gt) == nm]
                     gut_type = same[0] if same else gutter_type.Duplicate(nm)
                     for pn in ("Material", "Matériau"):
@@ -1774,7 +1871,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                     except Exception as ex:
                         log.append(u"Descente {0} non créée : {1}".format(side, ex))
             if gut_type is not None:
-                log.append(u"Gouttières : {0} (type {1})".format(nb_g, elem_name(gutter_type)))
+                log.append(u"{0} : {1} (type {2})".format(what_g, nb_g, elem_name(gutter_type)))
             if pipe_type is not None:
                 log.append(u"Descentes : {0} canalisations {1} (Ø {2:g} mm)".format(
                     nb_d, elem_name(pipe_type), v.get('desc_d', 100)))
@@ -2173,6 +2270,12 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     cur['y'] += 36
     gut_entries = [('type', t, elem_name(t)) for t in extra.get('gutter_types', [])] or [('none', None, NO_GUT)]
     cb_gut = left_family_combo(u"Gouttière (type Revit)", gut_entries, saved.get('type_gouttiere'), [], False)
+    lbl(u"Évacuation en rive", X0, cur['y'], CW, 20, 9.5, MUTED)
+    cur['y'] += 22
+    cb_evac = left_combo(EVAC_MODES, int(saved.get('evac_mode', 0)))
+    chen_entries = sorted(gut_entries, key=lambda e: 0 if any(k in e[2].upper() for k in CHEN_PREF) else 1)
+    cb_chen = left_family_combo(u"Chéneau (type de gouttière caisson)", chen_entries, saved.get('type_cheneau'),
+                                CHEN_PREF, False)
     pip_entries = [('type', t, elem_name(t)) for t in extra.get('pipe_types', [])] or [('none', None, NO_PIPE)]
     cb_pip = left_family_combo(u"Descentes (type de canalisation)", pip_entries, saved.get('type_descente'),
                                ["PVC", "ZINC", "PLUVI"], False)
@@ -2196,6 +2299,33 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         bt_ceau.Enabled = on
         cb_gut.Enabled = on
         cb_pip.Enabled = on
+        cb_evac.Enabled = on
+        cb_chen.Enabled = on
+
+    # Lanterneaux
+    section(u"Lanterneaux (toiture)")
+    ck_lant = WF.CheckBox()
+    ck_lant.Text = u"Créer les lanterneaux"
+    ck_lant.Location = SD.Point(X0, cur['y'] + 2)
+    ck_lant.Size = SD.Size(CW, 24)
+    ck_lant.Font = SD.Font("Segoe UI", 10.0)
+    ck_lant.ForeColor = TXT
+    ck_lant.Checked = bool(saved.get('avec_lant', True))
+    cfg.Controls.Add(ck_lant)
+    cur['y'] += 36
+    lant_entries = family_entries(extra.get('skylight_symbols', []), extra.get('lib_skylights', []), NO_LANT)
+    cb_lant = left_family_combo(u"Famille de lanterneau / fenêtre de toit", lant_entries,
+                                saved.get('type_lanterneau'), LANT_PREF)
+    add_slider('lant_l', u"Largeur (le long de l'égout)", u"m", 1.2, 0.5, 4.0, 0.05)
+    add_slider('lant_h', u"Longueur dans la pente", u"m", 2.4, 0.5, 6.0, 0.05)
+    add_slider('lant_rangs', u"Rangées par versant", u"", 1, 1, 3, 1)
+    add_slider('lant_pas', u"Une travée sur… (1 = toutes)", u"", 1, 1, 4, 1)
+
+    def on_lant(sender=None, args=None):
+        on = bool(ck_lant.Checked)
+        for k in ('lant_l', 'lant_h', 'lant_rangs', 'lant_pas'):
+            boxes[k].Enabled = on
+        cb_lant.Enabled = on
 
     # Fondations
     section(u"Fondations")
@@ -2435,6 +2565,8 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['avec_toiture'] = cb_rt.SelectedIndex > 0
         v['avec_eaux'] = bool(ck_eaux.Checked)
         v['avec_fondations'] = bool(ck_fond.Checked)
+        v['avec_lant'] = bool(ck_lant.Checked)
+        v['evac_mode'] = int(cb_evac.SelectedIndex)
         v['avec_cv'] = cb_brc.SelectedIndex > 0
         v['cv_travees'] = int(cb_bays.SelectedIndex)
         v['cv_toiture'] = bool(ck_roof.Checked)
@@ -2812,6 +2944,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         state['lis_entry'] = lis_entries[cb_lis.SelectedIndex]
         state['foot_entry'] = foot_entries[cb_foot.SelectedIndex]
         state['door_entry'] = door_entries[cb_dfam.SelectedIndex]
+        state['lant_entry'] = lant_entries[cb_lant.SelectedIndex]
+        state['cheneau_type'] = chen_entries[cb_chen.SelectedIndex][1]
+        v['type_lanterneau'] = str(cb_lant.SelectedItem)
+        v['type_cheneau'] = str(cb_chen.SelectedItem)
         v['type_porte'] = str(cb_dfam.SelectedItem)
         v['porte_style'] = int(cb_dstyle.SelectedIndex)
         v['couleur_porte'] = colors['porte']
@@ -2846,6 +2982,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         tb.TextChanged += h_refresh
     cb_door.SelectedIndexChanged += h_refresh
     bt_cporte.Click += safe(pick_porte)
+    ck_lant.CheckedChanged += h_refresh
+    ck_lant.CheckedChanged += safe(on_lant)
+    on_lant()
+    cb_evac.SelectedIndexChanged += h_refresh
     cb_col.SelectedIndexChanged += h_refresh
     cb_trs.SelectedIndexChanged += h_refresh
     cb_kind.SelectedIndexChanged += h_refresh
@@ -3181,22 +3321,40 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     if saved.get('type_porte') == NO_DOOR and sel_d is None and not pick.get('rfa_porte'):
         de = ('none', None, NO_DOOR)
     st['door_entry'] = de
+    # Lanterneau : .rfa, type choisi (catégorie Fenêtres), mémorisé, ou
+    # famille de fenêtre de toit reconnue (jamais une fenêtre ordinaire d'office)
+    sel_l = pick.get('sel_lant')
+    try:
+        if sel_l is not None and sel_l.Category.Id.IntegerValue != int(DB.BuiltInCategory.OST_Windows):
+            sel_l = None
+    except Exception:
+        sel_l = None
+    le = player_struct_entry(v['avec_lant'], extra.get('skylight_symbols', []), extra.get('lib_skylights', []),
+                             saved.get('type_lanterneau'), LANT_PREF, sel_l, pick.get('rfa_lant'))
+    if sel_l is None and not pick.get('rfa_lant') and le[0] != 'none' \
+            and le[2] != saved.get('type_lanterneau') and not is_skylight(le[2]):
+        le = ('none', None, NO_LANT)
+    st['lant_entry'] = le
+    v['type_lanterneau'] = le[2] if le[0] != 'none' else NO_LANT
     v['type_porte'] = de[2] if de[0] != 'none' else NO_DOOR
     v['type_semelle'] = fe[2] if fe[0] != 'none' else NO_FOOT
     # Gouttière et canalisation : nom saisi dans le Player, sinon choix de la
     # fenêtre, sinon premier type du projet
+    chen_list = sorted(extra.get('gutter_types', []),
+                       key=lambda t: 0 if any(k in elem_name(t).upper() for k in CHEN_PREF) else 1)
     for key, lst, skey, tkey in (('gutter_type', extra.get('gutter_types', []), 'type_gouttiere', 'txt_gouttiere'),
+                                 ('cheneau_type', chen_list, 'type_cheneau', 'txt_cheneau'),
                                  ('pipe_type', extra.get('pipe_types', []), 'type_descente', 'txt_descente')):
         chosen = find_type_by_name(lst, pick.get(tkey))
         if chosen is None and pick.get(tkey):
             bad_types.append(u"« {0} » ({1})".format(pick.get(tkey),
-                             u"gouttière" if key == 'gutter_type' else u"canalisation"))
+                             {'gutter_type': u"gouttière", 'cheneau_type': u"chéneau"}.get(key, u"canalisation")))
         if chosen is None:
             chosen = find_type_by_name(lst, saved.get(skey), exact=True)
         if chosen is None and lst:
             chosen = lst[0]
         st[key] = chosen
-        v[skey] = elem_name(chosen) if chosen is not None else (NO_GUT if key == 'gutter_type' else NO_PIPE)
+        v[skey] = elem_name(chosen) if chosen is not None else (NO_PIPE if key == 'pipe_type' else NO_GUT)
     v['avec_poteaux'] = st['col_entry'][0] != 'none'
     v['avec_fermes'] = st['trs_entry'][0] != 'none'
     v['avec_pannes'] = st['pur_entry'][0] != 'none'
@@ -3246,11 +3404,13 @@ def main():
         lib_cols, lib_frms = library_rfa()
         lib_foots = list(getattr(library_rfa, 'foundations', []))
         lib_doors = list(getattr(library_rfa, 'doors', []))
+        lib_skys = list(getattr(library_rfa, 'skylights', []))
     except Exception:
-        lib_cols, lib_frms, lib_foots, lib_doors = [], [], [], []
+        lib_cols, lib_frms, lib_foots, lib_doors, lib_skys = [], [], [], [], []
     extra = {'foot_symbols': collect_foundation_symbols(), 'lib_foots': lib_foots,
              'gutter_types': collect_gutter_types(), 'pipe_types': collect_pipe_types(),
-             'door_symbols': collect_door_symbols(), 'lib_doors': lib_doors}
+             'door_symbols': collect_door_symbols(), 'lib_doors': lib_doors,
+             'skylight_symbols': collect_skylight_symbols(), 'lib_skylights': lib_skys}
 
     saved = load_settings()
     existing = len(find_existing_ids())
@@ -3293,6 +3453,17 @@ def main():
     purlin_symbol = resolve_entry(st['pur_entry'], PURLIN_PREF)
     brace_symbol = resolve_entry(st['brc_entry'], BRACE_PREF)
     post_symbol = resolve_entry(st['pot_entry'], POST_PREF)
+    skylight_symbol = None
+    lent = st.get('lant_entry')
+    if v.get('avec_lant') and lent is not None and lent[0] in ('sym', 'file'):
+        skylight_symbol = resolve_entry(lent, LANT_PREF)
+        if skylight_symbol is None:
+            load_log.append(u"ATTENTION : famille de lanterneau non chargée ({0})".format(lent[2]))
+        else:
+            v['type_lanterneau'] = symbol_label(skylight_symbol)
+    g_type = st.get('gutter_type')
+    if int(v.get('evac_mode', 0)) == 1:
+        g_type = st.get('cheneau_type') or g_type
     door_symbol = None
     dent = st.get('door_entry')
     if v.get('door_mode', 0) != 0 and dent is not None and dent[0] in ('sym', 'file'):
@@ -3345,7 +3516,7 @@ def main():
         log = load_log + build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol,
                                        purlin_symbol, brace_symbol, bard_type,
                                        post_symbol, girt_symbol, foot_symbol, pier_symbol,
-                                       st.get('gutter_type'), st.get('pipe_type'), door_symbol)
+                                       g_type, st.get('pipe_type'), door_symbol, skylight_symbol)
         sub.Commit()
     except Exception:
         sub.RollBack()
