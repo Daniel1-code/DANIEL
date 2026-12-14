@@ -72,6 +72,12 @@ POS_FIELDS = [
     ('origine_y',  u"Origine Y (m)",                0.0),
 ]
 DOOR_MODES = [u"Aucune", u"Pignon Ouest", u"Pignon Est", u"Les deux pignons"]
+# Aspect du tablier des portes sectionnelles : (libellé, pas du motif en m)
+DOOR_STYLES = [(u"Lisse", 0.0), (u"Ondulée (ondes 76 mm)", 0.076),
+               (u"Nervurée (nervures 150 mm)", 0.150), (u"Rainurée par panneau (500 mm)", 0.500)]
+DOOR_PREF = ["SECTION", "OVERHEAD", "GARAGE", "BASCUL", "ENROUL", "ROLLING", "INDUSTRI"]
+NO_DOOR = u"(aucune famille de porte : simple ouverture)"
+DEF_COL_PORTE = [225, 228, 230]
 STRUCT_FIELDS = [
     ('panneaux',   u"Panneaux par ferme",           8.0),
 ]
@@ -129,6 +135,10 @@ PLAYER_INPUTS = [
     ('door_mode',        u"Portes : 0 aucune, 1 ouest, 2 est, 3 les deux", 3, 0, 3, 1),
     ('porte_l',          u"Largeur de porte (m)",                   6.0, 1.0, 30.0, 0.1),
     ('porte_h',          u"Hauteur de porte (m)",                   5.0, 1.0, 15.0, 0.1),
+    ('sel_porte',        u"Portes : type de porte chargé (famille de porte)", None, None, None, 'sel:FamilyTypes'),
+    ('rfa_porte',        u"Portes : charger une famille de porte sectionnelle (.rfa)", "", None, None, 'file'),
+    ('porte_style',      u"Portes : aspect 0 lisse, 1 ondulée, 2 nervurée, 3 rainurée", 1, 0, 3, 1),
+    ('txt_col_porte',    u"Portes : couleur (#E1E4E6, 225,228,230 ou nom)", "", None, None, 'text'),
     ('bard_mode',        u"Bardage : 0 aucun, 1 bac acier créé, 2 type de mur choisi", 1, 0, 2, 1),
     ('sel_bardage',      u"Bardage : type de mur (si 2)",           None, None, None, 'sel:WallTypes'),
     ('txt_col_bardage',  u"Bardage : couleur (#B0B8C0, 176,184,192 ou nom : gris, anthracite, blanc…)", "", None, None, 'text'),
@@ -155,7 +165,8 @@ PLAYER_INPUTS = [
     ('fond_p',           u"Profondeur d'arase sous le niveau (m)",  0.3, 0.0, 1.5, 0.05),
     ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
 ]
-PLAYER_INT_KEYS = ('treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes', 'bard_mode', 'roof_mode')
+PLAYER_INT_KEYS = ('treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes', 'bard_mode', 'roof_mode',
+                   'porte_style')
 
 FOOT_PREF = ["RECTANG", "SEMELLE", "FOOTING", "ISOL", "FONDATION"]
 PIER_KW = ("BETON", "BÉTON", "CONCRETE")
@@ -258,6 +269,25 @@ def collect_foundation_symbols():
     return res
 
 
+def is_sectional(label):
+    """Nom évoquant une porte de hangar (sectionnelle, basculante...)."""
+    t = (u"%s" % label).upper().replace(' ', '')
+    return any(k in t for k in DOOR_PREF)
+
+
+def collect_door_symbols():
+    res = list(DB.FilteredElementCollector(doc)
+               .OfCategory(DB.BuiltInCategory.OST_Doors)
+               .OfClass(DB.FamilySymbol).ToElements())
+    names = [symbol_label(x) for x in res]
+    # portes sectionnelles / industrielles en tête de liste
+    def rank(sy):
+        n = symbol_label(sy).upper()
+        return (0 if any(k in n for k in DOOR_PREF) else 1, n)
+    res.sort(key=rank)
+    return res
+
+
 def collect_gutter_types():
     try:
         from Autodesk.Revit.DB.Architecture import GutterType
@@ -315,7 +345,8 @@ def set_double(el, names, val, bips=()):
 
 def sized_type(sym, name, dims):
     """Type dupliqué « name » de la famille de sym, avec les dimensions
-    dims = [(noms possibles, valeur)]. Renvoie (type, toutes cotes appliquées ?)."""
+    dims = [(noms possibles, valeur[, paramètres intégrés])].
+    Renvoie (type, toutes cotes appliquées ?)."""
     for x in family_symbols(sym.Family):
         if elem_name(x) == name:
             return x, True
@@ -324,9 +355,64 @@ def sized_type(sym, name, dims):
     except Exception:
         return sym, False
     ok = True
-    for names, val in dims:
-        ok = set_double(new, names, val) and ok
+    for item in dims:
+        names, val = item[0], item[1]
+        bips = item[2] if len(item) > 2 else ()
+        ok = set_double(new, names, val, bips) and ok
     return new, ok
+
+
+DOOR_W = ["Width", "Largeur", "Largeur de la porte", "Largeur brute", "Rough Width"]
+DOOR_H = ["Height", "Hauteur", "Hauteur de la porte", "Hauteur brute", "Rough Height"]
+
+
+def patterned_material(name, rgb, spacing):
+    """Matériau coloré avec, si spacing > 0, un motif de surface de lignes
+    horizontales parallèles (aspect ondulé / nervuré du tablier)."""
+    mat = get_material(name, rgb)
+    try:
+        if spacing > 1e-6:
+            pname = u"Hangar - lignes {0:.0f} mm".format(spacing * 1000.0)
+            fpe = None
+            for f in DB.FilteredElementCollector(doc).OfClass(DB.FillPatternElement).ToElements():
+                if f.Name == pname:
+                    fpe = f
+                    break
+            if fpe is None:
+                fp = DB.FillPattern(pname, DB.FillPatternTarget.Model,
+                                    DB.FillPatternHostOrientation.ToHost, 0.0, m2ft(spacing))
+                fpe = DB.FillPatternElement.Create(doc, fp)
+            mat.SurfaceForegroundPatternId = fpe.Id
+            r, g, b = [max(0, int(c) - 70) for c in rgb]
+            mat.SurfaceForegroundPatternColor = DB.Color(System.Byte(r), System.Byte(g), System.Byte(b))
+        else:
+            mat.SurfaceForegroundPatternId = DB.ElementId.InvalidElementId
+    except Exception:
+        pass
+    return mat
+
+
+def set_door_material(dtype, mat):
+    """Affecte le matériau aux paramètres « matériau » du type de porte :
+    ceux du tablier / panneau en priorité, sinon tous."""
+    params = []
+    for prm in dtype.Parameters:
+        try:
+            if prm.StorageType != DB.StorageType.ElementId or prm.IsReadOnly:
+                continue
+            nm = prm.Definition.Name.lower()
+            if "mat" in nm:
+                params.append((nm, prm))
+        except Exception:
+            pass
+    keys = ("panneau", "panel", "tablier", "porte", "door", "leaf", "vantail", "lame")
+    chosen = [prm for nm, prm in params if any(k in nm for k in keys)] or [prm for nm, prm in params]
+    for prm in chosen:
+        try:
+            prm.Set(mat.Id)
+        except Exception:
+            pass
+    return len(chosen)
 
 
 FOOT_W = ["Width", "Largeur", "Largeur de la fondation", "b", "B"]
@@ -451,7 +537,9 @@ def library_rfa():
     col_kw = ("poteaux porteurs", "structural columns", "poteaux")
     frm_kw = ("ossature", "structural framing", "charpente")
     fnd_kw = ("fondation", "structural foundation", "foundation")
-    cols, frms, fnds, seen, visited = [], [], [], set(), 0
+    door_kw = ("portes", "doors")
+    door_name_kw = ("section", "overhead", "garage", "bascul", "enroul", "rolling", "industri")
+    cols, frms, fnds, drs, seen, visited = [], [], [], [], set(), 0
     for root in roots:
         if not root or not os.path.isdir(root):
             continue
@@ -467,7 +555,10 @@ def library_rfa():
                 if full in seen:
                     continue
                 seen.add(full)
-                if any(k in low for k in fnd_kw):
+                if any(k in low for k in door_kw):
+                    if any(k in f.lower() for k in door_name_kw):
+                        drs.append(full)
+                elif any(k in low for k in fnd_kw):
                     fnds.append(full)
                 elif any(k in low for k in col_kw):
                     cols.append(full)
@@ -475,6 +566,7 @@ def library_rfa():
                     frms.append(full)
     key = lambda p: os.path.basename(p).lower()
     library_rfa.foundations = sorted(fnds, key=key)[:80]
+    library_rfa.doors = sorted(drs, key=key)[:80]
     return sorted(cols, key=key)[:80], sorted(frms, key=key)[:80]
 
 
@@ -1051,7 +1143,7 @@ def attach_top(wall, target):
 def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol=None,
                  purlin_symbol=None, brace_symbol=None, bard_type=None,
                  post_symbol=None, girt_symbol=None, foot_symbol=None, pier_symbol=None,
-                 gutter_type=None, pipe_type=None):
+                 gutter_type=None, pipe_type=None, door_symbol=None):
     log = []
     x0, y0 = m2ft(v['origine_x']), m2ft(v['origine_y'])
     L, W = m2ft(v['longueur']), m2ft(v['largeur'])
@@ -1196,22 +1288,73 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             door_sides.append('ouest')
         if dm in (2, 3):
             door_sides.append('est')
+        # Famille de porte sectionnelle : type dupliqué à la taille de la baie,
+        # tablier au matériau coloré à motif (lisse / ondulé / nervuré / rainuré)
+        dtype = None
+        if door_symbol is not None:
+            st_i = max(0, min(len(DOOR_STYLES) - 1, int(v.get('porte_style', 1))))
+            st_lbl, st_sp = DOOR_STYLES[st_i]
+            col_d = v.get('couleur_porte', DEF_COL_PORTE)
+            nm = u"Hangar {0:.0f}x{1:.0f} {2}".format(ft2m(dw) * 1000, ft2m(dh) * 1000,
+                                                      st_lbl.split(u" (")[0].lower())
+            try:
+                dtype, ok_d = sized_type(door_symbol, nm, [(DOOR_W, dw, (DB.BuiltInParameter.DOOR_WIDTH,
+                                                                         DB.BuiltInParameter.FAMILY_WIDTH_PARAM)),
+                                                           (DOOR_H, dh, (DB.BuiltInParameter.DOOR_HEIGHT,
+                                                                         DB.BuiltInParameter.FAMILY_HEIGHT_PARAM))])
+                mat_d = patterned_material(u"Hangar - porte " + st_lbl.split(u" (")[0].lower(), col_d, st_sp)
+                n_mat = set_door_material(dtype, mat_d)
+                if not dtype.IsActive:
+                    dtype.Activate()
+                    doc.Regenerate()
+                if not ok_d:
+                    log.append(u"ATTENTION : largeur / hauteur du type de porte non modifiables, vérifier les dimensions")
+                if n_mat == 0:
+                    log.append(u"ATTENTION : la famille de porte n'a pas de paramètre de matériau de type : aspect non appliqué")
+            except Exception as ex:
+                log.append(u"Type de porte non préparé : {0}".format(ex))
+                dtype = None
         for side in door_sides:
             ok = True
+            placed = False
+            outward = DB.XYZ(-1, 0, 0) if side == 'ouest' else DB.XYZ(1, 0, 0)
             for name, wt, base, h_long, h_gable, e, is_top in layers:
                 w, wbase, wtop, e = walls[(name, side)]
+                x = (x0 - e) if side == 'ouest' else (x0 + L + e)
+                if is_top and dtype is not None:
+                    try:
+                        di = doc.Create.NewFamilyInstance(pt(x, yc, z0), dtype, w, level,
+                                                          StructuralType.NonStructural)
+                        set_double(di, [], 0.0, (DB.BuiltInParameter.INSTANCE_SILL_HEIGHT_PARAM,))
+                        doc.Regenerate()
+                        try:
+                            if di.FacingOrientation.DotProduct(outward) < 0:
+                                di.flipFacing()
+                        except Exception:
+                            pass
+                        tag_element(di)
+                        placed = True
+                        if wbase < 1e-3:
+                            continue        # la porte découpe seule sa paroi
+                    except Exception as ex:
+                        log.append(u"Porte {0} (famille) non posée, simple ouverture : {1}".format(side, ex))
+                # baie découpée (paroi sans porte, ou partie basse sous le bardage)
                 zb = max(0.0, wbase)
-                zt = dh if is_top else min(dh, wtop)
+                zt = dh if (is_top and not placed) else min(dh, wtop)
+                if is_top and placed:
+                    continue
                 if zt - zb < 1e-3:
                     continue
-                x = (x0 - e) if side == 'ouest' else (x0 + L + e)
                 try:
                     doc.Create.NewOpening(w, pt(x, yc - dw / 2.0, z0 + zb), pt(x, yc + dw / 2.0, z0 + zt))
                 except Exception as ex:
                     ok = False
-                    log.append(u"Porte pignon {0} ({1}) non créée : {2}".format(side, name, ex))
-            if ok:
-                log.append(u"Porte pignon " + side)
+                    log.append(u"Baie pignon {0} ({1}) non créée : {2}".format(side, name, ex))
+            if placed:
+                log.append(u"Porte sectionnelle pignon {0} : {1} ({2})".format(
+                    side, symbol_label(dtype), DOOR_STYLES[max(0, min(3, int(v.get('porte_style', 1))))][0]))
+            elif ok:
+                log.append(u"Baie pignon {0} (sans porte)".format(side))
 
     # ---- Poteaux de portiques ----------------------------------------
     n = frame_count(v)
@@ -1914,15 +2057,39 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     add_slider('entraxe_lisses',   u"Entraxe des lisses de bardage",  u"m", 1.8, 0.8, 3.0, 0.05)
 
     # Portes
+    colors = {}
     section(u"Portes de hangar")
     cb_door = left_combo(DOOR_MODES, int(saved.get('door_mode', 3)))
     add_slider('porte_l', u"Largeur de porte", u"m", 6.0, 1.0, 30.0, 0.1)
     add_slider('porte_h', u"Hauteur de porte", u"m", 5.0, 1.0, 15.0, 0.1)
+    door_entries = family_entries(extra.get('door_symbols', []), extra.get('lib_doors', []), NO_DOOR)
+    if door_entries[0][0] != 'none':
+        # sans famille sectionnelle reconnue, « simple ouverture » par défaut
+        if any(is_sectional(e[2]) for e in door_entries):
+            door_entries.append(('none', None, NO_DOOR))
+        else:
+            door_entries.insert(0, ('none', None, NO_DOOR))
+    cb_dfam = left_family_combo(u"Famille de porte sectionnelle", door_entries, saved.get('type_porte'), DOOR_PREF)
+    lbl(u"Aspect du tablier", X0, cur['y'] + 3, 150, 22, 10.0)
+    colors['porte'] = list(saved.get('couleur_porte', DEF_COL_PORTE))
+    bt_cporte = color_button(colors['porte'], X0 + CW - 110, cur['y'])
+    cur['y'] += 34
+    cb_dstyle = left_combo([d[0] for d in DOOR_STYLES], int(saved.get('porte_style', 1)))
+
+    def pick_porte(sender, args):
+        dlg = WF.ColorDialog()
+        c1 = colors['porte']
+        dlg.Color = SD.Color.FromArgb(int(c1[0]), int(c1[1]), int(c1[2]))
+        if dlg.ShowDialog() == WF.DialogResult.OK:
+            c = dlg.Color
+            colors['porte'] = [int(c.R), int(c.G), int(c.B)]
+            bt_cporte.BackColor = c
+            panel.Invalidate()
 
     # Enveloppe
     section(u"Enveloppe")
-    colors = {'bardage': list(saved.get('couleur_bardage', DEF_COL_BARD)),
-              'couverture': list(saved.get('couleur_couverture', DEF_COL_ROOF))}
+    colors.update({'bardage': list(saved.get('couleur_bardage', DEF_COL_BARD)),
+                   'couverture': list(saved.get('couleur_couverture', DEF_COL_ROOF))})
     add_slider('soubassement', u"Soubassement maçonné", u"m", saved.get('soubassement', 1.0), 0.0, 3.0, 0.05)
 
     def env_block(title, key, create_label, types, saved_label, ep_key, ep_label):
@@ -2613,6 +2780,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         state['pot_entry'] = pot_entries[cb_pot.SelectedIndex]
         state['lis_entry'] = lis_entries[cb_lis.SelectedIndex]
         state['foot_entry'] = foot_entries[cb_foot.SelectedIndex]
+        state['door_entry'] = door_entries[cb_dfam.SelectedIndex]
+        v['type_porte'] = str(cb_dfam.SelectedItem)
+        v['porte_style'] = int(cb_dstyle.SelectedIndex)
+        v['couleur_porte'] = colors['porte']
         state['gutter_type'] = gut_entries[cb_gut.SelectedIndex][1]
         state['pipe_type'] = pip_entries[cb_pip.SelectedIndex][1]
         v['type_semelle'] = str(cb_foot.SelectedItem)
@@ -2643,6 +2814,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     for tb in boxes.values():
         tb.TextChanged += h_refresh
     cb_door.SelectedIndexChanged += h_refresh
+    bt_cporte.Click += safe(pick_porte)
     cb_col.SelectedIndexChanged += h_refresh
     cb_trs.SelectedIndexChanged += h_refresh
     cb_kind.SelectedIndexChanged += h_refresh
@@ -2962,6 +3134,23 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     fe = player_struct_entry(True, extra.get('foot_symbols', []), extra.get('lib_foots', []),
                              saved.get('type_semelle'), FOOT_PREF, sel_f, pick.get('rfa_semelle'))
     st['foot_entry'] = fe
+    # Porte sectionnelle : .rfa du Player, type choisi (catégorie Portes),
+    # choix de la fenêtre, sinon famille sectionnelle disponible
+    sel_d = pick.get('sel_porte')
+    try:
+        if sel_d is not None and sel_d.Category.Id.IntegerValue != int(DB.BuiltInCategory.OST_Doors):
+            sel_d = None
+    except Exception:
+        sel_d = None
+    de = player_struct_entry(v['door_mode'] != 0, extra.get('door_symbols', []), extra.get('lib_doors', []),
+                             saved.get('type_porte'), DOOR_PREF, sel_d, pick.get('rfa_porte'))
+    if sel_d is None and not pick.get('rfa_porte') and de[0] != 'none' \
+            and de[2] != saved.get('type_porte') and not is_sectional(de[2]):
+        de = ('none', None, NO_DOOR)    # pas de porte ordinaire choisie d'office
+    if saved.get('type_porte') == NO_DOOR and sel_d is None and not pick.get('rfa_porte'):
+        de = ('none', None, NO_DOOR)
+    st['door_entry'] = de
+    v['type_porte'] = de[2] if de[0] != 'none' else NO_DOOR
     v['type_semelle'] = fe[2] if fe[0] != 'none' else NO_FOOT
     # Gouttière et canalisation : nom saisi dans le Player, sinon choix de la
     # fenêtre, sinon premier type du projet
@@ -2988,7 +3177,8 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     v['avec_couverture'] = st['roof_entry'][0] == 'create'
     # Couleurs : saisie du Player, sinon couleur mémorisée par la fenêtre
     bad_cols = []
-    for ck, tk, dflt in (('couleur_bardage', 'txt_col_bardage', DEF_COL_BARD),
+    for ck, tk, dflt in (('couleur_porte', 'txt_col_porte', DEF_COL_PORTE),
+                         ('couleur_bardage', 'txt_col_bardage', DEF_COL_BARD),
                          ('couleur_couverture', 'txt_col_couverture', DEF_COL_ROOF),
                          ('couleur_eaux', 'txt_col_eaux', DEF_COL_EAUX)):
         col = parse_color(pick.get(tk))
@@ -3024,10 +3214,12 @@ def main():
     try:
         lib_cols, lib_frms = library_rfa()
         lib_foots = list(getattr(library_rfa, 'foundations', []))
+        lib_doors = list(getattr(library_rfa, 'doors', []))
     except Exception:
-        lib_cols, lib_frms, lib_foots = [], [], []
+        lib_cols, lib_frms, lib_foots, lib_doors = [], [], [], []
     extra = {'foot_symbols': collect_foundation_symbols(), 'lib_foots': lib_foots,
-             'gutter_types': collect_gutter_types(), 'pipe_types': collect_pipe_types()}
+             'gutter_types': collect_gutter_types(), 'pipe_types': collect_pipe_types(),
+             'door_symbols': collect_door_symbols(), 'lib_doors': lib_doors}
 
     saved = load_settings()
     existing = len(find_existing_ids())
@@ -3070,6 +3262,14 @@ def main():
     purlin_symbol = resolve_entry(st['pur_entry'], PURLIN_PREF)
     brace_symbol = resolve_entry(st['brc_entry'], BRACE_PREF)
     post_symbol = resolve_entry(st['pot_entry'], POST_PREF)
+    door_symbol = None
+    dent = st.get('door_entry')
+    if v.get('door_mode', 0) != 0 and dent is not None and dent[0] in ('sym', 'file'):
+        door_symbol = resolve_entry(dent, DOOR_PREF)
+        if door_symbol is None:
+            load_log.append(u"ATTENTION : famille de porte non chargée ({0}) : simple baie".format(dent[2]))
+        else:
+            v['type_porte'] = symbol_label(door_symbol)
     girt_symbol = resolve_entry(st['lis_entry'], GIRT_PREF)
     foot_symbol, pier_symbol = None, None
     if v.get('avec_fondations'):
@@ -3114,7 +3314,7 @@ def main():
         log = load_log + build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol,
                                        purlin_symbol, brace_symbol, bard_type,
                                        post_symbol, girt_symbol, foot_symbol, pier_symbol,
-                                       st.get('gutter_type'), st.get('pipe_type'))
+                                       st.get('gutter_type'), st.get('pipe_type'), door_symbol)
         sub.Commit()
     except Exception:
         sub.RollBack()

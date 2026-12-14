@@ -22,7 +22,7 @@ Le hangar se pilote de deux façons. **Dans les deux cas, on n'ouvre jamais le g
 | Groupe | Paramètres |
 |---|---|
 | Dimensions | longueur, portée transversale, hauteur des poteaux, relèvement du faîtage (hauteur du faîtage au-dessus des poteaux), entraxe des portiques, débord de toiture |
-| Portes | emplacement (aucune / pignon Ouest / pignon Est / les deux), largeur, hauteur |
+| Portes | emplacement (aucune / pignon Ouest / pignon Est / les deux), largeur, hauteur, famille de porte sectionnelle, aspect du tablier (lisse, ondulé, nervuré, rainuré), couleur |
 | Position | origine X / Y (coin Sud-Ouest) |
 | Types Revit | niveau, maçonnerie (murs ou soubassement), dalle |
 | Enveloppe | hauteur du soubassement ; bardage et couverture : type existant, ou type bac acier créé selon l'épaisseur et la couleur saisies |
@@ -62,6 +62,20 @@ Les poteaux et les fermes apparaissent dans l'aperçu.
   - Sans type de canalisation, les descentes ne sont pas créées. Il faut transférer les types de canalisation et les types de réseau de canalisation depuis un gabarit plomberie.
 - **Simplification** : les gouttières sont horizontales, sans pente d'écoulement.
 - **Condition** : il faut une couverture.
+
+### Portes sectionnelles
+
+- **Famille** : une vraie famille de porte Revit, hébergée dans le mur du pignon, au centre.
+  - **Choix** : liste « Famille de porte sectionnelle ». Elle propose les portes chargées (sectionnelles, basculantes, enroulables, industrielles en tête), celles de la bibliothèque Revit (dossier Portes), ou un fichier choisi avec « Parcourir… ».
+  - **Type par taille** : un type `Hangar 6000x5000 ondulée` est dupliqué, à la largeur et à la hauteur des curseurs (`Largeur/Width`, `Hauteur/Height`).
+  - **Ouverture** : la porte est retournée si besoin pour s'ouvrir vers l'extérieur. Le soubassement est découpé sous la porte.
+- **Aspect du tablier** : un matériau coloré avec un motif de lignes horizontales est affecté aux paramètres de matériau du type de porte (ceux du panneau ou du tablier en priorité).
+  - Lisse : aucun motif.
+  - Ondulée : lignes tous les 76 mm.
+  - Nervurée : lignes tous les 150 mm.
+  - Rainurée par panneau : lignes tous les 500 mm.
+  - Les lignes sont un motif de surface : elles se voient en vue ombrée, sans changer la géométrie de la famille.
+- **Sans famille de porte sectionnelle** : une simple baie est découpée, comme avant. Une porte ordinaire, par exemple une porte simple battante, n'est jamais choisie d'office.
 
 ### Fondations
 
@@ -140,6 +154,8 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
    - **0** : aucun ;
    - **1** : type bac acier créé par le script, à l'épaisseur du curseur ;
    - **2** : type existant du projet. Pour le bardage, choisir le type de mur dans la liste déroulante. Pour la couverture, saisir le nom du type de toit, ou une partie du nom (par exemple « acier »). Sans saisie, c'est le type mémorisé par la fenêtre, sinon le premier type du projet.
+5. **Portes** : entrées « type de porte chargé » (liste déroulante) et « charger une famille de porte sectionnelle (.rfa) », puis l'aspect du tablier (0 lisse, 1 ondulée, 2 nervurée, 3 rainurée) et sa couleur.
+   - **Attention** : la liste déroulante contient tous les types de famille du projet. Seul un type de la catégorie Portes est retenu ; sinon, c'est le choix de la fenêtre, ou une famille sectionnelle disponible.
 5. **Couleurs** : le bardage, la couverture et les gouttières ou descentes ont chacun un champ couleur. Il accepte `#B0B8C0`, `176,184,192` ou un nom : blanc, noir, gris, gris clair, gris foncé, anthracite, argent, zinc, rouge, bordeaux, tuile, brique, orange, jaune, beige, sable, marron, brun, vert, vert foncé, bleu, bleu foncé, bleu ciel. Laissé vide, il reprend la couleur choisie dans la fenêtre.
 6. Régler les curseurs : portée, longueur, hauteur des poteaux, relèvement du faîtage, entraxes, portes, épaisseurs, gouttières, fondations, origine…
 7. Activer ou désactiver chaque élément avec les interrupteurs.
