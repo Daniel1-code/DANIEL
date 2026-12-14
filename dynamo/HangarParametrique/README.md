@@ -57,6 +57,15 @@ Ces éléments sont modélisés en formes 3D directes (DirectShape), sans famill
 - **Simplifications** : la gouttière est horizontale, sans pente d'écoulement. Les descentes n'ont pas de dauphin ni de raccordement au réseau.
 - **Condition** : il faut une couverture pour créer les gouttières.
 
+### Fondations
+
+- **Semelles isolées** : une semelle carrée en béton est centrée sous chaque poteau de portique et sous chaque potelet de pignon.
+- **Fûts** : quand la profondeur d'arase est non nulle, un fût en béton remonte du dessus de la semelle jusqu'au niveau.
+- **Réglages** : le côté de la semelle (séparément sous poteau et sous potelet), son épaisseur, et la profondeur d'arase, c'est-à-dire la profondeur du dessus de la semelle sous le niveau.
+- **Modélisation** : formes 3D directes (DirectShape) de catégorie Fondations, avec le matériau « Hangar - béton ».
+- **Compte rendu** : il indique le nombre de semelles et le volume de béton approximatif.
+- **Condition** : il faut des poteaux ou des potelets.
+
 ### Potelets de pignon et lisses de bardage
 
 - **Potelets** : des poteaux intermédiaires sur chaque pignon, régulièrement espacés (l'entraxe se règle avec un curseur). Ils montent du sol jusque sous la membrure supérieure de la ferme de pignon.
@@ -110,7 +119,7 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
 
 ## Version Dynamo Player (sans fenêtre)
 
-1. Dans Dynamo Player, cliquer sur **Hangar paramétrique (Player)**. La liste des entrées s'affiche, numérotée de 01 à 35.
+1. Dans Dynamo Player, cliquer sur **Hangar paramétrique (Player)**. La liste des entrées s'affiche, numérotée de 01 à 40.
 2. Régler les curseurs : portée, longueur, hauteur des poteaux, relèvement du faîtage, entraxes, portes, épaisseurs, gouttières, origine…
 3. Activer ou désactiver les éléments avec les interrupteurs : poteaux, fermes, pannes, contreventements, potelets, lisses, bardage, couverture, gouttières.
 4. Les choix à plusieurs options se règlent avec un curseur numéroté :
@@ -118,7 +127,7 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
    - travées contreventées : 0 extrémités, 1 extrémités + centre, 2 toutes ;
    - portes : 0 aucune, 1 ouest, 2 est, 3 les deux.
 5. Cliquer sur ▶. Le compte rendu s'affiche en sortie.
-6. Pour supprimer le hangar, activer l'entrée 35 « Supprimer le hangar », puis lancer.
+6. Pour supprimer le hangar, activer l'entrée 40 « Supprimer le hangar », puis lancer.
 
 Les **types Revit et les familles** ne se choisissent pas dans Dynamo Player :
 - par défaut, ce sont ceux choisis lors du dernier passage par la fenêtre (enregistrés dans `parametres.json`) ;
@@ -138,6 +147,7 @@ Les deux fichiers partagent ces réglages : on peut choisir les types une fois d
 - une ferme en treillis à chaque portique, faite de barres d'ossature (facultative) ;
 - un soubassement et un bardage, posés à l'extérieur des poteaux (facultatifs) ;
 - des gouttières et des descentes d'eaux pluviales (facultatives) ;
+- des semelles isolées avec leurs fûts (facultatives) ;
 - des potelets de pignon et des lisses de bardage (facultatifs) ;
 - des pannes (facultatives) ;
 - des contreventements de toiture et de long pans (facultatifs).

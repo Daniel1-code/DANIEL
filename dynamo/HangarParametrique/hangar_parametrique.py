@@ -81,6 +81,7 @@ CREATE_ROOF = u"(créer : couverture bac acier)"
 DEF_COL_BARD = [176, 184, 192]
 DEF_COL_ROOF = [96, 104, 112]
 DEF_COL_EAUX = [150, 156, 162]
+DEF_COL_BETON = [190, 186, 178]
 BRACE_BAYS = [u"Travées d'extrémité", u"Extrémités + centre", u"Toutes les travées"]
 # --------------------------------------------------------------------------
 # Version « Dynamo Player » : une entrée de graphe par réglage, dans cet ordre
@@ -122,6 +123,11 @@ PLAYER_INPUTS = [
     ('desc_d',           u"Diamètre des descentes (mm)",            100.0, 40.0, 300.0, 5.0),
     ('origine_x',        u"Origine X (m)",                          0.0, -200.0, 200.0, 0.5),
     ('origine_y',        u"Origine Y (m)",                          0.0, -200.0, 200.0, 0.5),
+    ('avec_fondations',  u"Fondations",                             True, None, None, None),
+    ('fond_a',           u"Semelle sous poteau : côté (m)",         1.5, 0.5, 4.0, 0.05),
+    ('fond_b',           u"Semelle sous potelet : côté (m)",        0.8, 0.4, 3.0, 0.05),
+    ('fond_h',           u"Épaisseur des semelles (m)",             0.5, 0.2, 1.5, 0.05),
+    ('fond_p',           u"Profondeur d'arase sous le niveau (m)",  0.3, 0.0, 1.5, 0.05),
     ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
 ]
 PLAYER_INT_KEYS = ('treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes')
@@ -853,6 +859,13 @@ def validate(v):
         err.append(u"Épaisseur de couverture : entre 10 et 500 mm.")
     if v.get('avec_pannes') and not (0.3 <= v.get('entraxe_pannes', 1.5) <= 10):
         err.append(u"Pannes : entraxe entre 0,30 m et 10 m.")
+    if v.get('avec_fondations'):
+        if not (0.3 <= v.get('fond_a', 1.5) <= 6.0) or not (0.3 <= v.get('fond_b', 0.8) <= 6.0):
+            err.append(u"Fondations : côté des semelles entre 0,30 m et 6 m.")
+        if not (0.1 <= v.get('fond_h', 0.5) <= 3.0):
+            err.append(u"Fondations : épaisseur entre 0,10 m et 3 m.")
+        if not (0.0 <= v.get('fond_p', 0.3) <= 3.0):
+            err.append(u"Fondations : profondeur d'arase entre 0 et 3 m.")
     if v.get('avec_potelets') and not (1.0 <= v.get('entraxe_potelets', 5.0) <= 15.0):
         err.append(u"Potelets : entraxe entre 1 m et 15 m.")
     if v.get('avec_lisses') and not (0.5 <= v.get('entraxe_lisses', 1.8) <= 5.0):
@@ -1202,6 +1215,60 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                 nb += 1
         log.append(u"Potelets de pignon : {0} x {1} (entraxe maxi {2:g} m)".format(
             nb, symbol_label(post_symbol), v.get('entraxe_potelets', 5.0)))
+
+    # ---- Fondations : semelles isolées + fûts ----------------------------
+    # Une semelle carrée centrée sous chaque poteau de portique et chaque
+    # potelet de pignon. Le dessus de semelle (arase) est à fond_p sous le
+    # niveau ; un fût en béton remonte de l'arase jusqu'au niveau.
+    if v.get('avec_fondations'):
+        mat_b = get_material(u"Hangar - béton", DEF_COL_BETON)
+        fh = m2ft(v.get('fond_h', 0.5))
+        fp = m2ft(v.get('fond_p', 0.3))
+        supports = []          # (x, y, côté semelle, côté fût, libellé)
+        if col_symbol is not None:
+            pier_c = max(m2ft(0.40), 2.0 * chc + m2ft(0.20))
+            for x in xs:
+                for yy in (y0, y0 + W):
+                    supports.append((x, yy, m2ft(v.get('fond_a', 1.5)), pier_c, u"poteau"))
+        if post_symbol is not None:
+            pier_p = max(m2ft(0.30), section_height(post_symbol, m2ft(0.20)) + m2ft(0.20))
+            pw_f = section_height(post_symbol, m2ft(0.20))
+            for side, xg in (('ouest', x0), ('est', x0 + L)):
+                dw = gable_door.get(side, (0.0, 0.0))[0]
+                for yy in gable_post_positions(W, m2ft(v.get('entraxe_potelets', 5.0)), dw,
+                                               max(pw_f, m2ft(0.30))):
+                    if roof_line(yy) - under > m2ft(0.5):
+                        supports.append((xg, y0 + yy, m2ft(v.get('fond_b', 0.8)), pier_p, u"potelet"))
+        if not supports:
+            log.append(u"Fondations non créées : il faut des poteaux ou des potelets")
+        else:
+            nb_f, fails_f = 0, 0
+            vol = 0.0
+            for (fx, fy, a, c, what) in supports:
+                try:
+                    ztop = z0 - fp
+                    h = a / 2.0
+                    loop = polygon_loop([DB.XYZ(fx - h, fy - h, ztop - fh), DB.XYZ(fx + h, fy - h, ztop - fh),
+                                         DB.XYZ(fx + h, fy + h, ztop - fh), DB.XYZ(fx - h, fy + h, ztop - fh)])
+                    solids = [extrude_loop(loop, DB.XYZ(0, 0, 1), fh, mat_b)]
+                    vol += ft2m(a) * ft2m(a) * ft2m(fh)
+                    if fp > m2ft(0.01):
+                        hc_ = min(c, a) / 2.0
+                        loop2 = polygon_loop([DB.XYZ(fx - hc_, fy - hc_, ztop), DB.XYZ(fx + hc_, fy - hc_, ztop),
+                                              DB.XYZ(fx + hc_, fy + hc_, ztop), DB.XYZ(fx - hc_, fy + hc_, ztop)])
+                        solids.append(extrude_loop(loop2, DB.XYZ(0, 0, 1), fp, mat_b))
+                        vol += ft2m(2 * hc_) * ft2m(2 * hc_) * ft2m(fp)
+                    make_directshape(solids, DB.BuiltInCategory.OST_StructuralFoundation,
+                                     u"Semelle isolée " + what)
+                    nb_f += 1
+                except Exception:
+                    fails_f += 1
+            log.append(u"Fondations : {0} semelles isolées ({1:g} m sous poteau, {2:g} m sous potelet, "
+                       u"ép. {3:g} m, arase à -{4:g} m), béton ≈ {5:.1f} m³".format(
+                           nb_f, v.get('fond_a', 1.5), v.get('fond_b', 0.8), v.get('fond_h', 0.5),
+                           v.get('fond_p', 0.3), vol))
+            if fails_f:
+                log.append(u"ATTENTION : {0} semelles non créées".format(fails_f))
 
     # ---- Lisses de bardage ---------------------------------------------
     if girt_symbol is not None:
@@ -1647,6 +1714,27 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
             boxes[k].Enabled = on
         bt_ceau.Enabled = on
 
+    # Fondations
+    section(u"Fondations")
+    ck_fond = WF.CheckBox()
+    ck_fond.Text = u"Créer les semelles isolées"
+    ck_fond.Location = SD.Point(X0, cur['y'] + 2)
+    ck_fond.Size = SD.Size(CW, 24)
+    ck_fond.Font = SD.Font("Segoe UI", 10.0)
+    ck_fond.ForeColor = TXT
+    ck_fond.Checked = bool(saved.get('avec_fondations', True))
+    cfg.Controls.Add(ck_fond)
+    cur['y'] += 36
+    add_slider('fond_a', u"Semelle sous poteau (côté)",  u"m", 1.5, 0.5, 4.0, 0.05)
+    add_slider('fond_b', u"Semelle sous potelet (côté)", u"m", 0.8, 0.4, 3.0, 0.05)
+    add_slider('fond_h', u"Épaisseur des semelles",      u"m", 0.5, 0.2, 1.5, 0.05)
+    add_slider('fond_p', u"Profondeur d'arase",          u"m", 0.3, 0.0, 1.5, 0.05)
+
+    def on_fond(sender=None, args=None):
+        on = bool(ck_fond.Checked)
+        for k in ('fond_a', 'fond_b', 'fond_h', 'fond_p'):
+            boxes[k].Enabled = on
+
     # Position
     section(u"Position dans le projet")
     add_slider('origine_x', u"Origine X", u"m", 0.0, -200.0, 200.0, 0.5)
@@ -1860,6 +1948,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['avec_couverture'] = roof_entries[cb_rt.SelectedIndex][0] == 'create'
         v['avec_toiture'] = cb_rt.SelectedIndex > 0
         v['avec_eaux'] = bool(ck_eaux.Checked)
+        v['avec_fondations'] = bool(ck_fond.Checked)
         v['avec_cv'] = cb_brc.SelectedIndex > 0
         v['cv_travees'] = int(cb_bays.SelectedIndex)
         v['cv_toiture'] = bool(ck_roof.Checked)
@@ -2055,6 +2144,29 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
                 for yy, dxp in ((0.0, -9.0), (W, 4.0)):
                     c = S(lay, v, yy, zz)
                     g.FillRectangle(br_lis, SD.RectangleF(float(c.X + dxp), float(c.Y - 2.5), 5.0, 5.0))
+        if v.get('avec_fondations') and (v.get('avec_poteaux') or v.get('avec_potelets')):
+            br_f = SD.SolidBrush(SD.Color.FromArgb(185, 180, 170))
+            pen_f = SD.Pen(SD.Color.FromArgb(120, 115, 105), 1.0)
+            fp_, fh_ = v.get('fond_p', 0.3), v.get('fond_h', 0.5)
+            spots = []
+            if v.get('avec_poteaux'):
+                spots += [(0.0, v.get('fond_a', 1.5)), (W, v.get('fond_a', 1.5))]
+            if v.get('avec_potelets') and v.get('entraxe_potelets', 0) >= 1.0:
+                dl_f = v['porte_l'] if v['door_mode'] != 0 else 0.0
+                spots += [(yy, v.get('fond_b', 0.8))
+                          for yy in gable_post_positions(W, v['entraxe_potelets'], dl_f, 0.3)]
+            for yy, a in spots:
+                p1, p2 = S(lay, v, yy - a / 2.0, -fp_), S(lay, v, yy + a / 2.0, -fp_ - fh_)
+                rc = SD.RectangleF(float(p1.X), float(p1.Y), float(max(2.0, p2.X - p1.X)),
+                                   float(max(2.0, p2.Y - p1.Y)))
+                g.FillRectangle(br_f, rc)
+                polyline(g, pen_f, [P(rc.X, rc.Y), P(rc.X + rc.Width, rc.Y),
+                                    P(rc.X + rc.Width, rc.Y + rc.Height), P(rc.X, rc.Y + rc.Height)], True)
+                if fp_ > 0.01:
+                    q1, q2 = S(lay, v, yy - 0.2, 0.0), S(lay, v, yy + 0.2, -fp_)
+                    g.FillRectangle(br_f, SD.RectangleF(float(q1.X), float(q1.Y),
+                                                         float(max(1.0, q2.X - q1.X)),
+                                                         float(max(1.0, q2.Y - q1.Y))))
         if v.get('avec_poteaux'):
             pen_col = SD.Pen(SD.Color.FromArgb(90, 90, 90), 3.0)
             g.DrawLine(pen_col, S(lay, v, 0, 0), S(lay, v, 0, He))
@@ -2255,6 +2367,9 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     ck_wall.CheckedChanged += h_refresh
     ck_eaux.CheckedChanged += h_refresh
     ck_eaux.CheckedChanged += safe(on_eaux)
+    ck_fond.CheckedChanged += h_refresh
+    ck_fond.CheckedChanged += safe(on_fond)
+    on_fond()
     bt_ceau.Click += safe(pick_eau)
     on_eaux()
     bt_pur.Click += safe(browse_pur)
