@@ -61,6 +61,9 @@ namespace DanCI.BOQ.Addin.Analysis
                             string key = v.View.Id.ToString();
                             byKey[key] = v.View;
                             var input = new SheetViewInput { Key = key, Name = v.View.Name.StartsWith(Prefix, StringComparison.Ordinal) ? v.View.Name.Substring(Prefix.Length) : v.View.Name, Kind = v.Kind, Order = v.Order };
+                            // 0.250.0 : details et vues de dessin gardent leur echelle (leur contenu est dessine pour elle) ;
+                            // une perspective n'a pas d'echelle reglable.
+                            if (v.Kind == SheetViewKind.Detail || (v.View as View3D)?.IsPerspective == true) input.FixedScale = Math.Max(1, v.View.Scale);
                             var size = Measure(doc, probe, v.View);
                             input.WidthMm = size.W;
                             input.HeightMm = size.H;
@@ -78,7 +81,7 @@ namespace DanCI.BOQ.Addin.Analysis
                                 foreach (ViewPlacement p in ps.Views)
                                 {
                                     View view = byKey[p.View.Key];
-                                    SetScale(view, ps.Scale, scaleNotes);
+                                    SetScale(view, p.Scale > 0 ? p.Scale : ps.Scale, scaleNotes);
                                     var size = Measure(doc, probe, view);
                                     if (!(size.W > 0 && size.H > 0)) continue;
                                     if (Math.Abs(size.W - p.View.WidthMm) > 0.02 * p.View.WidthMm || Math.Abs(size.H - p.View.HeightMm) > 0.02 * p.View.HeightMm)
@@ -102,7 +105,7 @@ namespace DanCI.BOQ.Addin.Analysis
                             foreach (ViewPlacement p in ps.Views)
                             {
                                 View view = byKey[p.View.Key];
-                                SetScale(view, ps.Scale, outcome);
+                                SetScale(view, p.Scale > 0 ? p.Scale : ps.Scale, outcome);
                                 Viewport.Create(doc, sheet.Id, view.Id, new XYZ(p.CenterXMm * Mm, p.CenterYMm * Mm, 0));
                             }
                             CheckOverlaps(doc, sheet, outcome);
@@ -552,18 +555,22 @@ namespace DanCI.BOQ.Addin.Analysis
             var names = new HashSet<string>(all.Select(v => v.Name), StringComparer.OrdinalIgnoreCase);
             var onSheet = new HashSet<ElementId>(new FilteredElementCollector(doc).OfClass(typeof(Viewport)).Cast<Viewport>().Select(v => v.ViewId));
 
-            void Copies(IEnumerable<View> sources, SheetViewKind kind, Func<View, double> order, bool crop)
+            int alreadyPlaced = 0;
+            void Copies(IEnumerable<View> sources, SheetViewKind kind, Func<View, double> order, bool crop, bool skipPlaced = false)
             {
                 foreach (View src in sources)
                 {
+                    // 0.250.0 : une vue deja posee sur une feuille de l'utilisateur est deja « en feuille » : pas recopiee.
+                    if (skipPlaced && onSheet.Contains(src.Id)) { alreadyPlaced++; continue; }
                     string name = Prefix + src.Name;
                     View existing = all.FirstOrDefault(v => v.Name == name && v.ViewType == src.ViewType);
                     if (existing != null && onSheet.Contains(existing.Id)) { outcome.Problems.Add("« " + src.Name + " » est déjà sur une feuille DanCI (copie « " + name + " »)."); continue; }
                     View copy = existing;
                     if (copy == null)
                     {
-                        if (!src.CanViewBeDuplicated(ViewDuplicateOption.WithDetailing)) { outcome.Problems.Add("« " + src.Name + " » ne peut pas être copiée."); continue; }
-                        copy = doc.GetElement(src.Duplicate(ViewDuplicateOption.WithDetailing)) as View;
+                        ViewDuplicateOption how = src.CanViewBeDuplicated(ViewDuplicateOption.WithDetailing) ? ViewDuplicateOption.WithDetailing : ViewDuplicateOption.Duplicate;
+                        if (!src.CanViewBeDuplicated(how)) { outcome.Problems.Add("« " + src.Name + " » ne peut pas être copiée."); continue; }
+                        copy = doc.GetElement(src.Duplicate(how)) as View;
                         if (copy == null) continue;
                         copy.Name = Unique(name, names);
                     }
@@ -574,15 +581,23 @@ namespace DanCI.BOQ.Addin.Analysis
                         catch (Autodesk.Revit.Exceptions.ApplicationException ex) { outcome.Problems.Add("« " + copy.Name + " » : cadrage automatique refusé (" + ex.Message + "), cadrage de la vue d'origine gardé."); }
                     }
                     TightAnnotations(copy);
+                    if (kind == SheetViewKind.ThreeD) HideDatums(copy);
                     result.Add((copy, kind, order(src)));
                 }
             }
 
             bool Mine(View v) => v.Name.StartsWith(Prefix, StringComparison.Ordinal);
-            if (o.Plans)
+            if (o.Plans || o.AllViews)
                 Copies(all.OfType<ViewPlan>().Where(v => v.ViewType == ViewType.FloorPlan && v.GenLevel != null && v.CanBePrinted && !Mine(v)),
                        SheetViewKind.Plan, v => ((ViewPlan)v).GenLevel.Elevation, true);
-            if (o.Sections)
+            if (o.AllViews)
+            {
+                // 0.250.0 : plans de plafond, de structure et de surfaces.
+                Copies(all.OfType<ViewPlan>().Where(v => (v.ViewType == ViewType.CeilingPlan || v.ViewType == ViewType.EngineeringPlan || v.ViewType == ViewType.AreaPlan)
+                                                         && v.GenLevel != null && v.CanBePrinted && !Mine(v)),
+                       SheetViewKind.Plan, v => ((ViewPlan)v).GenLevel.Elevation + 0.001, true, true);
+            }
+            if (o.Sections || o.AllViews)
             {
                 List<View> sections = all.OfType<ViewSection>().Where(v => v.ViewType == ViewType.Section && v.CanBePrinted && !Mine(v)).Cast<View>().ToList();
                 Copies(sections, SheetViewKind.Section, v => 0, true);
@@ -592,8 +607,16 @@ namespace DanCI.BOQ.Addin.Analysis
                 else if (sections.Count == 0 && !anyDanciSection)
                     outcome.Problems.Add("Le projet n'a aucune coupe (cochez « Créer 2 coupes » pour que DanCI les crée).");
             }
-            if (o.Elevations)
+            if (o.Elevations || o.AllViews)
                 Copies(all.OfType<ViewSection>().Where(v => v.ViewType == ViewType.Elevation && v.CanBePrinted && !Mine(v)), SheetViewKind.Elevation, v => 0, true);
+            if (o.AllViews)
+            {
+                // 0.250.0 : details (vues de detail) et vues de dessin, a leur echelle ; toutes les vues 3D de l'utilisateur.
+                Copies(all.Where(v => (v.ViewType == ViewType.Detail || v.ViewType == ViewType.DraftingView) && v.CanBePrinted && !Mine(v) && !v.Name.StartsWith("DanCI", StringComparison.Ordinal)),
+                       SheetViewKind.Detail, v => v.ViewType == ViewType.Detail ? 0 : 1, false, true);
+                Copies(all.OfType<View3D>().Where(v => v.CanBePrinted && !Mine(v) && !v.Name.StartsWith("DanCI", StringComparison.Ordinal)),
+                       SheetViewKind.ThreeD, v => 0, false, true);
+            }
             if (o.View3D)
             {
                 View3D v3 = all.OfType<View3D>().FirstOrDefault(v => v.Name == View3DName);
@@ -615,6 +638,8 @@ namespace DanCI.BOQ.Addin.Analysis
                     if (v3 != null) { HideDatums(v3); result.Add((v3, SheetViewKind.ThreeD, 0)); }
                 }
             }
+            if (alreadyPlaced > 0)
+                outcome.Problems.Add(alreadyPlaced + " vue(s) déjà posée(s) sur vos propres feuilles : laissée(s) où elle(s) sont (elles sont déjà en feuille).");
             return result;
         }
 

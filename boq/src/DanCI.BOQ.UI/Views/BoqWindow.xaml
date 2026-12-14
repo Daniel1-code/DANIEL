@@ -9109,7 +9109,11 @@
                             <CheckBox Content="Coupes" IsChecked="{Binding Sections}" Margin="0,0,0,4"/>
                             <CheckBox Content="Créer 2 coupes (longitudinale et transversale) si le projet n'en a aucune" IsChecked="{Binding CreateSections}" Margin="20,0,0,4"/>
                             <CheckBox Content="Élévations" IsChecked="{Binding Elevations}" Margin="0,0,0,4"/>
-                            <CheckBox Content="Vue 3D (isométrique, ombrée)" IsChecked="{Binding View3D}" Margin="0,0,0,12"/>
+                            <CheckBox Content="Vue 3D (isométrique, ombrée)" IsChecked="{Binding View3D}" Margin="0,0,0,4"/>
+                            <CheckBox Content="Toutes les vues du modèle (rien n'est laissé)" IsChecked="{Binding AllViews}" Margin="0,0,0,4"
+                                      ToolTip="Plans d'étage, de plafond, de structure et de surfaces, coupes, élévations, détails, vues de dessin et toutes vos vues 3D : chacune est copiée « DanCI — … » et posée sur une feuille. Les détails et vues de dessin gardent leur échelle. Les vues déjà posées sur vos propres feuilles y restent."/>
+                            <CheckBox Content="Mélanger les types (3D, coupes, détails…) sur une même feuille" IsChecked="{Binding MixKinds}" Margin="0,0,0,12"
+                                      ToolTip="Chaque vue prend l'échelle qui permet d'en mettre au moins deux par feuille ; les vues sont rangées à la suite, plans d'abord. Sinon, une famille de vues par feuille (3D et détails tout de même à deux ou plus par feuille quand c'est possible)."/>
                             <TextBlock Text="Aussi sur des feuilles" Style="{StaticResource Fx.CellLabel}" Margin="0,0,0,6"/>
                             <CheckBox Content="Vues 3D colorées DanCI (suivi, bilan carbone, énergie grise, déperditions) avec leur légende" IsChecked="{Binding DanciViews}" Margin="0,0,0,4"
                                       ToolTip="Une feuille par vue colorée déjà créée par DanCI, à l'échelle qui remplit la feuille, la légende en haut à droite. Les couleurs restent celles de la vue : refaites la vue colorée, la feuille suit."/>

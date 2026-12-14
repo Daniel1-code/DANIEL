@@ -51,7 +51,7 @@ namespace DanCI.BOQ.UI.ViewModels
         private string format = "A3";
         private string scale = Auto;
         private SheetModelChoice model;
-        private bool plans = true, sections = true, createSections = true, elevations = true, view3D = true;
+        private bool plans = true, sections = true, createSections = true, elevations = true, view3D = true, allViews = true, mixKinds;
         private string resultTitle = string.Empty, problems = string.Empty, missing = string.Empty;
         private ImageSource previewImage;
         public const string Auto = "Auto";
@@ -120,7 +120,7 @@ namespace DanCI.BOQ.UI.ViewModels
             model = Models[0];
             accentChoice = AccentChoices[0];
             darkChoice = DarkChoices[0];
-            CreateCommand = new RelayCommand(_ => { RefreshPreview(); create?.Invoke(Options(), Info()); }, _ => plans || sections || elevations || view3D || danciViews || schedules || barTable);
+            CreateCommand = new RelayCommand(_ => { RefreshPreview(); create?.Invoke(Options(), Info()); }, _ => plans || sections || elevations || view3D || allViews || danciViews || schedules || barTable);
             UpdateCommand = new RelayCommand(_ => { RefreshPreview(); update?.Invoke(Info(), Options()); });
             RefreshCommand = new RelayCommand(_ => RefreshPreview());
             RefreshPreview();
@@ -149,6 +149,10 @@ namespace DanCI.BOQ.UI.ViewModels
         public bool CreateSections { get => createSections; set => Set(ref createSections, value); }
         public bool Elevations { get => elevations; set => Set(ref elevations, value); }
         public bool View3D { get => view3D; set => Set(ref view3D, value); }
+        /// <summary>0.250.0 : toutes les vues du modele, rien n'est laisse.</summary>
+        public bool AllViews { get => allViews; set => Set(ref allViews, value); }
+        /// <summary>0.250.0 : types de vues melanges sur une meme feuille.</summary>
+        public bool MixKinds { get => mixKinds; set => Set(ref mixKinds, value); }
 
         public string FormatHint
         {
@@ -177,7 +181,7 @@ namespace DanCI.BOQ.UI.ViewModels
             if (scale != null && scale.StartsWith("1:", StringComparison.Ordinal) && int.TryParse(scale.Substring(2), out int d) && d > 0) s = d;
             return new SheetOptions { Format = format, Scale = s, Plans = plans, Sections = sections, CreateSections = createSections, Elevations = elevations, View3D = view3D, Model = model.Model,
                                      Accent = SheetDesign.NormalizeHex(accentHex), Dark = SheetDesign.NormalizeHex(darkHex), Gradient = gradient, TitleView3D = titleView3D,
-                                     DanciViews = danciViews, Schedules = schedules, BarTable = barTable,
+                                     DanciViews = danciViews, Schedules = schedules, BarTable = barTable, AllViews = allViews, MixKinds = mixKinds,
                                      Layout = layout == LayoutGrouped ? SheetLayout.Grouped : layout == LayoutSingle ? SheetLayout.Single : SheetLayout.Auto };
         }
 

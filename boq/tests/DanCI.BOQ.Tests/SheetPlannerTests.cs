@@ -34,6 +34,37 @@ namespace DanCI.BOQ.Tests
         }
 
         [Fact]
+        public void Cinquante_vues_3D_toutes_en_feuille_au_moins_deux_par_feuille()
+        {
+            var views = Enumerable.Range(1, 50).Select(i => V("3D " + i, SheetViewKind.ThreeD, 30000 + 100 * i, 20000)).ToList();
+            SheetPlan plan = SheetPlanner.Plan(views, new SheetOptions(), null);
+            var placed = plan.Sheets.SelectMany(s => s.Views).Select(p => p.View.Key).ToList();
+            Assert.Equal(50, placed.Distinct().Count());
+            Assert.True(plan.Sheets.Count <= 25, "au moins deux vues 3D par feuille : " + plan.Sheets.Count);
+            Assert.All(plan.Sheets, s => Assert.True(Inside(s, plan.Format)));
+            Assert.All(plan.Sheets.SelectMany(s => s.Views), p => Assert.True(p.Scale > 0));
+        }
+
+        [Fact]
+        public void Types_melanges_sur_une_meme_feuille_et_details_a_leur_echelle()
+        {
+            var detail = V("Détail acrotère", SheetViewKind.Detail, 1500, 1200);
+            detail.FixedScale = 20;
+            var views = new List<SheetViewInput>
+            {
+                V("Coupe AA", SheetViewKind.Section, 25000, 9000),
+                V("3D", SheetViewKind.ThreeD, 30000, 20000),
+                detail
+            };
+            SheetPlan plan = SheetPlanner.Plan(views, new SheetOptions { MixKinds = true }, null);
+            Assert.All(plan.Sheets, s => Assert.Equal(SheetViewKind.Mixed, s.Kind));
+            Assert.Equal(3, plan.Sheets.Sum(s => s.Views.Count));
+            Assert.Contains(plan.Sheets, s => s.Views.Count >= 2);
+            Assert.Equal(20, plan.Sheets.SelectMany(s => s.Views).Single(p => p.View.Name == "Détail acrotère").Scale);
+            Assert.All(plan.Sheets, s => Assert.True(Inside(s, plan.Format)));
+        }
+
+        [Fact]
         public void Echelle_automatique_la_plus_grande_qui_tient()
         {
             PaperFormat a3 = PaperFormat.Find("a3");

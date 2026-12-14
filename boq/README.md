@@ -4199,6 +4199,16 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveautés 0.250.0 — Toutes les vues du modèle en feuille, types mélangés
+
+- **« Toutes les vues du modèle (rien n'est laissé) »** (cochée par défaut) : plans d'étage, plans de plafond, de structure et de surfaces, coupes, élévations, vues de détail, vues de dessin et **toutes les vues 3D** de l'utilisateur. Chacune est copiée « DanCI — … » et posée sur une feuille ; les vues d'origine ne sont pas modifiées.
+  - Une vue (autre que plan d'étage, coupe ou élévation) déjà posée sur une feuille de l'utilisateur y reste : elle est déjà en feuille. Le compte rendu dit combien.
+  - Les détails et vues de dessin gardent leur échelle (leur contenu est dessiné pour elle), sauf s'ils ne tiennent pas sur le format. Une perspective garde la sienne.
+  - Quadrillages et niveaux masqués dans les copies 3D.
+- **Vues 3D et détails à deux (ou plus) par feuille** : chaque vue prend l'échelle qui permet d'en mettre au moins deux par feuille (moitié de la zone de dessin). 50 vues 3D donnent au plus 25 feuilles. Une seule vue 3D reste seule sur sa feuille.
+- **« Mélanger les types (3D, coupes, détails…) sur une même feuille »** : toutes les vues sont rangées à la suite (plans, coupes, élévations, détails, 3D), chacune à son échelle, sur des feuilles « V01, V02… ». Une feuille dont les vues n'ont pas la même échelle porte « Diverses » dans le cartouche ; chaque vue garde son échelle dans son titre.
+- Nouvelles familles de feuilles : « D » (détails) et « V » (types mélangés).
+
 ### Correctif 0.249.4 — Feuilles des vues 3D colorées : légende qui ne se tasse plus
 
 - **Légende dessinée dans la vue 3D** (déperditions, carbone, énergie grise) : ses lignes sont posées pour l'échelle de la vue. Quand la mise en feuille changeait l'échelle, les textes gardaient leur taille mais leurs places rapetissaient, d'où les textes empilés. DanCI redispose maintenant la légende à la nouvelle échelle : mêmes écarts sur le papier, et toujours 25 mm à droite du bâtiment.

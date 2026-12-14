@@ -6,7 +6,8 @@ using System.Linq;
 namespace DanCI.BOQ.Core.Sheets
 {
     /// <summary>Famille de vue a mettre en feuille (0.247.0).</summary>
-    public enum SheetViewKind { Plan, Section, Elevation, ThreeD }
+    public enum SheetViewKind { Plan, Section, Elevation, ThreeD, Detail, Mixed }
+    // 0.250.0 : Detail = vues de detail et vues de dessin (gardent leur echelle) ; Mixed = types melanges sur une feuille.
 
     /// <summary>
     /// Disposition des vues sur les feuilles (0.248.0). Auto : plans et 3D seuls, coupes et elevations regroupees.
@@ -64,6 +65,14 @@ namespace DanCI.BOQ.Core.Sheets
         public bool Schedules { get; set; }
         /// <summary>0.249.0 : nomenclature d'aciers faconnes dessinee en tableau, avec croquis.</summary>
         public bool BarTable { get; set; }
+        /// <summary>
+        /// 0.250.0 : toutes les vues du modele (plans, plafonds, plans de structure et de surfaces, coupes, elevations,
+        /// details, vues de dessin, toutes les vues 3D), rien n'est laisse. Les vues deja sur une feuille de l'utilisateur
+        /// (autres que plans, coupes, elevations) y restent.
+        /// </summary>
+        public bool AllViews { get; set; } = true;
+        /// <summary>0.250.0 : 3D, coupes, details… melanges sur une meme feuille (au moins deux vues par feuille si possible).</summary>
+        public bool MixKinds { get; set; }
 
         public SheetLook Look => new SheetLook { Model = Model, Accent = Accent, Dark = Dark, Gradient = Gradient, View3DBox = TitleView3D };
     }
@@ -80,6 +89,8 @@ namespace DanCI.BOQ.Core.Sheets
         public double HeightMm { get; set; }
         /// <summary>Ordre de tri (altitude du niveau pour les plans).</summary>
         public double Order { get; set; }
+        /// <summary>0.250.0 : echelle propre a garder (details, vues de dessin) si la vue tient a cette echelle ; null = libre.</summary>
+        public int? FixedScale { get; set; }
     }
 
     /// <summary>Position d'une vue sur la feuille (mm, origine en bas a gauche du papier).</summary>
@@ -91,6 +102,8 @@ namespace DanCI.BOQ.Core.Sheets
         /// <summary>Taille sur le papier (mm) a l'echelle de la feuille.</summary>
         public double WidthMm { get; set; }
         public double HeightMm { get; set; }
+        /// <summary>0.250.0 : echelle de CETTE vue (denominateur) ; les vues d'une feuille peuvent differer.</summary>
+        public int Scale { get; set; }
     }
 
     public sealed class PlannedSheet
@@ -98,9 +111,9 @@ namespace DanCI.BOQ.Core.Sheets
         public string Number { get; set; }
         public string Name { get; set; }
         public SheetViewKind Kind { get; set; }
-        /// <summary>Denominateur de l'echelle (100 pour 1:100).</summary>
+        /// <summary>Denominateur de l'echelle (100 pour 1:100) ; 0 si les vues de la feuille ont des echelles differentes.</summary>
         public int Scale { get; set; }
-        public string ScaleText => "1:" + Scale.ToString(CultureInfo.InvariantCulture);
+        public string ScaleText => Scale > 0 ? "1:" + Scale.ToString(CultureInfo.InvariantCulture) : "Diverses";
         public List<ViewPlacement> Views { get; } = new List<ViewPlacement>();
     }
 
@@ -162,16 +175,24 @@ namespace DanCI.BOQ.Core.Sheets
         }
 
         /// <summary>Taille sur papier (mm) avec la reserve du titre, a une echelle donnee.</summary>
-        public static (double W, double H) PaperSize(SheetViewInput v, int scale) =>
-            (v.WidthMm / scale * Safety, v.HeightMm / scale * Safety + TitleSpace);
+        public static (double W, double H) PaperSize(SheetViewInput v, int scale)
+        {
+            int s = v.FixedScale ?? scale;
+            return (v.WidthMm / s * Safety, v.HeightMm / s * Safety + TitleSpace);
+        }
 
         /// <summary>Plus grande echelle (plus petit denominateur) ou la vue tient dans une des zones ; null si aucune.</summary>
         public static int? BestScale(SheetViewInput v, PaperFormat f)
         {
             PaperRect[] areas = DrawingAreas(f);
+            if (v.FixedScale > 0)
+            {
+                var (fw, fh) = PaperSize(v, v.FixedScale.Value);
+                if (areas.Any(a => fw <= a.W && fh <= a.H)) return v.FixedScale;
+            }
             foreach (int s in StandardScales)
             {
-                var (w, h) = PaperSize(v, s);
+                double w = v.WidthMm / s * Safety, h = v.HeightMm / s * Safety + TitleSpace;
                 if (areas.Any(a => w <= a.W && h <= a.H)) return s;
             }
             return null;
@@ -189,9 +210,25 @@ namespace DanCI.BOQ.Core.Sheets
             return null;
         }
 
-        public static string Prefix(SheetViewKind k) => k == SheetViewKind.Plan ? "P" : k == SheetViewKind.Section ? "C" : k == SheetViewKind.Elevation ? "E" : "3D";
+        public static string Prefix(SheetViewKind k) => k == SheetViewKind.Plan ? "P" : k == SheetViewKind.Section ? "C" : k == SheetViewKind.Elevation ? "E"
+            : k == SheetViewKind.Detail ? "D" : k == SheetViewKind.Mixed ? "V" : "3D";
 
-        public static string KindTitle(SheetViewKind k) => k == SheetViewKind.Plan ? "Plan" : k == SheetViewKind.Section ? "Coupes" : k == SheetViewKind.Elevation ? "Élévations" : "Vue 3D";
+        public static string KindTitle(SheetViewKind k) => k == SheetViewKind.Plan ? "Plan" : k == SheetViewKind.Section ? "Coupes" : k == SheetViewKind.Elevation ? "Élévations"
+            : k == SheetViewKind.Detail ? "Détails" : k == SheetViewKind.Mixed ? "Vues" : "Vue 3D";
+
+        /// <summary>
+        /// 0.250.0 : echelle d'une vue pour qu'au moins deux vues tiennent par feuille (moitie de la grande zone, en largeur
+        /// ou en hauteur) ; a defaut, la plus grande echelle ou elle tient seule. Echelle propre gardee si elle tient.
+        /// </summary>
+        public static int HalfScale(SheetViewInput v, PaperFormat f)
+        {
+            if (v.FixedScale > 0 && BestScale(v, f) == v.FixedScale) return v.FixedScale.Value;
+            PaperRect a = DrawingAreas(f).OrderByDescending(x => x.W * x.H).First();
+            int? byW = FitScale(v.WidthMm, v.HeightMm, a.W / 2 - Gap / 2, a.H);
+            int? byH = FitScale(v.WidthMm, v.HeightMm, a.W, a.H / 2 - Gap / 2);
+            int? best = byW.HasValue && byH.HasValue ? Math.Min(byW.Value, byH.Value) : byW ?? byH;
+            return best ?? BestScale(v, f) ?? StandardScales.Last();
+        }
 
         /// <summary>
         /// Plan de mise en feuille. Plans : un par feuille, meme echelle pour tous. Coupes et elevations : meme echelle
@@ -204,9 +241,15 @@ namespace DanCI.BOQ.Core.Sheets
             var plan = new SheetPlan { Format = PaperFormat.Find(options.Format) };
             var taken = new HashSet<string>(takenNumbers ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
             var list = (views ?? Enumerable.Empty<SheetViewInput>()).Where(v => v != null).ToList();
-            foreach (SheetViewKind kind in new[] { SheetViewKind.Plan, SheetViewKind.Section, SheetViewKind.Elevation, SheetViewKind.ThreeD })
+            var kindOrder = new[] { SheetViewKind.Plan, SheetViewKind.Section, SheetViewKind.Elevation, SheetViewKind.Detail, SheetViewKind.ThreeD };
+            // Une echelle propre qui ne tient pas sur le format est abandonnee (la vue prend alors une echelle qui tient).
+            foreach (SheetViewInput v in list)
+                if (v.FixedScale > 0 && BestScale(v, plan.Format) != v.FixedScale) v.FixedScale = null;
+            IEnumerable<SheetViewKind> kinds = options.MixKinds ? new[] { SheetViewKind.Mixed } : kindOrder;
+            foreach (SheetViewKind kind in kinds)
             {
-                List<SheetViewInput> group = list.Where(v => v.Kind == kind).OrderBy(v => v.Order).ThenBy(v => v.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+                List<SheetViewInput> group = (kind == SheetViewKind.Mixed ? list : list.Where(v => v.Kind == kind))
+                    .OrderBy(v => Array.IndexOf(kindOrder, v.Kind)).ThenBy(v => v.Order).ThenBy(v => v.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
                 var usable = new List<SheetViewInput>();
                 foreach (SheetViewInput v in group)
                 {
@@ -216,7 +259,9 @@ namespace DanCI.BOQ.Core.Sheets
                 }
                 if (usable.Count == 0) continue;
                 bool alone = options.Layout == SheetLayout.Single
-                             || (options.Layout == SheetLayout.Auto && (kind == SheetViewKind.Plan || kind == SheetViewKind.ThreeD));
+                             || (options.Layout == SheetLayout.Auto && (kind == SheetViewKind.Plan || (kind == SheetViewKind.ThreeD && usable.Count == 1)));
+                // 0.250.0 : 3D, details et types melanges : chaque vue a sa propre echelle, choisie pour tenir au moins a deux par feuille.
+                bool own = !alone && !(options.Scale > 0) && (kind == SheetViewKind.ThreeD || kind == SheetViewKind.Detail || kind == SheetViewKind.Mixed);
                 int scale = options.Scale > 0 ? options.Scale.Value : usable.Max(v => BestScale(v, plan.Format).Value);
                 if (options.Scale > 0)
                 {
@@ -237,14 +282,19 @@ namespace DanCI.BOQ.Core.Sheets
                 {
                     foreach (SheetViewInput v in usable)
                     {
-                        int s = options.Scale > 0 || kind == SheetViewKind.Plan ? scale : BestScale(v, plan.Format).Value;
+                        int s = v.FixedScale > 0 ? v.FixedScale.Value : options.Scale > 0 || kind == SheetViewKind.Plan ? scale : BestScale(v, plan.Format).Value;
                         pages.Add((new List<ViewPlacement> { Single(v, s, plan.Format) }, s));
                     }
+                }
+                else if (own)
+                {
+                    var scales = usable.ToDictionary(v => v, v => HalfScale(v, plan.Format));
+                    pages.AddRange(Pack(usable, v => scales[v], plan.Format).Select(p => (p, p.Select(x => x.Scale).Distinct().Count() == 1 ? p[0].Scale : 0)));
                 }
                 else
                 {
                     if (!(options.Scale > 0)) scale = FillingScale(usable, scale, plan.Format, options.Layout == SheetLayout.Grouped);
-                    pages.AddRange(Pack(usable, scale, plan.Format).Select(p => (p, scale)));
+                    pages.AddRange(Pack(usable, scale, plan.Format).Select(p => (p, p.Select(x => x.Scale).Distinct().Count() == 1 ? p[0].Scale : 0)));
                 }
                 int n = 0;
                 foreach (var page in pages)
@@ -262,16 +312,18 @@ namespace DanCI.BOQ.Core.Sheets
         /// <summary>Titre de feuille : nom de la vue si elle est seule, sinon la famille (et les niveaux pour les plans).</summary>
         private static string SheetName(SheetViewKind kind, List<ViewPlacement> views, int n, int count)
         {
-            if (views.Count == 1 && kind != SheetViewKind.ThreeD)
+            if (views.Count == 1 && kind == SheetViewKind.Mixed) return views[0].View.Name ?? KindTitle(kind);
+            if (views.Count == 1 && (kind != SheetViewKind.ThreeD || count > 1))
             {
-                string word = kind == SheetViewKind.Plan ? "Plan" : kind == SheetViewKind.Section ? "Coupe" : "Élévation";
+                string word = kind == SheetViewKind.Plan ? "Plan" : kind == SheetViewKind.Section ? "Coupe" : kind == SheetViewKind.Elevation ? "Élévation"
+                    : kind == SheetViewKind.Detail ? "Détail" : "Vue 3D";
                 string name = views[0].View.Name ?? string.Empty;
                 // « Coupe AA » reste « Coupe AA » (pas « Coupe — Coupe AA »).
                 return name.StartsWith(word, StringComparison.CurrentCultureIgnoreCase) ? name : word + " — " + name;
             }
             if (kind == SheetViewKind.Plan && views.Count <= 3)
                 return "Plans — " + string.Join(", ", views.Select(v => v.View.Name));
-            string title = kind == SheetViewKind.Plan ? "Plans" : KindTitle(kind);
+            string title = kind == SheetViewKind.Plan ? "Plans" : kind == SheetViewKind.ThreeD && views.Count > 1 ? "Vues 3D" : KindTitle(kind);
             return title + (count > 1 ? " (" + n + "/" + count + ")" : string.Empty);
         }
 
@@ -324,7 +376,7 @@ namespace DanCI.BOQ.Core.Sheets
             if (area.W <= 0) area = DrawingAreas(f).OrderByDescending(a => a.W * a.H).First();
             double cx = area.X + area.W / 2, slotTop = area.Y + area.H / 2 + h / 2;
             double vh = h - TitleSpace;
-            return new ViewPlacement { View = v, CenterXMm = cx, CenterYMm = slotTop - vh / 2, WidthMm = w, HeightMm = vh };
+            return new ViewPlacement { View = v, CenterXMm = cx, CenterYMm = slotTop - vh / 2, WidthMm = w, HeightMm = vh, Scale = v.FixedScale ?? scale };
         }
 
         /// <summary>
@@ -335,7 +387,11 @@ namespace DanCI.BOQ.Core.Sheets
             Pack((views ?? Enumerable.Empty<SheetViewInput>()).ToList(), scale, f);
 
         /// <summary>Rangees de vues de haut en bas ; une rangee qui descend au niveau du cartouche s'arrete a sa gauche.</summary>
-        private static List<List<ViewPlacement>> Pack(List<SheetViewInput> views, int scale, PaperFormat f)
+        private static List<List<ViewPlacement>> Pack(List<SheetViewInput> views, int scale, PaperFormat f) =>
+            Pack(views, v => v.FixedScale ?? scale, f);
+
+        /// <summary>0.250.0 : rangement ou chaque vue a sa propre echelle.</summary>
+        private static List<List<ViewPlacement>> Pack(List<SheetViewInput> views, Func<SheetViewInput, int> scaleOf, PaperFormat f)
         {
             PaperRect fr = Frame(f), tb = TitleBlock(f);
             const double pad = 6;
@@ -369,7 +425,7 @@ namespace DanCI.BOQ.Core.Sheets
                         double vh = it.H - TitleSpace;
                         // Vues moins hautes que la rangee : centrees verticalement dans la rangee.
                         double top0 = y - (rowH - it.H) / 2;
-                        page.Add(new ViewPlacement { View = it.V, CenterXMm = x0 + it.W / 2, CenterYMm = top0 - vh / 2, WidthMm = it.W, HeightMm = vh });
+                        page.Add(new ViewPlacement { View = it.V, CenterXMm = x0 + it.W / 2, CenterYMm = top0 - vh / 2, WidthMm = it.W, HeightMm = vh, Scale = scaleOf(it.V) });
                         x0 += it.W + Gap + ex;
                     }
                     y -= rowH + Gap + ey;
@@ -382,7 +438,7 @@ namespace DanCI.BOQ.Core.Sheets
             double rowTop = top;
             foreach (SheetViewInput v in views)
             {
-                var (w, h) = PaperSize(v, scale);
+                var (w, h) = PaperSize(v, scaleOf(v));
                 bool placed = false;
                 for (int attempt = 0; attempt < 3 && !placed; attempt++)
                 {
@@ -410,7 +466,7 @@ namespace DanCI.BOQ.Core.Sheets
                         if (rows.Count == 0)
                         {
                             // Ne tient qu'en dehors des rangees (zone a gauche du cartouche) : seule sur sa feuille.
-                            pages.Add(new List<ViewPlacement> { Single(v, scale, f) });
+                            pages.Add(new List<ViewPlacement> { Single(v, scaleOf(v), f) });
                             placed = true;
                         }
                         else
