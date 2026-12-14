@@ -34,7 +34,7 @@ import System.Windows.Forms as WF
 
 clr.AddReference('RevitAPI')
 import Autodesk.Revit.DB as DB
-from Autodesk.Revit.DB.Structure import StructuralType
+from Autodesk.Revit.DB.Structure import StructuralType, StructuralFramingUtils
 
 clr.AddReference('RevitServices')
 from RevitServices.Persistence import DocumentManager
@@ -72,6 +72,13 @@ POS_FIELDS = [
     ('origine_y',  u"Origine Y (m)",                0.0),
 ]
 DOOR_MODES = [u"Aucune", u"Pignon Ouest", u"Pignon Est", u"Les deux pignons"]
+STRUCT_FIELDS = [
+    ('panneaux',   u"Panneaux par ferme",           8.0),
+]
+TRUSS_KINDS = [u"Pratt", u"Howe", u"Warren"]
+LIB_TAG = u"[bibliothèque] "
+COL_PREF = ["HEA300", "HEA 300", "HE300A", "W10X49", "300"]
+TRUSS_PREF = ["IPE160", "IPE 160", "L100X100X10", "W6X15", "160", "100"]
 
 
 # --------------------------------------------------------------------------
@@ -221,6 +228,179 @@ def curve_list(points, closed=True):
 
 
 # --------------------------------------------------------------------------
+# Familles de structure : poteaux et barres de ferme
+# --------------------------------------------------------------------------
+def collect_framing_symbols():
+    res = list(DB.FilteredElementCollector(doc)
+               .OfCategory(DB.BuiltInCategory.OST_StructuralFraming)
+               .OfClass(DB.FamilySymbol).ToElements())
+    res.sort(key=lambda s: (s.FamilyName, elem_name(s)))
+    return res
+
+
+def library_rfa():
+    """Cherche dans la bibliothèque Revit les familles de poteaux et d'ossature."""
+    roots = []
+    try:
+        for kv in doc.Application.GetLibraryPaths():
+            roots.append(str(kv.Value))
+    except Exception:
+        pass
+    for r in (r"C:\ProgramData\Autodesk\RVT 2026\Libraries",):
+        if r not in roots:
+            roots.append(r)
+    col_kw = ("poteaux porteurs", "structural columns", "poteaux")
+    frm_kw = ("ossature", "structural framing", "charpente")
+    cols, frms, seen, visited = [], [], set(), 0
+    for root in roots:
+        if not root or not os.path.isdir(root):
+            continue
+        for dirpath, dirs, files in os.walk(root):
+            visited += len(files)
+            if visited > 30000:
+                break
+            low = dirpath.lower()
+            for f in files:
+                if not f.lower().endswith('.rfa'):
+                    continue
+                full = os.path.join(dirpath, f)
+                if full in seen:
+                    continue
+                seen.add(full)
+                if any(k in low for k in col_kw):
+                    cols.append(full)
+                elif any(k in low for k in frm_kw):
+                    frms.append(full)
+    key = lambda p: os.path.basename(p).lower()
+    return sorted(cols, key=key)[:80], sorted(frms, key=key)[:80]
+
+
+def find_family(name):
+    for f in DB.FilteredElementCollector(doc).OfClass(DB.Family).ToElements():
+        if f.Name == name:
+            return f
+    return None
+
+
+def family_symbols(fam):
+    if fam is None:
+        return []
+    return [doc.GetElement(i) for i in fam.GetFamilySymbolIds()]
+
+
+def pick_preferred(names, prefs):
+    norm = [n.upper().replace(' ', '') for n in names]
+    for p in prefs:
+        pp = p.upper().replace(' ', '')
+        for i, n in enumerate(norm):
+            if pp in n:
+                return i
+    return 0 if names else -1
+
+
+def catalog_types(rfa_path):
+    """Noms de types du catalogue (.txt) associé à une famille, s'il existe."""
+    cat = os.path.splitext(rfa_path)[0] + '.txt'
+    if not os.path.isfile(cat):
+        return []
+    with open(cat, 'rb') as f:
+        raw = f.read()
+    txt = None
+    for enc in ('utf-16', 'utf-8-sig', 'latin-1'):
+        try:
+            txt = raw.decode(enc)
+            if ',' in txt:
+                break
+        except Exception:
+            continue
+    if not txt:
+        return []
+    names = []
+    for line in txt.splitlines()[1:]:
+        line = line.strip()
+        if line:
+            names.append(line.split(',')[0].strip().strip('"'))
+    return names
+
+
+def load_family_symbol(path, prefs):
+    """Charge une famille .rfa (si besoin) et renvoie un de ses types."""
+    name = os.path.splitext(os.path.basename(path))[0]
+    fam = find_family(name)
+    if fam is None:
+        try:
+            doc.LoadFamily(path)
+        except Exception:
+            pass
+        fam = find_family(name)
+    syms = family_symbols(fam)
+    if not syms:
+        types = catalog_types(path)
+        if types:
+            i = pick_preferred(types, prefs)
+            try:
+                doc.LoadFamilySymbol(path, types[i])
+            except Exception:
+                pass
+            fam = find_family(name)
+            syms = family_symbols(fam)
+    if not syms:
+        return None
+    i = pick_preferred([elem_name(x) for x in syms], prefs)
+    return syms[i]
+
+
+def resolve_entry(entry, prefs):
+    if entry is None or entry[0] == 'none':
+        return None
+    if entry[0] == 'sym':
+        return entry[1]
+    return load_family_symbol(entry[1], prefs)
+
+
+def truss_members(W, He, Hr, npan, kind):
+    """Barres d'une ferme triangulaire dans le plan (y, z), y de 0 à W.
+    Renvoie une liste ((y1, z1), (y2, z2), rôle) ; rôle = 'membrure' ou 'treillis'."""
+    yc = W / 2.0
+    slope = (Hr - He) / yc
+
+    def top(y):
+        return He + slope * (yc - abs(y - yc))
+
+    npan = max(2, int(npan))
+    if npan % 2:
+        npan += 1
+    ys = [W * k / float(npan) for k in range(npan + 1)]
+    mid = npan // 2
+    bars = [((0.0, He), (W, He), 'membrure'),
+            ((0.0, He), (yc, Hr), 'membrure'),
+            ((yc, Hr), (W, He), 'membrure')]
+    # Montants (sauf Warren) ; pas aux appuis où la hauteur est nulle
+    if kind != 2:
+        for k in range(1, npan):
+            bars.append(((ys[k], He), (ys[k], top(ys[k])), 'treillis'))
+    # Diagonales
+    for k in range(npan):
+        left = k < mid
+        a, b = ys[k], ys[k + 1]
+        if kind == 2:      # Warren : alternées
+            if k % 2 == 0:
+                d = ((a, He), (b, top(b)))
+            else:
+                d = ((a, top(a)), (b, He))
+        elif kind == 0:    # Pratt : diagonales descendant vers le centre
+            d = ((a, top(a)), (b, He)) if left else ((a, He), (b, top(b)))
+        else:              # Howe : diagonales montant vers le centre
+            d = ((a, He), (b, top(b))) if left else ((a, top(a)), (b, He))
+        (y1, z1), (y2, z2) = d
+        if abs(z1 - z2) > 1e-6 or abs(y1 - y2) > 1e-6:
+            if abs(z1 - He) < 1e-6 and abs(z2 - He) < 1e-6:
+                continue   # se confond avec l'entrait
+            bars.append((d[0], d[1], 'treillis'))
+    return bars
+
+
+# --------------------------------------------------------------------------
 # Paramètres mémorisés
 # --------------------------------------------------------------------------
 def load_settings():
@@ -270,6 +450,11 @@ def validate(v):
             err.append(u"La porte est trop large pour le pignon.")
         if v['porte_h'] > v['h_sabliere'] - 0.1:
             err.append(u"La porte doit rester sous la hauteur sablière.")
+    if v.get('avec_fermes'):
+        if v['h_faitage'] - v['h_sabliere'] < 0.3:
+            err.append(u"Fermes : il faut au moins 0,30 m entre sablière et faîtage.")
+        if not (2 <= v.get('panneaux', 8) <= 40):
+            err.append(u"Fermes : nombre de panneaux entre 2 et 40.")
     return err
 
 
@@ -289,7 +474,7 @@ def attach_top(wall, target):
         return False
 
 
-def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol):
+def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol=None):
     log = []
     x0, y0 = m2ft(v['origine_x']), m2ft(v['origine_y'])
     L, W = m2ft(v['longueur']), m2ft(v['largeur'])
@@ -394,14 +579,14 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol):
                 log.append(u"Porte pignon {0} non créée : {1}".format(key, ex))
 
     # ---- Poteaux de portiques ----------------------------------------
+    n = frame_count(v)
+    xs = [x0 + L * i / float(n) for i in range(n + 1)]
     if col_symbol is not None:
         if not col_symbol.IsActive:
             col_symbol.Activate()
             doc.Regenerate()
-        n = frame_count(v)
         nb = 0
-        for i in range(n + 1):
-            x = x0 + L * i / float(n)
+        for x in xs:
             for y in (y0, y0 + W):
                 fi = doc.Create.NewFamilyInstance(DB.XYZ(x, y, z0), col_symbol, level, StructuralType.Column)
                 try:
@@ -411,7 +596,47 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol):
                     pass
                 tag_element(fi)
                 nb += 1
-        log.append(u"Poteaux : {0} ({1} portiques)".format(nb, n + 1))
+        log.append(u"Poteaux : {0} x {1} ({2} portiques)".format(nb, symbol_label(col_symbol), n + 1))
+
+    # ---- Fermes en treillis à chaque portique -------------------------
+    if truss_symbol is not None:
+        if not truss_symbol.IsActive:
+            truss_symbol.Activate()
+            doc.Regenerate()
+        bars = truss_members(W, He, Hr, int(v.get('panneaux', 8)), int(v.get('treillis', 0)))
+        nb, fails = 0, 0
+        for x in xs:
+            for (ya, za), (yb, zb), role in bars:
+                p1 = DB.XYZ(x, y0 + ya, z0 + za)
+                p2 = DB.XYZ(x, y0 + yb, z0 + zb)
+                if abs(ya - yb) < 1e-6:
+                    # une poutre ne peut pas être strictement verticale
+                    p2 = DB.XYZ(x, y0 + yb + 0.003, z0 + zb)
+                line = DB.Line.CreateBound(p1, p2)
+                fi = None
+                for st in ((StructuralType.Beam, StructuralType.Brace) if role == 'membrure'
+                           else (StructuralType.Brace, StructuralType.Beam)):
+                    try:
+                        fi = doc.Create.NewFamilyInstance(line, truss_symbol, level, st)
+                        break
+                    except Exception:
+                        fi = None
+                if fi is None:
+                    fails += 1
+                    continue
+                if role == 'treillis':
+                    for end_i in (0, 1):
+                        try:
+                            StructuralFramingUtils.DisallowJoinAtEnd(fi, end_i)
+                        except Exception:
+                            pass
+                tag_element(fi)
+                nb += 1
+        kind = TRUSS_KINDS[int(v.get('treillis', 0))]
+        log.append(u"Fermes {0} : {1} barres ({2} fermes) en {3}".format(
+            kind, nb, len(xs), symbol_label(truss_symbol)))
+        if fails:
+            log.append(u"ATTENTION : {0} barres de ferme non créées".format(fails))
 
     return log
 
@@ -419,7 +644,8 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol):
 # --------------------------------------------------------------------------
 # Interface graphique
 # --------------------------------------------------------------------------
-def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved, existing_count):
+def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_symbols,
+                lib_cols, lib_frms, saved, existing_count):
     state = {'action': None, 'values': None}
     boxes = {}
 
@@ -429,7 +655,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
     form.MaximizeBox = False
     form.MinimizeBox = False
     form.StartPosition = WF.FormStartPosition.CenterScreen
-    form.ClientSize = SD.Size(900, 610)
+    form.ClientSize = SD.Size(900, 700)
     form.TopMost = True
     form.Font = SD.Font("Segoe UI", 9.0)
 
@@ -521,23 +747,89 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
     g_typ = WF.GroupBox()
     g_typ.Text = u"Types Revit"
     g_typ.Location = SD.Point(290, 10)
-    g_typ.Size = SD.Size(598, 170)
+    g_typ.Size = SD.Size(598, 142)
     form.Controls.Add(g_typ)
     lvl_labels = [level_name(l) for l in levels]
     wt_labels = [elem_name(w) for w in wall_types]
     ft_labels = [elem_name(f) for f in floor_types]
     rt_labels = [elem_name(r) for r in roof_types]
-    col_labels = [symbol_label(s) for s in col_symbols]
     cb_lvl = add_combo(g_typ, u"Niveau", lvl_labels, saved.get('niveau'), 10, 24)
     cb_wt = add_combo(g_typ, u"Murs", wt_labels, saved.get('type_mur'), 10, 52)
     cb_ft = add_combo(g_typ, u"Dalle", ft_labels, saved.get('type_dalle'), 10, 80, True)
     cb_rt = add_combo(g_typ, u"Toiture", rt_labels, saved.get('type_toit'), 10, 108, True)
-    cb_col = add_combo(g_typ, u"Poteaux", col_labels, saved.get('type_poteau', NONE_LABEL), 10, 136, True, True)
+
+    # --- Groupe structure : poteaux + fermes ---------------------------
+    g_str = WF.GroupBox()
+    g_str.Text = u"Structure (poteaux et fermes)"
+    g_str.Location = SD.Point(290, 157)
+    g_str.Size = SD.Size(598, 112)
+    form.Controls.Add(g_str)
+
+    def struct_combo(label, symbols, files, saved_label, y, prefs):
+        add_label(g_str, label, 10, y, 95)
+        cb = WF.ComboBox()
+        cb.DropDownStyle = WF.ComboBoxStyle.DropDownList
+        cb.Location = SD.Point(110, y)
+        cb.Size = SD.Size(370, 23)
+        entries = [('none', None, NONE_LABEL)]
+        loaded_names = set()
+        for sy in symbols:
+            entries.append(('sym', sy, symbol_label(sy)))
+            loaded_names.add(sy.FamilyName)
+        for f in files:
+            nm = os.path.splitext(os.path.basename(f))[0]
+            if nm not in loaded_names:
+                entries.append(('file', f, LIB_TAG + os.path.basename(f)))
+        for e in entries:
+            cb.Items.Add(e[2])
+        labels = [e[2] for e in entries]
+        if saved_label in labels:
+            cb.SelectedIndex = labels.index(saved_label)
+        else:
+            # proposition par défaut : un profil adapté s'il existe
+            cand = [i for i, e in enumerate(entries) if e[0] != 'none']
+            if cand:
+                names = [entries[i][2] for i in cand]
+                cb.SelectedIndex = cand[pick_preferred(names, prefs)]
+            else:
+                cb.SelectedIndex = 0
+        g_str.Controls.Add(cb)
+        bt = WF.Button()
+        bt.Text = u"Parcourir…"
+        bt.Location = SD.Point(488, y - 1)
+        bt.Size = SD.Size(100, 25)
+        g_str.Controls.Add(bt)
+
+        def browse(sender, args):
+            dlg = WF.OpenFileDialog()
+            dlg.Filter = u"Familles Revit (*.rfa)|*.rfa"
+            dlg.Title = label
+            if dlg.ShowDialog() == WF.DialogResult.OK:
+                f = dlg.FileName
+                entries.append(('file', f, LIB_TAG + os.path.basename(f)))
+                cb.Items.Add(entries[-1][2])
+                cb.SelectedIndex = len(entries) - 1
+        return cb, entries, bt, browse
+
+    cb_col, col_entries, bt_col, browse_col = struct_combo(
+        u"Poteaux", col_symbols, lib_cols, saved.get('type_poteau'), 24, COL_PREF)
+    cb_trs, trs_entries, bt_trs, browse_trs = struct_combo(
+        u"Fermes (barres)", frm_symbols, lib_frms, saved.get('type_ferme'), 52, TRUSS_PREF)
+    add_label(g_str, u"Treillis", 10, 80, 95)
+    cb_kind = WF.ComboBox()
+    cb_kind.DropDownStyle = WF.ComboBoxStyle.DropDownList
+    cb_kind.Location = SD.Point(110, 80)
+    cb_kind.Size = SD.Size(110, 23)
+    for k in TRUSS_KINDS:
+        cb_kind.Items.Add(k)
+    cb_kind.SelectedIndex = min(2, max(0, int(saved.get('treillis', 0))))
+    g_str.Controls.Add(cb_kind)
+    add_box(g_str, 'panneaux', u"Panneaux par ferme", saved.get('panneaux', 8), 240, 80)
 
     # --- Aperçu ---------------------------------------------------------
     g_prev = WF.GroupBox()
     g_prev.Text = u"Aperçu interactif : faites glisser les poignées  (coupe pignon  |  plan)"
-    g_prev.Location = SD.Point(290, 185)
+    g_prev.Location = SD.Point(290, 274)
     g_prev.Size = SD.Size(598, 300)
     form.Controls.Add(g_prev)
     # PictureBox : double tampon natif, pas de scintillement pendant le glisser
@@ -550,13 +842,13 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
 
     # --- Infos + état -------------------------------------------------
     lb_info = WF.Label()
-    lb_info.Location = SD.Point(12, 492)
+    lb_info.Location = SD.Point(12, 580)
     lb_info.Size = SD.Size(876, 36)
     lb_info.ForeColor = SD.Color.FromArgb(40, 40, 40)
     form.Controls.Add(lb_info)
 
     lb_state = WF.Label()
-    lb_state.Location = SD.Point(12, 530)
+    lb_state.Location = SD.Point(12, 618)
     lb_state.Size = SD.Size(876, 22)
     form.Controls.Add(lb_state)
     if existing_count:
@@ -569,21 +861,21 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
     # --- Boutons --------------------------------------------------------
     bt_ok = WF.Button()
     bt_ok.Text = u"Générer / Mettre à jour"
-    bt_ok.Location = SD.Point(588, 565)
+    bt_ok.Location = SD.Point(588, 652)
     bt_ok.Size = SD.Size(180, 32)
     form.Controls.Add(bt_ok)
     form.AcceptButton = bt_ok
 
     bt_cancel = WF.Button()
     bt_cancel.Text = u"Annuler"
-    bt_cancel.Location = SD.Point(778, 565)
+    bt_cancel.Location = SD.Point(778, 652)
     bt_cancel.Size = SD.Size(110, 32)
     form.Controls.Add(bt_cancel)
     form.CancelButton = bt_cancel
 
     bt_del = WF.Button()
     bt_del.Text = u"Supprimer le hangar"
-    bt_del.Location = SD.Point(12, 565)
+    bt_del.Location = SD.Point(12, 652)
     bt_del.Size = SD.Size(160, 32)
     bt_del.Enabled = existing_count > 0
     form.Controls.Add(bt_del)
@@ -619,6 +911,9 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
         for k in list(boxes.keys()):
             v[k] = parse_num(boxes[k].Text)
         v['door_mode'] = int(cb_door.SelectedIndex)
+        v['avec_poteaux'] = cb_col.SelectedIndex > 0
+        v['avec_fermes'] = cb_trs.SelectedIndex > 0
+        v['treillis'] = int(cb_kind.SelectedIndex)
         return v
 
     def refresh(sender=None, args=None):
@@ -756,6 +1051,15 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
         slope = (Hr - He) / (W / 2.0)
         polyline(g, pen_roof, [S(lay, v, -ov, He - ov * slope), S(lay, v, W / 2.0, Hr),
                                S(lay, v, W + ov, He - ov * slope)])
+        if v.get('avec_fermes') and Hr - He > 0.05:
+            pen_trs = SD.Pen(SD.Color.FromArgb(120, 90, 40), 1.0)
+            for (ya, za), (yb, zb), role in truss_members(W, He, Hr, max(2, int(v.get('panneaux', 8))),
+                                                         v.get('treillis', 0)):
+                g.DrawLine(pen_trs, S(lay, v, ya, za), S(lay, v, yb, zb))
+        if v.get('avec_poteaux'):
+            pen_col = SD.Pen(SD.Color.FromArgb(90, 90, 90), 3.0)
+            g.DrawLine(pen_col, S(lay, v, 0, 0), S(lay, v, 0, He))
+            g.DrawLine(pen_col, S(lay, v, W, 0), S(lay, v, W, He))
         if v['door_mode'] != 0:
             dl, dh = v['porte_l'], v['porte_h']
             polyline(g, pen_door, [S(lay, v, W / 2.0 - dl / 2.0, 0), S(lay, v, W / 2.0 - dl / 2.0, dh),
@@ -772,6 +1076,13 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
             x = L * i / float(n)
             g.DrawLine(pen_frame, Q(lay, v, x, 0), Q(lay, v, x, W))
         polyline(g, pen_wall, [Q(lay, v, 0, 0), Q(lay, v, L, 0), Q(lay, v, L, W), Q(lay, v, 0, W)], closed=True)
+        if v.get('avec_poteaux'):
+            br_col = SD.SolidBrush(SD.Color.FromArgb(70, 70, 70))
+            for i in range(n + 1):
+                x = L * i / float(n)
+                for yy in (0, W):
+                    c = Q(lay, v, x, yy)
+                    g.FillRectangle(br_col, SD.RectangleF(float(c.X - 3), float(c.Y - 3), 6.0, 6.0))
         if v['door_mode'] != 0:
             dl = v['porte_l']
             if v['door_mode'] in (1, 3):
@@ -873,8 +1184,11 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
         v['type_dalle'] = str(cb_ft.SelectedItem)
         v['type_toit'] = str(cb_rt.SelectedItem)
         v['type_poteau'] = str(cb_col.SelectedItem)
+        v['type_ferme'] = str(cb_trs.SelectedItem)
         v['idx'] = (cb_lvl.SelectedIndex, cb_wt.SelectedIndex, cb_ft.SelectedIndex,
-                    cb_rt.SelectedIndex, cb_col.SelectedIndex)
+                    cb_rt.SelectedIndex)
+        state['col_entry'] = col_entries[cb_col.SelectedIndex]
+        state['trs_entry'] = trs_entries[cb_trs.SelectedIndex]
         state['values'] = v
         state['action'] = 'build'
         form.DialogResult = WF.DialogResult.OK
@@ -896,6 +1210,11 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
     for tb in boxes.values():
         tb.TextChanged += h_refresh
     cb_door.SelectedIndexChanged += h_refresh
+    cb_col.SelectedIndexChanged += h_refresh
+    cb_trs.SelectedIndexChanged += h_refresh
+    cb_kind.SelectedIndexChanged += h_refresh
+    bt_col.Click += safe(browse_col)
+    bt_trs.Click += safe(browse_trs)
     panel.Paint += safe(on_paint)
     panel.MouseDown += safe(on_mouse_down)
     panel.MouseMove += safe(on_mouse_move)
@@ -923,11 +1242,17 @@ def main():
     floor_types = collect_floor_types()
     roof_types = collect_roof_types()
     col_symbols = collect_column_symbols()
+    frm_symbols = collect_framing_symbols()
+    try:
+        lib_cols, lib_frms = library_rfa()
+    except Exception:
+        lib_cols, lib_frms = [], []
 
     saved = load_settings()
     existing = len(find_existing_ids())
 
-    st = show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved, existing)
+    st = show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_symbols,
+                     lib_cols, lib_frms, saved, existing)
 
     if st['action'] is None:
         return u"Annulé par l'utilisateur. Aucun changement."
@@ -939,20 +1264,34 @@ def main():
         return u"Hangar supprimé ({0} éléments).".format(n)
 
     v = st['values']
-    i_lvl, i_wt, i_ft, i_rt, i_col = v.pop('idx')
+    i_lvl, i_wt, i_ft, i_rt = v.pop('idx')
     level = levels[i_lvl]
     wall_type = wall_types[i_wt]
     floor_type = floor_types[i_ft - 1] if i_ft > 0 else None
     roof_type = roof_types[i_rt - 1] if i_rt > 0 else None
-    col_symbol = col_symbols[i_col - 1] if i_col > 0 else None
+
+    TransactionManager.Instance.EnsureInTransaction(doc)
+    # Chargement éventuel des familles de structure (hors sous-transaction)
+    load_log = []
+    col_symbol = resolve_entry(st['col_entry'], COL_PREF)
+    truss_symbol = resolve_entry(st['trs_entry'], TRUSS_PREF)
+    if st['col_entry'][0] != 'none':
+        if col_symbol is None:
+            load_log.append(u"ATTENTION : famille de poteau non chargée ({0})".format(st['col_entry'][2]))
+        else:
+            v['type_poteau'] = symbol_label(col_symbol)
+    if st['trs_entry'][0] != 'none':
+        if truss_symbol is None:
+            load_log.append(u"ATTENTION : famille de ferme non chargée ({0})".format(st['trs_entry'][2]))
+        else:
+            v['type_ferme'] = symbol_label(truss_symbol)
 
     # Sous-transaction : en cas d'erreur, rien n'est laissé à moitié construit
-    TransactionManager.Instance.EnsureInTransaction(doc)
     sub = DB.SubTransaction(doc)
     sub.Start()
     try:
         n_del = delete_existing()
-        log = build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol)
+        log = load_log + build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol)
         sub.Commit()
     except Exception:
         sub.RollBack()

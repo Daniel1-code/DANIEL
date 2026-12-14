@@ -18,7 +18,19 @@ Le hangar se pilote depuis une petite fenêtre de saisie. **On n'ouvre jamais le
 | Dimensions | longueur, largeur (portée), hauteur à la sablière, hauteur au faîtage, entraxe des portiques, débord de toiture |
 | Portes | emplacement (aucune / pignon Ouest / pignon Est / les deux), largeur, hauteur |
 | Position | origine X / Y (coin Sud-Ouest) |
-| Types Revit | niveau, type de mur, dalle, toiture, famille de poteau structurel (facultatif) |
+| Types Revit | niveau, type de mur, dalle, toiture |
+| Structure | famille de poteau, famille des barres de ferme, type de treillis (Pratt, Howe, Warren), nombre de panneaux par ferme |
+
+### Poteaux et fermes
+
+Les listes « Poteaux » et « Fermes (barres) » proposent :
+- les types déjà chargés dans le projet ;
+- les familles trouvées dans la bibliothèque Revit, repérées par `[bibliothèque]` et chargées automatiquement à la génération ;
+- n'importe quel fichier `.rfa`, avec le bouton **Parcourir…**.
+
+Pour une famille avec catalogue de types, un profil courant est choisi (HEA300 pour les poteaux, IPE160 pour les fermes, s'ils existent). Vous pouvez changer le type ensuite dans Revit.
+Chaque portique reçoit deux poteaux et une ferme triangulaire : un entrait à la sablière, deux arbalétriers sous la toiture, ainsi que les montants et les diagonales du treillis choisi.
+Les poteaux et les fermes apparaissent dans l'aperçu.
 
 L'aperçu (coupe sur le pignon et plan) ainsi que la surface, le volume et la pente se mettent à jour pendant la saisie.
 
@@ -49,10 +61,11 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
 
 - une dalle (facultative) ;
 - deux longs pans à la hauteur de la sablière ;
-- deux pignons dont le profil suit les deux pentes ;
+- deux pignons attachés à la toiture, que Revit découpe selon les pentes ;
 - une toiture par extrusion à deux versants avec débord (facultative) ;
 - des ouvertures de porte dans les pignons ;
-- des poteaux structurels à chaque portique, sur les deux longs pans (facultatifs).
+- des poteaux structurels à chaque portique, sur les deux longs pans (facultatifs) ;
+- une ferme en treillis à chaque portique, faite de barres d'ossature (facultative).
 
 Chaque élément porte le commentaire `HANGAR_PARAMETRIQUE`, ce qui permet au script de les retrouver au lancement suivant.
 **Ne pas utiliser ce commentaire sur d'autres éléments**, sinon ils seraient supprimés à la mise à jour.
