@@ -1,109 +1,173 @@
 # -*- coding: utf-8 -*-
-"""Régénère HangarParametrique.dyn à partir de hangar_parametrique.py.
+"""Régénère les deux graphes à partir de hangar_parametrique.py :
+
+- HangarParametrique.dyn        : un seul nœud Python qui ouvre la fenêtre ;
+- HangarParametrique_Player.dyn : le même nœud, alimenté par des curseurs et
+  des interrupteurs marqués « entrée », réglables directement dans Dynamo Player.
 
 Usage : python build_dyn.py
 """
+import ast
 import json
 import os
 import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "hangar_parametrique.py")
-DST = os.path.join(HERE, "HangarParametrique.dyn")
-
-# Identifiants fixes : le fichier reste stable d'une génération à l'autre
-GRAPH_ID = str(uuid.uuid5(uuid.NAMESPACE_URL, "hangar-parametrique/graph"))
-NODE_ID = uuid.uuid5(uuid.NAMESPACE_URL, "hangar-parametrique/python").hex
-OUT_ID = uuid.uuid5(uuid.NAMESPACE_URL, "hangar-parametrique/python/out").hex
 
 with open(SRC, encoding="utf-8") as f:
     code = f.read()
 
-graph = {
-    "Uuid": GRAPH_ID,
-    "IsCustomNode": False,
-    "Description": "Hangar paramétrique : fenêtre de saisie des dimensions, "
-                   "génération / mise à jour du hangar dans Revit. "
-                   "À lancer depuis Dynamo Player.",
-    "Name": "Hangar paramétrique",
-    "ElementResolver": {"ResolutionMap": {}},
-    "Inputs": [],
-    "Outputs": [],
-    "Nodes": [
-        {
-            "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
-            "Code": code,
-            "Engine": "CPython3",
-            "EngineName": "CPython3",
-            "VariableInputPorts": True,
-            "Id": NODE_ID,
-            "NodeType": "PythonScriptNode",
-            "Inputs": [],
-            "Outputs": [
-                {
-                    "Id": OUT_ID,
-                    "Name": "OUT",
-                    "Description": "Compte rendu de génération",
-                    "UsingDefaultValue": False,
-                    "Level": 2,
-                    "UseLevels": False,
-                    "KeepListStructure": False,
-                }
-            ],
-            "Replication": "Disabled",
-            "Description": "Interface + génération du hangar paramétrique",
-        }
-    ],
-    "Connectors": [],
-    "Dependencies": [],
-    "NodeLibraryDependencies": [],
-    "EnableLaceByDefault": True,
-    "Thumbnail": "",
-    "GraphDocumentationURL": None,
-    "ExtensionWorkspaceData": [],
-    "Author": "",
-    "Linting": {
-        "activeLinter": "None",
-        "activeLinterId": "7b75fb44-43fd-4631-a878-29f4d5d8399a",
-        "warningCount": 0,
-        "errorCount": 0,
-    },
-    "Bindings": [],
-    "View": {
-        "Dynamo": {
-            "ScaleFactor": 1.0,
-            "HasRunWithoutCrash": True,
-            "IsVisibleInDynamoLibrary": True,
-            "Version": "3.4.1.7055",
-            "RunType": "Manual",
-            "RunPeriod": "1000",
-        },
-        "Camera": {
-            "Name": "_Background Preview",
-            "EyeX": -17.0, "EyeY": 24.0, "EyeZ": 50.0,
-            "LookX": 12.0, "LookY": -13.0, "LookZ": -58.0,
-            "UpX": 0.0, "UpY": 1.0, "UpZ": 0.0,
-        },
-        "ConnectorPins": [],
-        "NodeViews": [
-            {
-                "Id": NODE_ID,
-                "Name": "Hangar paramétrique (interface)",
-                "IsSetAsInput": False,
-                "IsSetAsOutput": True,
-                "Excluded": False,
-                "ShowGeometry": True,
-                "X": 250.0,
-                "Y": 100.0,
-            }
-        ],
-        "Annotations": [],
-        "X": -100.0,
-        "Y": -50.0,
-        "Zoom": 1.0,
-    },
-}
 
-with open(DST, "w", encoding="utf-8") as f:
-    json.dump(graph, f, indent=2, ensure_ascii=False)
-print("Écrit :", DST)
+def player_inputs():
+    """Relit la liste PLAYER_INPUTS du script (sans l'exécuter)."""
+    for node in ast.parse(code).body:
+        if isinstance(node, ast.Assign) and any(
+                getattr(t, "id", None) == "PLAYER_INPUTS" for t in node.targets):
+            return ast.literal_eval(node.value)
+    raise RuntimeError("PLAYER_INPUTS introuvable")
+
+
+def uid(*parts):
+    return uuid.uuid5(uuid.NAMESPACE_URL, "/".join(("hangar-parametrique",) + parts)).hex
+
+
+def port(pid, name, desc):
+    return {"Id": pid, "Name": name, "Description": desc, "UsingDefaultValue": False,
+            "Level": 2, "UseLevels": False, "KeepListStructure": False}
+
+
+def fmt(x):
+    return ("%g" % x) if not isinstance(x, bool) else ("true" if x else "false")
+
+
+def make_graph(variant):
+    player = variant == "player"
+    gid = str(uuid.uuid5(uuid.NAMESPACE_URL, "hangar-parametrique/graph" + ("/player" if player else "")))
+    node_id = uid("python")
+    out_id = uid("python", "out")
+    nodes, views, connectors, inputs_meta, py_inputs = [], [], [], [], []
+
+    if player:
+        for i, (key, label, default, lo, hi, step) in enumerate(player_inputs()):
+            nid, oid, iid = uid("in", key), uid("in", key, "out"), uid("python", "in", key)
+            name = u"%02d · %s" % (i + 1, label)
+            if step is None:
+                nodes.append({
+                    "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
+                    "NodeType": "BooleanInputNode",
+                    "InputValue": bool(default),
+                    "Id": nid, "Inputs": [],
+                    "Outputs": [port(oid, "", "Boolean")],
+                    "Replication": "Disabled",
+                    "Description": "Enables selection between True and False",
+                })
+                inputs_meta.append({"Id": nid, "Name": name, "Type": "boolean", "Type2": "boolean",
+                                    "Value": fmt(bool(default)), "Description": label,
+                                    "SelectedIndex": 0})
+            else:
+                nodes.append({
+                    "ConcreteType": "CoreNodeModels.Input.DoubleSlider, CoreNodeModels",
+                    "NumberType": "Double",
+                    "MaximumValue": float(hi), "MinimumValue": float(lo), "StepValue": float(step),
+                    "InputValue": float(default),
+                    "NodeType": "NumberInputNode",
+                    "Id": nid, "Inputs": [],
+                    "Outputs": [port(oid, "", "Double")],
+                    "Replication": "Disabled",
+                    "Description": "Produces numeric values",
+                })
+                inputs_meta.append({"Id": nid, "Name": name, "Type": "number", "Type2": "number",
+                                    "Value": fmt(float(default)),
+                                    "MaximumValue": float(hi), "MinimumValue": float(lo),
+                                    "StepValue": float(step), "NumberType": "Double",
+                                    "Description": label, "SelectedIndex": 0})
+            views.append({"Id": nid, "Name": name, "IsSetAsInput": True, "IsSetAsOutput": False,
+                          "Excluded": False, "ShowGeometry": True,
+                          "X": 0.0, "Y": 100.0 * i})
+            py_inputs.append(port(iid, "IN[%d]" % i, "Input #%d" % i))
+            connectors.append({"Start": oid, "End": iid, "Id": uid("wire", key), "IsHidden": "False"})
+
+    nodes.append({
+        "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
+        "Code": code,
+        "Engine": "CPython3",
+        "EngineName": "CPython3",
+        "VariableInputPorts": True,
+        "Id": node_id,
+        "NodeType": "PythonScriptNode",
+        "Inputs": py_inputs,
+        "Outputs": [port(out_id, "OUT", "Compte rendu de génération")],
+        "Replication": "Disabled",
+        "Description": "Génération du hangar paramétrique",
+    })
+    views.append({"Id": node_id,
+                  "Name": "Hangar paramétrique (compte rendu)" if player else "Hangar paramétrique (interface)",
+                  "IsSetAsInput": False, "IsSetAsOutput": True, "Excluded": False,
+                  "ShowGeometry": True, "X": 600.0 if player else 250.0, "Y": 100.0})
+
+    if player:
+        desc = ("Hangar paramétrique piloté depuis Dynamo Player : chaque réglage est un curseur "
+                "ou un interrupteur. Les types Revit et les familles sont ceux choisis lors du "
+                "dernier passage par la fenêtre (HangarParametrique.dyn), sinon des profils par défaut.")
+        name = "Hangar paramétrique (Player)"
+    else:
+        desc = ("Hangar paramétrique : fenêtre de saisie des dimensions, "
+                "génération / mise à jour du hangar dans Revit. À lancer depuis Dynamo Player.")
+        name = "Hangar paramétrique"
+
+    return {
+        "Uuid": gid,
+        "IsCustomNode": False,
+        "Description": desc,
+        "Name": name,
+        "ElementResolver": {"ResolutionMap": {}},
+        "Inputs": inputs_meta,
+        "Outputs": [],
+        "Nodes": nodes,
+        "Connectors": connectors,
+        "Dependencies": [],
+        "NodeLibraryDependencies": [],
+        "EnableLaceByDefault": True,
+        "Thumbnail": "",
+        "GraphDocumentationURL": None,
+        "ExtensionWorkspaceData": [],
+        "Author": "",
+        "Linting": {
+            "activeLinter": "None",
+            "activeLinterId": "7b75fb44-43fd-4631-a878-29f4d5d8399a",
+            "warningCount": 0,
+            "errorCount": 0,
+        },
+        "Bindings": [],
+        "View": {
+            "Dynamo": {
+                "ScaleFactor": 1.0,
+                "HasRunWithoutCrash": True,
+                "IsVisibleInDynamoLibrary": True,
+                "Version": "3.4.1.7055",
+                "RunType": "Manual",
+                "RunPeriod": "1000",
+            },
+            "Camera": {
+                "Name": "_Background Preview",
+                "EyeX": -17.0, "EyeY": 24.0, "EyeZ": 50.0,
+                "LookX": 12.0, "LookY": -13.0, "LookZ": -58.0,
+                "UpX": 0.0, "UpY": 1.0, "UpZ": 0.0,
+            },
+            "ConnectorPins": [],
+            "NodeViews": views,
+            "Annotations": [],
+            "X": -100.0,
+            "Y": -50.0,
+            "Zoom": 0.6 if player else 1.0,
+        },
+    }
+
+
+for variant, fname in (("window", "HangarParametrique.dyn"),
+                       ("player", "HangarParametrique_Player.dyn")):
+    dst = os.path.join(HERE, fname)
+    with open(dst, "w", encoding="utf-8") as f:
+        json.dump(make_graph(variant), f, indent=2, ensure_ascii=False)
+    print("Écrit :", dst)

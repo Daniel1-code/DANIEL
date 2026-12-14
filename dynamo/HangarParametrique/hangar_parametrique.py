@@ -82,6 +82,50 @@ DEF_COL_BARD = [176, 184, 192]
 DEF_COL_ROOF = [96, 104, 112]
 DEF_COL_EAUX = [150, 156, 162]
 BRACE_BAYS = [u"Travées d'extrémité", u"Extrémités + centre", u"Toutes les travées"]
+# --------------------------------------------------------------------------
+# Version « Dynamo Player » : une entrée de graphe par réglage, dans cet ordre
+# (IN[0], IN[1], ...). step None = interrupteur oui/non. build_dyn.py relit
+# cette liste pour créer les curseurs du fichier HangarParametrique_Player.dyn.
+# --------------------------------------------------------------------------
+PLAYER_INPUTS = [
+    ('largeur',          u"Portée transversale (m)",                20.0, 5.0, 60.0, 0.5),
+    ('longueur',         u"Longueur (m)",                           40.0, 5.0, 150.0, 0.5),
+    ('h_sabliere',       u"Hauteur des poteaux (m)",                7.0, 2.0, 20.0, 0.1),
+    ('releve',           u"Relèvement du faîtage (m)",              2.0, 0.0, 10.0, 0.1),
+    ('entraxe',          u"Entraxe des portiques (m)",              5.0, 2.0, 12.0, 0.1),
+    ('debord',           u"Débord de toiture (m)",                  0.5, 0.0, 2.0, 0.05),
+    ('avec_poteaux',     u"Poteaux",                                True, None, None, None),
+    ('avec_fermes',      u"Fermes",                                 True, None, None, None),
+    ('treillis',         u"Treillis : 0 Pratt, 1 Howe, 2 Warren",   0, 0, 2, 1),
+    ('panneaux',         u"Panneaux par ferme",                     8, 2, 24, 2),
+    ('avec_pannes',      u"Pannes",                                 True, None, None, None),
+    ('entraxe_pannes',   u"Entraxe des pannes (m)",                 1.5, 0.5, 4.0, 0.05),
+    ('avec_cv',          u"Contreventements",                       True, None, None, None),
+    ('cv_travees',       u"Travées contreventées : 0 extrémités, 1 + centre, 2 toutes", 0, 0, 2, 1),
+    ('cv_toiture',       u"Poutre au vent (toiture)",               True, None, None, None),
+    ('cv_longpans',      u"Palées (long-pans)",                     True, None, None, None),
+    ('avec_potelets',    u"Potelets de pignon",                     True, None, None, None),
+    ('entraxe_potelets', u"Entraxe des potelets (m)",               5.0, 2.0, 10.0, 0.1),
+    ('avec_lisses',      u"Lisses de bardage",                      True, None, None, None),
+    ('entraxe_lisses',   u"Entraxe des lisses (m)",                 1.8, 0.8, 3.0, 0.05),
+    ('door_mode',        u"Portes : 0 aucune, 1 ouest, 2 est, 3 les deux", 3, 0, 3, 1),
+    ('porte_l',          u"Largeur de porte (m)",                   6.0, 1.0, 30.0, 0.1),
+    ('porte_h',          u"Hauteur de porte (m)",                   5.0, 1.0, 15.0, 0.1),
+    ('avec_bardage',     u"Bardage",                                True, None, None, None),
+    ('soubassement',     u"Soubassement maçonné (m)",               1.0, 0.0, 3.0, 0.05),
+    ('ep_bardage',       u"Épaisseur du bardage (mm)",              80.0, 20.0, 300.0, 5.0),
+    ('avec_couverture',  u"Couverture",                             True, None, None, None),
+    ('ep_couverture',    u"Épaisseur de couverture (mm)",           80.0, 20.0, 300.0, 5.0),
+    ('avec_eaux',        u"Gouttières et descentes",                True, None, None, None),
+    ('gout_l',           u"Largeur de gouttière (mm)",              150.0, 50.0, 500.0, 10.0),
+    ('descentes',        u"Descentes par long-pan",                 2, 1, 20, 1),
+    ('desc_d',           u"Diamètre des descentes (mm)",            100.0, 40.0, 300.0, 5.0),
+    ('origine_x',        u"Origine X (m)",                          0.0, -200.0, 200.0, 0.5),
+    ('origine_y',        u"Origine Y (m)",                          0.0, -200.0, 200.0, 0.5),
+    ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
+]
+PLAYER_INT_KEYS = ('treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes')
+
 POST_PREF = ["HEA200", "HEA 200", "IPE200", "IPE 200", "HEB200", "W8X31", "200"]
 GIRT_PREF = ["UPN120", "UPN 120", "UPE120", "C120", "Z120", "IPE120", "IPE 120", "C6X8", "120"]
 PURLIN_PREF = ["IPE140", "IPE 140", "C150", "Z150", "W6X9", "140", "150"]
@@ -2272,6 +2316,119 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
 # --------------------------------------------------------------------------
 # Programme principal
 # --------------------------------------------------------------------------
+def player_struct_entry(enabled, symbols, files, saved_label, prefs):
+    """Choix d'une famille de structure sans fenêtre : celle mémorisée par la
+    fenêtre si elle existe encore, sinon le profil préféré disponible."""
+    if not enabled:
+        return ('none', None, NONE_LABEL)
+    entries, loaded = [], set()
+    for sy in symbols:
+        entries.append(('sym', sy, symbol_label(sy)))
+        loaded.add(sy.FamilyName)
+    for f in files:
+        if os.path.splitext(os.path.basename(f))[0] not in loaded:
+            entries.append(('file', f, LIB_TAG + os.path.basename(f)))
+    for e in entries:
+        if e[2] == saved_label:
+            return e
+    if not entries:
+        return ('none', None, NONE_LABEL)
+    return entries[max(0, pick_preferred([e[2] for e in entries], prefs))]
+
+
+def player_env_entry(enabled, types, saved_label, create_label):
+    if not enabled:
+        return ('none', None, NONE_LABEL)
+    for t in types:
+        if elem_name(t) == saved_label:
+            return ('type', t, saved_label)
+    return ('create', None, create_label)
+
+
+def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbols, frm_symbols,
+                 lib_cols, lib_frms, saved):
+    """Construit l'équivalent du résultat de la fenêtre à partir des entrées
+    Dynamo Player. Les types Revit et les familles sont ceux choisis lors du
+    dernier passage par la fenêtre (parametres.json), sinon des valeurs par
+    défaut raisonnables."""
+    v = {}
+    for spec, val in zip(PLAYER_INPUTS, inputs):
+        key, label, default, lo, hi, step = spec
+        if isinstance(val, (list, tuple)):
+            val = val[0] if val else None
+        if val is None:
+            val = default
+        if step is None:
+            v[key] = bool(val)
+        else:
+            v[key] = float(val)
+    for key, label, default, lo, hi, step in PLAYER_INPUTS[len(inputs):]:
+        v[key] = default            # entrées manquantes : valeurs par défaut
+    for key in PLAYER_INT_KEYS:
+        v[key] = int(round(float(v[key])))
+    if v.pop('supprimer', False):
+        return {'action': 'delete'}
+    if not v.pop('avec_cv', True):
+        v['cv_toiture'] = False
+        v['cv_longpans'] = False
+    v['h_faitage'] = v['h_sabliere'] + v['releve']
+
+    def index_of(labels, saved_label, default=0):
+        return labels.index(saved_label) if saved_label in labels else default
+
+    lvl_labels = [level_name(l) for l in levels]
+    wt_labels = [elem_name(w) for w in wall_types]
+    ft_labels = [NONE_LABEL] + [elem_name(f) for f in floor_types]
+    i_lvl = index_of(lvl_labels, saved.get('niveau'))
+    i_wt = index_of(wt_labels, saved.get('type_mur'))
+    i_ft = index_of(ft_labels, saved.get('type_dalle'), 1 if floor_types else 0)
+    v['idx'] = (i_lvl, i_wt, i_ft)
+    v['niveau'] = lvl_labels[i_lvl]
+    v['type_mur'] = wt_labels[i_wt]
+    v['type_dalle'] = ft_labels[i_ft]
+
+    st = {'action': 'build'}
+    st['col_entry'] = player_struct_entry(v['avec_poteaux'], col_symbols, lib_cols,
+                                          saved.get('type_poteau'), COL_PREF)
+    st['trs_entry'] = player_struct_entry(v['avec_fermes'], frm_symbols, lib_frms,
+                                          saved.get('type_ferme'), TRUSS_PREF)
+    st['pur_entry'] = player_struct_entry(v['avec_pannes'], frm_symbols, lib_frms,
+                                          saved.get('type_panne'), PURLIN_PREF)
+    st['brc_entry'] = player_struct_entry(v['cv_toiture'] or v['cv_longpans'], frm_symbols, lib_frms,
+                                          saved.get('type_cv'), BRACE_PREF)
+    st['pot_entry'] = player_struct_entry(v['avec_potelets'], col_symbols, lib_cols,
+                                          saved.get('type_potelet'), POST_PREF)
+    st['lis_entry'] = player_struct_entry(v['avec_lisses'], frm_symbols, lib_frms,
+                                          saved.get('type_lisse'), GIRT_PREF)
+    st['bard_entry'] = player_env_entry(v['avec_bardage'], wall_types,
+                                        saved.get('type_bardage'), CREATE_BARD)
+    st['roof_entry'] = player_env_entry(v['avec_couverture'], roof_types,
+                                        saved.get('type_couverture'), CREATE_ROOF)
+    for key, ent in (('type_poteau', 'col_entry'), ('type_ferme', 'trs_entry'),
+                     ('type_panne', 'pur_entry'), ('type_cv', 'brc_entry'),
+                     ('type_potelet', 'pot_entry'), ('type_lisse', 'lis_entry'),
+                     ('type_bardage', 'bard_entry'), ('type_couverture', 'roof_entry')):
+        v[key] = st[ent][2]
+    v['type_toit'] = v['type_couverture']
+    v['avec_poteaux'] = st['col_entry'][0] != 'none'
+    v['avec_fermes'] = st['trs_entry'][0] != 'none'
+    v['avec_pannes'] = st['pur_entry'][0] != 'none'
+    v['avec_potelets'] = st['pot_entry'][0] != 'none'
+    v['avec_lisses'] = st['lis_entry'][0] != 'none'
+    v['avec_cv'] = st['brc_entry'][0] != 'none'
+    v['avec_bardage'] = st['bard_entry'][0] != 'none'
+    v['avec_toiture'] = st['roof_entry'][0] != 'none'
+    v['avec_couverture'] = st['roof_entry'][0] == 'create'
+    v['couleur_bardage'] = list(saved.get('couleur_bardage', DEF_COL_BARD))
+    v['couleur_couverture'] = list(saved.get('couleur_couverture', DEF_COL_ROOF))
+    v['couleur_eaux'] = list(saved.get('couleur_eaux', DEF_COL_EAUX))
+    errs = validate(v)
+    if errs:
+        return {'action': 'error', 'message': u"ERREUR (réglages Dynamo Player) :\n - " + u"\n - ".join(errs)}
+    st['values'] = v
+    return st
+
+
 def main():
     levels = collect_levels()
     wall_types = collect_wall_types()
@@ -2291,8 +2448,20 @@ def main():
     saved = load_settings()
     existing = len(find_existing_ids())
 
-    st = show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_symbols,
-                     lib_cols, lib_frms, saved, existing)
+    # Version Dynamo Player : le graphe fournit les réglages en entrées
+    # (IN[0], IN[1], ...) ; sinon, la fenêtre de saisie s'ouvre.
+    try:
+        player_inputs = list(IN)
+    except Exception:
+        player_inputs = []
+    if player_inputs:
+        st = player_state(player_inputs, levels, wall_types, floor_types, roof_types, col_symbols,
+                          frm_symbols, lib_cols, lib_frms, saved)
+        if st['action'] == 'error':
+            return st['message']
+    else:
+        st = show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_symbols,
+                         lib_cols, lib_frms, saved, existing)
 
     if st['action'] is None:
         return u"Annulé par l'utilisateur. Aucun changement."
@@ -2356,7 +2525,9 @@ def main():
         raise
     TransactionManager.Instance.TransactionTaskDone()
 
-    save_settings(v)
+    merged = dict(saved)
+    merged.update(v)
+    save_settings(merged)
 
     head = u"Hangar {0:g} x {1:g} m - sablière {2:g} m / faîtage {3:g} m - niveau {4}".format(
         v['longueur'], v['largeur'], v['h_sabliere'], v['h_faitage'], v['niveau'])

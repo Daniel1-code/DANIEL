@@ -1,10 +1,13 @@
 # Hangar paramétrique – Revit 2026 / Dynamo Player
 
-Le hangar se pilote depuis une petite fenêtre de saisie. **On n'ouvre jamais le graphe Dynamo.**
+Le hangar se pilote de deux façons. **Dans les deux cas, on n'ouvre jamais le graphe Dynamo.**
+
+- **`HangarParametrique.dyn`** ouvre une fenêtre de saisie : des curseurs, un aperçu avec poignées, et le choix des types et des familles.
+- **`HangarParametrique_Player.dyn`** n'ouvre pas de fenêtre. Tous les réglages apparaissent directement dans Dynamo Player, sous forme de curseurs et d'interrupteurs.
 
 ## Installation
 
-1. Copier `HangarParametrique.dyn` dans un dossier (par exemple `Documents\Dynamo\Player`).
+1. Copier `HangarParametrique.dyn` et `HangarParametrique_Player.dyn` dans un dossier (par exemple `Documents\Dynamo\Player`).
 2. Dans Revit 2026 : **Gérer → Dynamo Player** → icône dossier → choisir ce dossier.
 
 ## Utilisation
@@ -105,6 +108,25 @@ Les valeurs incohérentes bloquent le bouton (par exemple un faîtage plus bas q
 
 Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
 
+## Version Dynamo Player (sans fenêtre)
+
+1. Dans Dynamo Player, cliquer sur **Hangar paramétrique (Player)**. La liste des entrées s'affiche, numérotée de 01 à 35.
+2. Régler les curseurs : portée, longueur, hauteur des poteaux, relèvement du faîtage, entraxes, portes, épaisseurs, gouttières, origine…
+3. Activer ou désactiver les éléments avec les interrupteurs : poteaux, fermes, pannes, contreventements, potelets, lisses, bardage, couverture, gouttières.
+4. Les choix à plusieurs options se règlent avec un curseur numéroté :
+   - treillis : 0 Pratt, 1 Howe, 2 Warren ;
+   - travées contreventées : 0 extrémités, 1 extrémités + centre, 2 toutes ;
+   - portes : 0 aucune, 1 ouest, 2 est, 3 les deux.
+5. Cliquer sur ▶. Le compte rendu s'affiche en sortie.
+6. Pour supprimer le hangar, activer l'entrée 35 « Supprimer le hangar », puis lancer.
+
+Les **types Revit et les familles** ne se choisissent pas dans Dynamo Player :
+- par défaut, ce sont ceux choisis lors du dernier passage par la fenêtre (enregistrés dans `parametres.json`) ;
+- sinon, ce sont les profils préférés disponibles : HEA300, IPE160, IPE140, L80, HEA200, UPN120, ainsi que le premier niveau, le premier type de mur et le premier type de dalle ;
+- les couleurs sont aussi celles de la fenêtre.
+
+Les deux fichiers partagent ces réglages : on peut choisir les types une fois dans la fenêtre, puis faire varier les dimensions dans Dynamo Player.
+
 ## Ce qui est créé
 
 - une dalle (facultative) ;
@@ -127,7 +149,7 @@ Toute la génération se fait dans une seule sous-transaction : en cas d'erreur,
 
 ## Modifier le script
 
-Le code source est `hangar_parametrique.py`. Après modification, regénérer le `.dyn` avec la commande suivante :
+Le code source est `hangar_parametrique.py`. Après modification, regénérer les deux `.dyn` avec la commande suivante. La liste et l'ordre des entrées Dynamo Player sont définis dans `PLAYER_INPUTS`.
 
 ```bash
 python build_dyn.py
