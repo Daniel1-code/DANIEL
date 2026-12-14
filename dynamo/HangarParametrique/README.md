@@ -63,6 +63,23 @@ Les poteaux et les fermes apparaissent dans l'aperçu.
 - **Simplification** : les gouttières sont horizontales, sans pente d'écoulement.
 - **Condition** : il faut une couverture.
 
+### Ferme en arc (ferme cintrée)
+
+Dans la liste du treillis : **Arc (ferme cintrée)**. La membrure supérieure suit
+un arc de cercle passant par les appuis (hauteur sablière) et la clé (hauteur
+de faîtage) : la **flèche** est donc le *relèvement du faîtage* (au moins
+1/20 de la portée). Chaque ferme est une **ferme bowstring** en profils Revit :
+membrure cintrée en segments entre les nœuds (nombre de panneaux), tirant
+droit, montants et diagonales.
+
+Tout suit l'arc :
+- **pannes** réparties le long de l'arc (entraxe mesuré sur l'arc), chacune
+  tournée perpendiculairement à l'arc ;
+- **couverture cintrée** : toit Revit par extrusion dont le profil est un arc
+  concentrique, décalé de la hauteur des pannes ;
+- pignons attachés à la couverture cintrée, **potelets** et **lisses de
+  pignon** limités par l'arc ; gouttières, lanterneaux à la bonne hauteur.
+
 ### Jarrets et platines de pied de poteau
 
 **Jarrets** — en portique (traverses), une barre inclinée en profil Revit sous

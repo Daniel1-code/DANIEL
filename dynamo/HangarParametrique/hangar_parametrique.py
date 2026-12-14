@@ -108,7 +108,8 @@ NO_CRANE = u"(aucune : pont en profilés Revit)"
 STRUCT_FIELDS = [
     ('panneaux',   u"Panneaux par ferme",           8.0),
 ]
-TRUSS_KINDS = [u"Pratt", u"Howe", u"Warren", u"Portique (traverses)"]
+TRUSS_KINDS = [u"Pratt", u"Howe", u"Warren", u"Portique (traverses)", u"Arc (ferme cintrée)"]
+ARC = {'on': False}     # toiture cintrée (ferme en arc) pour la génération en cours
 ONDE_STYLES = [(u"Lisse", 0.0), (u"Ondulée (ondes 76 mm)", 0.076), (u"Nervurée (pas 250 mm)", 0.250),
                (u"Trapézoïdale (pas 333 mm)", 0.333), (u"Petites ondes (18 mm)", 0.018)]
 ONDE_SENS = [u"Ondes dans la pente", u"Ondes parallèles à l'égout"]
@@ -147,7 +148,7 @@ PLAYER_INPUTS = [
     ('avec_fermes',      u"Fermes",                                 True, None, None, None),
     ('sel_ferme',        u"Fermes : type chargé",                   None, None, None, 'sel:StructuralFramingTypes'),
     ('rfa_ferme',        u"Fermes : charger une famille (.rfa)",    "", None, None, 'file'),
-    ('treillis',         u"Treillis : 0 Pratt, 1 Howe, 2 Warren, 3 portique (traverses, pannes posées dessus)", 0, 0, 3, 1),
+    ('treillis',         u"Treillis : 0 Pratt, 1 Howe, 2 Warren, 3 portique (traverses), 4 arc (ferme cintrée)", 0, 0, 4, 1),
     ('fermes_auto',      u"Fermes : types et panneaux automatiques selon la portée", False, None, None, None),
     ('avec_jarrets',     u"Jarrets (portique) / jambes de force (ferme)", True, None, None, None),
     ('jar_l',            u"Jarrets : longueur (m, 0 = auto portée/10)", 0.0, 0.0, 6.0, 0.05),
@@ -1126,13 +1127,40 @@ def resolve_entry(entry, prefs):
     return load_family_symbol(entry[1], prefs)
 
 
+def arc_geom(W, He, Hr):
+    """Cercle passant par les deux appuis (0, He), (W, He) et la clé (W/2, Hr) :
+    (abscisse du centre, rayon, altitude du centre)."""
+    c = W / 2.0
+    f = max(Hr - He, 1e-6)
+    R = (c * c + f * f) / (2.0 * f)
+    return c, R, Hr - R
+
+
+def arc_z(y, W, He, Hr, off=0.0):
+    """Altitude de l'arc (ou de l'arc concentrique décalé de off) en y."""
+    c, R, zc = arc_geom(W, He, Hr)
+    r = R + off
+    d = y - c
+    return zc + math.sqrt(max(r * r - d * d, 0.0))
+
+
+def arc_angle(y, W, He, Hr):
+    """Pente signée de la tangente à l'arc en y (positive côté y < W/2)."""
+    c, R, zc = arc_geom(W, He, Hr)
+    d = y - c
+    return math.atan2(-d, math.sqrt(max(R * R - d * d, 1e-9)))
+
+
 def truss_members(W, He, Hr, npan, kind):
     """Barres d'une ferme triangulaire dans le plan (y, z), y de 0 à W.
     Renvoie une liste ((y1, z1), (y2, z2), rôle) ; rôle = 'membrure' ou 'treillis'."""
     yc = W / 2.0
     slope = (Hr - He) / yc
+    arc = kind == 4 and Hr - He > 1e-6
 
     def top(y):
+        if arc:
+            return arc_z(y, W, He, Hr)
         return He + slope * (yc - abs(y - yc))
 
     npan = max(2, int(npan))
@@ -1146,6 +1174,26 @@ def truss_members(W, He, Hr, npan, kind):
         if Hr - He < 1e-6:
             return [((0.0, He), (W, He), 'membrure')]
         return [((0.0, He), (yc, Hr), 'membrure'), ((yc, Hr), (W, He), 'membrure')]
+    if arc:
+        # Ferme en arc (bowstring) : membrure supérieure cintrée, en segments
+        # entre nœuds sur l'arc ; tirant (entrait) droit ; treillis Pratt.
+        npan = max(4, int(npan))
+        if npan % 2:
+            npan += 1
+        ys = [W * k / float(npan) for k in range(npan + 1)]
+        bars = [((0.0, He), (W, He), 'membrure')]
+        for k in range(npan):
+            bars.append(((ys[k], top(ys[k])), (ys[k + 1], top(ys[k + 1])), 'membrure'))
+        for k in range(1, npan):
+            bars.append(((ys[k], He), (ys[k], top(ys[k])), 'treillis'))
+        mid = npan // 2
+        for k in range(1, npan - 1):
+            a, b = ys[k], ys[k + 1]
+            if k < mid:
+                bars.append(((a, top(a)), (b, He), 'treillis'))
+            else:
+                bars.append(((a, He), (b, top(b)), 'treillis'))
+        return bars
     bars = [((0.0, He), (W, He), 'membrure'),
             ((0.0, He), (yc, Hr), 'membrure'),
             ((yc, Hr), (W, He), 'membrure')]
@@ -1182,6 +1230,16 @@ def purlin_positions(W, He, Hr, spacing, ridge_off=0.0):
     chacune sur son versant ; sinon une seule panne au faîtage."""
     yc = W / 2.0
     rise = Hr - He
+    if ARC['on'] and rise > 1e-6:
+        # pannes régulières le long de l'arc (entraxe mesuré sur l'arc)
+        c, R, zc = arc_geom(W, He, Hr)
+        phi = math.asin(min(1.0, c / R))
+        n = max(2, int(math.ceil(2.0 * R * phi / max(spacing, 0.1) - 1e-9)))
+        out = []
+        for j in range(n + 1):
+            f_ = -phi + 2.0 * phi * j / float(n)
+            out.append((c + R * math.sin(f_), zc + R * math.cos(f_)))
+        return out
     slope_len = math.hypot(yc, rise)
     twin = ridge_off > 0 and rise > 1e-6 and ridge_off < yc * 0.5
     y_top = yc - ridge_off if twin else yc        # dernière panne du versant gauche
@@ -1236,7 +1294,16 @@ def gable_girt_spans(W, He, Hr, z, margin, door=None):
     door = (largeur, hauteur) centrée."""
     yc = W / 2.0
     slope = (Hr - He) / yc if yc > 0 else 0.0
-    if z + margin <= He:
+    if ARC['on'] and Hr - He > 1e-6 and z + margin > He:
+        c, R, zc = arc_geom(W, He, Hr)
+        zt = z + margin
+        if zt >= Hr:
+            return []
+        hw = math.sqrt(max(R * R - (zt - zc) ** 2, 0.0)) - margin
+        if hw <= margin:
+            return []
+        a, b = yc - hw, yc + hw
+    elif z + margin <= He:
         a, b = 0.0, W
     elif slope > 1e-9:
         hw = yc - (z + margin - He) / slope
@@ -1631,6 +1698,8 @@ def validate(v):
             err.append(u"Fondations : épaisseur entre 0,10 m et 3 m.")
         if not (0.0 <= v.get('fond_p', 0.3) <= 3.0):
             err.append(u"Fondations : profondeur d'arase entre 0 et 3 m.")
+    if int(v.get('treillis', 0)) == 4 and v['h_faitage'] - v['h_sabliere'] < max(0.5, v['largeur'] / 20.0):
+        err.append(u"Ferme en arc : flèche (relèvement du faîtage) d'au moins 1/20 de la portée.")
     if v.get('avec_pr'):
         if not (2.5 <= v.get('pr_h', 6.0) <= v['h_sabliere'] - 0.8):
             err.append(u"Pont roulant : dessus de rail entre 2,50 m et la sablière - 0,80 m.")
@@ -1694,6 +1763,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                  pass_floor=None, rail_type=None, stair_type=None, crane=None, web_symbol=None,
                  haunch_symbol=None, plate=None):
     log = []
+    ARC['on'] = int(v.get('treillis', 0)) == 4 and v['h_faitage'] - v['h_sabliere'] > 0.05
     col_bases = []          # (poteau, type) pour les platines
     build_hangar.stairs_jobs = []
     x0, y0 = m2ft(v['origine_x']), m2ft(v['origine_y'])
@@ -1711,6 +1781,12 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     roof_ang = math.atan2(Hr - He, W / 2.0)
     lift = hp_sec + hc_half          # distance perpendiculaire au versant
     hp = lift / math.cos(roof_ang)
+
+    def roof_under(yy):
+        """Altitude (relative au niveau) de la sous-face de couverture en yy."""
+        if ARC['on']:
+            return arc_z(yy, W, He, Hr, lift)
+        return He + hp + (Hr - He) / (W / 2.0) * (W / 2.0 - abs(yy - W / 2.0))
 
     def pt(x, y, z=0.0):
         return DB.XYZ(x, y, z)
@@ -1814,9 +1890,13 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             pass
         slope = (Hr - He) / (W / 2.0)
         prof = DB.CurveArray()
-        a = pt(x0, y0 - ovy, z0 + hp + He - ovy * slope)
-        c = pt(x0, y0 + W + ovy, z0 + hp + He - ovy * slope)
-        if has_ridge:
+        a = pt(x0, y0 - ovy, z0 + roof_under(-ovy))
+        c = pt(x0, y0 + W + ovy, z0 + roof_under(W + ovy))
+        if ARC['on']:
+            # couverture cintrée : arc concentrique à la membrure, décalé des pannes
+            b = pt(x0, y0 + W / 2.0, z0 + roof_under(W / 2.0))
+            prof.Append(DB.Arc.Create(a, c, b))
+        elif has_ridge:
             b = pt(x0, y0 + W / 2.0, z0 + hp + Hr)
             prof.Append(DB.Line.CreateBound(a, b))
             prof.Append(DB.Line.CreateBound(b, c))
@@ -1831,7 +1911,12 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         tag_element(roof)
         doc.Regenerate()
         pente = math.degrees(math.atan(slope)) if has_ridge else 0.0
-        log.append(u"Couverture : {0} (pente {1:.1f}°)".format(elem_name(roof_type), pente))
+        if ARC['on']:
+            c_a, R_a, zc_a = arc_geom(W, He, Hr)
+            log.append(u"Couverture cintrée : {0} (flèche {1:.2f} m, rayon {2:.2f} m)".format(
+                elem_name(roof_type), ft2m(Hr - He), ft2m(R_a + lift)))
+        else:
+            log.append(u"Couverture : {0} (pente {1:.1f}°)".format(elem_name(roof_type), pente))
 
         failed = [side for side, w, base in top_walls if not attach_top(w, roof)]
         if not top_walls:
@@ -2024,14 +2109,18 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         nb, fails = 0, 0
         # faîtières jumelles : bord à bord de part et d'autre du faîtage
         pw_sec = section_width(purlin_symbol, m2ft(0.075))
-        ridge_off = (pw_sec / 2.0 + m2ft(0.03)) * math.cos(roof_ang)
+        ridge_off = 0.0 if ARC['on'] else (pw_sec / 2.0 + m2ft(0.03)) * math.cos(roof_ang)
         pos = purlin_positions(W, He, Hr, m2ft(v.get('entraxe_pannes', 1.5)), ridge_off)
         yc = W / 2.0
         sa, ca = math.sin(roof_ang), math.cos(roof_ang)
         for (yy, zz) in pos:
             # Normale au versant : vers -Y côté sud, vers +Y côté nord,
             # verticale pour la panne faîtière.
-            if abs(yy - yc) < 1e-6 or roof_ang < 1e-6:
+            if ARC['on']:
+                # normale à l'arc au droit de la panne
+                ang = arc_angle(yy, W, He, Hr)
+                ny, nz = -math.sin(ang), math.cos(ang)
+            elif abs(yy - yc) < 1e-6 or roof_ang < 1e-6:
                 ny, nz, ang = 0.0, 1.0, 0.0
             elif yy < yc:
                 ny, nz, ang = -sa, ca, roof_ang
@@ -2040,7 +2129,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             # ligne de calage = dessus de panne = sous-face de couverture,
             # décalée perpendiculairement au versant depuis l'axe de la membrure
             dy, dz = ny * lift, nz * lift
-            if ang == 0.0:
+            if ang == 0.0 and not ARC['on']:
                 dz = hp    # faîtière : sous la ligne de faîtage de la couverture
             fi = place_member(DB.XYZ(x0 - ovg, y0 + yy + dy, z0 + zz + dz),
                               DB.XYZ(x0 + L + ovg, y0 + yy + dy, z0 + zz + dz),
@@ -2099,6 +2188,8 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
 
     def roof_line(y):
         """Altitude (relative) de l'axe de la membrure supérieure en y."""
+        if ARC['on']:
+            return arc_z(y, W, He, Hr)
         return He + slope_w * (yc_w - abs(y - yc_w))
 
     # sous-face de la membrure supérieure (fermes calées sur leur axe)
@@ -2834,7 +2925,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                 for k in range(1, rangs + 1):
                     t = k / float(rangs + 1)          # position dans le versant
                     for yy in (W / 2.0 * t, W - W / 2.0 * t):
-                        zz = z0 + hp + He + slope_l * (W / 2.0 - abs(yy - W / 2.0))
+                        zz = z0 + roof_under(yy)
                         try:
                             fi = doc.Create.NewFamilyInstance(DB.XYZ(xm, y0 + yy, zz), ltype, roof,
                                                               level, StructuralType.NonStructural)
@@ -2922,7 +3013,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             mat = get_material(u"Hangar - zinc", v.get('couleur_eaux', DEF_COL_EAUX))
             r = m2ft(v.get('desc_d', 100) / 2000.0)
             slope = (Hr - He) / (W / 2.0)
-            z_edge = z0 + hp + He - ovy * slope        # arête d'égout de la couverture
+            z_edge = z0 + roof_under(-ovy)               # arête d'égout de la couverture
             downs = downpipe_positions(xs, v.get('descentes', 2), m2ft(0.4))
             nb_g, nb_d = 0, 0
             gut_type, edges = None, {}
@@ -3772,7 +3863,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     for k in TRUSS_KINDS:
         cb_kind.Items.Add(k)
     cb_kind.Size = SD.Size(170, 23)
-    cb_kind.SelectedIndex = min(3, max(0, int(saved.get('treillis', 0))))
+    cb_kind.SelectedIndex = min(len(TRUSS_KINDS) - 1, max(0, int(saved.get('treillis', 0))))
     g_str.Controls.Add(cb_kind)
     ck_auto = WF.CheckBox()
     ck_auto.Text = u"Types et panneaux auto selon la portée"
@@ -4086,6 +4177,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
                     p1, p2 = S(lay, v, yy, 0.0), S(lay, v, yy, sb)
                     g.DrawLine(pen_soub, P(p1.X + dxp, p1.Y), P(p2.X + dxp, p2.Y))
         slope = (Hr - He) / (W / 2.0)
+        ARC['on'] = int(v.get('treillis', 0)) == 4 and Hr - He > 0.05
         if v.get('avec_pr'):
             # pont roulant en coupe : poutres de roulement, corbeaux, pont
             pen_pr = SD.Pen(SD.Color.FromArgb(250, 200, 40), 3.0)
@@ -4129,8 +4221,15 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
                 g.DrawLine(pen_acro, p1, p2)
                 if v.get('avec_couv'):
                     g.DrawLine(pen_frame, P(p2.X - 6, p2.Y), P(p2.X + 6, p2.Y))
-        polyline(g, pen_roof, [S(lay, v, -ov, He - ov * slope), S(lay, v, W / 2.0, Hr),
-                               S(lay, v, W + ov, He - ov * slope)])
+        if ARC['on']:
+            ca_, Ra_, zca_ = arc_geom(W, He, Hr)
+            lim_ = min(Ra_ - 1e-6, ca_ + max(ov, 0.0))
+            pts_ = [S(lay, v, ca_ + lim_ * (2.0 * k / 40.0 - 1.0),
+                      arc_z(ca_ + lim_ * (2.0 * k / 40.0 - 1.0), W, He, Hr)) for k in range(41)]
+            polyline(g, pen_roof, pts_)
+        else:
+            polyline(g, pen_roof, [S(lay, v, -ov, He - ov * slope), S(lay, v, W / 2.0, Hr),
+                                   S(lay, v, W + ov, He - ov * slope)])
         if v.get('avec_eaux') and v.get('avec_toiture'):
             ce = colors['eaux']
             pen_eau = SD.Pen(SD.Color.FromArgb(int(ce[0]), int(ce[1]), int(ce[2])), 2.0)
