@@ -410,7 +410,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
     form.MaximizeBox = False
     form.MinimizeBox = False
     form.StartPosition = WF.FormStartPosition.CenterScreen
-    form.ClientSize = SD.Size(780, 560)
+    form.ClientSize = SD.Size(900, 610)
     form.TopMost = True
     form.Font = SD.Font("Segoe UI", 9.0)
 
@@ -502,7 +502,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
     g_typ = WF.GroupBox()
     g_typ.Text = u"Types Revit"
     g_typ.Location = SD.Point(290, 10)
-    g_typ.Size = SD.Size(478, 170)
+    g_typ.Size = SD.Size(598, 170)
     form.Controls.Add(g_typ)
     lvl_labels = [level_name(l) for l in levels]
     wt_labels = [elem_name(w) for w in wall_types]
@@ -517,27 +517,28 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
 
     # --- Aperçu ---------------------------------------------------------
     g_prev = WF.GroupBox()
-    g_prev.Text = u"Aperçu (coupe pignon  |  plan)"
+    g_prev.Text = u"Aperçu interactif : faites glisser les poignées  (coupe pignon  |  plan)"
     g_prev.Location = SD.Point(290, 185)
-    g_prev.Size = SD.Size(478, 238)
+    g_prev.Size = SD.Size(598, 300)
     form.Controls.Add(g_prev)
-    panel = WF.Panel()
+    # PictureBox : double tampon natif, pas de scintillement pendant le glisser
+    panel = WF.PictureBox()
     panel.Location = SD.Point(8, 20)
-    panel.Size = SD.Size(462, 210)
+    panel.Size = SD.Size(582, 272)
     panel.BackColor = SD.Color.White
     panel.BorderStyle = WF.BorderStyle.FixedSingle
     g_prev.Controls.Add(panel)
 
     # --- Infos + état -------------------------------------------------
     lb_info = WF.Label()
-    lb_info.Location = SD.Point(12, 430)
-    lb_info.Size = SD.Size(756, 40)
+    lb_info.Location = SD.Point(12, 492)
+    lb_info.Size = SD.Size(876, 36)
     lb_info.ForeColor = SD.Color.FromArgb(40, 40, 40)
     form.Controls.Add(lb_info)
 
     lb_state = WF.Label()
-    lb_state.Location = SD.Point(12, 470)
-    lb_state.Size = SD.Size(756, 36)
+    lb_state.Location = SD.Point(12, 530)
+    lb_state.Size = SD.Size(876, 22)
     form.Controls.Add(lb_state)
     if existing_count:
         lb_state.Text = u"Un hangar existe déjà dans le modèle ({0} éléments) : il sera remplacé.".format(existing_count)
@@ -549,21 +550,21 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
     # --- Boutons --------------------------------------------------------
     bt_ok = WF.Button()
     bt_ok.Text = u"Générer / Mettre à jour"
-    bt_ok.Location = SD.Point(468, 515)
+    bt_ok.Location = SD.Point(588, 565)
     bt_ok.Size = SD.Size(180, 32)
     form.Controls.Add(bt_ok)
     form.AcceptButton = bt_ok
 
     bt_cancel = WF.Button()
     bt_cancel.Text = u"Annuler"
-    bt_cancel.Location = SD.Point(658, 515)
+    bt_cancel.Location = SD.Point(778, 565)
     bt_cancel.Size = SD.Size(110, 32)
     form.Controls.Add(bt_cancel)
     form.CancelButton = bt_cancel
 
     bt_del = WF.Button()
     bt_del.Text = u"Supprimer le hangar"
-    bt_del.Location = SD.Point(12, 515)
+    bt_del.Location = SD.Point(12, 565)
     bt_del.Size = SD.Size(160, 32)
     bt_del.Enabled = existing_count > 0
     form.Controls.Add(bt_del)
@@ -623,18 +624,101 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
             bt_ok.Enabled = False
         panel.Invalidate()
 
-    def on_paint(sender, e):
+    # ---------------- Aperçu interactif avec poignées ----------------
+    HANDLE_R = 6
+    SNAP = 0.05          # pas d'accrochage (m)
+    HANDLE_INFO = {
+        'h_faitage':  (u"Faîtage",        WF.Cursors.SizeNS),
+        'h_sabliere': (u"Sablière",       WF.Cursors.SizeNS),
+        'largeur':    (u"Largeur",        WF.Cursors.SizeWE),
+        'debord':     (u"Débord",         WF.Cursors.SizeWE),
+        'porte':      (u"Porte",          WF.Cursors.SizeAll),
+        'longueur':   (u"Longueur",       WF.Cursors.SizeWE),
+        'largeur_p':  (u"Largeur",        WF.Cursors.SizeNS),
+        'entraxe':    (u"Entraxe",        WF.Cursors.SizeWE),
+    }
+    ui = {'drag': None, 'hover': None, 'lay': None, 'handles': []}
+
+    def read_soft():
+        """Valeurs lisibles pour dessiner, même si la saisie n'est pas encore valide."""
         try:
             v = read_values()
-            if validate(v):
-                return
         except Exception:
-            return
-        g = e.Graphics
-        g.SmoothingMode = D2D.SmoothingMode.AntiAlias
+            return None
+        if v['longueur'] <= 0 or v['largeur'] <= 0 or v['h_sabliere'] <= 0 or v['entraxe'] <= 0:
+            return None
+        if v['h_faitage'] < v['h_sabliere']:
+            v['h_faitage'] = v['h_sabliere']
+        v['debord'] = max(0.0, v['debord'])
+        return v
+
+    def layout(v):
         pw, ph = float(panel.Width), float(panel.Height)
         half = pw / 2.0
+        W, L, Hr, ov = v['largeur'], v['longueur'], v['h_faitage'], v['debord']
+        lay = {'pw': pw, 'ph': ph, 'half': half}
+        lay['s'] = min((half - 50.0) / (W + 2 * ov), (ph - 70.0) / Hr)
+        lay['cx'] = half / 2.0
+        lay['base'] = ph - 30.0
+        lay['sp'] = min((half - 50.0) / L, (ph - 70.0) / W)
+        lay['ox'] = half + (half - L * lay['sp']) / 2.0
+        lay['oy'] = (ph - W * lay['sp']) / 2.0 - 5
+        return lay
+
+    def P(x, y):
+        return SD.PointF(float(x), float(y))
+
+    def S(lay, v, y, z):
+        return P(lay['cx'] + (y - v['largeur'] / 2.0) * lay['s'], lay['base'] - z * lay['s'])
+
+    def Q(lay, v, x, y):
+        return P(lay['ox'] + x * lay['sp'], lay['oy'] + (v['largeur'] - y) * lay['sp'])
+
+    def compute_handles(lay, v):
+        W, L, He, Hr, ov = v['largeur'], v['longueur'], v['h_sabliere'], v['h_faitage'], v['debord']
+        slope = (Hr - He) / (W / 2.0)
+        hs = [
+            ('h_faitage',  S(lay, v, W / 2.0, Hr)),
+            ('h_sabliere', S(lay, v, W, He)),
+            ('largeur',    S(lay, v, W, 0)),
+            ('debord',     S(lay, v, W + ov, He - ov * slope)),
+            ('longueur',   Q(lay, v, L, W / 2.0)),
+            ('largeur_p',  Q(lay, v, L / 2.0, 0)),
+            ('entraxe',    Q(lay, v, min(v['entraxe'], L), W)),
+        ]
+        if v['door_mode'] != 0:
+            hs.append(('porte', S(lay, v, W / 2.0 + v['porte_l'] / 2.0, v['porte_h'])))
+        return hs
+
+    def hit(x, y):
+        for key, pt in ui['handles']:
+            if abs(pt.X - x) <= HANDLE_R + 2 and abs(pt.Y - y) <= HANDLE_R + 2:
+                return key
+        return None
+
+    def fmt(val):
+        return (u"%g" % round(val, 2)).replace('.', ',')
+
+    def snap(val):
+        return round(val / SNAP) * SNAP
+
+    def set_box(key, val):
+        txt = fmt(val)
+        if boxes[key].Text != txt:
+            boxes[key].Text = txt   # déclenche refresh() -> réaffichage
+
+    def on_paint(sender, e):
+        v = read_soft()
+        if v is None:
+            ui['handles'] = []
+            return
+        lay = ui['drag']['lay'] if ui['drag'] else layout(v)
+        ui['lay'] = lay
+        g = e.Graphics
+        g.SmoothingMode = D2D.SmoothingMode.AntiAlias
+        half, ph = lay['half'], lay['ph']
         font = SD.Font("Segoe UI", 8.0)
+        font_b = SD.Font("Segoe UI", 8.5, SD.FontStyle.Bold)
         txt = SD.SolidBrush(SD.Color.DimGray)
         pen_wall = SD.Pen(SD.Color.FromArgb(60, 60, 60), 2.0)
         pen_roof = SD.Pen(SD.Color.FromArgb(190, 60, 50), 2.5)
@@ -643,54 +727,117 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
         pen_frame.DashStyle = D2D.DashStyle.Dash
         pen_sep = SD.Pen(SD.Color.Gainsboro, 1.0)
 
-        def P(x, y):
-            return SD.PointF(float(x), float(y))
-
+        W, L, He, Hr, ov = v['largeur'], v['longueur'], v['h_sabliere'], v['h_faitage'], v['debord']
         g.DrawLine(pen_sep, P(half, 5), P(half, ph - 5))
 
         # Coupe sur pignon
-        W, He, Hr, ov = v['largeur'], v['h_sabliere'], v['h_faitage'], v['debord']
-        s = min((half - 40.0) / (W + 2 * ov), (ph - 50.0) / Hr)
-        cx, base = half / 2.0, ph - 25.0
-
-        def S(y, z):
-            return P(cx + (y - W / 2.0) * s, base - z * s)
-
+        base = lay['base']
         g.DrawLine(pen_frame, P(10, base), P(half - 10, base))
-        polyline(g, pen_wall, [S(0, He), S(0, 0), S(W, 0), S(W, He)])
+        polyline(g, pen_wall, [S(lay, v, 0, He), S(lay, v, 0, 0), S(lay, v, W, 0), S(lay, v, W, He)])
         slope = (Hr - He) / (W / 2.0)
-        polyline(g, pen_roof, [S(-ov, He - ov * slope), S(W / 2.0, Hr), S(W + ov, He - ov * slope)])
+        polyline(g, pen_roof, [S(lay, v, -ov, He - ov * slope), S(lay, v, W / 2.0, Hr),
+                               S(lay, v, W + ov, He - ov * slope)])
         if v['door_mode'] != 0:
             dl, dh = v['porte_l'], v['porte_h']
-            polyline(g, pen_door, [S(W / 2.0 - dl / 2.0, 0), S(W / 2.0 - dl / 2.0, dh),
-                                   S(W / 2.0 + dl / 2.0, dh), S(W / 2.0 + dl / 2.0, 0)])
-        text(g, u"Portée {0:g} m".format(W), font, txt, P(cx - 30, base + 5))
-        text(g, u"{0:g} m".format(Hr), font, txt, S(W / 2.0 + 0.3, Hr + 0.0))
-        text(g, u"{0:g} m".format(He), font, txt, P(8, base - He * s - 8))
+            polyline(g, pen_door, [S(lay, v, W / 2.0 - dl / 2.0, 0), S(lay, v, W / 2.0 - dl / 2.0, dh),
+                                   S(lay, v, W / 2.0 + dl / 2.0, dh), S(lay, v, W / 2.0 + dl / 2.0, 0)])
+        text(g, u"Portée {0} m".format(fmt(W)), font, txt, P(lay['cx'] - 30, base + 6))
+        top = S(lay, v, W / 2.0, Hr)
+        text(g, u"{0} m".format(fmt(Hr)), font, txt, P(top.X + 10, top.Y - 16))
+        eave = S(lay, v, 0, He)
+        text(g, u"{0} m".format(fmt(He)), font, txt, P(4, eave.Y - 7))
 
         # Plan
-        L = v['longueur']
-        sp = min((half - 40.0) / L, (ph - 50.0) / W)
-        ox = half + (half - L * sp) / 2.0
-        oy = (ph - W * sp) / 2.0 - 5
-
-        def Q(x, y):
-            return P(ox + x * sp, oy + (W - y) * sp)
-
         n = frame_count(v)
         for i in range(n + 1):
             x = L * i / float(n)
-            g.DrawLine(pen_frame, Q(x, 0), Q(x, W))
-        polyline(g, pen_wall, [Q(0, 0), Q(L, 0), Q(L, W), Q(0, W)], closed=True)
+            g.DrawLine(pen_frame, Q(lay, v, x, 0), Q(lay, v, x, W))
+        polyline(g, pen_wall, [Q(lay, v, 0, 0), Q(lay, v, L, 0), Q(lay, v, L, W), Q(lay, v, 0, W)], closed=True)
         if v['door_mode'] != 0:
             dl = v['porte_l']
             if v['door_mode'] in (1, 3):
-                g.DrawLine(pen_door, Q(0, W / 2.0 - dl / 2.0), Q(0, W / 2.0 + dl / 2.0))
+                g.DrawLine(pen_door, Q(lay, v, 0, W / 2.0 - dl / 2.0), Q(lay, v, 0, W / 2.0 + dl / 2.0))
             if v['door_mode'] in (2, 3):
-                g.DrawLine(pen_door, Q(L, W / 2.0 - dl / 2.0), Q(L, W / 2.0 + dl / 2.0))
-        text(g, u"Longueur {0:g} m".format(L), font, txt, P(ox + L * sp / 2.0 - 35, oy + W * sp + 5))
-        text(g, u"O", font, txt, P(ox - 14, oy + W * sp / 2.0 - 7))
-        text(g, u"E", font, txt, P(ox + L * sp + 4, oy + W * sp / 2.0 - 7))
+                g.DrawLine(pen_door, Q(lay, v, L, W / 2.0 - dl / 2.0), Q(lay, v, L, W / 2.0 + dl / 2.0))
+        sw = Q(lay, v, 0, 0)
+        text(g, u"Longueur {0} m".format(fmt(L)), font, txt, P(sw.X, sw.Y + 14))
+        mid = Q(lay, v, 0, W / 2.0)
+        text(g, u"O", font, txt, P(mid.X - 14, mid.Y - 7))
+        text(g, u"E", font, txt, P(Q(lay, v, L, 0).X + 10, mid.Y - 7))
+
+        # Poignées
+        ui['handles'] = compute_handles(lay, v)
+        active = ui['drag']['key'] if ui['drag'] else ui['hover']
+        for key, pt in ui['handles']:
+            on = (key == active)
+            fill = SD.SolidBrush(SD.Color.FromArgb(255, 140, 0) if on else SD.Color.FromArgb(0, 120, 215))
+            r = HANDLE_R + (2 if on else 0)
+            g.FillRectangle(fill, SD.RectangleF(float(pt.X - r), float(pt.Y - r), float(2 * r), float(2 * r)))
+            polyline(g, SD.Pens.White, [P(pt.X - r, pt.Y - r), P(pt.X + r, pt.Y - r),
+                                         P(pt.X + r, pt.Y + r), P(pt.X - r, pt.Y + r)], closed=True)
+        if active:
+            for key, pt in ui['handles']:
+                if key == active:
+                    label = HANDLE_INFO[key][0]
+                    if key == 'porte':
+                        val = u"{0} x {1} m".format(fmt(v['porte_l']), fmt(v['porte_h']))
+                    else:
+                        k = 'largeur' if key == 'largeur_p' else key
+                        val = u"{0} m".format(fmt(v[k]))
+                    text(g, u"{0} : {1}".format(label, val), font_b,
+                         SD.SolidBrush(SD.Color.FromArgb(200, 100, 0)), P(pt.X + 10, pt.Y + 6))
+
+    def on_mouse_down(sender, e):
+        key = hit(e.X, e.Y)
+        if key is None or ui['lay'] is None:
+            return
+        v = read_soft()
+        if v is None:
+            return
+        # Échelle figée pendant le glisser : la poignée suit le curseur
+        ui['drag'] = {'key': key, 'x0': e.X, 'y0': e.Y, 'v0': dict(v), 'lay': dict(ui['lay'])}
+        panel.Capture = True
+
+    def on_mouse_move(sender, e):
+        d = ui['drag']
+        if d is None:
+            key = hit(e.X, e.Y)
+            if key != ui['hover']:
+                ui['hover'] = key
+                panel.Cursor = HANDLE_INFO[key][1] if key else WF.Cursors.Default
+                panel.Invalidate()
+            return
+        v0, lay = d['v0'], d['lay']
+        dx, dy = float(e.X - d['x0']), float(e.Y - d['y0'])
+        s, sp = lay['s'], lay['sp']
+        key = d['key']
+        if key == 'h_faitage':
+            set_box('h_faitage', max(v0['h_sabliere'], snap(v0['h_faitage'] - dy / s)))
+        elif key == 'h_sabliere':
+            he = min(v0['h_faitage'], max(0.5, snap(v0['h_sabliere'] - dy / s)))
+            set_box('h_sabliere', he)
+        elif key == 'largeur':
+            set_box('largeur', max(1.0, snap(v0['largeur'] + 2.0 * dx / s)))
+        elif key == 'largeur_p':
+            set_box('largeur', max(1.0, snap(v0['largeur'] + dy / sp)))
+        elif key == 'debord':
+            set_box('debord', max(0.0, snap(v0['debord'] + dx / s)))
+        elif key == 'longueur':
+            set_box('longueur', max(1.0, snap(v0['longueur'] + dx / sp)))
+        elif key == 'entraxe':
+            set_box('entraxe', min(v0['longueur'], max(1.0, snap(v0['entraxe'] + dx / sp))))
+        elif key == 'porte':
+            dl = min(v0['largeur'] - 0.4, max(0.5, snap(v0['porte_l'] + 2.0 * dx / s)))
+            dh = min(v0['h_sabliere'] - 0.1, max(0.5, snap(v0['porte_h'] - dy / s)))
+            set_box('porte_l', dl)
+            set_box('porte_h', dh)
+        panel.Invalidate()
+
+    def on_mouse_up(sender, e):
+        if ui['drag'] is not None:
+            ui['drag'] = None
+            panel.Capture = False
+            panel.Invalidate()   # recadrage automatique à la nouvelle taille
 
     def on_ok(sender, args):
         try:
@@ -731,6 +878,9 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, saved,
         tb.TextChanged += h_refresh
     cb_door.SelectedIndexChanged += h_refresh
     panel.Paint += safe(on_paint)
+    panel.MouseDown += safe(on_mouse_down)
+    panel.MouseMove += safe(on_mouse_move)
+    panel.MouseUp += safe(on_mouse_up)
     bt_ok.Click += safe(on_ok)
     bt_del.Click += safe(on_delete)
     bt_cancel.Click += safe(on_cancel)

@@ -21,6 +21,23 @@ Le hangar se pilote depuis une petite fenêtre de saisie. **On n'ouvre jamais le
 | Types Revit | niveau, type de mur, dalle, toiture, famille de poteau structurel (facultatif) |
 
 L'aperçu (coupe sur le pignon et plan) ainsi que la surface, le volume et la pente se mettent à jour pendant la saisie.
+
+### Poignées de l'aperçu
+
+Les carrés bleus de l'aperçu se déplacent à la souris. La valeur s'affiche en orange pendant le déplacement, et les cases de saisie suivent (pas de 5 cm).
+
+| Vue | Poignée | Paramètre |
+|---|---|---|
+| Coupe | sommet du toit | hauteur au faîtage |
+| Coupe | haut du mur droit | hauteur sablière |
+| Coupe | pied du mur droit | largeur (portée) |
+| Coupe | extrémité du toit | débord de toiture |
+| Coupe | coin haut droit de la porte | largeur et hauteur de porte |
+| Plan | milieu du côté Est | longueur |
+| Plan | milieu du côté Sud | largeur |
+| Plan | premier portique (côté Nord) | entraxe des portiques |
+
+Les poignées respectent les limites : le faîtage ne descend pas sous la sablière, et la porte reste plus étroite que le pignon et sous la sablière.
 Les valeurs incohérentes bloquent le bouton (par exemple un faîtage plus bas que la sablière, ou une porte plus large que le pignon).
 
 4. **Générer / Mettre à jour** : l'ancien hangar est supprimé puis reconstruit avec les nouvelles cotes.
