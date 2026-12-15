@@ -208,6 +208,8 @@ qu'ils ne coupent pas une panne (ajustez l'entraxe des pannes ou la longueur).
   - Les lignes sont un motif de surface : elles se voient en vue ombrée, sans changer la géométrie de la famille.
 - **Sans famille de porte sectionnelle** : une simple baie est découpée, comme avant. Une porte ordinaire, par exemple une porte simple battante, n'est jamais choisie d'office.
 
+
+**Ouverture de la porte** (curseur *Ouverture de la porte*, entrée `porte_ouv` dans le Player, 0 % fermée → 100 % ouverte) : le script cherche dans la famille de porte un paramètre d'occurrence qui pilote l'ouverture (« Ouverture », « Opening », « Angle d'ouverture », « Hauteur d'ouverture », « Ouvert »…) et le règle : angle de 0 à 90°, hauteur ouverte = hauteur de porte × %, pourcentage, ou oui/non à partir de 50 %. Si la famille n'a pas ce paramètre, le compte rendu le signale (la largeur et la hauteur de la baie se règlent avec leurs curseurs et la poignée de l'aperçu).
 ### Fondations
 
 - **Semelles isolées** : de vraies familles de fondation isolée (catégorie Fondations, posées sur un niveau).
@@ -221,6 +223,11 @@ qu'ils ne coupent pas une panne (ajustez l'entraxe des pannes ou la longueur).
   - Le compte rendu le signale.
 - **Condition** : il faut des poteaux ou des potelets.
 
+
+**Fût (l'élément entre la semelle et le poteau acier).** Dans le graphe Dynamo, il n'y a pas de nœud à part : tout le hangar est créé par le seul nœud Python « Hangar paramétrique ». Dans le script, c'est la partie *Fondations : semelles isolées + fûts*. Dans Revit, c'est un **poteau béton** (famille de poteau rectangulaire en béton, type « Hangar fût 400x400 » par exemple), catégorie Poteaux porteurs.
+- Il part du dessus de la semelle (arase, à *profondeur d'arase* sous le niveau).
+- **Surélévation des fûts** (curseur dans Fondations, entrée `fut_h` dans le Player, 0 à 1,50 m) : le fût dépasse du sol de cette hauteur (massif / plot béton) et le **pied des poteaux et potelets acier est relevé d'autant**. Le haut des poteaux reste à la hauteur sablière.
+- À 0, le fût s'arrête au niveau du sol, comme avant.
 ### Potelets de pignon et lisses de bardage
 
 - **Potelets** : des poteaux intermédiaires sur chaque pignon, régulièrement espacés (l'entraxe se règle avec un curseur). Ils montent du sol jusque sous la membrure supérieure de la ferme de pignon.

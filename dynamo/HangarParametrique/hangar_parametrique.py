@@ -176,6 +176,7 @@ PLAYER_INPUTS = [
     ('door_mode',        u"Portes : 0 aucune, 1 ouest, 2 est, 3 les deux", 3, 0, 3, 1),
     ('porte_l',          u"Largeur de porte (m)",                   6.0, 1.0, 30.0, 0.1),
     ('porte_h',          u"Hauteur de porte (m)",                   5.0, 1.0, 15.0, 0.1),
+    ('porte_ouv',        u"Ouverture de la porte (%, 0 = fermée, 100 = ouverte)", 0, 0, 100, 5),
     ('sel_porte',        u"Portes : type de porte chargé (famille de porte)", None, None, None, 'sel:FamilyTypes'),
     ('rfa_porte',        u"Portes : charger une famille de porte sectionnelle (.rfa)", "", None, None, 'file'),
     ('porte_style',      u"Portes : aspect 0 lisse, 1 ondulée, 2 nervurée, 3 rainurée", 1, 0, 3, 1),
@@ -232,6 +233,7 @@ PLAYER_INPUTS = [
     ('fond_b',           u"Semelle sous potelet : côté (m)",        0.8, 0.4, 3.0, 0.05),
     ('fond_h',           u"Épaisseur des semelles (m)",             0.5, 0.2, 1.5, 0.05),
     ('fond_p',           u"Profondeur d'arase sous le niveau (m)",  0.3, 0.0, 1.5, 0.05),
+    ('fut_h',            u"Fûts : surélévation au-dessus du niveau (m, 0 = arasés au sol)", 0.0, 0.0, 1.5, 0.05),
     ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
 ]
 PLAYER_INT_KEYS = ('nefs', 'upn_sens', 'liernes', 'iv_seg', 'apercu', 'onde_bardage', 'onde_couverture', 'onde_sens', 'treillis', 'panneaux', 'cv_travees', 'door_mode', 'bard_mode', 'roof_mode',
@@ -651,6 +653,45 @@ def auto_member_type(sym, target):
         if h >= target - 1e-6:
             return x
     return cands[-1][1]
+
+
+def set_door_opening(di, pct, dh):
+    """Règle l'ouverture d'une porte posée : premier paramètre d'occurrence
+    de la famille qui la pilote (angle, pourcentage, hauteur ouverte ou
+    oui/non « ouvert »). Renvoie le nom du paramètre réglé, ou ''."""
+    pct = max(0.0, min(100.0, pct))
+    skip = ("LARG", "WIDTH", "BRUT", "ROUGH", "EPAIS", "THICK")
+    for p in di.Parameters:
+        try:
+            if p.IsReadOnly:
+                continue
+            nm = p.Definition.Name
+            up = nm.upper()
+            if not ("OUVER" in up or "OPEN" in up) or any(k in up for k in skip):
+                continue
+            stt = p.StorageType
+            if stt == DB.StorageType.Integer:
+                p.Set(1 if pct >= 50.0 else 0)
+                return nm
+            if stt != DB.StorageType.Double:
+                continue
+            dt = None
+            try:
+                dt = p.Definition.GetDataType()
+            except Exception:
+                pass
+            if dt is not None and dt == DB.SpecTypeId.Angle:
+                p.Set(math.radians(90.0 * pct / 100.0))
+            elif dt is not None and dt == DB.SpecTypeId.Length:
+                p.Set(dh * pct / 100.0)
+            elif "%" in up or "POURCENT" in up or "PERCENT" in up or p.AsDouble() > 1.0:
+                p.Set(pct)
+            else:
+                p.Set(pct / 100.0)
+            return nm
+        except Exception:
+            continue
+    return ''
 
 
 def set_door_material(dtype, mat):
@@ -1531,6 +1572,8 @@ def validate(v):
             err.append(u"Fondations : épaisseur entre 0,10 m et 3 m.")
         if not (0.0 <= v.get('fond_p', 0.3) <= 3.0):
             err.append(u"Fondations : profondeur d'arase entre 0 et 3 m.")
+        if not (0.0 <= v.get('fut_h', 0.0) <= min(1.5, v['h_sabliere'] - 1.0)):
+            err.append(u"Fûts : surélévation entre 0 et 1,50 m (et sous la sablière - 1 m).")
     if int(v.get('treillis', 0)) == 4 and v['h_faitage'] - v['h_sabliere'] < max(0.5, v['largeur'] / 20.0):
         err.append(u"Ferme en arc : flèche (relèvement du faîtage) d'au moins 1/20 de la portée.")
     if v.get('avec_passerelle'):
@@ -1825,6 +1868,12 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                         except Exception:
                             pass
                         tag_element(di)
+                        r_o = set_door_opening(di, float(v.get('porte_ouv', 0)), dh)
+                        if r_o:
+                            log.append(u"Porte {0} : ouverture {1:g} % ({2})".format(side, v.get('porte_ouv', 0), r_o))
+                        elif v.get('porte_ouv', 0) > 0:
+                            log.append(u"Porte {0} : la famille n'a pas de paramètre d'ouverture "
+                                       u"(Ouverture, Opening, Angle d'ouverture…)".format(side))
                         placed = True
                         if wbase < 1e-3:
                             continue        # la porte découpe seule sa paroi
@@ -1851,6 +1900,15 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     # ---- Poteaux de portiques ----------------------------------------
     n = frame_count(v)
     xs = [x0 + L * i / float(n) for i in range(n + 1)]
+    # Fût surélevé : le pied des poteaux et potelets acier part du dessus du fût
+    fut = m2ft(v.get('fut_h', 0.0)) if v.get('avec_fondations') else 0.0
+
+    def raise_base(fi_):
+        if fut > 1e-6:
+            try:
+                fi_.get_Parameter(DB.BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM).Set(fut)
+            except Exception:
+                pass
     if col_symbol is not None:
         if not col_symbol.IsActive:
             col_symbol.Activate()
@@ -1864,6 +1922,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                     fi.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM).Set(He)
                 except Exception:
                     pass
+                raise_base(fi)
                 tag_element(fi)
                 nb += 1
         log.append(u"Poteaux : {0} x {1} ({2} portiques)".format(nb, symbol_label(col_symbol), n + 1))
@@ -2186,6 +2245,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                     fi.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM).Set(ht)
                 except Exception:
                     pass
+                raise_base(fi)
                 tag_element(fi)
                 nb += 1
         log.append(u"Potelets de pignon : {0} x {1} (entraxe maxi {2:g} m)".format(
@@ -2248,7 +2308,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                     log.append(u"Semelle sous {0} non créée : {1}".format(what, ex))
                     continue
                 # --- fût : famille de poteau béton Revit ---
-                if fp > m2ft(0.01) and pier_symbol is not None:
+                if (fp > m2ft(0.01) or fut > 1e-6) and pier_symbol is not None:
                     try:
                         hc_ = min(c, a)
                         key_p = round(hc_, 4)
@@ -2264,11 +2324,11 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                         try:
                             pc.get_Parameter(DB.BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM).Set(-fp)
                             pc.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_PARAM).Set(level.Id)
-                            pc.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM).Set(0.0)
+                            pc.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM).Set(fut)
                         except Exception:
                             pass
                         tag_element(pc)
-                        vol += ft2m(hc_) * ft2m(hc_) * ft2m(fp)
+                        vol += ft2m(hc_) * ft2m(hc_) * ft2m(fp + fut)
                         nb_p += 1
                     except Exception as ex:
                         log.append(u"Fût sous {0} non créé : {1}".format(what, ex))
@@ -2276,9 +2336,11 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                    u"ép. {4:g} m, arase à -{5:g} m)").format(
                 nb_f, symbol_label(foot_symbol), v.get('fond_a', 1.5), v.get('fond_b', 0.8),
                 v.get('fond_h', 0.5), v.get('fond_p', 0.3))
-            if fp > m2ft(0.01):
+            if fp > m2ft(0.01) or fut > 1e-6:
                 if pier_symbol is not None:
-                    txt += u" ; {0} fûts {1}".format(nb_p, symbol_label(pier_symbol))
+                    txt += u" ; {0} fûts {1}{2}".format(nb_p, symbol_label(pier_symbol),
+                                                     u", surélevés de {0:g} m (pieds de poteaux relevés)".format(
+                                                         v.get('fut_h', 0.0)) if fut > 1e-6 else u"")
                 else:
                     txt += u" ; fûts non créés : aucune famille de poteau béton (chargée ou en bibliothèque)"
             txt += u" ; béton ≈ {0:.1f} m³".format(vol)
@@ -3029,6 +3091,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     cb_door = left_combo(DOOR_MODES, int(saved.get('door_mode', 3)))
     add_slider('porte_l', u"Largeur de porte", u"m", 6.0, 1.0, 30.0, 0.1)
     add_slider('porte_h', u"Hauteur de porte", u"m", 5.0, 1.0, 15.0, 0.1)
+    add_slider('porte_ouv', u"Ouverture de la porte (0 = fermée)", u"%", 0, 0, 100, 5)
     door_entries = family_entries(extra.get('door_symbols', []), extra.get('lib_doors', []), NO_DOOR)
     if door_entries[0][0] != 'none':
         # sans famille sectionnelle reconnue, « simple ouverture » par défaut
@@ -3268,10 +3331,11 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     add_slider('fond_b', u"Semelle sous potelet (côté)", u"m", 0.8, 0.4, 3.0, 0.05)
     add_slider('fond_h', u"Épaisseur des semelles",      u"m", 0.5, 0.2, 1.5, 0.05)
     add_slider('fond_p', u"Profondeur d'arase",          u"m", 0.3, 0.0, 1.5, 0.05)
+    add_slider('fut_h',  u"Surélévation des fûts (au-dessus du sol)", u"m", 0.0, 0.0, 1.5, 0.05)
 
     def on_fond(sender=None, args=None):
         on = bool(ck_fond.Checked)
-        for k in ('fond_a', 'fond_b', 'fond_h', 'fond_p'):
+        for k in ('fond_a', 'fond_b', 'fond_h', 'fond_p', 'fut_h'):
             boxes[k].Enabled = on
         cb_foot.Enabled = on
 
@@ -3772,15 +3836,17 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
                 g.FillRectangle(br_f, rc)
                 polyline(g, pen_f, [P(rc.X, rc.Y), P(rc.X + rc.Width, rc.Y),
                                     P(rc.X + rc.Width, rc.Y + rc.Height), P(rc.X, rc.Y + rc.Height)], True)
-                if fp_ > 0.01:
-                    q1, q2 = S(lay, v, yy - 0.2, 0.0), S(lay, v, yy + 0.2, -fp_)
+                fu_ = v.get('fut_h', 0.0)
+                if fp_ > 0.01 or fu_ > 0.01:
+                    q1, q2 = S(lay, v, yy - 0.2, fu_), S(lay, v, yy + 0.2, -fp_)
                     g.FillRectangle(br_f, SD.RectangleF(float(q1.X), float(q1.Y),
                                                          float(max(1.0, q2.X - q1.X)),
                                                          float(max(1.0, q2.Y - q1.Y))))
         if v.get('avec_poteaux'):
             pen_col = SD.Pen(SD.Color.FromArgb(90, 90, 90), 3.0)
-            g.DrawLine(pen_col, S(lay, v, 0, 0), S(lay, v, 0, He))
-            g.DrawLine(pen_col, S(lay, v, W, 0), S(lay, v, W, He))
+            zb_c = v.get('fut_h', 0.0) if v.get('avec_fondations') else 0.0
+            g.DrawLine(pen_col, S(lay, v, 0, zb_c), S(lay, v, 0, He))
+            g.DrawLine(pen_col, S(lay, v, W, zb_c), S(lay, v, W, He))
         if v['door_mode'] != 0:
             dl, dh = v['porte_l'], v['porte_h']
             polyline(g, pen_door, [S(lay, v, W / 2.0 - dl / 2.0, 0), S(lay, v, W / 2.0 - dl / 2.0, dh),
