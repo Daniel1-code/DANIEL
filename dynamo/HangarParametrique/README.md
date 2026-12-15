@@ -57,12 +57,41 @@ identiques côte à côte, de la largeur choisie, comme une coupe en « M » :
 - pas de paroi, de lisses, de palée de long-pan, d'acrotère, d'auvent ni de
   passerelle sur une file mitoyenne ; les pignons s'arrêtent sur la file ;
 - chaque nef a sa couverture ; elles se rejoignent en **noue** sur la file
-  mitoyenne (l'évacuation des eaux de la noue est à prévoir à la main) ;
+  mitoyenne, où se pose le **chéneau central** (voir ci-dessous) ;
 - fermes, pannes, contreventements de toiture, potelets et lisses de pignon,
   portes, lanterneaux, liernes… sont créés dans chaque nef ;
 - le compte rendu est donné nef par nef ;
 - l'**aperçu de la fenêtre** dessine toutes les nefs côte à côte (coupe en « M »), avec
   le total de largeur.
+
+### Chéneau central (hangar jumelé)
+
+Section « Chéneau central » (et entrées *Chéneau* du Player) : dans chaque
+noue, un **chéneau en U** fait avec un **profil Revit de la bibliothèque**
+(UPN, UPE, PFC, U ou C ; liste *Profil du chéneau*, ou un .rfa dans le
+Player). Le script :
+- crée un type « Chéneau 406x156 ép. 3 mm » de cette famille, aux cotes du
+  chéneau : la hauteur d'âme du profil devient la largeur du chéneau, les
+  ailes sa profondeur, l'âme et les ailes l'épaisseur de tôle (le type
+  d'origine n'est pas modifié). Si la famille a des cotes figées, le type
+  existant le plus proche, de largeur suffisante, est pris ;
+- le **couche ouverture en haut** et le vérifie sur la géométrie réelle ;
+- le **cale sur la noue** d'après sa géométrie réelle : axe sur la file
+  mitoyenne, bords 10 mm sous les tôles des deux versants au point haut ;
+- **arrête les tôles** des deux versants 80 mm à l'intérieur du chéneau
+  (recouvrement), et **écarte les pannes de noue** pour qu'elles restent
+  hors du chéneau (30 mm de jeu) ;
+- donne une **pente d'écoulement** (mm/m) vers les deux pignons (point haut au
+  milieu, deux tronçons) ou vers un seul pignon.
+
+Réglages : largeur intérieure (0 = auto : 0,30 m jusqu'à 12 m de portée,
+0,40 m jusqu'à 20 m, 0,50 m au-delà), profondeur (0 = auto, environ la
+moitié de la largeur, entre 0,12 et 0,25 m), épaisseur de tôle, pente et sens
+d'écoulement. Le compte rendu donne le profil, les cotes, le dénivelé, et
+signale si le fond descend sous le dessus des traverses au point bas (prévoir
+des chaises ou réduire la profondeur ou la pente). L'aperçu de la fenêtre
+dessine le U dans la noue. Le chéneau n'est pas créé sur une ferme en arc ni
+sur une toiture plate.
 
 ### Âme pleine à inertie variable
 
@@ -99,7 +128,8 @@ Le nœud renvoie maintenant **le compte rendu et la géométrie** de ce qui vien
 d'être créé dans Revit : l'aperçu 3D de Dynamo (Ctrl + B pour basculer
 graphe / aperçu) montre la structure comme dans Revit. Réglage *Aperçu 3D
 Dynamo* : aucun, axes de la structure (rapide), volumes de la structure
-(par défaut), volumes de tout le hangar (plus lent). Ce n'est qu'un aperçu
+(par défaut), volumes de tout le hangar (plus lent), et **tout le hangar +
+forme réelle des ondes des tôles** (voir ci-dessous). Ce n'est qu'un aperçu
 Dynamo : le modèle, lui, est dans Revit.
 
 ### Ondulations du bardage et de la couverture
@@ -112,8 +142,24 @@ un **motif de surface Revit** (lignes au pas de l'onde, verticales sur le
 bardage) sur le matériau, visibles en vue ombrée / réaliste. Avec un type du
 projet, une copie « … - ondes N mm » du type est créée, avec une copie de son
 matériau extérieur portant le motif : le type d'origine n'est pas modifié.
-Remarque : les murs et toits système de Revit sont plats ; le relief réel
-d'une tôle n'est pas modélisable avec eux, le motif en donne l'aspect.
+Le motif Revit dessine **les arêtes du profil** : pour les nervures et le
+trapézoïdal, 4 traits par pas (pieds et têtes des flancs), ce qui fait
+apparaître chaque nervure comme une bande ; pour les ondes, les bords des
+crêtes.
+
+**Voir la forme réelle des ondes** : régler *Aperçu 3D Dynamo* sur « Tout le
+hangar + forme réelle des ondes des tôles » (Player : *Aperçu 3D* = 4). Le
+script pose alors, dans l'aperçu 3D de Dynamo, une **peau en relief** sur la
+face extérieure de chaque bardage et de chaque couverture : onde
+sinusoïdale (76 mm, profondeur 18 mm ; petites ondes 18 mm, profondeur
+5 mm), nervures (pas 250 mm, profondeur 25 mm) ou trapèzes (pas 333 mm,
+profondeur 40 mm, crête 90 mm). Elle suit le contour réel des parois
+(pointe des pignons, ouvertures), les nervures sont verticales en bardage et
+suivent le sens choisi en couverture ; sur une couverture cintrée, elles
+suivent l'arc. Le curseur *Relief des ondes* (x1 à x5) exagère la profondeur
+pour la voir de loin. Dans Revit, les murs et toits système sont plats : le
+relief n'y est pas modélisé (pas de géométrie générée), seul le motif en donne
+l'aspect.
 
 ### Fermes automatiques et portiques
 
@@ -422,7 +468,8 @@ Le nœud Python utilise le moteur **CPython3**. Si Dynamo propose PythonNet3, le
 
 ## Éléments retirés
 
-Les gouttières, chéneaux, descentes d'eaux pluviales, jarrets, platines de pied
+Les gouttières, anciens chéneaux (gouttières Revit), descentes d'eaux pluviales, jarrets, platines de pied
 de poteau, escaliers et ponts roulants (poutres de roulement, corbeaux,
 contreventement de roulement) ont été retirés du script. Ils restent dans
-l'historique git si besoin.
+l'historique git si besoin. Le chéneau central des hangars jumelés a été
+refait en profil en U Revit (voir « Chéneau central »).

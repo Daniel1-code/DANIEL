@@ -138,7 +138,23 @@ ARC = {'on': False}     # toiture cintrée (ferme en arc) pour la génération e
 ONDE_STYLES = [(u"Lisse", 0.0), (u"Ondulée (ondes 76 mm)", 0.076), (u"Nervurée (pas 250 mm)", 0.250),
                (u"Trapézoïdale (pas 333 mm)", 0.333), (u"Petites ondes (18 mm)", 0.018)]
 ONDE_SENS = [u"Ondes dans la pente", u"Ondes parallèles à l'égout"]
-APERCU_MODES = [u"Aucun", u"Axes de la structure", u"Volumes de la structure", u"Volumes de tout le hangar"]
+APERCU_MODES = [u"Aucun", u"Axes de la structure", u"Volumes de la structure", u"Volumes de tout le hangar",
+                u"Tout le hangar + forme réelle des ondes des tôles"]
+# Profils des tôles (index de ONDE_STYLES) : (forme, pas mm, profondeur mm,
+# largeur de crête mm, largeur de flanc mm) — 'sin' : onde sinusoïdale,
+# 'trap' : nervure trapézoïdale (creux / flanc / crête / flanc / creux)
+ONDE_PROFILS = {1: ('sin', 76.0, 18.0, 0.0, 0.0), 2: ('trap', 250.0, 25.0, 30.0, 15.0),
+                3: ('trap', 333.0, 40.0, 90.0, 45.0), 4: ('sin', 18.0, 5.0, 0.0, 0.0)}
+# Chéneau central (hangar jumelé) : profil en U du projet, retourné ouverture en haut
+CHEN_PREF = ["UPN", "UPE", "PFC", "CHANNEL", "CHENEAU", "CHÉNEAU", "GUTTER", "C-", "U "]
+CHEN_SENS = [u"Pente vers les deux pignons (point haut au milieu)", u"Pente vers le pignon de départ",
+             u"Pente vers le pignon de fin"]
+CHEN_W = ["h", "d", "H", "Height", "Hauteur", "Depth", "Hauteur de section", "Hauteur totale"]
+CHEN_B = ["b", "B", "bf", "Width", "Largeur", "Largeur de semelle", "Largeur de l'aile", "Flange Width"]
+CHEN_TW = ["tw", "s", "Web Thickness", "Épaisseur d'âme", "Epaisseur d'âme", "Epaisseur ame"]
+CHEN_TF = ["tf", "t", "Flange Thickness", "Épaisseur de semelle", "Epaisseur de semelle", "Épaisseur d'aile"]
+CHEN_R = ["r", "r1", "k", "Root Radius", "Rayon", "Rayon de congé", "Fillet Radius"]
+CHEN_R2 = ["r2", "Toe Radius", "Rayon d'about"]
 CREATE_BARD = u"(créer : bardage bac acier)"
 CREATE_ROOF = u"(créer : couverture bac acier)"
 DEF_COL_BARD = [176, 184, 192]
@@ -179,7 +195,7 @@ PLAYER_INPUTS = [
     ('iv_h2',            u"Inertie variable : hauteur au faîtage (m, 0 = auto portée/60)", 0.0, 0.0, 1.5, 0.01),
     ('iv_seg',           u"Inertie variable : tronçons par traverse", 6, 2, 12, 1),
     ('fermes_auto',      u"Fermes : types et panneaux automatiques selon la portée", False, None, None, None),
-    ('apercu',           u"Aperçu 3D (graphe ouvert dans Dynamo) : 0 aucun, 1 axes, 2 volumes structure, 3 tout", 0, 0, 3, 1),
+    ('apercu',           u"Aperçu 3D (graphe ouvert dans Dynamo) : 0 aucun, 1 axes, 2 volumes structure, 3 tout, 4 tout + forme des ondes", 0, 0, 4, 1),
     ('panneaux',         u"Panneaux par ferme",                     8, 2, 24, 2),
     ('avec_pannes',      u"Pannes",                                 True, None, None, None),
     ('sel_panne',        u"Pannes : type chargé",                   None, None, None, 'sel:StructuralFramingTypes'),
@@ -193,6 +209,14 @@ PLAYER_INPUTS = [
     ('liernes',          u"Liernes : files par travée (0 aucune, 1 mi-travée, 2 au tiers, 3 au quart)", 1, 0, 3, 1),
     ('sel_lierne',       u"Liernes : type chargé (rond, cornière…)", None, None, None, 'sel:StructuralFramingTypes'),
     ('rfa_lierne',       u"Liernes : charger une famille (.rfa)",   "", None, None, 'file'),
+    ('avec_cheneau',     u"Chéneau central entre nefs jumelées (profil en U Revit)", True, None, None, None),
+    ('sel_cheneau',      u"Chéneau : type chargé (UPN / U / C)",    None, None, None, 'sel:StructuralFramingTypes'),
+    ('rfa_cheneau',      u"Chéneau : charger une famille (.rfa)",   "", None, None, 'file'),
+    ('chen_l',           u"Chéneau : largeur intérieure (m, 0 = auto selon la portée)", 0.0, 0.0, 1.0, 0.05),
+    ('chen_h',           u"Chéneau : profondeur (m, 0 = auto)",     0.0, 0.0, 0.6, 0.01),
+    ('chen_ep',          u"Chéneau : épaisseur de tôle (mm)",       3.0, 1.5, 8.0, 0.5),
+    ('chen_pente',       u"Chéneau : pente d'écoulement (mm/m)",    5.0, 0.0, 15.0, 0.5),
+    ('chen_sens',        u"Chéneau : 0 vers les 2 pignons, 1 vers le pignon de départ, 2 vers le pignon de fin", 0, 0, 2, 1),
     ('avec_cv',          u"Contreventements",                       True, None, None, None),
     ('sel_cv',           u"Contreventements : type chargé",         None, None, None, 'sel:StructuralFramingTypes'),
     ('rfa_cv',           u"Contreventements : charger une famille (.rfa)", "", None, None, 'file'),
@@ -230,6 +254,7 @@ PLAYER_INPUTS = [
     ('ep_couverture',    u"Épaisseur de couverture (mm)",           80.0, 20.0, 300.0, 5.0),
     ('onde_couverture',  u"Couverture : 0 lisse, 1 ondulée 76, 2 nervurée 250, 3 trapézoïdale 333, 4 petites ondes 18", 3, 0, 4, 1),
     ('onde_sens',        u"Couverture : 0 ondes dans la pente, 1 parallèles à l'égout", 0, 0, 1, 1),
+    ('onde_relief',      u"Aperçu des ondes : exagération du relief (x1 = réel)", 1.0, 1.0, 5.0, 0.5),
     ('origine_x',        u"Origine X (m)",                          0.0, -200.0, 200.0, 0.5),
     ('origine_y',        u"Origine Y (m)",                          0.0, -200.0, 200.0, 0.5),
     ('avec_acro',        u"Acrotères",                              False, None, None, None),
@@ -274,7 +299,7 @@ PLAYER_INPUTS = [
     ('relancer',         u"Forcer la mise à jour (cocher / décocher puis lancer si rien ne change)", False, None, None, None),
     ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
 ]
-PLAYER_INT_KEYS = ('nefs', 'cv_forme_toit', 'cv_forme_palee', 'porte_gabarit', 'upn_sens', 'liernes', 'iv_seg', 'apercu', 'onde_bardage', 'onde_couverture', 'onde_sens', 'treillis', 'panneaux', 'cv_travees', 'door_mode', 'bard_mode', 'roof_mode',
+PLAYER_INT_KEYS = ('nefs', 'chen_sens', 'cv_forme_toit', 'cv_forme_palee', 'porte_gabarit', 'upn_sens', 'liernes', 'iv_seg', 'apercu', 'onde_bardage', 'onde_couverture', 'onde_sens', 'treillis', 'panneaux', 'cv_travees', 'door_mode', 'bard_mode', 'roof_mode',
                    'porte_style', 'lant_rangs', 'lant_pas', 'acro_tour',
                    'auv_cote', 'band_mode', 'pass_cote')
 
@@ -553,16 +578,33 @@ def patterned_material(name, rgb, spacing, angle=0.0, mat=None):
             rgb = [160, 160, 160]
     try:
         if spacing > 1e-6:
-            pname = u"Hangar - lignes {0:.0f} mm{1}".format(spacing * 1000.0, u" {0:.0f}°".format(angle) if angle else u"")
+            offs = onde_line_offsets(spacing)
+            pname = u"Hangar - profil {0:.0f} mm ({1} traits){2}".format(
+                spacing * 1000.0, len(offs), u" {0:.0f}°".format(angle) if angle else u"")
             fpe = None
             for f in DB.FilteredElementCollector(doc).OfClass(DB.FillPatternElement).ToElements():
                 if f.Name == pname:
                     fpe = f
                     break
             if fpe is None:
-                fp = DB.FillPattern(pname, DB.FillPatternTarget.Model,
-                                    DB.FillPatternHostOrientation.ToHost, math.radians(angle), m2ft(spacing))
-                fpe = DB.FillPatternElement.Create(doc, fp)
+                try:
+                    # un trait par arête du profil (crêtes / flancs des nervures)
+                    a_ = math.radians(angle)
+                    fp = DB.FillPattern(pname, DB.FillPatternTarget.Model, DB.FillPatternHostOrientation.ToHost)
+                    grids = List[DB.FillGrid]()
+                    for o in offs:
+                        fg = DB.FillGrid()
+                        fg.Angle = a_
+                        fg.Origin = DB.UV(-math.sin(a_) * o, math.cos(a_) * o)
+                        fg.Offset = m2ft(spacing)
+                        fg.Shift = 0.0
+                        grids.Add(fg)
+                    fp.SetFillGrids(grids)
+                    fpe = DB.FillPatternElement.Create(doc, fp)
+                except Exception:
+                    fp = DB.FillPattern(pname, DB.FillPatternTarget.Model,
+                                        DB.FillPatternHostOrientation.ToHost, math.radians(angle), m2ft(spacing))
+                    fpe = DB.FillPatternElement.Create(doc, fp)
             mat.SurfaceForegroundPatternId = fpe.Id
             r, g, b = [max(0, int(c) - 70) for c in rgb]
             mat.SurfaceForegroundPatternColor = DB.Color(System.Byte(r), System.Byte(g), System.Byte(b))
@@ -613,9 +655,261 @@ def corrugated_type(t, cls, spacing, angle, rgb=None):
     return t2
 
 
-def preview_geometry(mode, limit=4000):
+def onde_index(spacing):
+    """Index de ONDE_STYLES d'après le pas (m) ; 0 si lisse / inconnu."""
+    for i_, (n_, sp_) in enumerate(ONDE_STYLES):
+        if sp_ > 1e-6 and abs(sp_ - spacing) < 1e-4:
+            return i_
+    return 0
+
+
+def onde_period(idx, n_sin=8):
+    """Un pas du profil : (pas mm, [(abscisse mm, saillie mm)] de 0 à pas exclu)."""
+    pr = ONDE_PROFILS.get(idx)
+    if pr is None:
+        return None, []
+    kind, P, D, c, f = pr
+    if kind == 'sin':
+        return P, [(P * k / float(n_sin), D * 0.5 * (1.0 - math.cos(2.0 * math.pi * k / float(n_sin))))
+                   for k in range(n_sin)]
+    b2 = (P - c - 2.0 * f) / 2.0
+    return P, [(0.0, 0.0), (b2, 0.0), (b2 + f, D), (b2 + f + c, D), (b2 + 2.0 * f + c, 0.0)]
+
+
+def onde_line_offsets(spacing):
+    """Traits du motif Revit dans un pas (pieds) : arêtes des nervures, ou
+    bords de crête des ondes sinusoïdales."""
+    idx = onde_index(spacing)
+    pr = ONDE_PROFILS.get(idx)
+    if pr is None:
+        return [0.0]
+    kind, P, D, c, f = pr
+    if kind == 'sin':
+        mm = [P * 0.5] if P < 50.0 else [P * 0.3, P * 0.7]
+    else:
+        b2 = (P - c - 2.0 * f) / 2.0
+        mm = [b2, b2 + f, b2 + f + c, b2 + 2.0 * f + c]
+    return [x / 304.8 for x in mm]
+
+
+def onde_samples(a0, a1, idx, relief, n_max=6000, step=0.15):
+    """Profil d'onde entre a0 et a1 (pieds, abscisse absolue pour que les
+    tôles voisines soient en phase) : liste (a, saillie en pieds)."""
+    P_mm, per = onde_period(idx)
+    if P_mm is None or a1 - a0 < 1e-6:
+        return []
+    Pf = P_mm / 304.8
+    nw = (a1 - a0) / Pf
+    if ONDE_PROFILS[idx][0] == 'sin':
+        P_mm, per = onde_period(idx, max(4, min(12, int(n_max / max(nw, 1.0)))))
+    zf = relief / 304.8
+    pts = []
+    k = int(math.floor(a0 / Pf))
+    while k * Pf <= a1:
+        for x_, z_ in per:
+            pts.append((k * Pf + x_ / 304.8, z_ * zf))
+        k += 1
+    pts.append((k * Pf, per[0][1] * zf))
+    out = []
+    for i_ in range(len(pts) - 1):
+        (xa, za), (xb, zb) = pts[i_], pts[i_ + 1]
+        if xb < a0 or xa > a1 or xb - xa < 1e-9:
+            continue
+        if not out:
+            t_ = max(0.0, (a0 - xa) / (xb - xa))
+            out.append((xa + (xb - xa) * t_, za + (zb - za) * t_))
+        xe = min(xb, a1)
+        ze = za + (zb - za) * (xe - xa) / (xb - xa)
+        xs, zs = out[-1]
+        if xe - xs > 1e-9:
+            n_ = max(1, int(math.ceil((xe - xs) / step)))
+            for j_ in range(1, n_ + 1):
+                out.append((xs + (xe - xs) * j_ / n_, zs + (ze - zs) * j_ / n_))
+        if xb >= a1:
+            break
+    return out
+
+
+def onde_face_mesh(face, kind, idx, sens, relief):
+    """Peau ondulée posée sur la face extérieure d'un bardage (kind 'wall')
+    ou d'une couverture ('roof') : (sommets XYZ en pieds, quadrilatères).
+    Les nervures sont verticales en bardage ; en couverture, dans la pente
+    (sens 0) ou parallèles à l'égout (sens 1)."""
+    verts, quads = [], []
+    Z = DB.XYZ.BasisZ
+    eps = 0.002 / 0.3048            # 2 mm au-dessus de la face (pas de scintillement)
+    ribs_vertical = (kind == 'wall' or sens == 0)
+    if isinstance(face, DB.PlanarFace):
+        n = face.FaceNormal
+        if kind == 'roof' and n.Z < 0:
+            n = n.Negate()
+        if ribs_vertical:
+            d = Z.Subtract(n.Multiply(n.DotProduct(Z)))
+            if d.GetLength() < 1e-6:
+                d = DB.XYZ.BasisY
+        else:
+            d = n.CrossProduct(Z)
+            if d.GetLength() < 1e-6:
+                d = DB.XYZ.BasisX
+        d = d.Normalize()
+        w = d.CrossProduct(n).Normalize()
+        edges = []
+        for loop in face.GetEdgesAsCurveLoops():
+            ring = []
+            for c in loop:
+                tp = list(c.Tessellate())
+                ring += tp[:-1] if len(tp) > 1 else tp
+            for i_ in range(len(ring)):
+                p1, p2 = ring[i_], ring[(i_ + 1) % len(ring)]
+                edges.append((p1.DotProduct(w), p1.DotProduct(d), p2.DotProduct(w), p2.DotProduct(d)))
+        if not edges:
+            return verts, quads
+        o_n = n.Multiply(face.Origin.DotProduct(n))
+        a0 = min(min(e[0], e[2]) for e in edges)
+        a1 = max(max(e[0], e[2]) for e in edges)
+        prof = onde_samples(a0, a1, idx, relief)
+
+        def b_at(e, a):
+            return e[1] + (e[3] - e[1]) * (a - e[0]) / (e[2] - e[0])
+
+        def P3(a, b, z):
+            return o_n.Add(w.Multiply(a)).Add(d.Multiply(b)).Add(n.Multiply(z + eps))
+        for i_ in range(len(prof) - 1):
+            (aa, za), (ab, zb) = prof[i_], prof[i_ + 1]
+            am = (aa + ab) / 2.0
+            cr = []
+            for e in edges:
+                if (e[0] <= am < e[2]) or (e[2] <= am < e[0]):
+                    cr.append((b_at(e, am), e))
+            cr.sort(key=lambda t: t[0])
+            for j_ in range(0, len(cr) - 1, 2):
+                elo, ehi = cr[j_][1], cr[j_ + 1][1]
+                k0 = len(verts)
+                verts += [P3(aa, b_at(elo, aa), za), P3(ab, b_at(elo, ab), zb),
+                          P3(ab, b_at(ehi, ab), zb), P3(aa, b_at(ehi, aa), za)]
+                quads.append((k0, k0 + 1, k0 + 2, k0 + 3))
+        return verts, quads
+    # Face courbe (couverture cintrée) : surface réglée le long d'une droite
+    try:
+        bb = face.GetBoundingBox()
+        u0, u1, v0, v1 = bb.Min.U, bb.Max.U, bb.Min.V, bb.Max.V
+    except Exception:
+        return verts, quads
+
+    def ev(u, v_):
+        return face.Evaluate(DB.UV(u, v_))
+
+    def nrm(u, v_):
+        nn = face.ComputeNormal(DB.UV(u, v_))
+        return nn.Negate() if (kind == 'roof' and nn.Z < 0) else nn
+
+    def straight_u():
+        vm = (v0 + v1) / 2.0
+        pa, pm, pb = ev(u0, vm), ev((u0 + u1) / 2.0, vm), ev(u1, vm)
+        mid = pa.Add(pb).Multiply(0.5)
+        return pm.DistanceTo(mid) < 1e-3
+    su = straight_u()
+    # direction droite : paramètre s ; direction courbe : paramètre t
+    if su:
+        S0, S1, T0, T1 = u0, u1, v0, v1
+
+        def uv(s_, t_):
+            return (s_, t_)
+    else:
+        S0, S1, T0, T1 = v0, v1, u0, u1
+
+        def uv(s_, t_):
+            return (t_, s_)
+    pA = ev(*uv(S0, (T0 + T1) / 2.0))
+    pB = ev(*uv(S1, (T0 + T1) / 2.0))
+    A = pB.Subtract(pA)
+    Ls = A.GetLength()
+    if Ls < 1e-6:
+        return verts, quads
+    A = A.Normalize()
+    ribs_along_straight = (abs(A.Z) > 0.7) == (kind == 'wall' or sens == 0)
+    # abscisse curviligne de la direction courbe
+    K = 120
+    ts = [T0 + (T1 - T0) * k_ / float(K) for k_ in range(K + 1)]
+    cum = [0.0]
+    prev = ev(*uv(S0, ts[0]))
+    for t_ in ts[1:]:
+        p_ = ev(*uv(S0, t_))
+        cum.append(cum[-1] + p_.DistanceTo(prev))
+        prev = p_
+
+    def t_of(len_):
+        for k_ in range(1, len(cum)):
+            if cum[k_] >= len_ - 1e-12:
+                f_ = (len_ - cum[k_ - 1]) / max(cum[k_] - cum[k_ - 1], 1e-12)
+                return ts[k_ - 1] + (ts[k_] - ts[k_ - 1]) * f_
+        return ts[-1]
+    if ribs_along_straight:
+        # ondes le long de la courbe, nervures droites
+        prof = onde_samples(0.0, cum[-1], idx, relief, n_max=4000)
+        for i_ in range(len(prof) - 1):
+            (aa, za), (ab, zb) = prof[i_], prof[i_ + 1]
+            ta, tb = t_of(aa), t_of(ab)
+            pa_, pb_ = ev(*uv(S0, ta)), ev(*uv(S0, tb))
+            na_, nb_ = nrm(*uv(S0, ta)), nrm(*uv(S0, tb))
+            qa = pa_.Add(na_.Multiply(za + eps))
+            qb = pb_.Add(nb_.Multiply(zb + eps))
+            k0 = len(verts)
+            verts += [qa, qb, qb.Add(A.Multiply(Ls)), qa.Add(A.Multiply(Ls))]
+            quads.append((k0, k0 + 1, k0 + 2, k0 + 3))
+    else:
+        # ondes le long de la droite, nervures qui suivent la courbe
+        prof = onde_samples(0.0, Ls, idx, relief, n_max=2500)
+        M = 24
+        rows = []
+        for j_ in range(M + 1):
+            t_ = t_of(cum[-1] * j_ / float(M))
+            rows.append((ev(*uv(S0, t_)), nrm(*uv(S0, t_))))
+        nc = len(prof)
+        for (a_, z_) in prof:
+            for (pb_, nb_) in rows:
+                verts.append(pb_.Add(A.Multiply(a_)).Add(nb_.Multiply(z_ + eps)))
+        for i_ in range(nc - 1):
+            for j_ in range(M):
+                k0 = i_ * (M + 1) + j_
+                k1 = (i_ + 1) * (M + 1) + j_
+                quads.append((k0, k1, k1 + 1, k0 + 1))
+    return verts, quads
+
+
+def onde_preview(el, kind, idx, sens, relief, conv_pt):
+    """Maillage Dynamo des ondes d'un bardage / d'une couverture du hangar."""
+    res = []
+    try:
+        if kind == 'wall':
+            refs = DB.HostObjectUtils.GetSideFaces(el, DB.ShellLayerType.Exterior)
+        else:
+            refs = DB.HostObjectUtils.GetTopFaces(el)
+    except Exception:
+        return res
+    for r in refs:
+        try:
+            face = el.GetGeometryObjectFromReference(r)
+        except Exception:
+            face = None
+        if face is None or not isinstance(face, DB.Face):
+            continue
+        try:
+            verts, quads = onde_face_mesh(face, kind, idx, sens, relief)
+        except Exception:
+            continue
+        if not quads:
+            continue
+        m = conv_pt(verts, quads)
+        if m is not None:
+            res.append(m)
+    return res
+
+
+def preview_geometry(mode, limit=4000, ondes=None):
     """Géométrie Dynamo des éléments du hangar, pour l'aperçu 3D de Dynamo.
-    mode 1 : axes de la structure ; 2 : volumes de la structure ; 3 : tout."""
+    mode 1 : axes de la structure ; 2 : volumes de la structure ; 3 : tout ;
+    4 : tout + peau ondulée des tôles (forme réelle des ondes / nervures)."""
     if not mode:
         return []
     try:
@@ -629,6 +923,35 @@ def preview_geometry(mode, limit=4000):
             return RevitToProtoSolid.ToProtoType(so, True)
     except Exception:
         return []
+    mesh_fn = None
+    if mode >= 4 and ondes:
+        try:
+            clr.AddReference('ProtoGeometry')
+            import Autodesk.DesignScript.Geometry as DG
+            try:
+                from Revit.GeometryConversion import GeometryPrimitiveConverter
+                fac = GeometryPrimitiveConverter.ToPoint(DB.XYZ(1.0, 0.0, 0.0), True).X
+            except Exception:
+                fac = 304.8
+
+            def mesh_fn(verts, quads):
+                pts = List[DG.Point]()
+                for q_ in verts:
+                    pts.Add(DG.Point.ByCoordinates(q_.X * fac, q_.Y * fac, q_.Z * fac))
+                try:
+                    grp = List[DG.IndexGroup]()
+                    for a_, b_, c_, d_ in quads:
+                        grp.Add(DG.IndexGroup.ByIndices(System.UInt32(a_), System.UInt32(b_),
+                                                        System.UInt32(c_), System.UInt32(d_)))
+                    return DG.Mesh.ByPointsFaceIndices(pts, grp)
+                except Exception:
+                    # repli : arêtes des ondes en lignes
+                    pl = []
+                    for a_, b_, c_, d_ in quads[::2]:
+                        pl.append(DG.Line.ByStartPointEndPoint(pts[a_], pts[d_]))
+                    return pl
+        except Exception:
+            mesh_fn = None
     struct = set(int(b) for b in (DB.BuiltInCategory.OST_StructuralFraming, DB.BuiltInCategory.OST_StructuralColumns,
                                   DB.BuiltInCategory.OST_StructuralFoundation,
                                   DB.BuiltInCategory.OST_StructConnections))
@@ -669,6 +992,15 @@ def preview_geometry(mode, limit=4000):
                 if geo is not None:
                     for so in solids(geo, []):
                         out.append(conv_s(so))
+                if mesh_fn is not None:
+                    tinfo = ondes.get('types', {}).get(id_val(el.GetTypeId()))
+                    if tinfo is not None and tinfo[1] > 0:
+                        for m_ in onde_preview(el, tinfo[0], tinfo[1], int(ondes.get('sens', 0)),
+                                               float(ondes.get('relief', 1.0)), mesh_fn):
+                            if isinstance(m_, list):
+                                out += m_
+                            else:
+                                out.append(m_)
         except Exception:
             continue
     return out
@@ -1447,6 +1779,135 @@ def orient_purlin(fi, ang, normal, want):
     return 'ok'
 
 
+def orient_gutter(fi):
+    """Chéneau : U couché âme en bas, ailes verticales (ouverture en haut).
+    Vérifié sur la géométrie réelle : l'emprise horizontale du profil doit
+    dépasser sa hauteur et son centre de gravité doit être sous l'axe."""
+    p = fi.get_Parameter(DB.BuiltInParameter.STRUCTURAL_BEND_DIR_ANGLE)
+    if p is None or p.IsReadOnly:
+        return False
+    try:
+        crv = fi.Location.Curve
+    except Exception:
+        return False
+    a0_, a1_ = crv.GetEndPoint(0), crv.GetEndPoint(1)
+    dz_axis = abs(a1_.Z - a0_.Z)
+    ax = a1_.Subtract(a0_).Normalize()
+    side = DB.XYZ.BasisZ.CrossProduct(ax).Normalize()
+    fallback = None
+    for a in (math.pi / 2.0, -math.pi / 2.0, 0.0, math.pi):
+        p.Set(a)
+        doc.Regenerate()
+        so = member_solids(fi)
+        bb = fi.get_BoundingBox(None)
+        if not so or bb is None:
+            continue
+        ext = bb.Max.Subtract(bb.Min)
+        e_side = abs(ext.X * side.X) + abs(ext.Y * side.Y)
+        e_z = ext.Z - dz_axis
+        vol, cz = 0.0, 0.0
+        for s_ in so:
+            vol += s_.Volume
+            cz += s_.ComputeCentroid().Z * s_.Volume
+        c = so[0].ComputeCentroid()
+        c = DB.XYZ(c.X, c.Y, cz / vol)
+        on_axis = crv.Project(c).XYZPoint
+        if e_side >= e_z - 1e-4:
+            if c.Z - on_axis.Z < -1e-4:
+                return True
+            if fallback is None:
+                fallback = a
+    if fallback is not None:
+        p.Set(fallback)
+        doc.Regenerate()
+    return False
+
+
+def build_cheneau(v, chen, sym, level, x0, yv, z0, L, ovg, z_cov, slope, z_raf):
+    """Chéneau central d'un hangar jumelé, dans la noue en yv : profil en U
+    de la famille Revit choisie, redimensionné (type « Chéneau … »),
+    couché ouverture en haut. Ses bords arrivent 10 mm sous les tôles des
+    deux versants, qui débordent de 80 mm à l'intérieur ; le fond suit la
+    pente d'écoulement réglée. Altitudes relatives au niveau (pieds)."""
+    log = []
+    if sym is None:
+        return [u"Chéneau central non créé : aucun profil en U (UPN / U / C) chargé"]
+    wi, t = chen['w'], chen['t']
+    wo = wi + 2.0 * t
+    rim = z_cov + slope * (wo / 2.0) - m2ft(0.01)     # bords sous les tôles, au point haut
+    xs, xe = x0 - ovg, x0 + L + ovg
+    Lg = xe - xs
+    mode = int(v.get('chen_sens', 0))
+    pe = max(0.0, float(v.get('chen_pente', 5.0))) / 1000.0
+    drop = pe * (Lg / 2.0 if mode == 0 else Lg)
+    if chen['h'] > 1e-6:
+        d = chen['h']
+    else:
+        d = min(max(0.5 * wi, m2ft(0.12)), m2ft(0.25))
+    # Type dimensionné : largeur hors-tout = hauteur d'âme du U, profondeur = ailes
+    nm = u"Chéneau {0:.0f}x{1:.0f} ép. {2:g} mm".format(ft2m(wo) * 1000.0, ft2m(d + t) * 1000.0,
+                                                        round(ft2m(t) * 1000.0, 1))
+    typ, ok = sized_type(sym, nm, [
+        (CHEN_W, wo, (DB.BuiltInParameter.STRUCTURAL_SECTION_COMMON_HEIGHT,)),
+        (CHEN_B, d + t, (DB.BuiltInParameter.STRUCTURAL_SECTION_COMMON_WIDTH,)),
+        (CHEN_TW, t), (CHEN_TF, t), (CHEN_R, t), (CHEN_R2, t / 2.0)])
+    wo_r = section_height(typ, 0.0)
+    if abs(wo_r - wo) > m2ft(0.003):
+        # famille aux cotes figées : type existant le plus proche (largeur >= demandée)
+        typ = auto_member_type(sym, wo)
+        log.append(u"ATTENTION : cotes de « {0} » non modifiables : profil le plus proche {1} utilisé".format(
+            sym.FamilyName, symbol_label(typ)))
+    try:
+        if not typ.IsActive:
+            typ.Activate()
+            doc.Regenerate()
+    except Exception:
+        pass
+    if mode == 0:
+        xm = (xs + xe) / 2.0
+        segs = [(xs, rim - drop, xm, rim), (xm, rim, xe, rim - drop)]
+    elif mode == 1:
+        segs = [(xs, rim - drop, xe, rim)]
+    else:
+        segs = [(xs, rim, xe, rim - drop)]
+    n_ok, warn_or = 0, False
+    for xa, za, xb, zb in segs:
+        ha = za - (d + t) / 2.0
+        hb = zb - (d + t) / 2.0
+        fi = place_member(DB.XYZ(xa, yv, z0 + ha), DB.XYZ(xb, yv, z0 + hb), typ, level, False, True)
+        if fi is None:
+            continue
+        center_justify(fi)
+        if not orient_gutter(fi):
+            warn_or = True
+        # calage exact sur la géométrie réelle : axe de la noue et bords
+        # juste sous les tôles au point haut du tronçon
+        doc.Regenerate()
+        bb = fi.get_BoundingBox(None)
+        if bb is not None:
+            dy = yv - (bb.Min.Y + bb.Max.Y) / 2.0
+            dz = (z0 + max(za, zb)) - bb.Max.Z
+            if abs(dy) > 1e-5 or abs(dz) > 1e-5:
+                DB.ElementTransformUtils.MoveElement(doc, fi.Id, DB.XYZ(0.0, dy, dz))
+        n_ok += 1
+    if not n_ok:
+        return log + [u"ATTENTION : chéneau central non créé (profil {0})".format(symbol_label(typ))]
+    sens_txt = [u"vers les deux pignons", u"vers le pignon de départ", u"vers le pignon de fin"][max(0, min(2, mode))]
+    log.append(u"Chéneau central : {0} — intérieur {1:.0f} x {2:.0f} mm, ép. {3:g} mm, {4} tronçon(s), "
+               u"pente {5:g} mm/m {6} (dénivelé {7:.0f} mm) ; bords 10 mm sous les tôles, "
+               u"tôles débordant de 80 mm dans le chéneau".format(
+                   symbol_label(typ), ft2m(wi) * 1000.0, ft2m(d) * 1000.0, round(ft2m(t) * 1000.0, 1),
+                   n_ok, pe * 1000.0, sens_txt, ft2m(drop) * 1000.0))
+    # dessus des traverses au droit des bords du chéneau (noue)
+    clash = (z_raf + slope * (wo / 2.0)) - (rim - drop - d - t)
+    if clash > m2ft(0.005):
+        log.append(u"Chéneau : au point bas, le fond descend de {0:.0f} mm sous le dessus des traverses "
+                   u"(prévoir chaises / découpe, ou réduire profondeur ou pente)".format(ft2m(clash) * 1000.0))
+    if warn_or:
+        log.append(u"ATTENTION : orientation du chéneau non vérifiable (famille sans géométrie lisible)")
+    return log
+
+
 def place_member(p1, p2, sym, level, as_brace, free_ends=False):
     """Crée une barre d'ossature ; renvoie None en cas d'échec."""
     if abs(p1.X - p2.X) < 1e-6 and abs(p1.Y - p2.Y) < 1e-6:
@@ -1695,6 +2156,11 @@ def validate(v):
         err.append(u"Potelets : entraxe entre 1 m et 15 m.")
     if v.get('avec_lisses') and not (0.5 <= v.get('entraxe_lisses', 1.8) <= 5.0):
         err.append(u"Lisses : entraxe entre 0,50 m et 5 m.")
+    if v.get('avec_cheneau') and int(v.get('nefs', 1)) > 1:
+        if v.get('chen_l', 0.0) and not (0.15 <= v['chen_l'] <= 1.5):
+            err.append(u"Chéneau : largeur intérieure entre 0,15 et 1,50 m (0 = auto).")
+        if v.get('chen_h', 0.0) and not (0.05 <= v['chen_h'] <= 1.0):
+            err.append(u"Chéneau : profondeur entre 0,05 et 1 m (0 = auto).")
     if v.get('avec_fermes'):
         if v['h_faitage'] - v['h_sabliere'] < 0.3:
             err.append(u"Fermes : le relèvement du faîtage doit être d'au moins 0,30 m.")
@@ -1725,7 +2191,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                  door_symbol=None, skylight_symbol=None,
                  sweep_type=None, coping_profile=None, fascia_type=None,
                  pass_floor=None, rail_type=None, web_symbol=None,
-                 lierne_symbol=None, echant_symbol=None):
+                 lierne_symbol=None, echant_symbol=None, cheneau_symbol=None):
     log = []
     int_s, int_n = bool(v.get('_int_s')), bool(v.get('_int_n'))   # côtés mitoyens (hangar jumelé)
     nef_tag = u"_NEF{0}".format(int(v.get('_nef', 0))) if v.get('_nef') else u""
@@ -1748,6 +2214,15 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     roof_ang = math.atan2(Hr - He, W / 2.0)
     lift = hp_sec + hc_half          # distance perpendiculaire au versant
     hp = lift / math.cos(roof_ang)
+    # Chéneau central (hangar jumelé) : largeur intérieure, épaisseur,
+    # profondeur (0 = auto). Les tôles et les pannes de noue s'y ajustent.
+    chen = None
+    if v.get('avec_cheneau', False) and (int_s or int_n) and not ARC['on'] and has_ridge \
+            and cheneau_symbol is not None and roof_type is not None:
+        Wm = v['largeur']
+        wi_ = v.get('chen_l', 0.0) or (0.30 if Wm <= 12.0 else (0.40 if Wm <= 20.0 else 0.50))
+        chen = {'w': m2ft(wi_), 't': m2ft(max(1.5, v.get('chen_ep', 3.0)) / 1000.0),
+                'h': m2ft(v.get('chen_h', 0.0))}
 
     def roof_under(yy):
         """Altitude (relative au niveau) de la sous-face de couverture en yy."""
@@ -1797,8 +2272,11 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     # débords réels de la couverture : ovy côté égouts, ovg côté pignons
     gap = m2ft(v.get('acro_gap', 0.3))
     ovy = (ei - gap) if acro else ovx
-    ovy_s = 0.0 if int_s else ovy           # noue : couverture arrêtée sur la file mitoyenne
-    ovy_n = 0.0 if int_n else ovy
+    # noue : couverture arrêtée sur la file mitoyenne ; avec chéneau, elle
+    # s'arrête 80 mm à l'intérieur du chéneau (recouvrement des bords)
+    r_ch = -max(0.0, chen['w'] / 2.0 + chen['t'] - m2ft(0.08)) if chen else 0.0
+    ovy_s = r_ch if int_s else ovy
+    ovy_n = r_ch if int_n else ovy
     ovg = (ei - gap) if acro_all else ovx
     # nu extérieur des parois long-pan, mesuré depuis l'axe des poteaux
     face = eo if bard_type is not None else wall_width(wall_type, m2ft(0.2)) / 2.0
@@ -1909,6 +2387,16 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                 if p is not None and not p.IsReadOnly:
                     p.Set(He - base)
         log.append(u"Sans couverture : pignons arasés à la hauteur sablière")
+
+    # ---- Chéneau central (hangar jumelé) -----------------------------------
+    # posé par la nef qui a la noue au nord ; profil en U Revit ouverture en
+    # haut, ajusté entre les deux versants
+    if chen and int_n and roof is not None:
+        try:
+            log += build_cheneau(v, chen, cheneau_symbol, level, x0, y0 + W, z0, L, ovg,
+                                 He + hp, (Hr - He) / (W / 2.0), He + hc_half / math.cos(roof_ang))
+        except Exception as ex_:
+            log.append(u"ATTENTION : chéneau central non créé ({0})".format(ex_))
 
     # ---- Portes (ouverture dans chaque paroi du pignon) -------------------
     dm = v['door_mode']
@@ -2136,6 +2624,9 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             we_v = section_width(echant_symbol, m2ft(0.10)) + m2ft(0.002) \
                 if (v.get('avec_echant') and echant_symbol is not None) else 0.0
             s_v = (sa * (hc_half + hp_sec) + m2ft(0.02)) / ca + pw_sec / 2.0 + we_v
+            if chen:
+                # pannes de noue hors du chéneau (30 mm de jeu au bord)
+                s_v = max(s_v, (chen['w'] / 2.0 + chen['t'] + m2ft(0.03)) / ca + pw_sec / 2.0 + we_v)
             pos_ = []
             for (yy, zz) in pos:
                 if int_s and yy < 1e-6:
@@ -3194,6 +3685,26 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     add_slider('entraxe_potelets', u"Entraxe des potelets de pignon", u"m", 5.0, 2.0, 10.0, 0.1)
     add_slider('entraxe_lisses',   u"Entraxe des lisses de bardage",  u"m", 1.8, 0.8, 3.0, 0.05)
 
+    # Chéneau central (hangar jumelé)
+    section(u"Chéneau central (hangar jumelé)")
+    ck_chen = WF.CheckBox()
+    ck_chen.Text = u"Chéneau en U dans chaque noue (profil Revit retourné)"
+    ck_chen.Location = SD.Point(X0, cur['y'] + 2)
+    ck_chen.Size = SD.Size(CW, 24)
+    ck_chen.Font = SD.Font("Segoe UI", 10.0)
+    ck_chen.ForeColor = TXT
+    ck_chen.Checked = bool(saved.get('avec_cheneau', True))
+    cfg.Controls.Add(ck_chen)
+    cur['y'] += 32
+    chen_entries = family_entries(frm_symbols, lib_frms, u"(aucun profil en U)")
+    cb_chen = left_family_combo(u"Profil du chéneau (UPN / U / C, redimensionné)", chen_entries,
+                                saved.get('type_cheneau'), CHEN_PREF)
+    add_slider('chen_l', u"Largeur intérieure (0 = auto)", u"m", 0.0, 0.0, 1.0, 0.05)
+    add_slider('chen_h', u"Profondeur (0 = auto)", u"m", 0.0, 0.0, 0.6, 0.01)
+    add_slider('chen_ep', u"Épaisseur de tôle", u"mm", 3.0, 1.5, 8.0, 0.5)
+    add_slider('chen_pente', u"Pente d'écoulement", u"mm/m", 5.0, 0.0, 15.0, 0.5)
+    cb_chs = left_combo(CHEN_SENS, int(saved.get('chen_sens', 0)))
+
     # Portes
     colors = {}
     section(u"Portes de hangar")
@@ -3275,6 +3786,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     cur['y'] += 22
     cb_oc = left_combo([o[0] for o in ONDE_STYLES], int(saved.get('onde_couverture', 3)))
     cb_os = left_combo(ONDE_SENS, int(saved.get('onde_sens', 0)))
+    add_slider('onde_relief', u"Relief des ondes dans l'aperçu 3D", u"x", 1.0, 1.0, 5.0, 0.5)
 
     # Acrotères et couvertines
     section(u"Acrotères et couvertines")
@@ -3679,6 +4191,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['liernes'] = int(cb_lier.SelectedIndex)
         state['lier_entry'] = lier_entries[cb_lierp.SelectedIndex]
         v['type_lierne'] = str(cb_lierp.SelectedItem)
+        v['avec_cheneau'] = bool(ck_chen.Checked)
+        state['chen_entry'] = chen_entries[cb_chen.SelectedIndex]
+        v['type_cheneau'] = str(cb_chen.SelectedItem)
+        v['chen_sens'] = int(cb_chs.SelectedIndex)
         v['avec_pannes'] = cb_pur.SelectedIndex > 0
         v['avec_bardage'] = cb_bard.SelectedIndex > 0
         v['avec_couverture'] = roof_entries[cb_rt.SelectedIndex][0] == 'create'
@@ -3991,6 +4507,13 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
                 g.DrawLine(pen_cn, S(lay, v, y_ + W, 0), S(lay, v, y_ + W, He))
                 g.DrawLine(pen_frame, S(lay, v, y_, 0), S(lay, v, y_ + W, 0))
                 g.DrawLine(pen_cn, S(lay, v, y_, 0), S(lay, v, y_, He))     # file mitoyenne
+                if v.get('avec_cheneau', True) and not ARC['on'] and Hr - He > 1e-3:
+                    wi_ = v.get('chen_l', 0.0) or (0.30 if W <= 12.0 else (0.40 if W <= 20.0 else 0.50))
+                    d_ = v.get('chen_h', 0.0) or min(max(0.5 * wi_, 0.12), 0.25)
+                    zr_ = He + (Hr - He) / (W / 2.0) * wi_ / 2.0
+                    pen_ch = SD.Pen(SD.Color.FromArgb(40, 110, 220), 2.0)
+                    polyline(g, pen_ch, [S(lay, v, y_ - wi_ / 2.0, zr_), S(lay, v, y_ - wi_ / 2.0, zr_ - d_),
+                                         S(lay, v, y_ + wi_ / 2.0, zr_ - d_), S(lay, v, y_ + wi_ / 2.0, zr_)])
             text(g, u"{0} nefs jumelées : {1} m au total".format(nf, fmt(nf * W)), font_b, txt,
                  P(lay['cx'] - 30, base + 18))
         text(g, u"Portée {0} m".format(fmt(W)), font, txt, P(lay['cx'] - 30, base + 6))
@@ -4235,6 +4758,16 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     ck_ech.CheckedChanged += h_refresh
     ck_ech.CheckedChanged += safe(on_ech)
     on_ech()
+
+    def on_chen(sender=None, args=None):
+        on_ = bool(ck_chen.Checked)
+        cb_chen.Enabled = on_
+        cb_chs.Enabled = on_
+        for k in ('chen_l', 'chen_h', 'chen_ep', 'chen_pente'):
+            boxes[k].Enabled = on_
+    ck_chen.CheckedChanged += h_refresh
+    ck_chen.CheckedChanged += safe(on_chen)
+    on_chen()
     cb_door.SelectedIndexChanged += h_refresh
 
     def on_gab(sender=None, args=None):
@@ -4610,6 +5143,10 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
                                            frm_symbols, lib_frms, saved.get('type_lierne'), LIERNE_PREF,
                                            pick.get('sel_lierne'), pick.get('rfa_lierne'))
     v['type_lierne'] = st['lier_entry'][2]
+    st['chen_entry'] = player_struct_entry(bool(v.get('avec_cheneau', True)) and int(v.get('nefs', 1)) > 1,
+                                           frm_symbols, lib_frms, saved.get('type_cheneau'), CHEN_PREF,
+                                           pick.get('sel_cheneau'), pick.get('rfa_cheneau'))
+    v['type_cheneau'] = st['chen_entry'][2]
     st['ech_entry'] = player_struct_entry(bool(v.get('avec_echant', True)) and st['pur_entry'][0] != 'none',
                                           frm_symbols, lib_frms, saved.get('type_echant'), ECH_PREF,
                                           pick.get('sel_echant'), pick.get('rfa_echant'))
@@ -4737,7 +5274,7 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
         errs.append(u"Couleur illisible : {0} (exemples : #B0B8C0, 176,184,192, gris, anthracite)".format(
             u", ".join(bad_cols)))
     if errs:
-        return {'action': 'error', 'message': u"ERREUR (réglages Dynamo Player) :\n - " + u"\n - ".join(errs)}
+        return {'action': 'error', 'message': u"ERREUR (réglages Dynamo Player) :\n - " + u"\n - ".join(sorted(set(errs), key=errs.index))}
     st['values'] = v
     return st
 
@@ -4824,6 +5361,16 @@ def main():
             load_log.append(u"ATTENTION : famille de lierne non chargée ({0})".format(lent_[2]))
         else:
             v['type_lierne'] = symbol_label(lierne_symbol)
+    cheneau_symbol = None
+    cent_ = st.get('chen_entry')
+    if v.get('avec_cheneau') and int(v.get('nefs', 1)) > 1 and cent_ is not None and cent_[0] in ('sym', 'file'):
+        cheneau_symbol = resolve_entry(cent_, CHEN_PREF)
+        if cheneau_symbol is None:
+            load_log.append(u"ATTENTION : famille de chéneau non chargée ({0})".format(cent_[2]))
+        else:
+            v['type_cheneau'] = symbol_label(cheneau_symbol)
+    elif v.get('avec_cheneau') and int(v.get('nefs', 1)) > 1:
+        load_log.append(u"Chéneau central non créé : aucun profil en U (UPN / U / C) chargé ni choisi")
     post_symbol = resolve_entry(st['pot_entry'], POST_PREF)
     skylight_symbol = None
     lent = st.get('lant_entry')
@@ -4911,6 +5458,14 @@ def main():
         bard_type, msg_b = resolve_envelope(st['bard_entry'], 'wall', v, wall_types, roof_types)
         roof_type, msg_r = resolve_envelope(st['roof_entry'], 'roof', v, wall_types, roof_types)
         load_log += [m for m in (msg_b, msg_r) if m]
+        # types ondulés, pour la peau ondulée de l'aperçu 3D Dynamo
+        o_types = {}
+        if bard_type is not None:
+            o_types[id_val(bard_type.Id)] = ('wall', int(v.get('onde_bardage', 0)))
+        if roof_type is not None:
+            o_types[id_val(roof_type.Id)] = ('roof', int(v.get('onde_couverture', 0)))
+        main.ondes = {'types': o_types, 'sens': int(v.get('onde_sens', 0)),
+                      'relief': float(v.get('onde_relief', 1.0))}
         # Hangar jumelé : une nef après l'autre, côte à côte (files mitoyennes
         # partagées, noues entre les nefs)
         nefs = max(1, int(v.get('nefs', 1)))
@@ -4927,7 +5482,7 @@ def main():
                               door_symbol, skylight_symbol,
                               st.get('sweep_type'), coping_profile, st.get('fascia_type'),
                               st.get('pass_floor'), st.get('rail_type'),
-                              web_symbol, lierne_symbol, echant_symbol)
+                              web_symbol, lierne_symbol, echant_symbol, cheneau_symbol)
             if nefs == 1:
                 log += lk
             else:
@@ -4954,10 +5509,11 @@ def main():
 
 try:
     main.apercu = 0
+    main.ondes = None
     _rapport = main()
     # Aperçu 3D Dynamo : géométrie de ce qui vient d'être créé dans Revit
     try:
-        _geo = preview_geometry(getattr(main, 'apercu', 0))
+        _geo = preview_geometry(getattr(main, 'apercu', 0), ondes=getattr(main, 'ondes', None))
     except Exception:
         _geo = []
     OUT = [_rapport, _geo] if _geo else _rapport
