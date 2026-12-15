@@ -7,6 +7,8 @@ Le hangar se pilote de deux façons. **Dans les deux cas, on n'ouvre jamais le g
 
 ## Installation
 
+**Revit 2027 (Dynamo 4)** : CPython3 n'existe plus, le moteur Python est PythonNet3. Utiliser `HangarParametrique_2027.dyn` (fenêtre) et `HangarParametrique_Player_2027.dyn` (Player) : mêmes graphes, moteur PythonNet3. Avec un graphe CPython3 ouvert dans Dynamo 4 (« Le moteur Python sélectionné est introuvable »), on peut aussi double-cliquer le nœud Python, choisir PythonNet3 dans la liste du moteur, enregistrer et relancer. Revit 2026 : garder les graphes sans « 2027 » (CPython3, moteur par défaut).
+
 1. Copier `HangarParametrique.dyn` et `HangarParametrique_Player.dyn` dans un dossier (par exemple `Documents\Dynamo\Player`).
 2. Dans Revit 2026 : **Gérer → Dynamo Player** → icône dossier → choisir ce dossier.
 

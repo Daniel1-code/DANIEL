@@ -328,3 +328,18 @@ dst = os.path.join(HERE, "HangarParametrique_Diagnostic.dyn")
 with open(dst, "w", encoding="utf-8") as f:
     json.dump(make_diag(), f, indent=2, ensure_ascii=False)
 print("Écrit :", dst)
+
+# Variantes Revit 2027 / Dynamo 4 : moteur PythonNet3 (CPython3 n'y existe plus)
+for variant, fname in (("window", "HangarParametrique_2027.dyn"),
+                       ("player", "HangarParametrique_Player_2027.dyn")):
+    g27 = make_graph(variant)
+    g27["Uuid"] = str(uuid.uuid5(uuid.NAMESPACE_URL, "hangar-parametrique/2027/" + variant))
+    g27["Name"] += " - Revit 2027"
+    g27["View"]["Dynamo"]["Version"] = "4.0.0.0"
+    for n in g27["Nodes"]:
+        if "PythonNode" in n["ConcreteType"]:
+            n["Engine"] = n["EngineName"] = "PythonNet3"
+    dst = os.path.join(HERE, fname)
+    with open(dst, "w", encoding="utf-8") as f:
+        json.dump(g27, f, indent=2, ensure_ascii=False)
+    print("Écrit :", dst)
