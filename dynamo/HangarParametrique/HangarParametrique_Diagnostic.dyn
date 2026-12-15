@@ -1,0 +1,138 @@
+{
+  "Uuid": "29d5b296-3288-572b-98ea-f2f02bef1989",
+  "IsCustomNode": false,
+  "Description": "Vérifie que Python s'exécute dans Dynamo (moteurs CPython3 et PythonNet3).",
+  "Name": "Hangar paramétrique - diagnostic",
+  "ElementResolver": {
+    "ResolutionMap": {}
+  },
+  "Inputs": [],
+  "Outputs": [
+    {
+      "Id": "3f25c5912db952849bcca90ff23d9f63",
+      "Name": "Diagnostic Python CPython3",
+      "Type": "unknown",
+      "InitialValue": "",
+      "Description": "Résultat"
+    },
+    {
+      "Id": "5683900072f950549617c5d4c608a0a6",
+      "Name": "Diagnostic Python PythonNet3",
+      "Type": "unknown",
+      "InitialValue": "",
+      "Description": "Résultat"
+    }
+  ],
+  "Nodes": [
+    {
+      "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
+      "Code": "ENGINE = u'CPython3'\n# Diagnostic Hangar paramétrique : Python s'exécute-t-il dans ce Dynamo ?\nimport sys, os, io, datetime\nlines = [u\"PYTHON S'EXECUTE (\" + ENGINE + u\", Python \" + sys.version.split()[0] + u\")\"]\ntry:\n    import clr\n    clr.AddReference('RevitServices')\n    from RevitServices.Persistence import DocumentManager\n    clr.AddReference('RevitAPI')\n    import Autodesk.Revit.DB as DB\n    doc = DocumentManager.Instance.CurrentDBDocument\n    lines.append(u\"Revit \" + doc.Application.VersionNumber + u\" - projet : \" + doc.Title)\n    lines.append(u\"Niveaux : %d\" % DB.FilteredElementCollector(doc).OfClass(DB.Level).GetElementCount())\n    lines.append(u\"Types d'ossature chargés : %d\" % DB.FilteredElementCollector(doc).OfClass(DB.FamilySymbol)\n                 .OfCategory(DB.BuiltInCategory.OST_StructuralFraming).GetElementCount())\n    n = 0\n    for e in DB.FilteredElementCollector(doc).WhereElementIsNotElementType().ToElements():\n        try:\n            p = e.get_Parameter(DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)\n            if p is not None and p.AsString() == \"HANGAR_PARAMETRIQUE\":\n                n += 1\n        except Exception:\n            pass\n    lines.append(u\"Éléments du hangar déjà dans le modèle : %d\" % n)\nexcept Exception as ex:\n    lines.append(u\"Accès Revit : ERREUR \" + str(ex))\nd = os.path.join(os.environ.get('APPDATA', ''), 'HangarParametrique')\nf = os.path.join(d, 'dernier_lancement.txt')\nif os.path.isfile(f):\n    lines.append(u\"--- Dernière exécution du script hangar (dernier_lancement.txt) ---\")\n    lines += io.open(f, encoding='utf-8').read().splitlines()[:25]\nelse:\n    lines.append(u\"Aucun fichier dernier_lancement.txt : le script hangar (nouvelle version) ne s'est jamais terminé.\")\ntry:\n    if not os.path.isdir(d):\n        os.makedirs(d)\n    io.open(os.path.join(d, 'diagnostic_' + ENGINE + '.txt'), 'w', encoding='utf-8').write(\n        datetime.datetime.now().strftime(\"%Y-%m-%d %H:%M:%S\") + u\"\\n\" + u\"\\n\".join(lines))\nexcept Exception:\n    pass\nOUT = u\"\\n\".join(lines)\n",
+      "Engine": "CPython3",
+      "EngineName": "CPython3",
+      "VariableInputPorts": true,
+      "Id": "3f25c5912db952849bcca90ff23d9f63",
+      "NodeType": "PythonScriptNode",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "3f418ae52f4257439c2b7668fba383ce",
+          "Name": "OUT",
+          "Description": "Résultat du diagnostic",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Diagnostic moteur CPython3"
+    },
+    {
+      "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
+      "Code": "ENGINE = u'PythonNet3'\n# Diagnostic Hangar paramétrique : Python s'exécute-t-il dans ce Dynamo ?\nimport sys, os, io, datetime\nlines = [u\"PYTHON S'EXECUTE (\" + ENGINE + u\", Python \" + sys.version.split()[0] + u\")\"]\ntry:\n    import clr\n    clr.AddReference('RevitServices')\n    from RevitServices.Persistence import DocumentManager\n    clr.AddReference('RevitAPI')\n    import Autodesk.Revit.DB as DB\n    doc = DocumentManager.Instance.CurrentDBDocument\n    lines.append(u\"Revit \" + doc.Application.VersionNumber + u\" - projet : \" + doc.Title)\n    lines.append(u\"Niveaux : %d\" % DB.FilteredElementCollector(doc).OfClass(DB.Level).GetElementCount())\n    lines.append(u\"Types d'ossature chargés : %d\" % DB.FilteredElementCollector(doc).OfClass(DB.FamilySymbol)\n                 .OfCategory(DB.BuiltInCategory.OST_StructuralFraming).GetElementCount())\n    n = 0\n    for e in DB.FilteredElementCollector(doc).WhereElementIsNotElementType().ToElements():\n        try:\n            p = e.get_Parameter(DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)\n            if p is not None and p.AsString() == \"HANGAR_PARAMETRIQUE\":\n                n += 1\n        except Exception:\n            pass\n    lines.append(u\"Éléments du hangar déjà dans le modèle : %d\" % n)\nexcept Exception as ex:\n    lines.append(u\"Accès Revit : ERREUR \" + str(ex))\nd = os.path.join(os.environ.get('APPDATA', ''), 'HangarParametrique')\nf = os.path.join(d, 'dernier_lancement.txt')\nif os.path.isfile(f):\n    lines.append(u\"--- Dernière exécution du script hangar (dernier_lancement.txt) ---\")\n    lines += io.open(f, encoding='utf-8').read().splitlines()[:25]\nelse:\n    lines.append(u\"Aucun fichier dernier_lancement.txt : le script hangar (nouvelle version) ne s'est jamais terminé.\")\ntry:\n    if not os.path.isdir(d):\n        os.makedirs(d)\n    io.open(os.path.join(d, 'diagnostic_' + ENGINE + '.txt'), 'w', encoding='utf-8').write(\n        datetime.datetime.now().strftime(\"%Y-%m-%d %H:%M:%S\") + u\"\\n\" + u\"\\n\".join(lines))\nexcept Exception:\n    pass\nOUT = u\"\\n\".join(lines)\n",
+      "Engine": "PythonNet3",
+      "EngineName": "PythonNet3",
+      "VariableInputPorts": true,
+      "Id": "5683900072f950549617c5d4c608a0a6",
+      "NodeType": "PythonScriptNode",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "af42ee35869754979bdee49fee165ea0",
+          "Name": "OUT",
+          "Description": "Résultat du diagnostic",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Diagnostic moteur PythonNet3"
+    }
+  ],
+  "Connectors": [],
+  "Dependencies": [],
+  "NodeLibraryDependencies": [],
+  "EnableLaceByDefault": true,
+  "Thumbnail": "",
+  "GraphDocumentationURL": null,
+  "ExtensionWorkspaceData": [],
+  "Author": "",
+  "Linting": {
+    "activeLinter": "None",
+    "activeLinterId": "7b75fb44-43fd-4631-a878-29f4d5d8399a",
+    "warningCount": 0,
+    "errorCount": 0
+  },
+  "Bindings": [],
+  "View": {
+    "Dynamo": {
+      "ScaleFactor": 1.0,
+      "HasRunWithoutCrash": true,
+      "IsVisibleInDynamoLibrary": true,
+      "Version": "3.4.1.7055",
+      "RunType": "Manual",
+      "RunPeriod": "1000"
+    },
+    "Camera": {
+      "Name": "_Background Preview",
+      "EyeX": -17.0,
+      "EyeY": 24.0,
+      "EyeZ": 50.0,
+      "LookX": 12.0,
+      "LookY": -13.0,
+      "LookZ": -58.0,
+      "UpX": 0.0,
+      "UpY": 1.0,
+      "UpZ": 0.0
+    },
+    "ConnectorPins": [],
+    "NodeViews": [
+      {
+        "Id": "3f25c5912db952849bcca90ff23d9f63",
+        "Name": "Diagnostic Python CPython3",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": true,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 0.0
+      },
+      {
+        "Id": "5683900072f950549617c5d4c608a0a6",
+        "Name": "Diagnostic Python PythonNet3",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": true,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 250.0
+      }
+    ],
+    "Annotations": [],
+    "X": -100.0,
+    "Y": -50.0,
+    "Zoom": 1.0
+  }
+}

@@ -216,9 +216,93 @@ def make_graph(variant):
     }
 
 
+DIAG_CODE = u"""# Diagnostic Hangar paramétrique : Python s'exécute-t-il dans ce Dynamo ?
+import sys, os, io, datetime
+lines = [u"PYTHON S'EXECUTE (" + ENGINE + u", Python " + sys.version.split()[0] + u")"]
+try:
+    import clr
+    clr.AddReference('RevitServices')
+    from RevitServices.Persistence import DocumentManager
+    clr.AddReference('RevitAPI')
+    import Autodesk.Revit.DB as DB
+    doc = DocumentManager.Instance.CurrentDBDocument
+    lines.append(u"Revit " + doc.Application.VersionNumber + u" - projet : " + doc.Title)
+    lines.append(u"Niveaux : %d" % DB.FilteredElementCollector(doc).OfClass(DB.Level).GetElementCount())
+    lines.append(u"Types d'ossature chargés : %d" % DB.FilteredElementCollector(doc).OfClass(DB.FamilySymbol)
+                 .OfCategory(DB.BuiltInCategory.OST_StructuralFraming).GetElementCount())
+    n = 0
+    for e in DB.FilteredElementCollector(doc).WhereElementIsNotElementType().ToElements():
+        try:
+            p = e.get_Parameter(DB.BuiltInParameter.ALL_MODEL_INSTANCE_COMMENTS)
+            if p is not None and p.AsString() == "HANGAR_PARAMETRIQUE":
+                n += 1
+        except Exception:
+            pass
+    lines.append(u"Éléments du hangar déjà dans le modèle : %d" % n)
+except Exception as ex:
+    lines.append(u"Accès Revit : ERREUR " + str(ex))
+d = os.path.join(os.environ.get('APPDATA', ''), 'HangarParametrique')
+f = os.path.join(d, 'dernier_lancement.txt')
+if os.path.isfile(f):
+    lines.append(u"--- Dernière exécution du script hangar (dernier_lancement.txt) ---")
+    lines += io.open(f, encoding='utf-8').read().splitlines()[:25]
+else:
+    lines.append(u"Aucun fichier dernier_lancement.txt : le script hangar (nouvelle version) ne s'est jamais terminé.")
+try:
+    if not os.path.isdir(d):
+        os.makedirs(d)
+    io.open(os.path.join(d, 'diagnostic_' + ENGINE + '.txt'), 'w', encoding='utf-8').write(
+        datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S") + u"\\n" + u"\\n".join(lines))
+except Exception:
+    pass
+OUT = u"\\n".join(lines)
+"""
+
+
+def make_diag():
+    nodes, views = [], []
+    for k, eng in enumerate(("CPython3", "PythonNet3")):
+        nid = uid("diag", eng)
+        nodes.append({
+            "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
+            "Code": u"ENGINE = u'%s'\n" % eng + DIAG_CODE,
+            "Engine": eng, "EngineName": eng,
+            "VariableInputPorts": True, "Id": nid, "NodeType": "PythonScriptNode",
+            "Inputs": [], "Outputs": [port(uid("diag", eng, "out"), "OUT", "Résultat du diagnostic")],
+            "Replication": "Disabled", "Description": "Diagnostic moteur " + eng,
+        })
+        views.append({"Id": nid, "Name": u"Diagnostic Python " + eng, "IsSetAsInput": False,
+                      "IsSetAsOutput": True, "Excluded": False, "ShowGeometry": False,
+                      "X": 0.0, "Y": 250.0 * k})
+    g = make_graph("window")
+    g["Uuid"] = str(uuid.uuid5(uuid.NAMESPACE_URL, "hangar-parametrique/diagnostic"))
+    g["Name"] = "Hangar paramétrique - diagnostic"
+    g["Description"] = "Vérifie que Python s'exécute dans Dynamo (moteurs CPython3 et PythonNet3)."
+    g["Inputs"], g["Connectors"], g["Nodes"] = [], [], nodes
+    g["Outputs"] = [{"Id": n["Id"], "Name": v["Name"], "Type": "unknown", "InitialValue": "",
+                     "Description": "Résultat"} for n, v in zip(nodes, views)]
+    g["View"]["NodeViews"] = views
+    return g
+
+
 for variant, fname in (("window", "HangarParametrique.dyn"),
                        ("player", "HangarParametrique_Player.dyn")):
     dst = os.path.join(HERE, fname)
     with open(dst, "w", encoding="utf-8") as f:
         json.dump(make_graph(variant), f, indent=2, ensure_ascii=False)
     print("Écrit :", dst)
+dst = os.path.join(HERE, "HangarParametrique_Diagnostic.dyn")
+with open(dst, "w", encoding="utf-8") as f:
+    json.dump(make_diag(), f, indent=2, ensure_ascii=False)
+print("Écrit :", dst)
+# Variante du Player pour le moteur PythonNet3 (si CPython3 ne s'exécute pas)
+g3 = make_graph("player")
+g3["Uuid"] = str(uuid.uuid5(uuid.NAMESPACE_URL, "hangar-parametrique/graph/player/pythonnet3"))
+g3["Name"] = "Hangar paramétrique (Player, PythonNet3)"
+for n in g3["Nodes"]:
+    if "PythonNode" in n["ConcreteType"]:
+        n["Engine"] = n["EngineName"] = "PythonNet3"
+dst = os.path.join(HERE, "HangarParametrique_Player_PythonNet3.dyn")
+with open(dst, "w", encoding="utf-8") as f:
+    json.dump(g3, f, indent=2, ensure_ascii=False)
+print("Écrit :", dst)
