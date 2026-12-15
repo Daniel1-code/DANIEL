@@ -3361,11 +3361,19 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
 
     form = WF.Form()
     form.Text = u"Hangar paramétrique"
-    form.FormBorderStyle = WF.FormBorderStyle.FixedDialog
-    form.MaximizeBox = False
+    # Fenêtre grande (selon l'écran), redimensionnable et agrandissable
+    form.FormBorderStyle = WF.FormBorderStyle.Sizable
+    form.MaximizeBox = True
     form.MinimizeBox = False
     form.StartPosition = WF.FormStartPosition.CenterScreen
-    form.ClientSize = SD.Size(1240, 800)
+    try:
+        wa_ = WF.Screen.PrimaryScreen.WorkingArea
+        fw_ = int(max(1240, min(1700, wa_.Width - 60)))
+        fh_ = int(max(800, min(1050, wa_.Height - 80)))
+    except Exception:
+        fw_, fh_ = 1500, 940
+    form.ClientSize = SD.Size(fw_, fh_)
+    form.MinimumSize = SD.Size(1100, 720)
     form.TopMost = True
     form.Font = SD.Font("Segoe UI", 9.0)
 
@@ -3990,12 +3998,15 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     g_str.Size = SD.Size(804, 256)
     form.Controls.Add(g_str)
 
+    stretch = []        # listes / boutons « … » des familles de structure (étirés)
+
     def struct_combo(label, symbols, files, saved_label, y, prefs):
         add_label(g_str, label, 10, y, 95)
         cb = WF.ComboBox()
         cb.DropDownStyle = WF.ComboBoxStyle.DropDownList
         cb.Location = SD.Point(110, y)
         cb.Size = SD.Size(570, 23)
+        stretch.append(cb)
         entries = [('none', None, NONE_LABEL)]
         loaded_names = set()
         for sy in symbols:
@@ -4024,6 +4035,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         bt.Location = SD.Point(692, y - 1)
         bt.Size = SD.Size(100, 25)
         g_str.Controls.Add(bt)
+        stretch.append(bt)
 
         def browse(sender, args):
             dlg = WF.OpenFileDialog()
@@ -4877,6 +4889,35 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         bt_ok.ForeColor = SD.Color.White
         bt_ok.FlatAppearance.BorderColor = ACCENT
         bt_ok.Font = SD.Font("Segoe UI Semibold", 9.5)
+    except Exception:
+        pass
+
+    def relayout(sender=None, args=None):
+        """Place les blocs selon la taille de la fenêtre : la colonne des
+        réglages prend toute la hauteur, l'aperçu tout l'espace restant."""
+        W_, H_ = int(form.ClientSize.Width), int(form.ClientSize.Height)
+        RW = max(700, W_ - 424 - 12)
+        cfg.Size = SD.Size(400, max(400, H_ - 62))
+        g_typ.Size = SD.Size(RW, 112)
+        g_str.Size = SD.Size(RW, 256)
+        for c_ in stretch:
+            if isinstance(c_, WF.ComboBox):
+                c_.Width = int(RW - 234)
+            else:
+                c_.Left = int(RW - 112)
+        gh = max(220, H_ - 386 - 100)
+        g_prev.Size = SD.Size(RW, gh)
+        panel.Size = SD.Size(RW - 16, gh - 28)
+        lb_info.Location = SD.Point(424, 386 + gh + 4)
+        lb_info.Size = SD.Size(RW, 42)
+        lb_state.Location = SD.Point(424, H_ - 48)
+        bt_ok.Location = SD.Point(W_ - 310, H_ - 44)
+        bt_cancel.Location = SD.Point(W_ - 122, H_ - 44)
+        bt_del.Location = SD.Point(12, H_ - 44)
+        panel.Invalidate()
+    try:
+        relayout()
+        form.Resize += guard(relayout)
     except Exception:
         pass
 

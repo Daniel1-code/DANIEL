@@ -12,6 +12,8 @@ Le hangar se pilote de deux façons. **Dans les deux cas, on n'ouvre jamais le g
 
 ## Utilisation
 
+La fenêtre s'ouvre en grand (selon l'écran, jusqu'à 1700 × 1050) ; elle se redimensionne et s'agrandit en plein écran : la colonne des réglages, les listes de familles et l'aperçu interactif suivent sa taille.
+
 1. Ouvrir une vue en plan (le plan de référence de la toiture y est créé).
 2. Dans Dynamo Player, cliquer sur ▶ **Hangar paramétrique**.
 3. La fenêtre s'ouvre en thème sombre avec les dernières valeurs utilisées.
