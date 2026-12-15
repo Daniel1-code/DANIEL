@@ -336,7 +336,7 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
 3. **Familles** : pour les poteaux, les fermes, les pannes, les contreventements, les potelets, les lisses et les semelles, il y a deux entrées.
    - **« … : type chargé »** : une liste déroulante des types déjà chargés dans le projet.
    - **« … : charger une famille (.rfa) »** : un bouton « Parcourir » pour choisir un fichier `.rfa`, par exemple dans `C:\ProgramData\Autodesk\RVT 2026\Libraries\…`. La famille est chargée dans le projet, et le profil préféré est retenu (HEA300, IPE160, etc.).
-   - **Priorité** : le fichier `.rfa`, s'il est renseigné, passe avant le type choisi dans la liste.
+   - **Priorité** : c'est le **dernier réglage modifié** qui l'emporte. Un `.rfa` nouvellement choisi est chargé et utilisé ; si l'on change ensuite le type dans la liste déroulante, c'est ce type qui est utilisé, même si le champ `.rfa` est encore rempli.
    - **Pour les semelles**, seul un type de la catégorie Fondations est retenu dans la liste. Sinon, c'est la famille mémorisée, ou la première famille de fondation disponible.
 4. **Bardage et couverture** : chacun se règle avec un curseur à trois positions.
    - **0** : aucun ;
@@ -373,6 +373,13 @@ relief de mur, *profil chargé* (choisir un type de la catégorie Profils) ou
 Player — lanterneaux : *Lanterneaux* (oui/non), liste
 *type chargé* (choisir un type de la catégorie Fenêtres), *charger une famille
 (.rfa)* et les curseurs de dimensions / rangées / travées.
+
+### Si « rien ne se passe » dans le Player
+
+- Dynamo ne relance le script que si une entrée a changé. Pour forcer une nouvelle génération sans rien changer, cocher puis décocher **« Forcer la mise à jour »** (avant-dernière entrée), puis lancer.
+- Lire la sortie **« Compte rendu »** en bas du Player : une erreur de réglage (porte trop haute, type introuvable…) y est écrite et rien n'est créé.
+- Dans le Player, l'aperçu 3D est réglé sur *0 aucun* par défaut : le Player n'a pas de vue 3D, et la liste de géométrie masquait le compte rendu. Pour voir la structure en 3D, ouvrir le graphe dans Dynamo et mettre l'aperçu à 1, 2 ou 3.
+- Compatibilité Revit 2026 : les identifiants d'éléments sont lus avec `ElementId.Value` (l'ancien `IntegerValue` n'existe plus). Avant cette correction, les types choisis dans les listes déroulantes du Player pouvaient être ignorés sans message.
 
 ## Ce qui est créé
 

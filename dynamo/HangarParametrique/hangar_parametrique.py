@@ -179,7 +179,7 @@ PLAYER_INPUTS = [
     ('iv_h2',            u"Inertie variable : hauteur au faîtage (m, 0 = auto portée/60)", 0.0, 0.0, 1.5, 0.01),
     ('iv_seg',           u"Inertie variable : tronçons par traverse", 6, 2, 12, 1),
     ('fermes_auto',      u"Fermes : types et panneaux automatiques selon la portée", False, None, None, None),
-    ('apercu',           u"Aperçu 3D Dynamo : 0 aucun, 1 axes, 2 volumes structure, 3 tout", 2, 0, 3, 1),
+    ('apercu',           u"Aperçu 3D (graphe ouvert dans Dynamo) : 0 aucun, 1 axes, 2 volumes structure, 3 tout", 0, 0, 3, 1),
     ('panneaux',         u"Panneaux par ferme",                     8, 2, 24, 2),
     ('avec_pannes',      u"Pannes",                                 True, None, None, None),
     ('sel_panne',        u"Pannes : type chargé",                   None, None, None, 'sel:StructuralFramingTypes'),
@@ -271,6 +271,7 @@ PLAYER_INPUTS = [
     ('fond_h',           u"Épaisseur des semelles (m)",             0.5, 0.2, 1.5, 0.05),
     ('fond_p',           u"Profondeur d'arase sous le niveau (m)",  0.3, 0.0, 1.5, 0.05),
     ('fut_h',            u"Fûts : surélévation au-dessus du niveau (m, 0 = arasés au sol)", 0.0, 0.0, 1.5, 0.05),
+    ('relancer',         u"Forcer la mise à jour (cocher / décocher puis lancer si rien ne change)", False, None, None, None),
     ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
 ]
 PLAYER_INT_KEYS = ('nefs', 'cv_forme_toit', 'cv_forme_palee', 'porte_gabarit', 'upn_sens', 'liernes', 'iv_seg', 'apercu', 'onde_bardage', 'onde_couverture', 'onde_sens', 'treillis', 'panneaux', 'cv_travees', 'door_mode', 'bard_mode', 'roof_mode',
@@ -649,7 +650,7 @@ def preview_geometry(mode, limit=4000):
         el = doc.GetElement(eid)
         if el is None or el.Category is None:
             continue
-        is_struct = el.Category.Id.IntegerValue in struct
+        is_struct = id_val(el.Category.Id) in struct
         if mode < 3 and not is_struct:
             continue
         try:
@@ -4415,15 +4416,24 @@ def unwrap(x):
     return getattr(x, 'InternalElement', x)
 
 
+def id_val(eid_):
+    """Valeur numérique d'un ElementId : .Value (Revit 2024+, seule
+    disponible en Revit 2026), sinon .IntegerValue (versions anciennes)."""
+    try:
+        return int(eid_.Value)
+    except Exception:
+        return int(eid_.IntegerValue)
+
+
 def index_by_id(elems, sel, default):
     if sel is None:
         return default
     try:
-        sid = sel.Id.IntegerValue
+        sid = id_val(sel.Id)
     except Exception:
         return default
     for i, e in enumerate(elems):
-        if e.Id.IntegerValue == sid:
+        if id_val(e.Id) == sid:
             return i
     return default
 
@@ -4467,9 +4477,9 @@ def player_env_entry(mode, types, saved_label, create_label, sel=None, name=None
         return ('create', None, create_label)
     if sel is not None:
         try:
-            sid = sel.Id.IntegerValue
+            sid = id_val(sel.Id)
             for t in types:
-                if t.Id.IntegerValue == sid:
+                if id_val(t.Id) == sid:
                     return ('type', t, elem_name(t))
         except Exception:
             pass
@@ -4522,6 +4532,32 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     bad_types = []
     for key in [k for k in list(v.keys()) if k.startswith(('sel_', 'rfa_', 'txt_'))]:
         pick[key] = v.pop(key)
+    # Liste déroulante « type chargé » ou fichier .rfa : c'est le DERNIER
+    # réglage modifié qui l'emporte (un .rfa choisi une fois ne bloque plus
+    # les changements faits ensuite dans la liste déroulante).
+    for rk in [k for k in list(pick.keys()) if k.startswith('rfa_')]:
+        base = rk[4:]
+        sk = 'sel_' + base
+        rfa_ = pick.get(rk) or u""
+        sel_ = pick.get(sk)
+        try:
+            sid_ = id_val(sel_.Id) if sel_ is not None else None
+        except Exception:
+            sid_ = None
+        last_rfa = saved.get('_last_rfa_' + base, u"")
+        last_sel = saved.get('_last_sel_' + base)
+        if rfa_ and rfa_ != last_rfa:
+            src = 'rfa'
+        elif sid_ is not None and sid_ != last_sel:
+            src = 'sel'
+        else:
+            src = saved.get('_src_' + base) or ('rfa' if rfa_ else 'sel')
+        if src == 'sel' and sel_ is not None:
+            pick[rk] = u""                  # la liste déroulante passe avant le .rfa
+        v['_last_rfa_' + base] = rfa_
+        v['_last_sel_' + base] = sid_
+        v['_src_' + base] = src
+    v.pop('relancer', None)
     if v.pop('supprimer', False):
         return {'action': 'delete'}
     if not v.pop('avec_cv', True):
@@ -4600,7 +4636,7 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     # disponible.
     sel_f = pick.get('sel_semelle')
     try:
-        if sel_f is not None and sel_f.Category.Id.IntegerValue != int(DB.BuiltInCategory.OST_StructuralFoundation):
+        if sel_f is not None and id_val(sel_f.Category.Id) != int(DB.BuiltInCategory.OST_StructuralFoundation):
             sel_f = None        # le type choisi n'est pas une fondation
     except Exception:
         sel_f = None
@@ -4611,7 +4647,7 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     # choix de la fenêtre, sinon famille sectionnelle disponible
     sel_d = pick.get('sel_porte')
     try:
-        if sel_d is not None and sel_d.Category.Id.IntegerValue != int(DB.BuiltInCategory.OST_Doors):
+        if sel_d is not None and id_val(sel_d.Category.Id) != int(DB.BuiltInCategory.OST_Doors):
             sel_d = None
     except Exception:
         sel_d = None
@@ -4627,7 +4663,7 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     # famille de fenêtre de toit reconnue (jamais une fenêtre ordinaire d'office)
     sel_l = pick.get('sel_lant')
     try:
-        if sel_l is not None and sel_l.Category.Id.IntegerValue != int(DB.BuiltInCategory.OST_Windows):
+        if sel_l is not None and id_val(sel_l.Category.Id) != int(DB.BuiltInCategory.OST_Windows):
             sel_l = None
     except Exception:
         sel_l = None
@@ -4640,7 +4676,7 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     # Profil de couvertine : .rfa, profil choisi, sinon profil du type de relief
     sel_p = pick.get('sel_couv')
     try:
-        if sel_p is not None and sel_p.Category.Id.IntegerValue != int(DB.BuiltInCategory.OST_ProfileFamilies):
+        if sel_p is not None and id_val(sel_p.Category.Id) != int(DB.BuiltInCategory.OST_ProfileFamilies):
             sel_p = None
     except Exception:
         sel_p = None
