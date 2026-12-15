@@ -101,7 +101,9 @@ TRUSS_KINDS = [u"Pratt", u"Howe", u"Warren", u"Portique (traverses)", u"Arc (fer
 PRS_H = ["h", "d", "H", "Height", "Hauteur", "Depth", "Hauteur de section", "Hauteur totale"]
 LIERNE_MODES = [u"Aucune", u"1 file à mi-travée", u"2 files (au tiers)", u"3 files (au quart)"]
 LIERNE_PREF = ["RD12", "RD 12", "RD14", "RD16", "ROND", "ROUND", "RB", "CHS", "L40", "L 40", "L50", "12"]
-UPN_OUV = [u"Ouverture vers le faîtage", u"Ouverture vers l'égout"]
+UPN_SENS = [u"Ouverture vers l'égout (versant gauche à gauche, versant droit à droite)",
+            u"Ouverture vers le faîtage"]
+ECH_PREF = ["L100X100X10", "L 100X100X10", "L100X100", "L90X90", "L80X80X8", "L 80X80X8", "L80", "CORNI", "ANGLE"]
 ARC = {'on': False}     # toiture cintrée (ferme en arc) pour la génération en cours
 ONDE_STYLES = [(u"Lisse", 0.0), (u"Ondulée (ondes 76 mm)", 0.076), (u"Nervurée (pas 250 mm)", 0.250),
                (u"Trapézoïdale (pas 333 mm)", 0.333), (u"Petites ondes (18 mm)", 0.018)]
@@ -149,7 +151,11 @@ PLAYER_INPUTS = [
     ('sel_panne',        u"Pannes : type chargé",                   None, None, None, 'sel:StructuralFramingTypes'),
     ('rfa_panne',        u"Pannes : charger une famille (.rfa)",    "", None, None, 'file'),
     ('entraxe_pannes',   u"Entraxe des pannes (m)",                 1.5, 0.5, 4.0, 0.05),
-    ('upn_ouv',          u"Pannes UPN : 0 ouverture vers le faîtage, 1 vers l'égout", 0, 0, 1, 1),
+    ('upn_sens',         u"Pannes UPN : 0 ouverture vers l'égout (opposées d'un versant à l'autre), 1 vers le faîtage", 0, 0, 1, 1),
+    ('avec_echant',      u"Échantignolles sous les pannes",         True, None, None, None),
+    ('sel_echant',       u"Échantignolles : type chargé (cornière)", None, None, None, 'sel:StructuralFramingTypes'),
+    ('rfa_echant',       u"Échantignolles : charger une famille (.rfa)", "", None, None, 'file'),
+    ('echant_l',         u"Échantignolles : longueur (mm, 0 = largeur de la traverse + 40)", 0, 0, 400, 10),
     ('liernes',          u"Liernes : files par travée (0 aucune, 1 mi-travée, 2 au tiers, 3 au quart)", 1, 0, 3, 1),
     ('sel_lierne',       u"Liernes : type chargé (rond, cornière…)", None, None, None, 'sel:StructuralFramingTypes'),
     ('rfa_lierne',       u"Liernes : charger une famille (.rfa)",   "", None, None, 'file'),
@@ -228,7 +234,7 @@ PLAYER_INPUTS = [
     ('fond_p',           u"Profondeur d'arase sous le niveau (m)",  0.3, 0.0, 1.5, 0.05),
     ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
 ]
-PLAYER_INT_KEYS = ('nefs', 'upn_ouv', 'liernes', 'iv_seg', 'apercu', 'onde_bardage', 'onde_couverture', 'onde_sens', 'treillis', 'panneaux', 'cv_travees', 'door_mode', 'bard_mode', 'roof_mode',
+PLAYER_INT_KEYS = ('nefs', 'upn_sens', 'liernes', 'iv_seg', 'apercu', 'onde_bardage', 'onde_couverture', 'onde_sens', 'treillis', 'panneaux', 'cv_travees', 'door_mode', 'bard_mode', 'roof_mode',
                    'porte_style', 'lant_rangs', 'lant_pas', 'acro_tour',
                    'auv_cote', 'band_mode', 'pass_cote')
 
@@ -1280,6 +1286,9 @@ def orient_purlin(fi, ang, normal, want):
         except Exception:
             return ''
     # 2) ouverture : centre de gravité du profil par rapport à l'axe
+    #    (want = None : le sens est donné par le sens de tracé de la barre)
+    if want is None:
+        return 'ok'
     so = member_solids(fi)
     if not so:
         return 'tilt'
@@ -1576,7 +1585,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                  door_symbol=None, skylight_symbol=None,
                  sweep_type=None, coping_profile=None, fascia_type=None,
                  pass_floor=None, rail_type=None, web_symbol=None,
-                 lierne_symbol=None):
+                 lierne_symbol=None, echant_symbol=None):
     log = []
     int_s, int_n = bool(v.get('_int_s')), bool(v.get('_int_n'))   # côtés mitoyens (hangar jumelé)
     nef_tag = u"_NEF{0}".format(int(v.get('_nef', 0))) if v.get('_nef') else u""
@@ -1960,9 +1969,27 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         # versant -> la panne repose sur la traverse et son dessus porte la
         # couverture. L'âme est perpendiculaire au versant et l'ouverture du
         # U est en miroir d'un versant à l'autre (vers le faîtage ou l'égout).
-        ouv = int(v.get('upn_ouv', 0))
+        sens = int(v.get('upn_sens', 0))     # 0 : vers l'égout, 1 : vers le faîtage
         rest = hc_half + hp_sec / 2.0
+        # Noue d'un hangar jumelé : la panne basse de chaque nef est remontée
+        # le long de son versant pour que les deux pannes de noue soient côte
+        # à côte, sans se croiser au-dessus du poteau mitoyen.
+        if not ARC['on'] and roof_ang > 1e-6 and (int_s or int_n):
+            we_v = section_width(echant_symbol, m2ft(0.10)) + m2ft(0.002) \
+                if (v.get('avec_echant') and echant_symbol is not None) else 0.0
+            s_v = (sa * (hc_half + hp_sec) + m2ft(0.02)) / ca + pw_sec / 2.0 + we_v
+            pos_ = []
+            for (yy, zz) in pos:
+                if int_s and yy < 1e-6:
+                    yy, zz = yy + s_v * ca, zz + s_v * sa
+                elif int_n and yy > W - 1e-6:
+                    yy, zz = yy - s_v * ca, zz + s_v * sa
+                pos_.append((yy, zz))
+            pos = pos_
+            log.append(u"Noue : pannes basses décalées de {0:.0f} mm le long du versant (côte à côte)".format(
+                ft2m(s_v) * 1000.0))
         centres = []        # (y, z) de l'axe de chaque panne, pour les liernes
+        seats = []          # (y, z, ang, sens égout y, sens égout z) pour les échantignolles
         n_ok, n_tilt = 0, 0
         for (yy, zz) in pos:
             south = yy < yc - 1e-6 or (abs(yy - yc) <= 1e-6)
@@ -1976,23 +2003,33 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             # sens « vers le faîtage » le long du versant
             sg = 1.0 if south else -1.0
             uy, uz = sg * math.cos(ang), sg * math.sin(ang)
-            if ouv == 1:
-                uy, uz = -uy, -uz
-            if not ARC['on'] and abs(yy - yc) <= 1e-6 and roof_ang >= 1e-6:
+            ey, ez = -uy, -uz                         # vers l'égout
+            if sens == 0:
+                uy, uz = ey, ez
+            flat_top = not ARC['on'] and abs(yy - yc) <= 1e-6 and roof_ang >= 1e-6
+            if flat_top:
                 # faîtière unique (pas de jumelage possible) : posée à plat
                 ang, ny, nz = 0.0, 0.0, 1.0
                 dy, dz = 0.0, hp - hp_sec / 2.0
             else:
                 dy, dz = ny * rest, nz * rest
-            fi = place_member(DB.XYZ(x0 - ovg, y0 + yy + dy, z0 + zz + dz),
-                              DB.XYZ(x0 + L + ovg, y0 + yy + dy, z0 + zz + dz),
-                              purlin_symbol, level, False)
+            # Sens d'ouverture garanti en miroir : une barre tracée dans
+            # l'autre sens a son repère local retourné, donc son U s'ouvre
+            # de l'autre côté. Un versant est tracé d'ouest en est, l'autre
+            # d'est en ouest (et inversement avec l'autre option).
+            pa = DB.XYZ(x0 - ovg, y0 + yy + dy, z0 + zz + dz)
+            pb = DB.XYZ(x0 + L + ovg, y0 + yy + dy, z0 + zz + dz)
+            if south == (sens == 1):
+                pa, pb = pb, pa
+            fi = place_member(pa, pb, purlin_symbol, level, False)
             if fi is None:
                 fails += 1
                 continue
             centres.append((yy + dy, zz + dz))
+            if not flat_top:
+                seats.append((yy, zz, ang, ey, ez))
             center_justify(fi)
-            r_ = orient_purlin(fi, ang, DB.XYZ(0.0, ny, nz), DB.XYZ(0.0, uy, uz))
+            r_ = orient_purlin(fi, ang, DB.XYZ(0.0, ny, nz), None)
             if r_ == 'ok':
                 n_ok += 1
             elif r_ == 'tilt':
@@ -2001,11 +2038,45 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         log.append(u"Pannes : {0} files en {1} (hauteur {2:.0f} mm), posées sur les traverses, "
                    u"âme perpendiculaire au versant (pente {3:.1f}°), {4} ; toiture relevée de {5:.0f} mm".format(
                        nb, symbol_label(purlin_symbol), ft2m(hp_sec) * 1000.0, math.degrees(roof_ang),
-                       UPN_OUV[ouv].lower() + u" (miroir d'un versant à l'autre)", ft2m(hp) * 1000.0))
-        if n_tilt:
-            log.append(u"ATTENTION : sens d'ouverture non vérifié sur {0} pannes (géométrie illisible)".format(n_tilt))
+                       UPN_SENS[sens].lower(), ft2m(hp) * 1000.0))
         if fails:
             log.append(u"ATTENTION : {0} pannes non créées".format(fails))
+
+        # ---- Échantignolles : cornières sous chaque panne, à chaque portique -
+        # Posées sur la traverse, côté égout de la panne (elles la retiennent
+        # dans la pente), inclinées comme le versant, longueur = largeur de la
+        # semelle de traverse + 2 x 20 mm.
+        esym = echant_symbol
+        if v.get('avec_echant') and esym is None:
+            log.append(u"Échantignolles non créées : aucun profil de cornière choisi")
+        elif v.get('avec_echant') and seats:
+            if not esym.IsActive:
+                esym.Activate()
+                doc.Regenerate()
+            he_ = section_height(esym, m2ft(0.10))
+            we_ = section_width(esym, m2ft(0.10))
+            le_ = m2ft(v.get('echant_l', 0) / 1000.0) or \
+                (section_width(truss_symbol, m2ft(0.15)) + m2ft(0.04) if truss_symbol is not None else m2ft(0.20))
+            nb_e, fails_e = 0, 0
+            for (yy, zz, ang, ey, ez) in seats:
+                ny, nz = -math.sin(ang), math.cos(ang)
+                off_n = hc_half + he_ / 2.0                       # sur la traverse
+                off_t = pw_sec / 2.0 + we_ / 2.0 + m2ft(0.002)    # contre l'âme, côté égout
+                cy = yy + ny * off_n + ey * off_t
+                cz = zz + nz * off_n + ez * off_t
+                for x in xs:
+                    fi = place_member(DB.XYZ(x - le_ / 2.0, y0 + cy, z0 + cz),
+                                      DB.XYZ(x + le_ / 2.0, y0 + cy, z0 + cz), esym, level, False, True)
+                    if fi is None:
+                        fails_e += 1
+                        continue
+                    center_justify(fi)
+                    rotate_section(fi, ang, DB.XYZ(0.0, ny, nz))
+                    nb_e += 1
+            log.append(u"Échantignolles : {0} en {1} (longueur {2:.0f} mm, côté égout des pannes)".format(
+                nb_e, symbol_label(esym), ft2m(le_) * 1000.0))
+            if fails_e:
+                log.append(u"ATTENTION : {0} échantignolles non créées".format(fails_e))
 
         # ---- Liernes : tirants entre pannes, dans la pente, en travée ------
         # Chaque file relie les pannes voisines de la sablière au faîtage (et
@@ -2929,13 +3000,26 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     add_slider('entraxe_pannes', u"Entraxe des pannes",  u"m", 1.5, 0.5, 4.0, 0.05)
     lbl(u"Pannes UPN : sens d'ouverture (miroir d'un versant à l'autre)", X0, cur['y'], CW, 20, 9.5, MUTED)
     cur['y'] += 22
-    cb_upn = left_combo(UPN_OUV, int(saved.get('upn_ouv', 0)))
+    cb_upn = left_combo(UPN_SENS, int(saved.get('upn_sens', 0)))
     lbl(u"Liernes entre pannes (files par travée)", X0, cur['y'], CW, 20, 9.5, MUTED)
     cur['y'] += 22
     cb_lier = left_combo(LIERNE_MODES, int(saved.get('liernes', 1)))
     lier_entries = family_entries(frm_symbols, lib_frms, u"(aucun profil de lierne)")
     cb_lierp = left_family_combo(u"Profil des liernes (rond, cornière…)", lier_entries,
                                  saved.get('type_lierne'), LIERNE_PREF)
+    ck_ech = WF.CheckBox()
+    ck_ech.Text = u"Échantignolles sous les pannes (cornières)"
+    ck_ech.Location = SD.Point(X0, cur['y'] + 2)
+    ck_ech.Size = SD.Size(CW, 24)
+    ck_ech.Font = SD.Font("Segoe UI", 10.0)
+    ck_ech.ForeColor = TXT
+    ck_ech.Checked = bool(saved.get('avec_echant', True))
+    cfg.Controls.Add(ck_ech)
+    cur['y'] += 32
+    ech_entries = family_entries(frm_symbols, lib_frms, u"(aucun profil de cornière)")
+    cb_ech = left_family_combo(u"Profil des échantignolles (cornière)", ech_entries,
+                               saved.get('type_echant'), ECH_PREF)
+    add_slider('echant_l', u"Longueur d'échantignolle (0 = auto)", u"mm", 0, 0, 400, 10)
     add_slider('entraxe_potelets', u"Entraxe des potelets de pignon", u"m", 5.0, 2.0, 10.0, 0.1)
     add_slider('entraxe_lisses',   u"Entraxe des lisses de bardage",  u"m", 1.8, 0.8, 3.0, 0.05)
 
@@ -3411,7 +3495,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['avec_poteaux'] = cb_col.SelectedIndex > 0
         v['avec_fermes'] = cb_trs.SelectedIndex > 0
         v['treillis'] = int(cb_kind.SelectedIndex)
-        v['upn_ouv'] = int(cb_upn.SelectedIndex)
+        v['upn_sens'] = int(cb_upn.SelectedIndex)
+        v['avec_echant'] = bool(ck_ech.Checked)
+        state['ech_entry'] = ech_entries[cb_ech.SelectedIndex]
+        v['type_echant'] = str(cb_ech.SelectedItem)
         v['liernes'] = int(cb_lier.SelectedIndex)
         state['lier_entry'] = lier_entries[cb_lierp.SelectedIndex]
         v['type_lierne'] = str(cb_lierp.SelectedItem)
@@ -3633,14 +3720,14 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
             # UPN en coupe : âme perpendiculaire au versant, ouverture en miroir
             pen_pur = SD.Pen(SD.Color.FromArgb(0, 160, 80), 2.0)
             ang_r = math.atan2(Hr - He, W / 2.0)
-            ouv = int(v.get('upn_ouv', 0))
+            sens_ = int(v.get('upn_sens', 0))
             for (yy, zz) in purlin_positions(W, He, Hr, v['entraxe_pannes'], 0.12):
                 south = yy <= W / 2.0
                 if ARC['on']:
                     a_ = arc_angle(yy, W, He, Hr)
                 else:
                     a_ = ang_r if south else -ang_r
-                sg = (1.0 if south else -1.0) * (-1.0 if ouv == 1 else 1.0)
+                sg = (1.0 if south else -1.0) * (1.0 if sens_ == 1 else -1.0)
                 c0 = S(lay, v, yy, zz)
                 cn = S(lay, v, yy - math.sin(a_) * 0.01, zz + math.cos(a_) * 0.01)
                 ct = S(lay, v, yy + sg * math.cos(a_) * 0.01, zz + sg * math.sin(a_) * 0.01)
@@ -3955,6 +4042,13 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         cb_lierp.Enabled = cb_lier.SelectedIndex > 0
     cb_lier.SelectedIndexChanged += safe(on_lier)
     on_lier()
+
+    def on_ech(sender=None, args=None):
+        cb_ech.Enabled = bool(ck_ech.Checked)
+        boxes['echant_l'].Enabled = bool(ck_ech.Checked)
+    ck_ech.CheckedChanged += h_refresh
+    ck_ech.CheckedChanged += safe(on_ech)
+    on_ech()
     cb_door.SelectedIndexChanged += h_refresh
     bt_cporte.Click += safe(pick_porte)
     ck_lant.CheckedChanged += h_refresh
@@ -4270,6 +4364,10 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
                                            frm_symbols, lib_frms, saved.get('type_lierne'), LIERNE_PREF,
                                            pick.get('sel_lierne'), pick.get('rfa_lierne'))
     v['type_lierne'] = st['lier_entry'][2]
+    st['ech_entry'] = player_struct_entry(bool(v.get('avec_echant', True)) and st['pur_entry'][0] != 'none',
+                                          frm_symbols, lib_frms, saved.get('type_echant'), ECH_PREF,
+                                          pick.get('sel_echant'), pick.get('rfa_echant'))
+    v['type_echant'] = st['ech_entry'][2]
     st['pot_entry'] = player_struct_entry(v['avec_potelets'], col_symbols, lib_cols,
                                           saved.get('type_potelet'), POST_PREF,
                                           pick.get('sel_potelet'), pick.get('rfa_potelet'))
@@ -4464,6 +4562,14 @@ def main():
     truss_symbol = resolve_entry(st['trs_entry'], TRUSS_PREF)
     purlin_symbol = resolve_entry(st['pur_entry'], PURLIN_PREF)
     brace_symbol = resolve_entry(st['brc_entry'], BRACE_PREF)
+    echant_symbol = None
+    eent_ = st.get('ech_entry')
+    if v.get('avec_echant') and eent_ is not None and eent_[0] in ('sym', 'file'):
+        echant_symbol = resolve_entry(eent_, ECH_PREF)
+        if echant_symbol is None:
+            load_log.append(u"ATTENTION : famille d'échantignolle non chargée ({0})".format(eent_[2]))
+        else:
+            v['type_echant'] = symbol_label(echant_symbol)
     lierne_symbol = None
     lent_ = st.get('lier_entry')
     if int(v.get('liernes', 0)) > 0 and lent_ is not None and lent_[0] in ('sym', 'file'):
@@ -4575,7 +4681,7 @@ def main():
                               door_symbol, skylight_symbol,
                               st.get('sweep_type'), coping_profile, st.get('fascia_type'),
                               st.get('pass_floor'), st.get('rail_type'),
-                              web_symbol, lierne_symbol)
+                              web_symbol, lierne_symbol, echant_symbol)
             if nefs == 1:
                 log += lk
             else:

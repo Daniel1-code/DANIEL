@@ -238,9 +238,19 @@ qu'ils ne coupent pas une panne (ajustez l'entraxe des pannes ou la longueur).
 Les pannes sont des files continues sur toute la longueur du hangar, débord de toiture compris. Il y a une panne sablière de chaque côté, une panne faîtière, et des pannes intermédiaires à intervalles réguliers : leur écart, mesuré le long de la pente, ne dépasse jamais l'entraxe saisi.
 Elles **reposent sur les traverses / arbalétriers** : chaque panne est calée (justification centrée) à la demi-hauteur de la traverse + la demi-hauteur de la panne, perpendiculairement au versant. Elle ne flotte donc plus au-dessus de la traverse. La toiture est posée sur les pannes : elle est relevée de la hauteur du profil (lue dans le type, 150 mm par défaut), et les pignons suivent.
 - **Pannes UPN inclinées** : l'âme est perpendiculaire au versant, les semelles sont posées à plat sur la traverse, donc les pannes suivent la pente de la ferme.
-- **Sens d'ouverture en miroir** : les U d'un versant s'ouvrent dans un sens et ceux de l'autre versant dans le sens opposé. La liste *Pannes UPN : sens d'ouverture* (Ossature) propose « vers le faîtage » ou « vers l'égout ». Le script vérifie le résultat sur la géométrie réelle de chaque panne (le centre de gravité d'un U est côté âme) et retourne le profil s'il le faut. Avec un profil symétrique (IPE, tube…), ce réglage est sans effet.
+- **Sens d'ouverture opposé d'un versant à l'autre** : les U du versant gauche regardent à gauche, ceux du versant droit à droite (ouverture vers l'égout, par défaut). La liste *Pannes UPN : sens d'ouverture* (Ossature) permet aussi « vers le faîtage ». Le miroir est garanti par le sens de tracé : les pannes d'un versant sont tracées d'ouest en est, celles de l'autre d'est en ouest, ce qui retourne le U dans Revit. Si les deux côtés sont inversés avec ta famille, choisis l'autre option.
+- **Noue d'un hangar jumelé** : la panne basse de chaque nef est remontée le long de son versant pour que les deux pannes de noue soient côte à côte au-dessus du poteau mitoyen, sans se croiser (échantignolles comprises).
 - **Faîtage** : deux pannes faîtières jumelles sont posées de part et d'autre du faîtage, bord à bord. Chacune est inclinée comme son versant, en miroir l'une de l'autre.
 - Dans l'aperçu de la fenêtre, chaque panne est dessinée en petit U vert, incliné et tourné dans le bon sens.
+
+### Échantignolles
+
+Une **échantignolle** (cornière Revit) est posée sous chaque panne, à chaque portique :
+- sur la traverse, **côté égout de la panne** (elle la retient dans la pente), contre l'âme ;
+- inclinée comme le versant ;
+- longueur = largeur de la semelle de traverse + 2 × 20 mm, ou la valeur du curseur *Longueur d'échantignolle*.
+
+Réglages (section Ossature) : case *Échantignolles sous les pannes*, *Profil des échantignolles* (L100x100x10, L90, L80… proposés en premier, « Parcourir… » pour un `.rfa`), longueur. Dans le Player : *Échantignolles* (oui/non), *type chargé*, *charger une famille (.rfa)*, *longueur (mm, 0 = auto)*.
 
 ### Liernes
 
@@ -303,7 +313,7 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
 5. **Portes** : entrées « type de porte chargé » (liste déroulante) et « charger une famille de porte sectionnelle (.rfa) », puis l'aspect du tablier (0 lisse, 1 ondulée, 2 nervurée, 3 rainurée) et sa couleur.
    - **Attention** : la liste déroulante contient tous les types de famille du projet. Seul un type de la catégorie Portes est retenu ; sinon, c'est le choix de la fenêtre, ou une famille sectionnelle disponible.
 6. **Couleurs** : le bardage et la couverture ont chacun un champ couleur. Il accepte `#B0B8C0`, `176,184,192` ou un nom : blanc, noir, gris, gris clair, gris foncé, anthracite, argent, zinc, rouge, bordeaux, tuile, brique, orange, jaune, beige, sable, marron, brun, vert, vert foncé, bleu, bleu foncé, bleu ciel. Laissé vide, il reprend la couleur choisie dans la fenêtre.
-7. Régler les curseurs : portée, longueur, hauteur des poteaux, relèvement du faîtage ou pente (°), entraxes, sens d'ouverture des UPN (0 vers le faîtage, 1 vers l'égout), portes, épaisseurs, fondations, origine…
+7. Régler les curseurs : portée, longueur, hauteur des poteaux, relèvement du faîtage ou pente (°), entraxes, sens d'ouverture des UPN (0 vers l'égout, 1 vers le faîtage), échantignolles, portes, épaisseurs, fondations, origine…
 8. Activer ou désactiver chaque élément avec les interrupteurs.
 9. Les choix à plusieurs options se règlent avec un curseur numéroté :
    - treillis : 0 Pratt, 1 Howe, 2 Warren ;
