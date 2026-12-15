@@ -19,6 +19,7 @@ pignon et poteaux structurels aux portiques (si une famille est choisie).
 """
 
 import clr
+import io
 import os
 import json
 import math
@@ -296,6 +297,7 @@ PLAYER_INPUTS = [
     ('fond_h',           u"Épaisseur des semelles (m)",             0.5, 0.2, 1.5, 0.05),
     ('fond_p',           u"Profondeur d'arase sous le niveau (m)",  0.3, 0.0, 1.5, 0.05),
     ('fut_h',            u"Fûts : surélévation au-dessus du niveau (m, 0 = arasés au sol)", 0.0, 0.0, 1.5, 0.05),
+    ('message_fin',      u"Afficher le compte rendu dans une fenêtre Revit à la fin", True, None, None, None),
     ('relancer',         u"Forcer la mise à jour (cocher / décocher puis lancer si rien ne change)", False, None, None, None),
     ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
 ]
@@ -5098,6 +5100,7 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
         v['_lsel2_' + base] = sid_
         v['_src2_' + base] = src
     v.pop('relancer', None)
+    v.pop('message_fin', None)
     if v.pop('supprimer', False):
         return {'action': 'delete'}
     if not v.pop('avec_cv', True):
@@ -5286,6 +5289,135 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     return st
 
 
+# --------------------------------------------------------------------------
+# Transaction du script (au lieu de celle de Dynamo) : Dynamo annule TOUTE
+# sa transaction, sans message visible dans le Player, dès que Revit signale
+# une erreur bloquante à l'enregistrement. Ici, les avertissements sont
+# supprimés, les erreurs que Revit sait résoudre le sont, et une annulation
+# éventuelle est écrite dans le compte rendu.
+# --------------------------------------------------------------------------
+class RunTx(object):
+    def __init__(self, name):
+        self.name = name
+        self.t = None
+        self.own = False
+        self.n_warn = 0
+        self.fixed = []
+        self.errs = []
+
+    def _preprocessor(self):
+        import uuid
+        sink = self
+        ns_ = "HangarParam_" + uuid.uuid4().hex[:10]     # nom unique : relançable
+
+        class _Prep(DB.IFailuresPreprocessor):
+            __namespace__ = ns_
+
+            def PreprocessFailures(self, fa):
+                res = DB.FailureProcessingResult.Continue
+                for f in list(fa.GetFailureMessages()):
+                    try:
+                        if f.GetSeverity() == DB.FailureSeverity.Warning:
+                            sink.n_warn += 1
+                            fa.DeleteWarning(f)
+                        elif f.HasResolutions():
+                            sink.fixed.append(f.GetDescriptionText())
+                            fa.ResolveFailure(f)
+                            res = DB.FailureProcessingResult.ProceedWithCommit
+                        else:
+                            sink.errs.append(f.GetDescriptionText())
+                    except Exception:
+                        pass
+                return res
+        return _Prep()
+
+    def start(self):
+        try:
+            TransactionManager.Instance.ForceCloseTransaction()
+            self.t = DB.Transaction(doc, self.name)
+            self.t.Start()
+            self.own = True
+            try:
+                opts = self.t.GetFailureHandlingOptions()
+                opts.SetFailuresPreprocessor(self._preprocessor())
+                opts.SetClearAfterRollback(True)
+                self.t.SetFailureHandlingOptions(opts)
+            except Exception:
+                pass            # sans filtre : Revit affiche lui-même ses messages
+        except Exception:
+            # repli : transaction de Dynamo
+            self.t, self.own = None, False
+            TransactionManager.Instance.EnsureInTransaction(doc)
+
+    def commit(self):
+        """Renvoie la liste des lignes à ajouter au compte rendu."""
+        if not self.own:
+            TransactionManager.Instance.TransactionTaskDone()
+            return []
+        stt = self.t.Commit()
+        out = []
+        if self.n_warn:
+            out.append(u"{0} avertissement(s) Revit ignoré(s)".format(self.n_warn))
+        for f in self.fixed[:6]:
+            out.append(u"Revit a corrigé : " + f)
+        if stt != DB.TransactionStatus.Committed:
+            raise Exception(u"Revit a ANNULÉ la création (rien n'est modifié dans le modèle). "
+                            u"Erreur(s) Revit : " + (u" | ".join(self.errs[:6]) or u"inconnue"))
+        return out
+
+    def rollback(self):
+        if not self.own:
+            try:
+                TransactionManager.Instance.ForceCloseTransaction()
+            except Exception:
+                pass
+            return
+        try:
+            if self.t is not None and self.t.HasStarted() and not self.t.HasEnded():
+                self.t.RollBack()
+        except Exception:
+            pass
+
+
+def player_notice(text):
+    """Témoins de fin d'exécution : journal dans %APPDATA%\\HangarParametrique
+    et, dans Dynamo Player, fenêtre Revit avec le compte rendu."""
+    try:
+        import datetime
+        if not os.path.isdir(SETTINGS_DIR):
+            os.makedirs(SETTINGS_DIR)
+        with io.open(os.path.join(SETTINGS_DIR, 'dernier_lancement.txt'), 'w', encoding='utf-8') as f_:
+            f_.write(u"{0}\n{1}\n".format(datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), text))
+    except Exception:
+        pass
+    try:
+        ins = list(IN)
+    except Exception:
+        ins = []
+    if not ins:
+        return
+    try:
+        k_ = [p_[0] for p_ in PLAYER_INPUTS].index('message_fin')
+        show = bool(ins[k_]) if k_ < len(ins) and ins[k_] is not None else True
+    except Exception:
+        show = True
+    if not show:
+        return
+    try:
+        clr.AddReference('RevitAPIUI')
+        from Autodesk.Revit.UI import TaskDialog
+        lines = (u"%s" % text).split(u"\n")
+        td = TaskDialog(u"Hangar paramétrique")
+        td.MainInstruction = lines[0][:250]
+        body = u"\n".join(lines[1:])
+        if len(body) > 1800:
+            body = body[:1800] + u"\n… (suite dans %APPDATA%\\HangarParametrique\\dernier_lancement.txt)"
+        td.MainContent = body
+        td.Show()
+    except Exception:
+        pass
+
+
 def main():
     levels = collect_levels()
     wall_types = collect_wall_types()
@@ -5334,9 +5466,14 @@ def main():
         return u"Annulé par l'utilisateur. Aucun changement."
 
     if st['action'] == 'delete':
-        TransactionManager.Instance.EnsureInTransaction(doc)
-        n = delete_existing()
-        TransactionManager.Instance.TransactionTaskDone()
+        tx_d = RunTx(u"Hangar paramétrique - suppression")
+        tx_d.start()
+        try:
+            n = delete_existing()
+            tx_d.commit()
+        except Exception:
+            tx_d.rollback()
+            raise
         return u"Hangar supprimé ({0} éléments).".format(n)
 
     v = st['values']
@@ -5345,7 +5482,19 @@ def main():
     wall_type = wall_types[i_wt]
     floor_type = floor_types[i_ft - 1] if i_ft > 0 else None
 
-    TransactionManager.Instance.EnsureInTransaction(doc)
+    tx = RunTx(u"Hangar paramétrique")
+    tx.start()
+    try:
+        return build_in_tx(st, v, saved, level, wall_type, floor_type, wall_types, roof_types, tx,
+                           col_symbols, lib_cols)
+    except Exception:
+        tx.rollback()
+        raise
+
+
+def build_in_tx(st, v, saved, level, wall_type, floor_type, wall_types, roof_types, tx,
+                col_symbols, lib_cols):
+    """Corps de la génération, dans la transaction tx (déjà démarrée)."""
     # Chargement éventuel des familles de structure (hors sous-transaction)
     load_log = []
     col_symbol = resolve_entry(st['col_entry'], COL_PREF)
@@ -5497,9 +5646,8 @@ def main():
         sub.Commit()
     except Exception:
         sub.RollBack()
-        TransactionManager.Instance.TransactionTaskDone()
         raise
-    TransactionManager.Instance.TransactionTaskDone()
+    log += tx.commit()
 
     merged = dict(saved)
     merged.update(v)
@@ -5524,5 +5672,11 @@ try:
     except Exception:
         _geo = []
     OUT = [_rapport, _geo] if _geo else _rapport
+    player_notice(_rapport)
 except Exception as e:
+    try:
+        TransactionManager.Instance.ForceCloseTransaction()
+    except Exception:
+        pass
     OUT = u"ERREUR : " + str(e) + u"\n" + traceback.format_exc()
+    player_notice(OUT)

@@ -422,6 +422,8 @@ Player — lanterneaux : *Lanterneaux* (oui/non), liste
 
 ### Si « rien ne se passe » dans le Player
 
+- **Fenêtre de fin** : à la fin de chaque exécution du Player, une fenêtre Revit « Hangar paramétrique » affiche le compte rendu (ou l'erreur). Entrée *Afficher le compte rendu dans une fenêtre Revit* pour la couper. Le même texte est écrit dans `%APPDATA%\HangarParametrique\dernier_lancement.txt`, avec la date. **Si ni la fenêtre ni ce fichier n'apparaissent, le script ne s'est pas exécuté** : vérifier dans Dynamo que le nœud Python n'est pas en erreur (moteur Python CPython3 / PythonNet3 disponible), puis relancer.
+- **Annulation par Revit** : le script utilise maintenant sa propre transaction. Avant, si Revit signalait une erreur bloquante à l'enregistrement (éléments qui se chevauchent, jonction impossible…), la transaction de Dynamo était annulée en entier sans message : le compte rendu disait « créé » mais rien n'apparaissait. Désormais les avertissements sont ignorés, les erreurs que Revit sait corriger sont corrigées (et listées), et une annulation éventuelle est écrite dans le compte rendu avec le texte de l'erreur Revit.
 - Dynamo ne relance le script que si une entrée a changé. Pour forcer une nouvelle génération sans rien changer, cocher puis décocher **« Forcer la mise à jour »** (avant-dernière entrée), puis lancer.
 - Lire la sortie **« Compte rendu »** en bas du Player : une erreur de réglage (porte trop haute, type introuvable…) y est écrite et rien n'est créé.
 - La sortie « Compte rendu » est déclarée dans le graphe : avant cette correction, le Player n'avait aucune sortie à afficher, et une erreur de réglage passait inaperçue.
