@@ -1,0 +1,45 @@
+{
+ "portee_nef": 20.0,
+ "n_travees": 12,
+ "n_portiques": 13,
+ "h_faitage": 6.7,
+ "longueur_versant": 10.072,
+ "pente_pct": 12.0,
+ "angle_deg": 6.8,
+ "surface_m2": 3000.0,
+ "volume_m3": 18300.0,
+ "couverture_m2": 3022.0,
+ "bardage_m2": 1313.0,
+ "pannes": {
+  "entraxe": 1.26,
+  "M_Ed": 7.1,
+  "M_Rd": 14.3,
+  "taux": 0.5,
+  "fleche_mm": 27.0,
+  "fleche_lim": 31.2
+ },
+ "traverse": {
+  "w": 6.54,
+  "M_Ed": 261.8,
+  "M_Rd": 307.1,
+  "taux": 0.85
+ },
+ "q_elu": 1.047,
+ "q_els": 0.72,
+ "metre": {
+  "Poteaux de rive IPE 450 (77.6 kg/m)": 11097,
+  "Poteaux centraux HEA 260 (68.2 kg/m)": 4876,
+  "Traverses IPE 400 (66.3 kg/m)": 34723,
+  "Pannes IPE 120 (10.4 kg/m)": 28080,
+  "Lisses de bardage UAP 100 (10.5 kg/m)": 7245,
+  "Potelets de pignon HEA 180 (35.5 kg/m)": 3465,
+  "Contreventements L 70x7 (7.38 kg/m)": 3522
+ },
+ "acier_total_kg": 102309,
+ "ratio_kg_m2": 34.1,
+ "semelles": {
+  "rive": 26,
+  "centre": 13,
+  "potelets": 16
+ }
+}
