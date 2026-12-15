@@ -18,6 +18,39 @@ SRC = os.path.join(HERE, "hangar_parametrique.py")
 with open(SRC, encoding="utf-8") as f:
     code = f.read()
 
+# Amorce du nœud Python : exécute le script et rapporte TOUTE erreur (même
+# hors du script : import, compilation…) dans la sortie et dans
+# %APPDATA%\\HangarParametrique, au lieu d'un simple avertissement Dynamo.
+BOOT = u'''# Hangar paramétrique - amorce (le script complet est dans _SRC ;
+# source lisible : hangar_parametrique.py, regénérer avec build_dyn.py)
+import os, io, datetime, traceback
+_DIR = os.path.join(os.environ.get('APPDATA', os.path.expanduser('~')), 'HangarParametrique')
+
+
+def _log(nom, texte):
+    try:
+        if not os.path.isdir(_DIR):
+            os.makedirs(_DIR)
+        with io.open(os.path.join(_DIR, nom), 'w', encoding='utf-8') as f_:
+            f_.write(datetime.datetime.now().strftime("%%Y-%%m-%%d %%H:%%M:%%S") + u"\\n" + texte)
+    except Exception:
+        pass
+
+
+try:
+    _n_in = len(IN)
+except Exception:
+    _n_in = 0
+_log('demarrage.txt', u"Script démarré - %%d entrées reçues" %% _n_in)
+OUT = u"ERREUR : le script s'est arrêté sans compte rendu"
+_SRC = %s
+try:
+    exec(compile(_SRC, 'hangar_parametrique.py', 'exec'), globals())
+except BaseException:
+    OUT = u"ERREUR (amorce) : " + traceback.format_exc()
+    _log('dernier_lancement.txt', OUT)
+''' % repr(code)
+
 
 def player_inputs():
     """Relit la liste PLAYER_INPUTS du script (sans l'exécuter)."""
@@ -133,7 +166,7 @@ def make_graph(variant):
 
     nodes.append({
         "ConcreteType": "PythonNodeModels.PythonNode, PythonNodeModels",
-        "Code": code,
+        "Code": BOOT,
         "Engine": "CPython3",
         "EngineName": "CPython3",
         "VariableInputPorts": True,
@@ -294,15 +327,4 @@ for variant, fname in (("window", "HangarParametrique.dyn"),
 dst = os.path.join(HERE, "HangarParametrique_Diagnostic.dyn")
 with open(dst, "w", encoding="utf-8") as f:
     json.dump(make_diag(), f, indent=2, ensure_ascii=False)
-print("Écrit :", dst)
-# Variante du Player pour le moteur PythonNet3 (si CPython3 ne s'exécute pas)
-g3 = make_graph("player")
-g3["Uuid"] = str(uuid.uuid5(uuid.NAMESPACE_URL, "hangar-parametrique/graph/player/pythonnet3"))
-g3["Name"] = "Hangar paramétrique (Player, PythonNet3)"
-for n in g3["Nodes"]:
-    if "PythonNode" in n["ConcreteType"]:
-        n["Engine"] = n["EngineName"] = "PythonNet3"
-dst = os.path.join(HERE, "HangarParametrique_Player_PythonNet3.dyn")
-with open(dst, "w", encoding="utf-8") as f:
-    json.dump(g3, f, indent=2, ensure_ascii=False)
 print("Écrit :", dst)
