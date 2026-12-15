@@ -2156,11 +2156,6 @@ def validate(v):
         err.append(u"Potelets : entraxe entre 1 m et 15 m.")
     if v.get('avec_lisses') and not (0.5 <= v.get('entraxe_lisses', 1.8) <= 5.0):
         err.append(u"Lisses : entraxe entre 0,50 m et 5 m.")
-    if v.get('avec_cheneau') and int(v.get('nefs', 1)) > 1:
-        if v.get('chen_l', 0.0) and not (0.15 <= v['chen_l'] <= 1.5):
-            err.append(u"Chéneau : largeur intérieure entre 0,15 et 1,50 m (0 = auto).")
-        if v.get('chen_h', 0.0) and not (0.05 <= v['chen_h'] <= 1.0):
-            err.append(u"Chéneau : profondeur entre 0,05 et 1 m (0 = auto).")
     if v.get('avec_fermes'):
         if v['h_faitage'] - v['h_sabliere'] < 0.3:
             err.append(u"Fermes : le relèvement du faîtage doit être d'au moins 0,30 m.")
@@ -2220,9 +2215,13 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     if v.get('avec_cheneau', False) and (int_s or int_n) and not ARC['on'] and has_ridge \
             and cheneau_symbol is not None and roof_type is not None:
         Wm = v['largeur']
+        # valeurs bornées (0 = auto) : largeur 0,15 à 1,50 m, profondeur 0,05 à 1 m
         wi_ = v.get('chen_l', 0.0) or (0.30 if Wm <= 12.0 else (0.40 if Wm <= 20.0 else 0.50))
-        chen = {'w': m2ft(wi_), 't': m2ft(max(1.5, v.get('chen_ep', 3.0)) / 1000.0),
-                'h': m2ft(v.get('chen_h', 0.0))}
+        wi_ = max(0.15, min(1.5, wi_))
+        hh_ = v.get('chen_h', 0.0)
+        hh_ = max(0.05, min(1.0, hh_)) if hh_ > 1e-6 else 0.0
+        chen = {'w': m2ft(wi_), 't': m2ft(max(1.5, min(10.0, v.get('chen_ep', 3.0))) / 1000.0),
+                'h': m2ft(hh_)}
 
     def roof_under(yy):
         """Altitude (relative au niveau) de la sous-face de couverture en yy."""
@@ -5077,19 +5076,27 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
             sid_ = id_val(sel_.Id) if sel_ is not None else None
         except Exception:
             sid_ = None
-        last_rfa = saved.get('_last_rfa_' + base, u"")
-        last_sel = saved.get('_last_sel_' + base)
+        # La liste déroulante du Player affiche d'office le 1er type du
+        # projet : elle n'est prise en compte que si on l'a CHANGÉE depuis le
+        # passage précédent. Sinon : choix mémorisé (fenêtre) / profil préféré.
+        known = ('_lsel2_' + base) in saved
+        last_rfa = saved.get('_lrfa2_' + base, u"")
+        last_sel = saved.get('_lsel2_' + base)
         if rfa_ and rfa_ != last_rfa:
             src = 'rfa'
-        elif sid_ is not None and sid_ != last_sel:
+        elif sid_ is not None and known and sid_ != last_sel:
             src = 'sel'
         else:
-            src = saved.get('_src_' + base) or ('rfa' if rfa_ else 'sel')
+            src = saved.get('_src2_' + base) or ('rfa' if rfa_ else 'auto')
+        if src == 'rfa' and not rfa_:
+            src = 'auto'
         if src == 'sel' and sel_ is not None:
             pick[rk] = u""                  # la liste déroulante passe avant le .rfa
-        v['_last_rfa_' + base] = rfa_
-        v['_last_sel_' + base] = sid_
-        v['_src_' + base] = src
+        elif src != 'sel':
+            pick[sk] = None                 # liste non modifiée : ignorée
+        v['_lrfa2_' + base] = rfa_
+        v['_lsel2_' + base] = sid_
+        v['_src2_' + base] = src
     v.pop('relancer', None)
     if v.pop('supprimer', False):
         return {'action': 'delete'}

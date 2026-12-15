@@ -166,7 +166,15 @@ def make_graph(variant):
         "Name": name,
         "ElementResolver": {"ResolutionMap": {}},
         "Inputs": inputs_meta,
-        "Outputs": [],
+        # Sortie déclarée : Dynamo Player affiche le compte rendu (et les
+        # messages d'erreur) après chaque exécution
+        "Outputs": [{
+            "Id": node_id,
+            "Name": "Hangar paramétrique (compte rendu)" if player else "Hangar paramétrique (interface)",
+            "Type": "unknown",
+            "InitialValue": "",
+            "Description": "Compte rendu de génération (ou message d'erreur à lire)",
+        }],
         "Nodes": nodes,
         "Connectors": connectors,
         "Dependencies": [],

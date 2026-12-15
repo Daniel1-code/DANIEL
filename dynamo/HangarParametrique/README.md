@@ -424,7 +424,9 @@ Player — lanterneaux : *Lanterneaux* (oui/non), liste
 
 - Dynamo ne relance le script que si une entrée a changé. Pour forcer une nouvelle génération sans rien changer, cocher puis décocher **« Forcer la mise à jour »** (avant-dernière entrée), puis lancer.
 - Lire la sortie **« Compte rendu »** en bas du Player : une erreur de réglage (porte trop haute, type introuvable…) y est écrite et rien n'est créé.
-- Dans le Player, l'aperçu 3D est réglé sur *0 aucun* par défaut : le Player n'a pas de vue 3D, et la liste de géométrie masquait le compte rendu. Pour voir la structure en 3D, ouvrir le graphe dans Dynamo et mettre l'aperçu à 1, 2 ou 3.
+- La sortie « Compte rendu » est déclarée dans le graphe : avant cette correction, le Player n'avait aucune sortie à afficher, et une erreur de réglage passait inaperçue.
+- Listes déroulantes de profil (poteaux, fermes, pannes, chéneau…) : le Player y affiche d'office le premier type du projet. Le script ne les prend en compte que si on les **change** ; sinon il garde le choix mémorisé par la fenêtre ou le profil préféré (IPE 140 pour les pannes, UPN pour le chéneau…). Un fichier .rfa nouvellement choisi passe avant ; le dernier réglage modifié l'emporte.
+- Dans le Player, l'aperçu 3D est réglé sur *0 aucun* par défaut : le Player n'a pas de vue 3D, et la liste de géométrie masquait le compte rendu. Pour voir la structure en 3D, ouvrir le graphe dans Dynamo et mettre l'aperçu à 1, 2, 3 ou 4 (4 : forme réelle des ondes des tôles).
 - Compatibilité Revit 2026 : les identifiants d'éléments sont lus avec `ElementId.Value` (l'ancien `IntegerValue` n'existe plus). Avant cette correction, les types choisis dans les listes déroulantes du Player pouvaient être ignorés sans message.
 
 ## Ce qui est créé
