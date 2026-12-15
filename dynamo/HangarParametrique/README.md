@@ -59,8 +59,10 @@ identiques côte à côte, de la largeur choisie, comme une coupe en « M » :
 - chaque nef a sa couverture ; elles se rejoignent en **noue** sur la file
   mitoyenne (l'évacuation des eaux de la noue est à prévoir à la main) ;
 - fermes, pannes, contreventements de toiture, potelets et lisses de pignon,
-  portes, lanterneaux, pont roulant… sont créés dans chaque nef ;
-- le compte rendu est donné nef par nef.
+  portes, lanterneaux, liernes… sont créés dans chaque nef ;
+- le compte rendu est donné nef par nef ;
+- l'**aperçu de la fenêtre** dessine toutes les nefs côte à côte (coupe en « M »), avec
+  le total de largeur.
 
 ### Âme pleine à inertie variable
 
@@ -124,42 +126,6 @@ d'une tôle n'est pas modélisable avec eux, le motif en donne l'aspect.
   que deux traverses (poutres) sur les poteaux, sans entrait ni treillis, et
   les **pannes sont posées directement sur les traverses** (calées sur leur
   hauteur de section réelle).
-
-### Contreventement des poutres de roulement
-
-Avec le pont roulant, au choix :
-- **palées de roulement** : croix dans le plan des files de poteaux, du pied
-  des poteaux jusque sous les corbeaux, dans les travées d'extrémité, + centre,
-  ou toutes ;
-- **poutre de freinage** : treillis horizontal en zigzag entre la file de
-  poteaux et l'axe de la poutre de roulement, juste sous le dessus du rail.
-
-Profil : celui des contreventements (à choisir dans « Contrevent. »).
-
-### Ponts roulants et poutres de roulement
-
-Section « Ponts roulants et poutres de roulement » — uniquement des familles
-Revit d'ossature (profils choisis) et, en option, une famille Revit de pont
-roulant. Le **calage est calculé à partir des sections réelles** des types :
-
-| Élément | Position |
-|---|---|
-| Rail | dessus à la cote *Dessus de rail* ; hauteur du rail réglable (50 mm) |
-| Poutres de roulement | dessus = dessus de rail - rail ; axe à l'*excentrement* de l'axe des poteaux ; une poutre par travée, de poteau à poteau, justifiée au centre |
-| Excentrement | augmenté automatiquement si la semelle de la poutre toucherait le poteau (le journal l'indique) |
-| Corbeaux | à chaque poteau, sous la poutre : dessus de corbeau = dessous de poutre ; du nu intérieur du poteau au nu extérieur de la poutre |
-| Sommiers | posés sur le rail, longueur = empattement, centrés sur l'axe de roulement |
-| Poutre(s) du pont | posées sur les sommiers (mono ou bipoutre), d'un nu extérieur de sommier à l'autre |
-| Portée | largeur - 2 x excentrement |
-
-Le pont est placé à la position choisie (en % de la longueur, sans dépasser les
-pignons). Le journal donne la portée, les cotes, et le **gabarit** entre le
-dessus du pont et le dessous des fermes : en dessous de 100 mm il affiche un
-avertissement. Si une **famille Revit de pont roulant** est choisie (familles
-chargées dont le nom contient PONT / CRANE / ROULANT / PALAN, ou .rfa dans le
-Player), elle remplace les profilés du pont : son paramètre de portée (Portée /
-Span) est réglé et elle est posée au dessus de rail, tournée pour porter sur
-les deux rails.
 
 ### Passerelles
 
@@ -276,6 +242,14 @@ Elles **reposent sur les traverses / arbalétriers** : chaque panne est calée (
 - **Faîtage** : deux pannes faîtières jumelles sont posées de part et d'autre du faîtage, bord à bord. Chacune est inclinée comme son versant, en miroir l'une de l'autre.
 - Dans l'aperçu de la fenêtre, chaque panne est dessinée en petit U vert, incliné et tourné dans le bon sens.
 
+### Liernes
+
+Les **liernes** sont des tirants entre les pannes, dans le plan de la toiture, perpendiculaires aux pannes. Elles tiennent les pannes contre le déversement et réduisent leur flexion dans la pente.
+- **Files par travée** (liste *Liernes entre pannes*, section Ossature) : aucune, 1 file à mi-travée, 2 files au tiers, 3 files au quart. Réglage par défaut : 1 file.
+- **Tracé** : dans chaque travée, une barre relie chaque panne à la suivante, de la sablière jusqu'au faîtage, et les deux faîtières jumelles entre elles. Chaque barre va d'axe de panne à axe de panne.
+- **Profil** : une famille Revit d'ossature, choisie dans la liste *Profil des liernes*. Les ronds (RD12, RD16…), puis les tubes et les petites cornières, sont proposés en premier. Le bouton « Parcourir… » charge un `.rfa`.
+- Dans le Player : *Liernes : files par travée* (0 à 3), *type chargé* et *charger une famille (.rfa)*.
+
 ### Pente de toiture
 
 La pente se règle directement : curseur **Pente de toiture** (°) dans Géométrie, lié au *relèvement du faîtage* (relèvement = demi-portée × tan(pente)). Bouger l'un met l'autre à jour, comme la poignée du faîtage. Dans le Player, l'entrée *Pente de toiture* (0 = utiliser le relèvement) impose la pente quand elle est supérieure à 0.
@@ -342,11 +316,6 @@ Les **types système** (couvertine, bordure de toit, sol et garde-corps de passe
 
 Une famille chargée depuis le Player apparaît ensuite dans la liste « type chargé » aux lancements suivants.
 
-Player — ponts roulants : *Ponts roulants* (oui/non), dessus de rail,
-excentrement, *0 monopoutre / 1 bipoutre*, position (%), empattement, hauteur
-du rail, types chargés des poutres de roulement, corbeaux, poutre du pont et
-sommiers, et une famille complète de pont (.rfa) facultative.
-
 Player — passerelles : *Passerelles* (oui/non), *0 sud, 1 nord, 2 les deux*,
 hauteur, largeur, longueur, noms des types de sol et de garde-corps.
 
@@ -405,5 +374,6 @@ Le nœud Python utilise le moteur **CPython3**. Si Dynamo propose PythonNet3, le
 ## Éléments retirés
 
 Les gouttières, chéneaux, descentes d'eaux pluviales, jarrets, platines de pied
-de poteau et escaliers ont été retirés du script. Ils restent dans
+de poteau, escaliers et ponts roulants (poutres de roulement, corbeaux,
+contreventement de roulement) ont été retirés du script. Ils restent dans
 l'historique git si besoin.
