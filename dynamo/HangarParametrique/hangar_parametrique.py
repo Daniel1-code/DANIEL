@@ -78,8 +78,6 @@ DOOR_STYLES = [(u"Lisse", 0.0), (u"Ondulée (ondes 76 mm)", 0.076),
 DOOR_PREF = ["SECTION", "OVERHEAD", "GARAGE", "BASCUL", "ENROUL", "ROLLING", "INDUSTRI"]
 NO_DOOR = u"(aucune famille de porte : simple ouverture)"
 DEF_COL_PORTE = [225, 228, 230]
-EVAC_MODES = [u"Gouttières pendantes", u"Chéneaux"]
-CHEN_PREF = ["CHENEAU", "CHÉNEAU", "BOX", "CAISSON", "RECTANG", "CARR"]
 LANT_PREF = ["LANTERN", "SKYLIGHT", "TOIT", "DOME", "DÔME", "EXUTOIRE", "LUCARNE", "VELUX", "ROOF"]
 NO_LANT = u"(aucune famille de lanterneau trouvée)"
 ACRO_MODES = [u"Sur les long-pans", u"Sur les 4 côtés (toiture masquée)"]
@@ -91,12 +89,9 @@ BAND_MODES = [u"Rives (pignons)", u"Rives et égouts"]
 BAND_PREF = ["BANDEAU", "RIVE", "FASCIA", "BARGE"]
 NO_BAND = u"(aucun type de bordure de toit dans le projet)"
 PASS_MODES = [u"Long-pan sud", u"Long-pan nord", u"Les deux long-pans"]
-ESC_POS = [u"Escalier côté ouest", u"Escalier côté est"]
 PASS_PREF = ["CAILLEBOTIS", "GRATING", "PASSERELLE", "METAL", "MÉTAL", "TOLE", "TÔLE", "ACIER", "STEEL"]
 RAIL_PREF = ["GARDE", "INDUSTRI", "METAL", "MÉTAL", "ACIER", "STEEL", "GUARD", "1100", "1000", "900"]
-STAIR_PREF = ["METAL", "MÉTAL", "ACIER", "STEEL", "INDUSTRI", "MONOLITH"]
 NO_RAIL = u"(aucun type de garde-corps dans le projet)"
-NO_STAIR = u"(type d'escalier par défaut)"
 LVL_PASS = u"HANGAR - Passerelle"
 PR_MODES = [u"Monopoutre", u"Bipoutre"]
 RW_PREF = ["HEB300", "HEA300", "HEB 300", "HEA 300", "HEB280", "HEA280", "HEB", "HEA", "IPE300", "IPE", "W12"]
@@ -111,20 +106,17 @@ STRUCT_FIELDS = [
 TRUSS_KINDS = [u"Pratt", u"Howe", u"Warren", u"Portique (traverses)", u"Arc (ferme cintrée)",
                u"Âme pleine à inertie variable"]
 PRS_H = ["h", "d", "H", "Height", "Hauteur", "Depth", "Hauteur de section", "Hauteur totale"]
+UPN_OUV = [u"Ouverture vers le faîtage", u"Ouverture vers l'égout"]
 ARC = {'on': False}     # toiture cintrée (ferme en arc) pour la génération en cours
 ONDE_STYLES = [(u"Lisse", 0.0), (u"Ondulée (ondes 76 mm)", 0.076), (u"Nervurée (pas 250 mm)", 0.250),
                (u"Trapézoïdale (pas 333 mm)", 0.333), (u"Petites ondes (18 mm)", 0.018)]
 ONDE_SENS = [u"Ondes dans la pente", u"Ondes parallèles à l'égout"]
 APERCU_MODES = [u"Aucun", u"Axes de la structure", u"Volumes de la structure", u"Volumes de tout le hangar"]
-PLAT_PREF = ["PLATINE", "BASE PLATE", "BASEPLATE", "PLAQUE", "PIED DE POTEAU", "COLUMN BASE"]
-NO_PLAT = u"(aucune famille de platine : choisir une semelle rectangulaire)"
-NO_JAR = u"(même profil que les traverses / membrures)"
 PRCV_MODES = [u"Aucun", u"Travées d'extrémité", u"Extrémités + centre", u"Toutes les travées"]
 CREATE_BARD = u"(créer : bardage bac acier)"
 CREATE_ROOF = u"(créer : couverture bac acier)"
 DEF_COL_BARD = [176, 184, 192]
 DEF_COL_ROOF = [96, 104, 112]
-DEF_COL_EAUX = [150, 156, 162]
 DEF_COL_BETON = [190, 186, 178]
 BRACE_BAYS = [u"Travées d'extrémité", u"Extrémités + centre", u"Toutes les travées"]
 # --------------------------------------------------------------------------
@@ -141,7 +133,8 @@ PLAYER_INPUTS = [
     ('largeur',          u"Portée transversale (m)",                20.0, 5.0, 60.0, 0.5),
     ('longueur',         u"Longueur (m)",                           40.0, 5.0, 150.0, 0.5),
     ('h_sabliere',       u"Hauteur des poteaux (m)",                7.0, 2.0, 20.0, 0.1),
-    ('releve',           u"Relèvement du faîtage (m)",              2.0, 0.0, 10.0, 0.1),
+    ('releve',           u"Relèvement du faîtage (m)",              2.0, 0.0, 20.0, 0.1),
+    ('pente',            u"Pente de toiture (°, 0 = utiliser le relèvement)", 0.0, 0.0, 45.0, 0.5),
     ('entraxe',          u"Entraxe des portiques (m)",              5.0, 2.0, 12.0, 0.1),
     ('debord',           u"Débord de toiture (m)",                  0.5, 0.0, 2.0, 0.05),
     ('nefs',             u"Nombre de nefs (hangar jumelé)",         1, 1, 6, 1),
@@ -156,20 +149,13 @@ PLAYER_INPUTS = [
     ('iv_h2',            u"Inertie variable : hauteur au faîtage (m, 0 = auto portée/60)", 0.0, 0.0, 1.5, 0.01),
     ('iv_seg',           u"Inertie variable : tronçons par traverse", 6, 2, 12, 1),
     ('fermes_auto',      u"Fermes : types et panneaux automatiques selon la portée", False, None, None, None),
-    ('avec_jarrets',     u"Jarrets (portique) / jambes de force (ferme)", True, None, None, None),
-    ('jar_l',            u"Jarrets : longueur (m, 0 = auto portée/10)", 0.0, 0.0, 6.0, 0.05),
-    ('jar_h',            u"Jarrets : hauteur au poteau (m, 0 = auto hauteur de traverse)", 0.0, 0.0, 2.0, 0.01),
-    ('sel_jarret',       u"Jarrets : type chargé (vide = profil des traverses)", None, None, None, 'sel:StructuralFramingTypes'),
-    ('avec_platines',    u"Platines de pied de poteau",             True, None, None, None),
-    ('plat_ep',          u"Platines : épaisseur (mm)",              25, 10, 80, 1),
-    ('plat_deb',         u"Platines : débord autour du poteau (mm)", 75, 20, 250, 5),
-    ('txt_platine',      u"Platines : nom de la connexion ou du type (vide = automatique)", "", None, None, 'text'),
     ('apercu',           u"Aperçu 3D Dynamo : 0 aucun, 1 axes, 2 volumes structure, 3 tout", 2, 0, 3, 1),
     ('panneaux',         u"Panneaux par ferme",                     8, 2, 24, 2),
     ('avec_pannes',      u"Pannes",                                 True, None, None, None),
     ('sel_panne',        u"Pannes : type chargé",                   None, None, None, 'sel:StructuralFramingTypes'),
     ('rfa_panne',        u"Pannes : charger une famille (.rfa)",    "", None, None, 'file'),
     ('entraxe_pannes',   u"Entraxe des pannes (m)",                 1.5, 0.5, 4.0, 0.05),
+    ('upn_ouv',          u"Pannes UPN : 0 ouverture vers le faîtage, 1 vers l'égout", 0, 0, 1, 1),
     ('avec_cv',          u"Contreventements",                       True, None, None, None),
     ('sel_cv',           u"Contreventements : type chargé",         None, None, None, 'sel:StructuralFramingTypes'),
     ('rfa_cv',           u"Contreventements : charger une famille (.rfa)", "", None, None, 'file'),
@@ -203,20 +189,12 @@ PLAYER_INPUTS = [
     ('ep_couverture',    u"Épaisseur de couverture (mm)",           80.0, 20.0, 300.0, 5.0),
     ('onde_couverture',  u"Couverture : 0 lisse, 1 ondulée 76, 2 nervurée 250, 3 trapézoïdale 333, 4 petites ondes 18", 3, 0, 4, 1),
     ('onde_sens',        u"Couverture : 0 ondes dans la pente, 1 parallèles à l'égout", 0, 0, 1, 1),
-    ('avec_eaux',        u"Gouttières et descentes",                True, None, None, None),
-    ('txt_col_eaux',     u"Gouttières et descentes : couleur (#969CA2, 150,156,162 ou nom)", "", None, None, 'text'),
-    ('txt_gouttiere',    u"Gouttière : nom du type Revit (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
-    ('evac_mode',        u"Évacuation en rive : 0 gouttières pendantes, 1 chéneaux", 0, 0, 1, 1),
-    ('txt_cheneau',      u"Chéneaux : nom du type de gouttière caisson (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
-    ('txt_descente',     u"Descentes : nom du type de canalisation (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
-    ('descentes',        u"Descentes par long-pan",                 2, 1, 20, 1),
-    ('desc_d',           u"Diamètre des descentes (mm)",            100.0, 40.0, 300.0, 5.0),
     ('origine_x',        u"Origine X (m)",                          0.0, -200.0, 200.0, 0.5),
     ('origine_y',        u"Origine Y (m)",                          0.0, -200.0, 200.0, 0.5),
     ('avec_acro',        u"Acrotères",                              False, None, None, None),
     ('acro_tour',        u"Acrotères : 0 long-pans, 1 les 4 côtés (toiture masquée)", 0, 0, 1, 1),
     ('acro_h',           u"Acrotères : hauteur au-dessus de la couverture (m)", 0.6, 0.2, 2.0, 0.05),
-    ('acro_gap',         u"Acrotères : largeur réservée au chéneau (m)", 0.3, 0.0, 1.0, 0.05),
+    ('acro_gap',         u"Acrotères : retrait de la couverture derrière l'acrotère (m)", 0.3, 0.0, 1.0, 0.05),
     ('avec_couv',        u"Couvertines",                            True, None, None, None),
     ('txt_couvertine',   u"Couvertines : nom du type de relief de mur (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
     ('sel_couv',         u"Couvertines : profil chargé (famille de profil)", None, None, None, 'sel:FamilyTypes'),
@@ -230,16 +208,13 @@ PLAYER_INPUTS = [
     ('avec_bandeau',     u"Bandeaux de rive",                       False, None, None, None),
     ('band_mode',        u"Bandeaux : 0 rives des pignons, 1 rives et égouts", 0, 0, 1, 1),
     ('txt_bandeau',      u"Bandeaux : nom du type de bordure de toit (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
-    ('avec_passerelle',  u"Passerelles et escaliers",               False, None, None, None),
+    ('avec_passerelle',  u"Passerelles",               False, None, None, None),
     ('pass_cote',        u"Passerelles : 0 sud, 1 nord, 2 les deux long-pans", 0, 0, 2, 1),
     ('pass_h',           u"Passerelles : hauteur du plancher (m)",  3.5, 2.2, 12.0, 0.1),
     ('pass_w',           u"Passerelles : largeur (m)",              1.2, 0.6, 3.0, 0.05),
     ('pass_l',           u"Passerelles : longueur (m, 0 = toute la longueur)", 0.0, 0.0, 120.0, 0.5),
-    ('esc_pos',          u"Escaliers : 0 côté ouest, 1 côté est",   0, 0, 1, 1),
-    ('esc_w',            u"Escaliers : largeur de volée (m)",       1.0, 0.6, 2.0, 0.05),
     ('txt_plancher_pass', u"Passerelles : nom du type de sol (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
     ('txt_garde_corps',  u"Garde-corps : nom du type (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
-    ('txt_escalier',     u"Escaliers : nom du type (nom ou partie ; vide = choix de la fenêtre)", "", None, None, 'text'),
     ('avec_pr',          u"Ponts roulants",                         False, None, None, None),
     ('pr_h',             u"Pont roulant : hauteur du dessus de rail (m)", 6.0, 2.5, 30.0, 0.05),
     ('pr_excent',        u"Pont roulant : axe poteau → axe poutre de roulement (m)", 0.6, 0.2, 2.0, 0.01),
@@ -270,14 +245,12 @@ PLAYER_INPUTS = [
     ('fond_p',           u"Profondeur d'arase sous le niveau (m)",  0.3, 0.0, 1.5, 0.05),
     ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
 ]
-PLAYER_INT_KEYS = ('nefs', 'iv_seg', 'apercu', 'plat_ep', 'plat_deb', 'onde_bardage', 'onde_couverture', 'onde_sens', 'pr_cv', 'treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes', 'bard_mode', 'roof_mode',
-                   'porte_style', 'evac_mode', 'lant_rangs', 'lant_pas', 'acro_tour',
-                   'auv_cote', 'band_mode', 'pass_cote', 'esc_pos', 'pr_type', 'pr_pos', 'pr_rail')
+PLAYER_INT_KEYS = ('nefs', 'upn_ouv', 'iv_seg', 'apercu', 'onde_bardage', 'onde_couverture', 'onde_sens', 'pr_cv', 'treillis', 'panneaux', 'cv_travees', 'door_mode', 'bard_mode', 'roof_mode',
+                   'porte_style', 'lant_rangs', 'lant_pas', 'acro_tour',
+                   'auv_cote', 'band_mode', 'pass_cote', 'pr_type', 'pr_pos', 'pr_rail')
 
 FOOT_PREF = ["RECTANG", "SEMELLE", "FOOTING", "ISOL", "FONDATION"]
 PIER_KW = ("BETON", "BÉTON", "CONCRETE")
-NO_GUT = u"(aucun type de gouttière dans le projet)"
-NO_PIPE = u"(aucun type de canalisation dans le projet)"
 NO_FOOT = u"(aucune famille de semelle trouvée)"
 POST_PREF = ["HEA200", "HEA 200", "IPE200", "IPE 200", "HEB200", "W8X31", "200"]
 GIRT_PREF = ["UPN120", "UPN 120", "UPE120", "C120", "Z120", "IPE120", "IPE 120", "C6X8", "120"]
@@ -465,109 +438,6 @@ def collect_railing_types():
     return res
 
 
-def collect_stairs_types():
-    try:
-        from Autodesk.Revit.DB.Architecture import StairsType
-        res = list(DB.FilteredElementCollector(doc).OfClass(StairsType).ToElements())
-    except Exception:
-        res = []
-    res.sort(key=lambda t: (0 if any(k in elem_name(t).upper() for k in STAIR_PREF) else 1, elem_name(t)))
-    return res
-
-
-def stair_rules(stype):
-    """(hauteur de marche maxi, giron mini) en pieds, lus sur le type d'escalier."""
-    riser, tread = m2ft(0.18), m2ft(0.28)
-    if stype is None:
-        try:
-            stype = doc.GetElement(doc.GetDefaultElementTypeId(DB.ElementTypeGroup.StairsType))
-        except Exception:
-            stype = None
-    if stype is not None:
-        for nm, which in (('STAIRS_ATTR_MAX_RISER_HEIGHT', 0), ('STAIRS_ATTR_MINIMUM_TREAD_DEPTH', 1)):
-            try:
-                prm = stype.get_Parameter(getattr(DB.BuiltInParameter, nm))
-                if prm is not None and prm.AsDouble() > 1e-3:
-                    if which == 0:
-                        riser = prm.AsDouble()
-                    else:
-                        tread = prm.AsDouble()
-            except Exception:
-                pass
-    return riser, tread
-
-
-def failure_preprocessor():
-    """Préprocesseur d'échecs : supprime les avertissements à la validation."""
-    import uuid
-
-    def pre(self, fa):
-        try:
-            for f in list(fa.GetFailureMessages()):
-                if f.GetSeverity() == DB.FailureSeverity.Warning:
-                    fa.DeleteWarning(f)
-        except Exception:
-            pass
-        return DB.FailureProcessingResult.Continue
-    cls = type('HangarFP', (DB.IFailuresPreprocessor,),
-               {'__namespace__': 'HangarFP_' + uuid.uuid4().hex[:10], 'PreprocessFailures': pre})
-    return cls()
-
-
-def build_stairs(jobs, log):
-    """Escaliers Revit (hors transaction Dynamo : StairsEditScope l'exige)."""
-    from Autodesk.Revit.DB.Architecture import StairsRun, StairsRunJustification, Railing, \
-        RailingPlacementPosition
-    nb = 0
-    for jb in jobs:
-        t = None
-        try:
-            scope = DB.StairsEditScope(doc, u"Hangar - escalier")
-            sid = scope.Start(jb['base'].Id, jb['top'].Id)
-            t = DB.Transaction(doc, u"Hangar - volée d'escalier")
-            t.Start()
-            run = StairsRun.CreateStraightRun(doc, sid, DB.Line.CreateBound(jb['p0'], jb['p1']),
-                                              StairsRunJustification.Center)
-            try:
-                run.ActualRunWidth = jb['w']
-            except Exception:
-                pass
-            t.Commit()
-            t = None
-            try:
-                scope.Commit(failure_preprocessor())
-            except Exception:
-                scope.Commit(None)
-            t = DB.Transaction(doc, u"Hangar - escalier : type et garde-corps")
-            t.Start()
-            stairs = doc.GetElement(sid)
-            if jb.get('type') is not None:
-                try:
-                    stairs.ChangeTypeId(jb['type'].Id)
-                except Exception:
-                    pass
-            tag_element(stairs)
-            if jb.get('rail') is not None:
-                try:
-                    for rid in Railing.Create(doc, sid, jb['rail'].Id, RailingPlacementPosition.Treads):
-                        tag_element(doc.GetElement(rid))
-                except Exception as ex:
-                    log.append(u"Garde-corps d'escalier non créé : {0}".format(ex))
-            t.Commit()
-            t = None
-            nb += 1
-        except Exception as ex:
-            if t is not None:
-                try:
-                    t.RollBack()
-                except Exception:
-                    pass
-            log.append(u"Escalier {0} non créé : {1}".format(jb.get('side', u''), ex))
-    if jobs:
-        log.append(u"Escaliers : {0} (volée droite de {1:g} m, {2} marches)".format(
-            nb, round(ft2m(jobs[0]['len']), 2), jobs[0]['nr']))
-
-
 def collect_fascia_types():
     try:
         from Autodesk.Revit.DB.Architecture import FasciaType
@@ -609,40 +479,6 @@ def roof_rake_refs(roof, x_list, yc, tol=0.05):
     for (xv, north), (zm, rf) in best.items():
         out.setdefault(xv, []).append((north, rf))
     return dict((xv, [rf for _n, rf in sorted(lst, key=lambda t: t[0])]) for xv, lst in out.items())
-
-
-def collect_gutter_types():
-    try:
-        from Autodesk.Revit.DB.Architecture import GutterType
-        res = list(DB.FilteredElementCollector(doc).OfClass(GutterType).ToElements())
-    except Exception:
-        res = []
-    res.sort(key=lambda t: elem_name(t))
-    return res
-
-
-def collect_pipe_types():
-    try:
-        from Autodesk.Revit.DB.Plumbing import PipeType
-        res = list(DB.FilteredElementCollector(doc).OfClass(PipeType).ToElements())
-    except Exception:
-        res = []
-    res.sort(key=lambda t: elem_name(t))
-    return res
-
-
-def pick_pipe_system():
-    """Type de réseau de canalisation : eaux pluviales de préférence."""
-    try:
-        from Autodesk.Revit.DB.Plumbing import PipingSystemType
-        systems = list(DB.FilteredElementCollector(doc).OfClass(PipingSystemType).ToElements())
-    except Exception:
-        return None
-    if not systems:
-        return None
-    names = [elem_name(x) for x in systems]
-    i = pick_preferred(names, ["PLUVI", "STORM", "RAIN", "EP", "EAUX", "SANITA", "SANITARY"])
-    return systems[max(0, i)]
 
 
 def set_double(el, names, val, bips=()):
@@ -760,17 +596,6 @@ def corrugated_type(t, cls, spacing, angle, rgb=None):
     except Exception:
         return t
     return t2
-
-
-def collect_connection_types():
-    """Types de connexions acier (platines) disponibles dans le projet."""
-    try:
-        from Autodesk.Revit.DB.Structure import StructuralConnectionHandlerType
-        res = list(DB.FilteredElementCollector(doc).OfClass(StructuralConnectionHandlerType).ToElements())
-    except Exception:
-        res = []
-    res.sort(key=lambda t: (0 if any(k in elem_name(t).upper() for k in PLAT_PREF) else 1, elem_name(t)))
-    return res
 
 
 def preview_geometry(mode, limit=4000):
@@ -1424,6 +1249,94 @@ def rotate_section(fi, angle, normal):
         p.Set(angle)
 
 
+def member_solids(fi):
+    """Solides d'une barre (géométrie d'occurrence, coordonnées du modèle)."""
+    res = []
+    try:
+        opts = DB.Options()
+        opts.DetailLevel = DB.ViewDetailLevel.Fine
+
+        def walk(ge):
+            if ge is None:
+                return
+            for g in ge:
+                if isinstance(g, DB.Solid):
+                    if g.Volume > 1e-9:
+                        res.append(g)
+                elif isinstance(g, DB.GeometryInstance):
+                    walk(g.GetInstanceGeometry())
+        walk(fi.get_Geometry(opts))
+    except Exception:
+        pass
+    return res
+
+
+def faces_along(solids, normal, tol=0.999):
+    """Vrai si une face plane du profil est perpendiculaire à « normal »
+    (semelle de la panne posée à plat sur le versant)."""
+    for so in solids:
+        try:
+            for f in so.Faces:
+                if isinstance(f, DB.PlanarFace) and abs(f.FaceNormal.DotProduct(normal)) > tol:
+                    return True
+        except Exception:
+            pass
+    return False
+
+
+def orient_purlin(fi, ang, normal, want):
+    """Panne UPN : âme perpendiculaire au versant (semelles posées à plat sur
+    la traverse) et ouverture du U tournée vers « want » (vecteur le long du
+    versant). Le résultat est vérifié sur la géométrie réelle de la barre :
+    le centre de gravité d'un U est décalé côté âme, donc à l'opposé de
+    l'ouverture. Renvoie 'ok', 'tilt' (sans contrôle d'ouverture) ou ''."""
+    p = fi.get_Parameter(DB.BuiltInParameter.STRUCTURAL_BEND_DIR_ANGLE)
+    if p is None or p.IsReadOnly:
+        return ''
+    # 1) inclinaison : +ang ou -ang selon le sens de rotation de Revit
+    chosen = None
+    for a in ([ang, -ang] if abs(ang) > 1e-6 else [0.0]):
+        p.Set(a)
+        doc.Regenerate()
+        so = member_solids(fi)
+        if not so:
+            break
+        if abs(ang) < 1e-6 or faces_along(so, normal):
+            chosen = a
+            break
+    if chosen is None:
+        rotate_section(fi, ang, normal)     # repli : contrôle par la transformation
+        try:
+            chosen = p.AsDouble()
+        except Exception:
+            return ''
+    # 2) ouverture : centre de gravité du profil par rapport à l'axe
+    so = member_solids(fi)
+    if not so:
+        return 'tilt'
+    vol, cx, cy, cz = 0.0, 0.0, 0.0, 0.0
+    for s_ in so:
+        c_ = s_.ComputeCentroid()
+        vol += s_.Volume
+        cx += c_.X * s_.Volume
+        cy += c_.Y * s_.Volume
+        cz += c_.Z * s_.Volume
+    c = DB.XYZ(cx / vol, cy / vol, cz / vol)
+    try:
+        crv = fi.Location.Curve
+        on_axis = crv.Project(c).XYZPoint
+    except Exception:
+        return 'tilt'
+    d = c.Subtract(on_axis)
+    side = d.DotProduct(want)
+    if abs(side) < 1e-3:                    # profil symétrique (IPE, tube...)
+        return 'ok'
+    if side > 0:                            # âme côté « want » : retourner le U
+        p.Set(chosen + math.pi)
+        doc.Regenerate()
+    return 'ok'
+
+
 def place_member(p1, p2, sym, level, as_brace, free_ends=False):
     """Crée une barre d'ossature ; renvoie None en cas d'échec."""
     if abs(p1.X - p2.X) < 1e-6 and abs(p1.Y - p2.Y) < 1e-6:
@@ -1533,7 +1446,7 @@ def resolve_envelope(entry, kind, v, wall_types, roof_types):
 
 def roof_eave_refs(roof, y_south, y_north, tol=0.05):
     """Références des arêtes supérieures d'égout (parallèles à X) de la toiture,
-    côté sud (y_south) et nord (y_north), pour poser de vraies gouttières."""
+    côté sud (y_south) et nord (y_north), pour poser les bandeaux d'égout."""
     opt = DB.Options()
     opt.ComputeReferences = True
     found = {u"sud": [], u"nord": []}
@@ -1561,63 +1474,6 @@ def roof_eave_refs(roof, y_south, y_north, tol=0.05):
         if lst:
             zmax = max(z for z, _r in lst)
             out[side] = [rf for z, rf in lst if abs(z - zmax) < tol]
-    return out
-
-
-def make_pipe_run(pts, pipe_type, level, diameter):
-    """Canalisations Revit le long de la polyligne pts (descente EP), avec
-    coudes si les préférences de routage le permettent."""
-    from Autodesk.Revit.DB.Plumbing import Pipe
-    system = pick_pipe_system()
-    if system is None:
-        raise Exception(u"aucun type de réseau de canalisation dans le projet")
-    pipes = []
-    for a, b in zip(pts[:-1], pts[1:]):
-        if a.DistanceTo(b) < 0.05:
-            continue
-        pp = Pipe.Create(doc, system.Id, pipe_type.Id, level.Id, a, b)
-        try:
-            pp.get_Parameter(DB.BuiltInParameter.RBS_PIPE_DIAMETER_PARAM).Set(diameter)
-        except Exception:
-            pass
-        tag_element(pp)
-        pipes.append((pp, a, b))
-    for (p1, a1, b1), (p2, a2, b2) in zip(pipes[:-1], pipes[1:]):
-        try:
-            c1 = closest_connector(p1, b1)
-            c2 = closest_connector(p2, a2)
-            if c1 is not None and c2 is not None:
-                el = doc.Create.NewElbowFitting(c1, c2)
-                tag_element(el)
-        except Exception:
-            pass      # pas de coude disponible : tronçons laissés bout à bout
-    return len(pipes) > 0
-
-
-def closest_connector(pipe, pt):
-    best, dmin = None, None
-    for c in pipe.ConnectorManager.Connectors:
-        d = c.Origin.DistanceTo(pt)
-        if dmin is None or d < dmin:
-            best, dmin = c, d
-    return best
-
-
-def downpipe_positions(xs, count, margin):
-    """Abscisses des descentes : au droit des portiques, réparties régulièrement."""
-    count = max(1, int(count))
-    if count >= len(xs):
-        picks = list(xs)
-    elif count == 1:
-        picks = [xs[len(xs) // 2]]
-    else:
-        picks = [xs[int(round(i * (len(xs) - 1) / float(count - 1)))] for i in range(count)]
-    lo, hi = xs[0] + margin, xs[-1] - margin
-    out = []
-    for x in picks:
-        x = min(hi, max(lo, x)) if hi > lo else (xs[0] + xs[-1]) / 2.0
-        if all(abs(x - o) > 1e-6 for o in out):
-            out.append(x)
     return out
 
 
@@ -1686,13 +1542,6 @@ def validate(v):
             err.append(u"Soubassement : entre 0 et la hauteur sablière moins 0,50 m.")
         if not (10 <= v.get('ep_bardage', 80) <= 500):
             err.append(u"Épaisseur de bardage : entre 10 et 500 mm.")
-    if v.get('avec_eaux'):
-        if False:
-            err.append(u"Gouttière : largeur entre 50 et 500 mm.")
-        if not (1 <= v.get('descentes', 2) <= 50):
-            err.append(u"Descentes : entre 1 et 50 par long-pan.")
-        if not (40 <= v.get('desc_d', 100) <= 300):
-            err.append(u"Descentes : diamètre entre 40 et 300 mm.")
     if v.get('avec_couverture') and not (10 <= v.get('ep_couverture', 80) <= 500):
         err.append(u"Épaisseur de couverture : entre 10 et 500 mm.")
     if v.get('avec_pannes') and not (0.3 <= v.get('entraxe_pannes', 1.5) <= 10):
@@ -1714,10 +1563,6 @@ def validate(v):
     if v.get('avec_passerelle'):
         if not (2.2 <= v.get('pass_h', 3.5) <= v['h_sabliere'] - 1.0):
             err.append(u"Passerelle : hauteur entre 2,20 m et la sablière - 1 m.")
-        run = (math.ceil(v.get('pass_h', 3.5) / 0.18) - 1) * 0.28
-        nb_p = 2 if int(v.get('pass_cote', 0)) == 2 else 1
-        if run > v['largeur'] - nb_p * v.get('pass_w', 1.2) - 0.8:
-            err.append(u"Escalier : la volée ({0:.1f} m) ne tient pas dans la largeur du hangar.".format(run))
     if v.get('avec_auvent'):
         if int(v.get('auv_cote', 0)) < 3 and v.get('auv_h', 4.0) > v['h_sabliere'] - 0.3:
             err.append(u"Auvent : la hauteur doit rester sous la sablière (- 0,30 m).")
@@ -1764,10 +1609,9 @@ def attach_top(wall, target):
 def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol=None,
                  purlin_symbol=None, brace_symbol=None, bard_type=None,
                  post_symbol=None, girt_symbol=None, foot_symbol=None, pier_symbol=None,
-                 gutter_type=None, pipe_type=None, door_symbol=None, skylight_symbol=None,
+                 door_symbol=None, skylight_symbol=None,
                  sweep_type=None, coping_profile=None, fascia_type=None,
-                 pass_floor=None, rail_type=None, stair_type=None, crane=None, web_symbol=None,
-                 haunch_symbol=None, plate=None):
+                 pass_floor=None, rail_type=None, crane=None, web_symbol=None):
     log = []
     int_s, int_n = bool(v.get('_int_s')), bool(v.get('_int_n'))   # côtés mitoyens (hangar jumelé)
     nef_tag = u"_NEF{0}".format(int(v.get('_nef', 0))) if v.get('_nef') else u""
@@ -1775,8 +1619,6 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     def interior(side):
         return (side in (u"sud", 'sud') and int_s) or (side in (u"nord", 'nord') and int_n)
     ARC['on'] = int(v.get('treillis', 0)) == 4 and v['h_faitage'] - v['h_sabliere'] > 0.05
-    col_bases = []          # (poteau, type) pour les platines
-    build_hangar.stairs_jobs = []
     x0, y0 = m2ft(v['origine_x']), m2ft(v['origine_y'])
     L, W = m2ft(v['longueur']), m2ft(v['largeur'])
     He, Hr = m2ft(v['h_sabliere']), m2ft(v['h_faitage'])
@@ -1813,7 +1655,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     cg = ch + (gd if bard_type is not None else 0.0)
     H_gable = Hr + hp
     # Acrotères : la paroi de tête (bardage ou mur) monte au-dessus de la
-    # couverture ; la couverture s'arrête à l'intérieur (chéneau entre les deux).
+    # couverture ; la couverture s'arrête à l'intérieur (retrait entre les deux).
     acro = bool(v.get('avec_acro'))
     acro_all = acro and int(v.get('acro_tour', 0)) == 1
     rt_th = roof_thickness(roof_type, m2ft(0.2)) if roof_type is not None else 0.0
@@ -1839,7 +1681,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         ei = -wall_width(wall_type, m2ft(0.2)) / 2.0
     ovx = ov + eo             # débord mesuré depuis le nu extérieur
     # débords réels de la couverture : ovy côté égouts, ovg côté pignons
-    gap = m2ft(v.get('acro_gap', 0.3)) if v.get('avec_eaux') else 0.0
+    gap = m2ft(v.get('acro_gap', 0.3))
     ovy = (ei - gap) if acro else ovx
     ovy_s = 0.0 if int_s else ovy           # noue : couverture arrêtée sur la file mitoyenne
     ovy_n = 0.0 if int_n else ovy
@@ -2043,7 +1885,6 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         for x in xs:
             for y in ((y0 + W,) if int_s else (y0, y0 + W)):     # file mitoyenne : posée par la nef voisine
                 fi = doc.Create.NewFamilyInstance(DB.XYZ(x, y, z0), col_symbol, level, StructuralType.Column)
-                col_bases.append((fi, col_symbol))
                 try:
                     fi.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_PARAM).Set(level.Id)
                     fi.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM).Set(He)
@@ -2137,41 +1978,6 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         if fails:
             log.append(u"ATTENTION : {0} barres de ferme non créées".format(fails))
 
-        # ---- Jarrets (portique) / jambes de force (ferme) ------------------
-        # Barre inclinée sous la traverse (ou l'entrait), du nu intérieur du
-        # poteau jusqu'à la sous-face de la traverse à la longueur du jarret.
-        if v.get('avec_jarrets'):
-            portal = int(v.get('treillis', 0)) in (3, 5)
-            jsym = haunch_symbol or truss_symbol
-            if not jsym.IsActive:
-                jsym.Activate()
-                doc.Regenerate()
-            hr = section_height(truss_symbol, m2ft(0.30))
-            hs = section_height(jsym, m2ft(0.30))
-            jl = m2ft(v.get('jar_l', 0.0)) or W / 10.0
-            jl = min(jl, W / 2.0 - chc - m2ft(0.2))
-            jd = m2ft(v.get('jar_h', 0.0)) or hr
-            sl_ = ((Hr - He) / (W / 2.0)) if portal else 0.0
-            ca_ = math.cos(math.atan(sl_))
-
-            def under(yy):      # sous-face de la traverse / de l'entrait
-                return He + sl_ * yy - hr / (2.0 * ca_)
-            nb_j = 0
-            for x in xs:
-                for side in (0, 1):
-                    ya, yb = chc, chc + jl
-                    za = under(ya) - jd              # pied du jarret contre le poteau
-                    zb = under(yb) - hs / 2.0        # tête contre la sous-face de traverse
-                    if side == 1:
-                        ya, yb = W - ya, W - yb
-                    fi = place_member(DB.XYZ(x, y0 + ya, z0 + za), DB.XYZ(x, y0 + yb, z0 + zb),
-                                      jsym, level, False, True)
-                    if fi is not None:
-                        center_justify(fi)
-                        nb_j += 1
-            log.append(u"{0} : {1} x {2} (longueur {3:.2f} m, hauteur au poteau {4:.2f} m)".format(
-                u"Jarrets" if portal else u"Jambes de force", nb_j, symbol_label(jsym), ft2m(jl), ft2m(jd)))
-
     # ---- Pannes ----------------------------------------------------------
     if purlin_symbol is not None:
         if not purlin_symbol.IsActive:
@@ -2184,34 +1990,53 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         pos = purlin_positions(W, He, Hr, m2ft(v.get('entraxe_pannes', 1.5)), ridge_off)
         yc = W / 2.0
         sa, ca = math.sin(roof_ang), math.cos(roof_ang)
+        # Pose des pannes : axe de la panne (justification centrée) à
+        # hc_half + hp_sec/2 de l'axe de la traverse, perpendiculairement au
+        # versant -> la panne repose sur la traverse et son dessus porte la
+        # couverture. L'âme est perpendiculaire au versant et l'ouverture du
+        # U est en miroir d'un versant à l'autre (vers le faîtage ou l'égout).
+        ouv = int(v.get('upn_ouv', 0))
+        rest = hc_half + hp_sec / 2.0
+        n_ok, n_tilt = 0, 0
         for (yy, zz) in pos:
-            # Normale au versant : vers -Y côté sud, vers +Y côté nord,
-            # verticale pour la panne faîtière.
+            south = yy < yc - 1e-6 or (abs(yy - yc) <= 1e-6)
             if ARC['on']:
-                # normale à l'arc au droit de la panne
-                ang = arc_angle(yy, W, He, Hr)
-                ny, nz = -math.sin(ang), math.cos(ang)
-            elif abs(yy - yc) < 1e-6 or roof_ang < 1e-6:
-                ny, nz, ang = 0.0, 1.0, 0.0
-            elif yy < yc:
-                ny, nz, ang = -sa, ca, roof_ang
+                ang = arc_angle(yy, W, He, Hr)       # normale à l'arc au droit de la panne
+            elif roof_ang < 1e-6:
+                ang = 0.0
             else:
-                ny, nz, ang = sa, ca, -roof_ang
-            # ligne de calage = dessus de panne = sous-face de couverture,
-            # décalée perpendiculairement au versant depuis l'axe de la membrure
-            dy, dz = ny * lift, nz * lift
-            if ang == 0.0 and not ARC['on']:
-                dz = hp    # faîtière : sous la ligne de faîtage de la couverture
+                ang = roof_ang if south else -roof_ang
+            ny, nz = -math.sin(ang), math.cos(ang)
+            # sens « vers le faîtage » le long du versant
+            sg = 1.0 if south else -1.0
+            uy, uz = sg * math.cos(ang), sg * math.sin(ang)
+            if ouv == 1:
+                uy, uz = -uy, -uz
+            if not ARC['on'] and abs(yy - yc) <= 1e-6 and roof_ang >= 1e-6:
+                # faîtière unique (pas de jumelage possible) : posée à plat
+                ang, ny, nz = 0.0, 0.0, 1.0
+                dy, dz = 0.0, hp - hp_sec / 2.0
+            else:
+                dy, dz = ny * rest, nz * rest
             fi = place_member(DB.XYZ(x0 - ovg, y0 + yy + dy, z0 + zz + dz),
                               DB.XYZ(x0 + L + ovg, y0 + yy + dy, z0 + zz + dz),
                               purlin_symbol, level, False)
             if fi is None:
                 fails += 1
-            else:
-                rotate_section(fi, ang, DB.XYZ(0.0, ny, nz))
-                nb += 1
-        log.append(u"Pannes : {0} files en {1} (hauteur {2:.0f} mm, perpendiculaires au versant ; toiture relevée de {3:.0f} mm)".format(
-            nb, symbol_label(purlin_symbol), ft2m(hp_sec) * 1000.0, ft2m(hp) * 1000.0))
+                continue
+            center_justify(fi)
+            r_ = orient_purlin(fi, ang, DB.XYZ(0.0, ny, nz), DB.XYZ(0.0, uy, uz))
+            if r_ == 'ok':
+                n_ok += 1
+            elif r_ == 'tilt':
+                n_tilt += 1
+            nb += 1
+        log.append(u"Pannes : {0} files en {1} (hauteur {2:.0f} mm), posées sur les traverses, "
+                   u"âme perpendiculaire au versant (pente {3:.1f}°), {4} ; toiture relevée de {5:.0f} mm".format(
+                       nb, symbol_label(purlin_symbol), ft2m(hp_sec) * 1000.0, math.degrees(roof_ang),
+                       UPN_OUV[ouv].lower() + u" (miroir d'un versant à l'autre)", ft2m(hp) * 1000.0))
+        if n_tilt:
+            log.append(u"ATTENTION : sens d'ouverture non vérifié sur {0} pannes (géométrie illisible)".format(n_tilt))
         if fails:
             log.append(u"ATTENTION : {0} pannes non créées".format(fails))
 
@@ -2287,7 +2112,6 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                     continue
                 fi = doc.Create.NewFamilyInstance(DB.XYZ(xg, y0 + yy, z0), post_symbol, level,
                                                   StructuralType.Column)
-                col_bases.append((fi, post_symbol))
                 try:
                     fi.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_PARAM).Set(level.Id)
                     fi.get_Parameter(DB.BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM).Set(ht)
@@ -2297,85 +2121,6 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                 nb += 1
         log.append(u"Potelets de pignon : {0} x {1} (entraxe maxi {2:g} m)".format(
             nb, symbol_label(post_symbol), v.get('entraxe_potelets', 5.0)))
-
-    # ---- Platines de pied de poteau ---------------------------------------
-    # 1) connexion acier Revit (StructuralConnectionHandler) si un type existe ;
-    # 2) sinon famille de semelle rectangulaire dupliquée à la taille du
-    #    poteau + débord, épaisseur de platine, matériau acier, dessus au niveau.
-    plate = plate or {}
-    if v.get('avec_platines') and col_bases:
-        deb = m2ft(v.get('plat_deb', 75) / 1000.0)
-        ep = m2ft(v.get('plat_ep', 25) / 1000.0)
-        nb_p, fails_p = 0, 0
-        if plate.get('conn') is not None:
-            from Autodesk.Revit.DB.Structure import StructuralConnectionHandler
-            for fi, _sy in col_bases:
-                try:
-                    ids_ = List[DB.ElementId]()
-                    ids_.Add(fi.Id)
-                    ch_ = StructuralConnectionHandler.Create(doc, ids_, plate['conn'].Id)
-                    tag_element(ch_)
-                    nb_p += 1
-                except Exception as ex:
-                    fails_p += 1
-                    if fails_p == 1:
-                        log.append(u"Platine (connexion) non créée : {0}".format(ex))
-            log.append(u"Platines : {0} connexions « {1} »".format(nb_p, elem_name(plate['conn'])))
-        elif plate.get('sym') is not None:
-            psym = plate['sym']
-            steel = get_material(u"Hangar - acier platines", [110, 112, 118])
-            cache = {}
-            for fi, sy in col_bases:
-                try:
-                    key = sy.Id.IntegerValue
-                    if key not in cache:
-                        bw = section_width(sy, m2ft(0.20)) + 2.0 * deb
-                        bl = section_height(sy, m2ft(0.30)) + 2.0 * deb
-                        nm = u"Hangar platine {0:.0f}x{1:.0f}x{2:.0f}".format(
-                            ft2m(bw) * 1000, ft2m(bl) * 1000, ft2m(ep) * 1000)
-                        pt_, ok_ = sized_type(psym, nm, [(FOOT_W, bw), (FOOT_L, bl), (FOOT_T, ep)])
-                        for bip in (DB.BuiltInParameter.STRUCTURAL_MATERIAL_PARAM,
-                                    DB.BuiltInParameter.MATERIAL_ID_PARAM):
-                            try:
-                                pm = pt_.get_Parameter(bip)
-                                if pm is not None and not pm.IsReadOnly:
-                                    pm.Set(steel.Id)
-                                    break
-                            except Exception:
-                                pass
-                        if not pt_.IsActive:
-                            pt_.Activate()
-                            doc.Regenerate()
-                        cache[key] = (pt_, ok_)
-                    pt_, ok_ = cache[key]
-                    lp_ = fi.Location.Point
-                    is_found = pt_.Category is not None and pt_.Category.Id.IntegerValue == int(
-                        DB.BuiltInCategory.OST_StructuralFoundation)
-                    pl_ = doc.Create.NewFamilyInstance(DB.XYZ(lp_.X, lp_.Y, z0), pt_, level,
-                                                       StructuralType.Footing if is_found else StructuralType.NonStructural)
-                    set_double(pl_, [u"Décalage", u"Offset", u"Hauteur de décalage"], 0.0,
-                               (DB.BuiltInParameter.FLOOR_HEIGHTABOVELEVEL_PARAM,
-                                DB.BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM))
-                    rot = 0.0
-                    try:
-                        rot = fi.Location.Rotation
-                    except Exception:
-                        pass
-                    if abs(rot) > 1e-6:
-                        DB.ElementTransformUtils.RotateElement(
-                            doc, pl_.Id, DB.Line.CreateBound(DB.XYZ(lp_.X, lp_.Y, z0), DB.XYZ(lp_.X, lp_.Y, z0 + 1.0)), rot)
-                    tag_element(pl_)
-                    nb_p += 1
-                except Exception as ex:
-                    fails_p += 1
-                    if fails_p == 1:
-                        log.append(u"Platine non créée : {0}".format(ex))
-            log.append(u"Platines : {0} (famille {1}, épaisseur {2:g} mm, débord {3:g} mm, acier)".format(
-                nb_p, psym.FamilyName, v.get('plat_ep', 25), v.get('plat_deb', 75)))
-            if any(not c[1] for c in cache.values()):
-                log.append(u"ATTENTION : dimensions de platine non modifiables dans la famille, vérifier")
-        else:
-            log.append(u"Platines non créées : aucune connexion acier ni famille de semelle rectangulaire")
 
     # ---- Fondations : semelles isolées + fûts ----------------------------
     # Une semelle carrée centrée sous chaque poteau de portique et chaque
@@ -2485,7 +2230,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                 nm = u"Hangar - couvertine"
                 same = [t for t in collect_sweep_types() if elem_name(t) == nm]
                 ctype = same[0] if same else sweep_type.Duplicate(nm)
-                mat_c = get_material(u"Hangar - couvertine", v.get('couleur_eaux', DEF_COL_EAUX))
+                mat_c = get_material(u"Hangar - couvertine", v.get('couleur_bardage', DEF_COL_BARD))
                 for pn in ("Material", "Matériau"):
                     pm = ctype.LookupParameter(pn)
                     if pm is not None and not pm.IsReadOnly:
@@ -2865,7 +2610,6 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     if v.get('avec_passerelle'):
         hpas = m2ft(v.get('pass_h', 3.5))
         wp = m2ft(v.get('pass_w', 1.2))
-        ew = m2ft(v.get('esc_w', 1.0))
         lvp = None
         try:
             lvp = DB.Level.Create(doc, level.Elevation + hpas)
@@ -2888,10 +2632,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         if lp > 1e-3 and lp < xb_ - xa_:
             xm_ = (xa_ + xb_) / 2.0
             xa_, xb_ = xm_ - lp / 2.0, xm_ + lp / 2.0
-        riser, tread = stair_rules(stair_type)
-        nr = int(math.ceil(hpas / riser - 1e-6))
-        run_len = (nr - 1) * tread
-        nb_f, nb_r, nb_s = 0, 0, 0
+        nb_f, nb_r = 0, 0
         zf = z0 + hpas
         for k_p, side in enumerate(sides_p):
             if side == u"sud":
@@ -2899,9 +2640,6 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             else:
                 yw, ye, sg = y0 + W - chc, y0 + W - chc - wp, -1.0
             ya_, yb_ = min(yw, ye), max(yw, ye)
-            # escalier : côté choisi, l'autre passerelle à l'opposé
-            west = (int(v.get('esc_pos', 0)) == 0) != (k_p == 1)
-            xs_c = (xa_ + ew / 2.0 + m2ft(0.15)) if west else (xb_ - ew / 2.0 - m2ft(0.15))
             # sol
             if ft_p is None or lvp is None:
                 log.append(u"Passerelle {0} : sol non créé (aucun type de sol / niveau)".format(side))
@@ -2936,14 +2674,12 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                             tag_element(fi)
                         except Exception:
                             pass
-            # garde-corps : bord libre (interrompu à l'arrivée de l'escalier) + extrémités
+            # garde-corps : bord libre + extrémités
             if rail_type is None or lvp is None:
                 if k_p == 0:
                     log.append(u"Garde-corps non créés : aucun type de garde-corps dans le projet")
             else:
-                g0, g1 = xs_c - ew / 2.0, xs_c + ew / 2.0
-                runs_r = [[pt(xa_, yw, zf), pt(xa_, ye, zf), pt(g0, ye, zf)],
-                          [pt(g1, ye, zf), pt(xb_, ye, zf), pt(xb_, yw, zf)]]
+                runs_r = [[pt(xa_, yw, zf), pt(xa_, ye, zf), pt(xb_, ye, zf), pt(xb_, yw, zf)]]
                 for pts_r in runs_r:
                     try:
                         cl_ = DB.CurveLoop()
@@ -2956,14 +2692,6 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                         nb_r += 1
                     except Exception as ex:
                         log.append(u"Garde-corps {0} non créé : {1}".format(side, ex))
-            # escalier : volée perpendiculaire, arrivée sur le bord libre
-            if lvp is not None:
-                p1 = DB.XYZ(xs_c, ye, z0)
-                p0 = DB.XYZ(xs_c, ye + sg * run_len, z0)
-                build_hangar.stairs_jobs.append({'base': level, 'top': lvp, 'p0': p0, 'p1': p1, 'w': ew,
-                                                 'type': stair_type, 'rail': rail_type, 'side': side,
-                                                 'len': run_len, 'nr': nr})
-                nb_s += 1
         log.append(u"Passerelles : {0} ({1}, plancher à {2:g} m, largeur {3:g} m{4})".format(
             nb_f, PASS_MODES[mode_p], v.get('pass_h', 3.5), v.get('pass_w', 1.2),
             u", sol " + elem_name(ft_p) if ft_p is not None else u""))
@@ -3075,95 +2803,6 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             u", bardage repoussé de {0:.0f} mm".format(ft2m(gd) * 1000.0) if bard_type is not None else u""))
         if fails:
             log.append(u"ATTENTION : {0} lisses non créées".format(fails))
-
-    # ---- Gouttières et descentes d'eaux pluviales -------------------------
-    # Uniquement des éléments Revit : gouttières (famille système Gouttière,
-    # posée sur les arêtes d'égout) et descentes en canalisations.
-    if v.get('avec_eaux'):
-        if roof is None:
-            log.append(u"Gouttières et descentes non créées : il faut une couverture")
-        else:
-            mat = get_material(u"Hangar - zinc", v.get('couleur_eaux', DEF_COL_EAUX))
-            r = m2ft(v.get('desc_d', 100) / 2000.0)
-            slope = (Hr - He) / (W / 2.0)
-            z_edge = z0 + roof_under(-ovy)               # arête d'égout de la couverture
-            downs = downpipe_positions(xs, v.get('descentes', 2), m2ft(0.4))
-            nb_g, nb_d = 0, 0
-            gut_type, edges = None, {}
-            evac = int(v.get('evac_mode', 0))
-            what_g = u"Chéneaux" if evac == 1 else u"Gouttières"
-            if gutter_type is None:
-                log.append(what_g + u" non créés : aucun type de gouttière dans le projet "
-                           u"(Gérer → Transférer les normes du projet → Types de gouttière, "
-                           u"ou Toit → Gouttière pour en créer un).")
-            else:
-                gut_type = gutter_type
-                try:
-                    nm = u"Hangar - chéneau" if evac == 1 else u"Hangar - gouttière"
-                    same = [gt for gt in collect_gutter_types() if elem_name(gt) == nm]
-                    gut_type = same[0] if same else gutter_type.Duplicate(nm)
-                    for pn in ("Material", "Matériau"):
-                        pm = gut_type.LookupParameter(pn)
-                        if pm is not None and not pm.IsReadOnly:
-                            pm.Set(mat.Id)
-                            break
-                except Exception:
-                    gut_type = gutter_type
-                doc.Regenerate()
-                edges = roof_eave_refs(roof, y0 - ovy_s, y0 + W + ovy_n)
-            if pipe_type is None:
-                log.append(u"Descentes non créées : aucun type de canalisation dans le projet "
-                           u"(Gérer → Transférer les normes du projet depuis un gabarit plomberie : "
-                           u"types de canalisation et types de réseau de canalisation).")
-            for side, sgn, yedge, yface in ((u"sud", -1.0, y0 - ovy_s, y0 - face),
-                                            (u"nord", 1.0, y0 + W + ovy_n, y0 + W + face)):
-                if side == u"sud" and int_s:
-                    continue          # noue traitée par la nef voisine
-                # position du fond de gouttière (lue sur la gouttière posée)
-                g_bot, g_mid = z_edge - m2ft(0.12), yedge + sgn * m2ft(0.06)
-                if gut_type is not None:
-                    if not edges.get(side):
-                        log.append(u"Gouttière {0} non créée : arête d'égout introuvable".format(side))
-                    else:
-                        try:
-                            ra = DB.ReferenceArray()
-                            for rf in edges[side]:
-                                ra.Append(rf)
-                            gu = doc.Create.NewGutter(gut_type, ra)
-                            tag_element(gu)
-                            doc.Regenerate()
-                            bb = gu.get_BoundingBox(None)
-                            if bb is not None:
-                                g_bot = bb.Min.Z
-                                g_mid = (bb.Min.Y + bb.Max.Y) / 2.0
-                            nb_g += 1
-                        except Exception as ex:
-                            log.append(u"Gouttière {0} non créée : {1}".format(side, ex))
-                # Descentes : canalisation verticale contre la paroi puis
-                # dévoiement jusqu'au fond de la gouttière
-                if pipe_type is None:
-                    continue
-                if side == u"nord" and int_n:
-                    log.append(u"Chéneau de noue posé ; descentes de noue à prévoir (intérieures)")
-                    continue
-                y_pipe = yface + sgn * (r + m2ft(0.03))
-                z_kink = g_bot - m2ft(0.30)
-                for x in downs:
-                    try:
-                        pts = [DB.XYZ(x, y_pipe, z0 + m2ft(0.10)), DB.XYZ(x, y_pipe, z_kink)]
-                        if abs(g_mid - y_pipe) > m2ft(0.01):
-                            pts.append(DB.XYZ(x, g_mid, g_bot))
-                        else:
-                            pts.append(DB.XYZ(x, y_pipe, g_bot))
-                        if make_pipe_run(pts, pipe_type, level, 2.0 * r):
-                            nb_d += 1
-                    except Exception as ex:
-                        log.append(u"Descente {0} non créée : {1}".format(side, ex))
-            if gut_type is not None:
-                log.append(u"{0} : {1} (type {2})".format(what_g, nb_g, elem_name(gutter_type)))
-            if pipe_type is not None:
-                log.append(u"Descentes : {0} canalisations {1} (Ø {2:g} mm)".format(
-                    nb_d, elem_name(pipe_type), v.get('desc_d', 100)))
 
     return log
 
@@ -3462,7 +3101,9 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     rel0 = saved.get('releve')
     if rel0 is None:
         rel0 = max(0.0, float(saved.get('h_faitage', 9.0)) - float(saved.get('h_sabliere', 7.0)))
-    add_slider('releve',     u"Relèvement du faîtage",   u"m", rel0, 0.0, 10.0, 0.1)
+    add_slider('releve',     u"Relèvement du faîtage",   u"m", rel0, 0.0, 20.0, 0.05)
+    # Pente de toiture : liée au relèvement (relèvement = demi-portée x tan)
+    add_slider('pente',      u"Pente de toiture",        u"°", 10.0, 0.0, 45.0, 0.5)
     add_slider('entraxe',    u"Entraxe des portiques",   u"m", 5.0, 2.0, 12.0, 0.1)
     add_slider('debord',     u"Débord de toiture",       u"m", 0.5, 0.0, 2.0, 0.05)
     add_slider('nefs',       u"Nombre de nefs (jumelé)", u"", 1, 1, 6, 1)
@@ -3471,6 +3112,9 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     section(u"Ossature")
     add_slider('panneaux',       u"Panneaux par ferme",  u"",  8, 2, 24, 2)
     add_slider('entraxe_pannes', u"Entraxe des pannes",  u"m", 1.5, 0.5, 4.0, 0.05)
+    lbl(u"Pannes UPN : sens d'ouverture (miroir d'un versant à l'autre)", X0, cur['y'], CW, 20, 9.5, MUTED)
+    cur['y'] += 22
+    cb_upn = left_combo(UPN_OUV, int(saved.get('upn_ouv', 0)))
     add_slider('entraxe_potelets', u"Entraxe des potelets de pignon", u"m", 5.0, 2.0, 10.0, 0.1)
     add_slider('entraxe_lisses',   u"Entraxe des lisses de bardage",  u"m", 1.8, 0.8, 3.0, 0.05)
 
@@ -3552,53 +3196,6 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     cb_oc = left_combo([o[0] for o in ONDE_STYLES], int(saved.get('onde_couverture', 3)))
     cb_os = left_combo(ONDE_SENS, int(saved.get('onde_sens', 0)))
 
-    # Gouttières et descentes
-    section(u"Gouttières et descentes")
-    colors['eaux'] = list(saved.get('couleur_eaux', DEF_COL_EAUX))
-    ck_eaux = WF.CheckBox()
-    ck_eaux.Text = u"Créer gouttières et descentes"
-    ck_eaux.Location = SD.Point(X0, cur['y'] + 2)
-    ck_eaux.Size = SD.Size(230, 24)
-    ck_eaux.Font = SD.Font("Segoe UI", 10.0)
-    ck_eaux.ForeColor = TXT
-    ck_eaux.Checked = bool(saved.get('avec_eaux', True))
-    cfg.Controls.Add(ck_eaux)
-    bt_ceau = color_button(colors['eaux'], X0 + CW - 110, cur['y'])
-    cur['y'] += 36
-    gut_entries = [('type', t, elem_name(t)) for t in extra.get('gutter_types', [])] or [('none', None, NO_GUT)]
-    cb_gut = left_family_combo(u"Gouttière (type Revit)", gut_entries, saved.get('type_gouttiere'), [], False)
-    lbl(u"Évacuation en rive", X0, cur['y'], CW, 20, 9.5, MUTED)
-    cur['y'] += 22
-    cb_evac = left_combo(EVAC_MODES, int(saved.get('evac_mode', 0)))
-    chen_entries = sorted(gut_entries, key=lambda e: 0 if any(k in e[2].upper() for k in CHEN_PREF) else 1)
-    cb_chen = left_family_combo(u"Chéneau (type de gouttière caisson)", chen_entries, saved.get('type_cheneau'),
-                                CHEN_PREF, False)
-    pip_entries = [('type', t, elem_name(t)) for t in extra.get('pipe_types', [])] or [('none', None, NO_PIPE)]
-    cb_pip = left_family_combo(u"Descentes (type de canalisation)", pip_entries, saved.get('type_descente'),
-                               ["PVC", "ZINC", "PLUVI"], False)
-    add_slider('descentes', u"Descentes par long-pan",  u"",   2, 1, 20, 1)
-    add_slider('desc_d',    u"Diamètre des descentes",  u"mm", 100, 40, 300, 5)
-
-    def pick_eau(sender, args):
-        dlg = WF.ColorDialog()
-        c1 = colors['eaux']
-        dlg.Color = SD.Color.FromArgb(int(c1[0]), int(c1[1]), int(c1[2]))
-        if dlg.ShowDialog() == WF.DialogResult.OK:
-            c = dlg.Color
-            colors['eaux'] = [int(c.R), int(c.G), int(c.B)]
-            bt_ceau.BackColor = c
-            panel.Invalidate()
-
-    def on_eaux(sender=None, args=None):
-        on = bool(ck_eaux.Checked)
-        for k in ('descentes', 'desc_d'):
-            boxes[k].Enabled = on
-        bt_ceau.Enabled = on
-        cb_gut.Enabled = on
-        cb_pip.Enabled = on
-        cb_evac.Enabled = on
-        cb_chen.Enabled = on
-
     # Acrotères et couvertines
     section(u"Acrotères et couvertines")
     ck_acro = WF.CheckBox()
@@ -3612,7 +3209,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     cur['y'] += 32
     cb_acro = left_combo(ACRO_MODES, int(saved.get('acro_tour', 0)))
     add_slider('acro_h', u"Hauteur au-dessus de la couverture", u"m", 0.6, 0.2, 2.0, 0.05)
-    add_slider('acro_gap', u"Largeur réservée au chéneau", u"m", 0.3, 0.0, 1.0, 0.05)
+    add_slider('acro_gap', u"Retrait de la couverture", u"m", 0.3, 0.0, 1.0, 0.05)
     ck_couv = WF.CheckBox()
     ck_couv.Text = u"Couvertines en tête d'acrotère"
     ck_couv.Location = SD.Point(X0, cur['y'] + 2)
@@ -3687,48 +3284,11 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     add_slider('iv_h2', u"Hauteur au faîtage (0 = portée / 60)", u"m", 0.0, 0.0, 1.5, 0.01)
     add_slider('iv_seg', u"Tronçons par traverse", u"", 6, 2, 12, 1)
 
-    # Jarrets et platines
-    section(u"Jarrets et platines de pied de poteau")
-    ck_jar = WF.CheckBox()
-    ck_jar.Text = u"Jarrets (portique) / jambes de force (ferme)"
-    ck_jar.Location = SD.Point(X0, cur['y'] + 2)
-    ck_jar.Size = SD.Size(CW, 24)
-    ck_jar.Font = SD.Font("Segoe UI", 10.0)
-    ck_jar.ForeColor = TXT
-    ck_jar.Checked = bool(saved.get('avec_jarrets', True))
-    cfg.Controls.Add(ck_jar)
-    cur['y'] += 32
-    add_slider('jar_l', u"Longueur du jarret (0 = portée / 10)", u"m", 0.0, 0.0, 6.0, 0.05)
-    add_slider('jar_h', u"Hauteur au poteau (0 = hauteur de traverse)", u"m", 0.0, 0.0, 2.0, 0.01)
-    jar_entries = [('none', None, NO_JAR)] + family_entries(frm_symbols, lib_frms, NO_JAR)
-    jar_entries = [e for i, e in enumerate(jar_entries) if e[0] != 'none' or i == 0]
-    cb_jar = left_family_combo(u"Profil des jarrets", jar_entries, saved.get('type_jarret'), [])
-    ck_plat = WF.CheckBox()
-    ck_plat.Text = u"Platines de pied de poteau"
-    ck_plat.Location = SD.Point(X0, cur['y'] + 2)
-    ck_plat.Size = SD.Size(CW, 24)
-    ck_plat.Font = SD.Font("Segoe UI", 10.0)
-    ck_plat.ForeColor = TXT
-    ck_plat.Checked = bool(saved.get('avec_platines', True))
-    cfg.Controls.Add(ck_plat)
-    cur['y'] += 32
-    add_slider('plat_ep', u"Épaisseur de platine", u"mm", 25, 10, 80, 1)
-    add_slider('plat_deb', u"Débord autour du poteau", u"mm", 75, 20, 250, 5)
-    plat_entries = [('conn', t, u"Connexion acier : " + elem_name(t)) for t in extra.get('conn_types', [])]
-    plat_entries += family_entries(extra.get('foot_symbols', []), extra.get('lib_foots', []), NO_PLAT)
-    cb_plat = left_family_combo(u"Platine (connexion acier ou famille de semelle)", plat_entries,
-                                saved.get('type_platine'), PLAT_PREF + ["RECTANG"])
+    # Aperçu 3D
+    section(u"Aperçu 3D dans Dynamo")
     lbl(u"Aperçu 3D dans Dynamo", X0, cur['y'], CW, 20, 9.5, MUTED)
     cur['y'] += 22
     cb_apercu = left_combo(APERCU_MODES, int(saved.get('apercu', 2)))
-
-    def on_jar(sender=None, args=None):
-        for k in ('jar_l', 'jar_h'):
-            boxes[k].Enabled = bool(ck_jar.Checked)
-        cb_jar.Enabled = bool(ck_jar.Checked)
-        for k in ('plat_ep', 'plat_deb'):
-            boxes[k].Enabled = bool(ck_plat.Checked)
-        cb_plat.Enabled = bool(ck_plat.Checked)
 
     # Ponts roulants
     section(u"Ponts roulants et poutres de roulement")
@@ -3779,10 +3339,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         for c in (cb_prt, cb_rw, cb_brk, cb_pg, cb_ec, cb_cr, cb_prcv, ck_frein):
             c.Enabled = on
 
-    # Passerelles et escaliers
-    section(u"Passerelles et escaliers")
+    # Passerelles
+    section(u"Passerelles")
     ck_pass = WF.CheckBox()
-    ck_pass.Text = u"Créer passerelles et escaliers"
+    ck_pass.Text = u"Créer des passerelles"
     ck_pass.Location = SD.Point(X0, cur['y'] + 2)
     ck_pass.Size = SD.Size(CW, 24)
     ck_pass.Font = SD.Font("Segoe UI", 10.0)
@@ -3794,8 +3354,6 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     add_slider('pass_h', u"Hauteur du plancher", u"m", 3.5, 2.2, 12.0, 0.1)
     add_slider('pass_w', u"Largeur de passerelle", u"m", 1.2, 0.6, 3.0, 0.05)
     add_slider('pass_l', u"Longueur (0 = toute la longueur)", u"m", 0.0, 0.0, 120.0, 0.5)
-    cb_esc = left_combo(ESC_POS, int(saved.get('esc_pos', 0)))
-    add_slider('esc_w', u"Largeur de volée d'escalier", u"m", 1.0, 0.6, 2.0, 0.05)
     pfl_entries = sorted([('type', t, elem_name(t)) for t in floor_types],
                          key=lambda e: 0 if any(k in e[2].upper() for k in PASS_PREF) else 1) \
         or [('none', None, u"(aucun type de sol)")]
@@ -3804,15 +3362,12 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     rail_entries = [('type', t, elem_name(t)) for t in extra.get('railing_types', [])] or [('none', None, NO_RAIL)]
     cb_rail = left_family_combo(u"Garde-corps (type Revit)", rail_entries, saved.get('type_garde_corps'),
                                 RAIL_PREF, False)
-    stair_entries = [('none', None, NO_STAIR)] + [('type', t, elem_name(t)) for t in extra.get('stairs_types', [])]
-    cb_stair = left_family_combo(u"Escalier (type Revit)", stair_entries, saved.get('type_escalier'),
-                                 STAIR_PREF, False)
 
     def on_pass(sender=None, args=None):
         on = bool(ck_pass.Checked)
-        for k in ('pass_h', 'pass_w', 'pass_l', 'esc_w'):
+        for k in ('pass_h', 'pass_w', 'pass_l'):
             boxes[k].Enabled = on
-        for c in (cb_pass, cb_esc, cb_pfl, cb_rail, cb_stair):
+        for c in (cb_pass, cb_pfl, cb_rail):
             c.Enabled = on
 
     # Lanterneaux
@@ -4080,19 +3635,17 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['onde_couverture'] = int(cb_oc.SelectedIndex)
         v['onde_sens'] = int(cb_os.SelectedIndex)
         v['fermes_auto'] = bool(ck_auto.Checked)
-        v['avec_jarrets'] = bool(ck_jar.Checked)
-        v['avec_platines'] = bool(ck_plat.Checked)
         v['apercu'] = int(cb_apercu.SelectedIndex)
         v['pr_cv'] = int(cb_prcv.SelectedIndex)
         v['pr_frein'] = bool(ck_frein.Checked)
         v['avec_poteaux'] = cb_col.SelectedIndex > 0
         v['avec_fermes'] = cb_trs.SelectedIndex > 0
         v['treillis'] = int(cb_kind.SelectedIndex)
+        v['upn_ouv'] = int(cb_upn.SelectedIndex)
         v['avec_pannes'] = cb_pur.SelectedIndex > 0
         v['avec_bardage'] = cb_bard.SelectedIndex > 0
         v['avec_couverture'] = roof_entries[cb_rt.SelectedIndex][0] == 'create'
         v['avec_toiture'] = cb_rt.SelectedIndex > 0
-        v['avec_eaux'] = bool(ck_eaux.Checked)
         v['avec_fondations'] = bool(ck_fond.Checked)
         v['avec_lant'] = bool(ck_lant.Checked)
         v['avec_acro'] = bool(ck_acro.Checked)
@@ -4106,8 +3659,6 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['avec_pr'] = bool(ck_pr.Checked)
         v['pr_type'] = int(cb_prt.SelectedIndex)
         v['pass_cote'] = int(cb_pass.SelectedIndex)
-        v['esc_pos'] = int(cb_esc.SelectedIndex)
-        v['evac_mode'] = int(cb_evac.SelectedIndex)
         v['avec_cv'] = cb_brc.SelectedIndex > 0
         v['cv_travees'] = int(cb_bays.SelectedIndex)
         v['cv_toiture'] = bool(ck_roof.Checked)
@@ -4298,7 +3849,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
                     g.DrawLine(pen_auv, S(lay, v, yy, ha), S(lay, v, yy + sg_ * da, ha - dr))
         if v.get('avec_acro'):
             # acrotères : parois prolongées, couverture arrêtée à l'intérieur
-            ov = -(v.get('acro_gap', 0.3) if v.get('avec_eaux') else 0.0)
+            ov = -v.get('acro_gap', 0.3)
             za = (Hr if int(v.get('acro_tour', 0)) == 1 else He) + 0.2 + v.get('acro_h', 0.6)
             pen_acro = SD.Pen(SD.Color.FromArgb(200, 200, 205), 4.0)
             for yy in (0.0, W):
@@ -4315,31 +3866,35 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         else:
             polyline(g, pen_roof, [S(lay, v, -ov, He - ov * slope), S(lay, v, W / 2.0, Hr),
                                    S(lay, v, W + ov, He - ov * slope)])
-        if v.get('avec_eaux') and v.get('avec_toiture'):
-            ce = colors['eaux']
-            pen_eau = SD.Pen(SD.Color.FromArgb(int(ce[0]), int(ce[1]), int(ce[2])), 2.0)
-            gw = max(0.05, v.get('gout_l', 150) / 1000.0)
-            ze = He - ov * slope
-            for yedge, sg in ((-ov, -1.0), (W + ov, 1.0)):
-                yi = yedge - sg * 0.25 * gw
-                yo = yi + sg * gw
-                polyline(g, pen_eau, [S(lay, v, yi, ze), S(lay, v, yi, ze - 0.7 * gw),
-                                      S(lay, v, yo, ze - 0.7 * gw), S(lay, v, yo, ze)])
-                ywall = 0.0 if sg < 0 else W
-                g.DrawLine(pen_eau, S(lay, v, ywall + sg * 0.15, 0.1),
-                           S(lay, v, ywall + sg * 0.15, ze - 0.7 * gw - 0.3))
-                g.DrawLine(pen_eau, S(lay, v, ywall + sg * 0.15, ze - 0.7 * gw - 0.3),
-                           S(lay, v, (yi + yo) / 2.0, ze - 0.7 * gw))
         if v.get('avec_fermes') and Hr - He > 0.05:
             pen_trs = SD.Pen(SD.Color.FromArgb(120, 90, 40), 1.0)
             for (ya, za), (yb, zb), role in truss_members(W, He, Hr, max(2, int(v.get('panneaux', 8))),
                                                          v.get('treillis', 0)):
                 g.DrawLine(pen_trs, S(lay, v, ya, za), S(lay, v, yb, zb))
         if v.get('avec_pannes') and v.get('entraxe_pannes', 0) >= 0.3:
-            br_pur = SD.SolidBrush(SD.Color.FromArgb(0, 140, 70))
+            # UPN en coupe : âme perpendiculaire au versant, ouverture en miroir
+            pen_pur = SD.Pen(SD.Color.FromArgb(0, 160, 80), 2.0)
+            ang_r = math.atan2(Hr - He, W / 2.0)
+            ouv = int(v.get('upn_ouv', 0))
             for (yy, zz) in purlin_positions(W, He, Hr, v['entraxe_pannes'], 0.12):
-                c = S(lay, v, yy, zz)
-                g.FillRectangle(br_pur, SD.RectangleF(float(c.X - 2.5), float(c.Y - 5), 5.0, 5.0))
+                south = yy <= W / 2.0
+                if ARC['on']:
+                    a_ = arc_angle(yy, W, He, Hr)
+                else:
+                    a_ = ang_r if south else -ang_r
+                sg = (1.0 if south else -1.0) * (-1.0 if ouv == 1 else 1.0)
+                c0 = S(lay, v, yy, zz)
+                cn = S(lay, v, yy - math.sin(a_) * 0.01, zz + math.cos(a_) * 0.01)
+                ct = S(lay, v, yy + sg * math.cos(a_) * 0.01, zz + sg * math.sin(a_) * 0.01)
+                nx_, ny_ = cn.X - c0.X, cn.Y - c0.Y
+                tx_, ty_ = ct.X - c0.X, ct.Y - c0.Y
+                ln_ = math.hypot(nx_, ny_) or 1.0
+                lt_ = math.hypot(tx_, ty_) or 1.0
+                nx_, ny_, tx_, ty_ = nx_ / ln_, ny_ / ln_, tx_ / lt_, ty_ / lt_
+                ax_, ay_ = c0.X + nx_ * 2.0 - tx_ * 2.5, c0.Y + ny_ * 2.0 - ty_ * 2.5
+                bx_, by_ = ax_ + nx_ * 9.0, ay_ + ny_ * 9.0
+                polyline(g, pen_pur, [P(ax_ + tx_ * 5.0, ay_ + ty_ * 5.0), P(ax_, ay_),
+                                      P(bx_, by_), P(bx_ + tx_ * 5.0, by_ + ty_ * 5.0)])
         if v.get('avec_potelets') and v.get('entraxe_potelets', 0) >= 1.0:
             pen_pot = SD.Pen(SD.Color.FromArgb(70, 110, 170), 2.0)
             dl_p = v['porte_l'] if v['door_mode'] != 0 else 0.0
@@ -4522,7 +4077,6 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['type_couverture'] = str(cb_rt.SelectedItem)
         v['couleur_bardage'] = colors['bardage']
         v['couleur_couverture'] = colors['couverture']
-        v['couleur_eaux'] = colors['eaux']
         state['bard_entry'] = bard_entries[cb_bard.SelectedIndex]
         state['roof_entry'] = roof_entries[cb_rt.SelectedIndex]
         v['type_poteau'] = str(cb_col.SelectedItem)
@@ -4541,10 +4095,6 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         state['fascia_type'] = band_entries[cb_band.SelectedIndex][1]
         state['pass_floor'] = pfl_entries[cb_pfl.SelectedIndex][1]
         state['rw_entry'] = rw_entries[cb_rw.SelectedIndex]
-        state['jar_entry'] = jar_entries[cb_jar.SelectedIndex]
-        state['plat_entry'] = plat_entries[cb_plat.SelectedIndex]
-        v['type_jarret'] = str(cb_jar.SelectedItem)
-        v['type_platine'] = str(cb_plat.SelectedItem)
         state['brk_entry'] = brk_entries[cb_brk.SelectedIndex]
         state['pg_entry'] = pg_entries[cb_pg.SelectedIndex]
         state['ec_entry'] = ec_entries[cb_ec.SelectedIndex]
@@ -4553,25 +4103,17 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
                        ('type_ec', cb_ec), ('type_pont', cb_cr)):
             v[k_] = str(c_.SelectedItem)
         state['rail_type'] = rail_entries[cb_rail.SelectedIndex][1]
-        state['stair_type'] = stair_entries[cb_stair.SelectedIndex][1]
         v['type_plancher_pass'] = str(cb_pfl.SelectedItem)
         v['type_garde_corps'] = str(cb_rail.SelectedItem)
-        v['type_escalier'] = str(cb_stair.SelectedItem)
         v['type_bandeau'] = str(cb_band.SelectedItem)
         state['prof_entry'] = prof_entries[cb_prof.SelectedIndex]
         v['type_couvertine'] = str(cb_couv.SelectedItem)
         v['profil_couvertine'] = str(cb_prof.SelectedItem)
-        state['cheneau_type'] = chen_entries[cb_chen.SelectedIndex][1]
         v['type_lanterneau'] = str(cb_lant.SelectedItem)
-        v['type_cheneau'] = str(cb_chen.SelectedItem)
         v['type_porte'] = str(cb_dfam.SelectedItem)
         v['porte_style'] = int(cb_dstyle.SelectedIndex)
         v['couleur_porte'] = colors['porte']
-        state['gutter_type'] = gut_entries[cb_gut.SelectedIndex][1]
-        state['pipe_type'] = pip_entries[cb_pip.SelectedIndex][1]
         v['type_semelle'] = str(cb_foot.SelectedItem)
-        v['type_gouttiere'] = str(cb_gut.SelectedItem)
-        v['type_descente'] = str(cb_pip.SelectedItem)
         v['type_potelet'] = str(cb_pot.SelectedItem)
         v['type_lisse'] = str(cb_lis.SelectedItem)
         v['type_panne'] = str(cb_pur.SelectedItem)
@@ -4593,9 +4135,47 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         form.DialogResult = WF.DialogResult.Cancel
         form.Close()
 
+    # Pente <-> relèvement : chaque curseur met l'autre à jour
+    sync = {'busy': False}
+
+    def from_pente(sender=None, args=None):
+        if sync['busy']:
+            return
+        try:
+            p_, w_ = parse_num(boxes['pente'].Text), parse_num(boxes['largeur'].Text)
+        except Exception:
+            return
+        if not (0.0 <= p_ < 80.0) or w_ <= 0:
+            return
+        sync['busy'] = True
+        try:
+            boxes['releve'].Text = fmt_num(round(w_ / 2.0 * math.tan(math.radians(p_)), 3))
+        finally:
+            sync['busy'] = False
+
+    def from_releve(sender=None, args=None):
+        if sync['busy']:
+            return
+        try:
+            r_, w_ = parse_num(boxes['releve'].Text), parse_num(boxes['largeur'].Text)
+        except Exception:
+            return
+        if r_ < 0 or w_ <= 0:
+            return
+        sync['busy'] = True
+        try:
+            boxes['pente'].Text = fmt_num(round(math.degrees(math.atan(r_ / (w_ / 2.0))), 1))
+        finally:
+            sync['busy'] = False
+
+    from_releve()
+    boxes['pente'].TextChanged += guard(from_pente)
+    boxes['releve'].TextChanged += guard(from_releve)
+    boxes['largeur'].TextChanged += guard(from_releve)
     h_refresh = safe(refresh)
     for tb in boxes.values():
         tb.TextChanged += h_refresh
+    cb_upn.SelectedIndexChanged += h_refresh
     cb_door.SelectedIndexChanged += h_refresh
     bt_cporte.Click += safe(pick_porte)
     ck_lant.CheckedChanged += h_refresh
@@ -4622,11 +4202,6 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         c.SelectedIndexChanged += h_refresh
     ck_auto.CheckedChanged += h_refresh
     on_pr()
-    for c in (ck_jar, ck_plat):
-        c.CheckedChanged += h_refresh
-        c.CheckedChanged += safe(on_jar)
-    on_jar()
-    cb_evac.SelectedIndexChanged += h_refresh
     cb_col.SelectedIndexChanged += h_refresh
     cb_trs.SelectedIndexChanged += h_refresh
     cb_kind.SelectedIndexChanged += h_refresh
@@ -4643,13 +4218,9 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     cb_bays.SelectedIndexChanged += h_refresh
     ck_roof.CheckedChanged += h_refresh
     ck_wall.CheckedChanged += h_refresh
-    ck_eaux.CheckedChanged += h_refresh
-    ck_eaux.CheckedChanged += safe(on_eaux)
     ck_fond.CheckedChanged += h_refresh
     ck_fond.CheckedChanged += safe(on_fond)
     on_fond()
-    bt_ceau.Click += safe(pick_eau)
-    on_eaux()
     bt_pur.Click += safe(browse_pur)
     bt_brc.Click += safe(browse_brc)
     bt_col.Click += safe(browse_col)
@@ -4882,6 +4453,9 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     if not v.pop('avec_cv', True):
         v['cv_toiture'] = False
         v['cv_longpans'] = False
+    if 0.0 < v.get('pente', 0.0) < 80.0:
+        # pente imposée : le relèvement s'en déduit (demi-portée x tan(pente))
+        v['releve'] = round(v['largeur'] / 2.0 * math.tan(math.radians(v['pente'])), 3)
     v['h_faitage'] = v['h_sabliere'] + v['releve']
 
     def index_of(labels, saved_label, default=0):
@@ -4931,40 +4505,6 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
         st[ek] = player_struct_entry(bool(v.get('avec_pr')), frm_symbols, lib_frms,
                                      saved.get(sk), prefs_, pick.get(sel_k), None)
         v[sk] = st[ek][2]
-    sel_j = pick.get('sel_jarret')
-    if sel_j is not None:
-        st['jar_entry'] = ('sym', sel_j, symbol_label(sel_j))
-    else:
-        js_ = [x for x in frm_symbols if symbol_label(x) == saved.get('type_jarret')]
-        st['jar_entry'] = ('sym', js_[0], symbol_label(js_[0])) if js_ else ('none', None, NO_JAR)
-    v['type_jarret'] = st['jar_entry'][2]
-    # Platine : texte (connexion puis type de semelle), choix mémorisé, auto
-    conns = extra.get('conn_types', [])
-    foots = extra.get('foot_symbols', [])
-    txt_p = pick.get('txt_platine')
-    pe = None
-    if txt_p:
-        c_ = find_type_by_name(conns, txt_p)
-        if c_ is not None:
-            pe = ('conn', c_, u"Connexion acier : " + elem_name(c_))
-        else:
-            f_ = [f for f in foots if txt_p.upper() in symbol_label(f).upper()]
-            if f_:
-                pe = ('sym', f_[0], symbol_label(f_[0]))
-            else:
-                bad_types.append(u"« {0} » (platine)".format(txt_p))
-    if pe is None:
-        allp = [('conn', c_, u"Connexion acier : " + elem_name(c_)) for c_ in conns] + \
-               [('sym', f, symbol_label(f)) for f in foots]
-        sv = [e for e in allp if e[2] == saved.get('type_platine')]
-        if sv:
-            pe = sv[0]
-        elif allp:
-            pe = allp[max(0, pick_preferred([e[2] for e in allp], PLAT_PREF + ["RECTANG"]))]
-        else:
-            pe = ('none', None, NO_PLAT)
-    st['plat_entry'] = pe
-    v['type_platine'] = pe[2]
     if pick.get('rfa_pont'):
         st['cr_entry'] = ('file', pick.get('rfa_pont'), LIB_TAG + os.path.basename(pick.get('rfa_pont')))
     else:
@@ -4983,7 +4523,7 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
                      ('type_bardage', 'bard_entry'), ('type_couverture', 'roof_entry')):
         v[key] = st[ent][2]
     v['type_toit'] = v['type_couverture']
-    # Semelles, gouttières, descentes : choix mémorisé, sinon première famille
+    # Semelles : choix mémorisé, sinon première famille
     # disponible.
     sel_f = pick.get('sel_semelle')
     try:
@@ -5042,35 +4582,27 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     v['type_lanterneau'] = le[2] if le[0] != 'none' else NO_LANT
     v['type_porte'] = de[2] if de[0] != 'none' else NO_DOOR
     v['type_semelle'] = fe[2] if fe[0] != 'none' else NO_FOOT
-    # Gouttière et canalisation : nom saisi dans le Player, sinon choix de la
+    # Types système : nom saisi dans le Player, sinon choix de la
     # fenêtre, sinon premier type du projet
-    chen_list = sorted(extra.get('gutter_types', []),
-                       key=lambda t: 0 if any(k in elem_name(t).upper() for k in CHEN_PREF) else 1)
-    for key, lst, skey, tkey in (('gutter_type', extra.get('gutter_types', []), 'type_gouttiere', 'txt_gouttiere'),
-                                 ('cheneau_type', chen_list, 'type_cheneau', 'txt_cheneau'),
-                                 ('sweep_type', extra.get('sweep_types', []), 'type_couvertine', 'txt_couvertine'),
+    for key, lst, skey, tkey in (('sweep_type', extra.get('sweep_types', []), 'type_couvertine', 'txt_couvertine'),
                                  ('fascia_type', extra.get('fascia_types', []), 'type_bandeau', 'txt_bandeau'),
                                  ('pass_floor', sorted(floor_types, key=lambda t: 0 if any(
                                      k in elem_name(t).upper() for k in PASS_PREF) else 1),
                                   'type_plancher_pass', 'txt_plancher_pass'),
-                                 ('rail_type', extra.get('railing_types', []), 'type_garde_corps', 'txt_garde_corps'),
-                                 ('stair_type', extra.get('stairs_types', []), 'type_escalier', 'txt_escalier'),
-                                 ('pipe_type', extra.get('pipe_types', []), 'type_descente', 'txt_descente')):
+                                 ('rail_type', extra.get('railing_types', []), 'type_garde_corps', 'txt_garde_corps')):
         chosen = find_type_by_name(lst, pick.get(tkey))
         if chosen is None and pick.get(tkey):
             bad_types.append(u"« {0} » ({1})".format(pick.get(tkey),
-                             {'gutter_type': u"gouttière", 'cheneau_type': u"chéneau",
-                              'sweep_type': u"relief de mur",
+                             {'sweep_type': u"relief de mur",
                               'fascia_type': u"bordure de toit", 'pass_floor': u"sol",
-                              'rail_type': u"garde-corps", 'stair_type': u"escalier"}.get(key, u"canalisation")))
+                              'rail_type': u"garde-corps"}.get(key, key)))
         if chosen is None:
             chosen = find_type_by_name(lst, saved.get(skey), exact=True)
         if chosen is None and lst:
             chosen = lst[0]
         st[key] = chosen
-        v[skey] = elem_name(chosen) if chosen is not None else ({'pipe_type': NO_PIPE, 'sweep_type': NO_COUV, 'fascia_type': NO_BAND,
-                                                                'pass_floor': u"(aucun)", 'rail_type': NO_RAIL,
-                                                                'stair_type': NO_STAIR}.get(key, NO_GUT))
+        v[skey] = elem_name(chosen) if chosen is not None else ({'sweep_type': NO_COUV, 'fascia_type': NO_BAND,
+                                                                'pass_floor': u"(aucun)", 'rail_type': NO_RAIL}.get(key, u"(aucun)"))
     v['avec_poteaux'] = st['col_entry'][0] != 'none'
     v['avec_fermes'] = st['trs_entry'][0] != 'none'
     v['avec_pannes'] = st['pur_entry'][0] != 'none'
@@ -5084,18 +4616,14 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     bad_cols = []
     for ck, tk, dflt in (('couleur_porte', 'txt_col_porte', DEF_COL_PORTE),
                          ('couleur_bardage', 'txt_col_bardage', DEF_COL_BARD),
-                         ('couleur_couverture', 'txt_col_couverture', DEF_COL_ROOF),
-                         ('couleur_eaux', 'txt_col_eaux', DEF_COL_EAUX)):
+                         ('couleur_couverture', 'txt_col_couverture', DEF_COL_ROOF)):
         col = parse_color(pick.get(tk))
         if col is None and pick.get(tk):
             bad_cols.append(u"« {0} »".format(pick.get(tk)))
         v[ck] = col if col is not None else list(saved.get(ck, dflt))
     errs = validate(v)
     if bad_types:
-        names_g = u", ".join(elem_name(t) for t in extra.get('gutter_types', [])) or u"aucun"
-        names_p = u", ".join(elem_name(t) for t in extra.get('pipe_types', [])) or u"aucun"
-        errs.append(u"Type introuvable : {0}. Gouttières du projet : {1}. Canalisations du projet : {2}.".format(
-            u", ".join(bad_types), names_g, names_p))
+        errs.append(u"Type introuvable dans le projet : {0}.".format(u", ".join(bad_types)))
     if bad_cols:
         errs.append(u"Couleur illisible : {0} (exemples : #B0B8C0, 176,184,192, gris, anthracite)".format(
             u", ".join(bad_cols)))
@@ -5125,13 +4653,12 @@ def main():
     except Exception:
         lib_cols, lib_frms, lib_foots, lib_doors, lib_skys, lib_profs = [], [], [], [], [], []
     extra = {'foot_symbols': collect_foundation_symbols(), 'lib_foots': lib_foots,
-             'gutter_types': collect_gutter_types(), 'pipe_types': collect_pipe_types(),
              'door_symbols': collect_door_symbols(), 'lib_doors': lib_doors,
              'skylight_symbols': collect_skylight_symbols(), 'lib_skylights': lib_skys,
              'sweep_types': collect_sweep_types(), 'profile_symbols': collect_profile_symbols(),
              'lib_profiles': lib_profs, 'fascia_types': collect_fascia_types(),
-             'railing_types': collect_railing_types(), 'stairs_types': collect_stairs_types(),
-             'crane_symbols': collect_crane_symbols(), 'conn_types': collect_connection_types()}
+             'railing_types': collect_railing_types(),
+             'crane_symbols': collect_crane_symbols()}
 
     saved = load_settings()
     existing = len(find_existing_ids())
@@ -5210,17 +4737,6 @@ def main():
                             span, symbol_label(truss_symbol),
                             u", treillis " + symbol_label(web_symbol) if web_symbol is not None else u"",
                             u", {0} panneaux".format(v['panneaux']) if not portal else u""))
-    haunch_symbol = None
-    jent = st.get('jar_entry')
-    if v.get('avec_jarrets') and jent is not None and jent[0] in ('sym', 'file'):
-        haunch_symbol = resolve_entry(jent, [])
-    plate = {}
-    pent_ = st.get('plat_entry')
-    if v.get('avec_platines') and pent_ is not None:
-        if pent_[0] == 'conn':
-            plate['conn'] = pent_[1]
-        elif pent_[0] in ('sym', 'file'):
-            plate['sym'] = resolve_entry(pent_, ["RECTANG"])
     main.apercu = int(v.get('apercu', 2))
     crane = {}
     if v.get('avec_pr'):
@@ -5234,9 +4750,6 @@ def main():
                 crane[ck_] = resolve_entry(ent_, pf_)
                 if crane[ck_] is None:
                     load_log.append(u"ATTENTION : famille de {0} non chargée ({1})".format(lab_, ent_[2]))
-    g_type = st.get('gutter_type')
-    if int(v.get('evac_mode', 0)) == 1:
-        g_type = st.get('cheneau_type') or g_type
     door_symbol = None
     dent = st.get('door_entry')
     if v.get('door_mode', 0) != 0 and dent is not None and dent[0] in ('sym', 'file'):
@@ -5290,7 +4803,6 @@ def main():
         # partagées, noues entre les nefs)
         nefs = max(1, int(v.get('nefs', 1)))
         log = list(load_log)
-        jobs_all = []
         for k_nef in range(nefs):
             vk = dict(v)
             vk['origine_y'] = v['origine_y'] + k_nef * v['largeur']
@@ -5300,31 +4812,20 @@ def main():
             lk = build_hangar(vk, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol,
                               purlin_symbol, brace_symbol, bard_type,
                               post_symbol, girt_symbol, foot_symbol, pier_symbol,
-                              g_type, st.get('pipe_type'), door_symbol, skylight_symbol,
+                              door_symbol, skylight_symbol,
                               st.get('sweep_type'), coping_profile, st.get('fascia_type'),
-                              st.get('pass_floor'), st.get('rail_type'), st.get('stair_type'),
-                              crane, web_symbol, haunch_symbol, plate)
-            jobs_all += list(getattr(build_hangar, 'stairs_jobs', []))
+                              st.get('pass_floor'), st.get('rail_type'),
+                              crane, web_symbol)
             if nefs == 1:
                 log += lk
             else:
                 log += [u"Nef {0} : {1}".format(k_nef + 1, l_) for l_ in lk]
-        build_hangar.stairs_jobs = jobs_all
         sub.Commit()
     except Exception:
         sub.RollBack()
         TransactionManager.Instance.TransactionTaskDone()
         raise
     TransactionManager.Instance.TransactionTaskDone()
-
-    # Escaliers : StairsEditScope exige qu'aucune transaction ne soit ouverte
-    jobs = getattr(build_hangar, 'stairs_jobs', [])
-    if jobs:
-        try:
-            TransactionManager.Instance.ForceCloseTransaction()
-        except Exception:
-            pass
-        build_stairs(jobs, log)
 
     merged = dict(saved)
     merged.update(v)

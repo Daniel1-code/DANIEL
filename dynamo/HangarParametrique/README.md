@@ -21,13 +21,12 @@ Le hangar se pilote de deux façons. **Dans les deux cas, on n'ouvre jamais le g
 
 | Groupe | Paramètres |
 |---|---|
-| Dimensions | longueur, portée transversale, hauteur des poteaux, relèvement du faîtage (hauteur du faîtage au-dessus des poteaux), entraxe des portiques, débord de toiture |
+| Dimensions | longueur, portée transversale, hauteur des poteaux, relèvement du faîtage (hauteur du faîtage au-dessus des poteaux) ou pente de toiture en degrés (les deux curseurs sont liés), entraxe des portiques, débord de toiture |
 | Portes | emplacement (aucune / pignon Ouest / pignon Est / les deux), largeur, hauteur, famille de porte sectionnelle, aspect du tablier (lisse, ondulé, nervuré, rainuré), couleur |
 | Position | origine X / Y (coin Sud-Ouest) |
 | Types Revit | niveau, maçonnerie (murs ou soubassement), dalle |
 | Enveloppe | hauteur du soubassement ; bardage et couverture : type existant, ou type bac acier créé selon l'épaisseur et la couleur saisies |
-| Gouttières et descentes | création oui ou non, couleur, type de gouttière Revit, type de canalisation, nombre de descentes par long pan, diamètre des descentes |
-| Structure | familles des poteaux, des barres de ferme, des pannes, des contreventements, des potelets de pignon et des lisses de bardage ; entraxe des potelets et des lisses ; type de treillis (Pratt, Howe, Warren) ; nombre de panneaux par ferme ; entraxe des pannes ; travées contreventées ; poutre au vent et palées de stabilité |
+| Structure | familles des poteaux, des barres de ferme, des pannes, des contreventements, des potelets de pignon et des lisses de bardage ; entraxe des potelets et des lisses ; type de treillis (Pratt, Howe, Warren) ; nombre de panneaux par ferme ; entraxe des pannes ; sens d'ouverture des pannes UPN ; travées contreventées ; poutre au vent et palées de stabilité |
 
 ### Poteaux et fermes
 
@@ -49,31 +48,16 @@ Les poteaux et les fermes apparaissent dans l'aperçu.
 - **Mise à jour** : si vous changez l'épaisseur ou la couleur et relancez le script, le type et le matériau existants sont mis à jour.
 - **Sans bardage** : on retrouve le comportement d'origine, avec des murs dans l'axe sur toute la hauteur.
 
-### Gouttières et descentes
-
-- **Gouttières** : de vraies gouttières Revit (famille système Toit → Gouttière), posées sur l'arête d'égout de la couverture de chaque long pan.
-  - **Type** : celui choisi dans la liste « Gouttière (type Revit) ». Un type « Hangar - gouttière » est dupliqué, avec le matériau « Hangar - zinc ».
-  - **Taille** : elle dépend du profil du type.
-- **Descentes** : de vraies canalisations Revit, du type choisi dans la liste « Descentes (type de canalisation) », sur le réseau « eaux pluviales » s'il existe.
-  - **Tracé** : un tronçon vertical contre le bardage, puis un dévoiement jusqu'au fond de la gouttière, avec un coude si les préférences de routage le permettent.
-  - **Diamètre** : celui du curseur.
-- **Uniquement des éléments Revit** : aucune forme 3D n'est générée.
-  - Sans type de gouttière dans le projet, les gouttières ne sont pas créées. Le compte rendu indique comment en ajouter un : **Gérer → Transférer les normes du projet → Types de gouttière**.
-  - Sans type de canalisation, les descentes ne sont pas créées. Il faut transférer les types de canalisation et les types de réseau de canalisation depuis un gabarit plomberie.
-- **Simplification** : les gouttières sont horizontales, sans pente d'écoulement.
-- **Condition** : il faut une couverture.
-
 ### Hangar jumelé (plusieurs nefs)
 
 Curseur **Nombre de nefs** (Géométrie, et dans le Player) : 1 à 6 nefs
 identiques côte à côte, de la largeur choisie, comme une coupe en « M » :
-- les **files mitoyennes** n'ont qu'une rangée de poteaux (et de fondations,
-  platines), partagée par les deux nefs ;
+- les **files mitoyennes** n'ont qu'une rangée de poteaux (et de fondations),
+  partagée par les deux nefs ;
 - pas de paroi, de lisses, de palée de long-pan, d'acrotère, d'auvent ni de
   passerelle sur une file mitoyenne ; les pignons s'arrêtent sur la file ;
 - chaque nef a sa couverture ; elles se rejoignent en **noue** sur la file
-  mitoyenne, où un **chéneau de noue** (type de gouttière / chéneau choisi)
-  est posé ; les descentes de noue (intérieures) sont à prévoir à la main ;
+  mitoyenne (l'évacuation des eaux de la noue est à prévoir à la main) ;
 - fermes, pannes, contreventements de toiture, potelets et lisses de pignon,
   portes, lanterneaux, pont roulant… sont créés dans chaque nef ;
 - le compte rendu est donné nef par nef.
@@ -88,8 +72,7 @@ alignés : les pannes sont posées directement dessus. Pour chaque hauteur, le
 script duplique un type « Hangar PRS h=… » de la famille de profil choisie et
 règle sa hauteur (paramètre h / d / Hauteur…) : avec une famille de **PRS
 (poutre reconstituée soudée)** paramétrique, les hauteurs sont exactes ; sinon
-il prend le type existant le plus proche (le journal le signale). Les jarrets
-s'ajoutent comme pour un portique.
+il prend le type existant le plus proche (le journal le signale).
 
 ### Ferme en arc (ferme cintrée)
 
@@ -106,25 +89,7 @@ Tout suit l'arc :
 - **couverture cintrée** : toit Revit par extrusion dont le profil est un arc
   concentrique, décalé de la hauteur des pannes ;
 - pignons attachés à la couverture cintrée, **potelets** et **lisses de
-  pignon** limités par l'arc ; gouttières, lanterneaux à la bonne hauteur.
-
-### Jarrets et platines de pied de poteau
-
-**Jarrets** — en portique (traverses), une barre inclinée en profil Revit sous
-chaque traverse, de part et d'autre de chaque portique : pied contre le nu
-intérieur du poteau à *hauteur au poteau* sous la traverse (auto = hauteur de
-la traverse), tête contre la sous-face de la traverse à *longueur du jarret*
-(auto = portée / 10). En ferme treillis, la même barre sert de **jambe de
-force** sous l'entrait. Profil : celui des traverses, ou un type choisi.
-
-**Platines de pied de poteau** — sous chaque poteau et potelet :
-1. si le projet contient des **connexions acier Revit** (types de connexion,
-   par ex. « Base plate » / « Platine »), une connexion est créée sur chaque
-   poteau ;
-2. sinon, une **famille Revit de semelle rectangulaire** est dupliquée en
-   « Hangar platine LxBxe » à la taille de la section du poteau + débord,
-   épaisseur de platine, matériau acier, dessus au niveau, orientée comme le
-   poteau.
+  pignon** limités par l'arc ; lanterneaux à la bonne hauteur.
 
 ### Voir la structure dans Dynamo (aperçu 3D)
 
@@ -196,9 +161,9 @@ Player), elle remplace les profilés du pont : son paramètre de portée (Porté
 Span) est réglé et elle est posée au dessus de rail, tournée pour porter sur
 les deux rails.
 
-### Passerelles et escaliers
+### Passerelles
 
-Section « Passerelles et escaliers » — uniquement des éléments Revit :
+Section « Passerelles » — uniquement des éléments Revit :
 - un **niveau** « HANGAR - Passerelle +x,xx » à la hauteur du plancher ;
 - le **plancher** : un **sol Revit** (type choisi, CAILLEBOTIS / MÉTAL… proposés
   en premier) le long du long-pan sud, nord ou des deux, contre les poteaux ;
@@ -206,17 +171,10 @@ Section « Passerelles et escaliers » — uniquement des éléments Revit :
   (profil des pannes, sinon des fermes) et poteaux (profil des potelets, sinon
   des poteaux) ;
 - les **garde-corps** : type de garde-corps Revit sur le bord libre et les
-  extrémités, interrompus à l'arrivée de l'escalier ;
-- l'**escalier** : un **escalier Revit** (volée droite, type choisi) qui monte
-  perpendiculairement au long-pan et arrive sur le bord de la passerelle, côté
-  ouest ou est (la 2e passerelle a son escalier à l'autre bout), avec ses
-  garde-corps. Le nombre de marches suit les règles du type d'escalier
-  (hauteur de marche maxi, giron mini).
+  extrémités.
 
-Les escaliers sont créés **après** le reste, dans leurs propres transactions
-(Revit l'exige) : si le hangar est généré mais pas l'escalier, le journal
-indique pourquoi. Le niveau de passerelle est supprimé et recréé à chaque
-génération.
+Pas d'escalier : l'accès est à dessiner à la main. Le niveau de passerelle
+est supprimé et recréé à chaque génération.
 
 ### Auvents et bandeaux de rive
 
@@ -245,29 +203,19 @@ ou mur sans bardage) est un **mur Revit** prolongé au-dessus de la couverture :
 - *Sur les 4 côtés (toiture masquée)* : les quatre parois montent au-dessus du
   faîtage, la toiture est cachée (aspect « caisson »).
 
-La couverture s'arrête alors **à l'intérieur** des acrotères, en laissant la
-*largeur réservée au chéneau* : les gouttières / chéneaux se posent dans cet
-espace, derrière l'acrotère (les descentes traversent l'acrotère).
+La couverture s'arrête alors **à l'intérieur** des acrotères, avec le
+*retrait de la couverture* réglé (espace libre derrière l'acrotère).
 
 **Couvertines** — posées en tête des acrotères avec un **relief de mur Revit**
 (Architecture → Mur → Relief). Le type choisi est dupliqué en « Hangar -
-couvertine » (matériau à la couleur des eaux pluviales). Le profil est celui du
+couvertine » (matériau à la couleur du bardage). Le profil est celui du
 type, ou une **famille de profil** choisie (chargée, bibliothèque Revit dossier
 Profils, ou « Parcourir… ») : les noms contenant COUVERTINE, COPING, CHAPERON…
 sont proposés en premier. S'il n'existe aucun type de relief de mur dans le
 projet, le journal l'indique (en créer un via Mur → Relief ou Transférer les
 normes du projet).
 
-### Chéneaux et lanterneaux (toiture)
-
-**Chéneaux** — dans « Gouttières et descentes », la liste *Évacuation en rive*
-propose « Gouttières pendantes » ou « Chéneaux ». En mode chéneaux, le script
-pose un **type de gouttière Revit** (Toit > Gouttière) choisi dans la liste
-*Chéneau* : les types dont le nom contient CHÉNEAU, CAISSON, BOX, RECTANG… sont
-proposés en premier. La forme du chéneau est celle du **profil** du type : pour
-un vrai chéneau, créez (ou chargez) un type de gouttière avec un profil
-rectangulaire / caisson. Rien n'est généré par le script. Les descentes se
-raccordent comme pour les gouttières.
+### Lanterneaux (toiture)
 
 **Lanterneaux** — section « Lanterneaux (toiture) » : une **famille Revit de
 fenêtre de toit / lanterneau** (catégorie Fenêtres, hébergée par un toit) est
@@ -322,9 +270,15 @@ qu'ils ne coupent pas une panne (ajustez l'entraxe des pannes ou la longueur).
 ### Pannes
 
 Les pannes sont des files continues sur toute la longueur du hangar, débord de toiture compris. Il y a une panne sablière de chaque côté, une panne faîtière, et des pannes intermédiaires à intervalles réguliers : leur écart, mesuré le long de la pente, ne dépasse jamais l'entraxe saisi.
-Elles reposent sur les arbalétriers des fermes. La toiture est posée sur les pannes : elle est relevée de la hauteur du profil (lue dans le type, 150 mm par défaut), et les pignons suivent.
-Dans l'aperçu, les pannes sont représentées par des carrés verts.
-- **Faîtage** : deux pannes faîtières jumelles sont posées de part et d'autre du faîtage, bord à bord. Chacune est inclinée comme son versant. Il n'y a pas de panne verticale au sommet.
+Elles **reposent sur les traverses / arbalétriers** : chaque panne est calée (justification centrée) à la demi-hauteur de la traverse + la demi-hauteur de la panne, perpendiculairement au versant. Elle ne flotte donc plus au-dessus de la traverse. La toiture est posée sur les pannes : elle est relevée de la hauteur du profil (lue dans le type, 150 mm par défaut), et les pignons suivent.
+- **Pannes UPN inclinées** : l'âme est perpendiculaire au versant, les semelles sont posées à plat sur la traverse, donc les pannes suivent la pente de la ferme.
+- **Sens d'ouverture en miroir** : les U d'un versant s'ouvrent dans un sens et ceux de l'autre versant dans le sens opposé. La liste *Pannes UPN : sens d'ouverture* (Ossature) propose « vers le faîtage » ou « vers l'égout ». Le script vérifie le résultat sur la géométrie réelle de chaque panne (le centre de gravité d'un U est côté âme) et retourne le profil s'il le faut. Avec un profil symétrique (IPE, tube…), ce réglage est sans effet.
+- **Faîtage** : deux pannes faîtières jumelles sont posées de part et d'autre du faîtage, bord à bord. Chacune est inclinée comme son versant, en miroir l'une de l'autre.
+- Dans l'aperçu de la fenêtre, chaque panne est dessinée en petit U vert, incliné et tourné dans le bon sens.
+
+### Pente de toiture
+
+La pente se règle directement : curseur **Pente de toiture** (°) dans Géométrie, lié au *relèvement du faîtage* (relèvement = demi-portée × tan(pente)). Bouger l'un met l'autre à jour, comme la poignée du faîtage. Dans le Player, l'entrée *Pente de toiture* (0 = utiliser le relèvement) impose la pente quand elle est supérieure à 0.
 
 ### Contreventements
 
@@ -374,8 +328,8 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
    - **2** : type existant du projet. Pour le bardage, choisir le type de mur dans la liste déroulante. Pour la couverture, saisir le nom du type de toit, ou une partie du nom (par exemple « acier »). Sans saisie, c'est le type mémorisé par la fenêtre, sinon le premier type du projet.
 5. **Portes** : entrées « type de porte chargé » (liste déroulante) et « charger une famille de porte sectionnelle (.rfa) », puis l'aspect du tablier (0 lisse, 1 ondulée, 2 nervurée, 3 rainurée) et sa couleur.
    - **Attention** : la liste déroulante contient tous les types de famille du projet. Seul un type de la catégorie Portes est retenu ; sinon, c'est le choix de la fenêtre, ou une famille sectionnelle disponible.
-6. **Couleurs** : le bardage, la couverture et les gouttières ou descentes ont chacun un champ couleur. Il accepte `#B0B8C0`, `176,184,192` ou un nom : blanc, noir, gris, gris clair, gris foncé, anthracite, argent, zinc, rouge, bordeaux, tuile, brique, orange, jaune, beige, sable, marron, brun, vert, vert foncé, bleu, bleu foncé, bleu ciel. Laissé vide, il reprend la couleur choisie dans la fenêtre.
-7. Régler les curseurs : portée, longueur, hauteur des poteaux, relèvement du faîtage, entraxes, portes, épaisseurs, gouttières, fondations, origine…
+6. **Couleurs** : le bardage et la couverture ont chacun un champ couleur. Il accepte `#B0B8C0`, `176,184,192` ou un nom : blanc, noir, gris, gris clair, gris foncé, anthracite, argent, zinc, rouge, bordeaux, tuile, brique, orange, jaune, beige, sable, marron, brun, vert, vert foncé, bleu, bleu foncé, bleu ciel. Laissé vide, il reprend la couleur choisie dans la fenêtre.
+7. Régler les curseurs : portée, longueur, hauteur des poteaux, relèvement du faîtage ou pente (°), entraxes, sens d'ouverture des UPN (0 vers le faîtage, 1 vers l'égout), portes, épaisseurs, fondations, origine…
 8. Activer ou désactiver chaque élément avec les interrupteurs.
 9. Les choix à plusieurs options se règlent avec un curseur numéroté :
    - treillis : 0 Pratt, 1 Howe, 2 Warren ;
@@ -384,7 +338,7 @@ Pour modifier le hangar, il suffit de relancer le script depuis Dynamo Player.
 10. Cliquer sur ▶. Le compte rendu s'affiche en sortie.
 11. Pour supprimer le hangar, activer la dernière entrée, « Supprimer le hangar », puis lancer.
 
-Les **types de gouttière et de canalisation** se choisissent en tapant leur nom, ou une partie du nom (par exemple « moulure », « PVC »). Laissé vide, le champ reprend le choix de la fenêtre, sinon le premier type du projet. Un nom introuvable bloque le lancement, et le compte rendu liste alors les types disponibles.
+Les **types système** (couvertine, bordure de toit, sol et garde-corps de passerelle) se choisissent en tapant leur nom, ou une partie du nom. Laissé vide, le champ reprend le choix de la fenêtre, sinon le premier type du projet. Un nom introuvable bloque le lancement.
 
 Une famille chargée depuis le Player apparaît ensuite dans la liste « type chargé » aux lancements suivants.
 
@@ -393,21 +347,19 @@ excentrement, *0 monopoutre / 1 bipoutre*, position (%), empattement, hauteur
 du rail, types chargés des poutres de roulement, corbeaux, poutre du pont et
 sommiers, et une famille complète de pont (.rfa) facultative.
 
-Player — passerelles : *Passerelles et escaliers* (oui/non), *0 sud, 1 nord,
-2 les deux*, hauteur, largeur, longueur, *escalier 0 ouest / 1 est*, largeur de
-volée, noms des types de sol, de garde-corps et d'escalier.
+Player — passerelles : *Passerelles* (oui/non), *0 sud, 1 nord, 2 les deux*,
+hauteur, largeur, longueur, noms des types de sol et de garde-corps.
 
 Player — auvents : *Auvents* (oui/non), *0 sud, 1 nord, 2 les deux, 3 pignons*,
 hauteur, avancée, pente, longueur ; *Bandeaux de rive* (oui/non), *0 rives,
 1 rives et égouts*, nom du type de bordure de toit.
 
 Player — acrotères : *Acrotères* (oui/non), *0 long-pans / 1 les 4 côtés*,
-hauteur, largeur réservée au chéneau ; *Couvertines* (oui/non), nom du type de
+hauteur, retrait de la couverture ; *Couvertines* (oui/non), nom du type de
 relief de mur, *profil chargé* (choisir un type de la catégorie Profils) ou
 *charger un profil (.rfa)*.
 
-Player — chéneaux et lanterneaux : curseur *Évacuation en rive* (0 = gouttières,
-1 = chéneaux) et champ *Chéneaux : nom du type* ; *Lanterneaux* (oui/non), liste
+Player — lanterneaux : *Lanterneaux* (oui/non), liste
 *type chargé* (choisir un type de la catégorie Fenêtres), *charger une famille
 (.rfa)* et les curseurs de dimensions / rangées / travées.
 
@@ -421,7 +373,6 @@ Player — chéneaux et lanterneaux : curseur *Évacuation en rive* (0 = goutti�
 - des poteaux structurels à chaque portique, sur les deux longs pans (facultatifs) ;
 - une ferme en treillis à chaque portique, faite de barres d'ossature (facultative) ;
 - un soubassement et un bardage, posés à l'extérieur des poteaux (facultatifs) ;
-- des gouttières et des descentes d'eaux pluviales (facultatives) ;
 - des semelles isolées avec leurs fûts (facultatives) ;
 - des potelets de pignon et des lisses de bardage (facultatifs) ;
 - des pannes (facultatives) ;
@@ -450,3 +401,9 @@ python build_dyn.py
 ```
 
 Le nœud Python utilise le moteur **CPython3**. Si Dynamo propose PythonNet3, le code est compatible avec les deux moteurs.
+
+## Éléments retirés
+
+Les gouttières, chéneaux, descentes d'eaux pluviales, jarrets, platines de pied
+de poteau et escaliers ont été retirés du script. Ils restent dans
+l'historique git si besoin.
