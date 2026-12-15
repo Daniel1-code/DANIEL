@@ -63,6 +63,34 @@ Les poteaux et les fermes apparaissent dans l'aperçu.
 - **Simplification** : les gouttières sont horizontales, sans pente d'écoulement.
 - **Condition** : il faut une couverture.
 
+### Hangar jumelé (plusieurs nefs)
+
+Curseur **Nombre de nefs** (Géométrie, et dans le Player) : 1 à 6 nefs
+identiques côte à côte, de la largeur choisie, comme une coupe en « M » :
+- les **files mitoyennes** n'ont qu'une rangée de poteaux (et de fondations,
+  platines), partagée par les deux nefs ;
+- pas de paroi, de lisses, de palée de long-pan, d'acrotère, d'auvent ni de
+  passerelle sur une file mitoyenne ; les pignons s'arrêtent sur la file ;
+- chaque nef a sa couverture ; elles se rejoignent en **noue** sur la file
+  mitoyenne, où un **chéneau de noue** (type de gouttière / chéneau choisi)
+  est posé ; les descentes de noue (intérieures) sont à prévoir à la main ;
+- fermes, pannes, contreventements de toiture, potelets et lisses de pignon,
+  portes, lanterneaux, pont roulant… sont créés dans chaque nef ;
+- le compte rendu est donné nef par nef.
+
+### Âme pleine à inertie variable
+
+Dans la liste du treillis : **Âme pleine à inertie variable** (portique). Chaque
+traverse est découpée en *tronçons* (6 par défaut) dont la **hauteur décroît
+linéairement** du poteau (*hauteur au poteau*, auto = portée / 30) au faîtage
+(*hauteur au faîtage*, auto = portée / 60). Les dessus des tronçons restent
+alignés : les pannes sont posées directement dessus. Pour chaque hauteur, le
+script duplique un type « Hangar PRS h=… » de la famille de profil choisie et
+règle sa hauteur (paramètre h / d / Hauteur…) : avec une famille de **PRS
+(poutre reconstituée soudée)** paramétrique, les hauteurs sont exactes ; sinon
+il prend le type existant le plus proche (le journal le signale). Les jarrets
+s'ajoutent comme pour un portique.
+
 ### Ferme en arc (ferme cintrée)
 
 Dans la liste du treillis : **Arc (ferme cintrée)**. La membrure supérieure suit

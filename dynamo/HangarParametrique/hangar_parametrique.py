@@ -108,7 +108,9 @@ NO_CRANE = u"(aucune : pont en profilés Revit)"
 STRUCT_FIELDS = [
     ('panneaux',   u"Panneaux par ferme",           8.0),
 ]
-TRUSS_KINDS = [u"Pratt", u"Howe", u"Warren", u"Portique (traverses)", u"Arc (ferme cintrée)"]
+TRUSS_KINDS = [u"Pratt", u"Howe", u"Warren", u"Portique (traverses)", u"Arc (ferme cintrée)",
+               u"Âme pleine à inertie variable"]
+PRS_H = ["h", "d", "H", "Height", "Hauteur", "Depth", "Hauteur de section", "Hauteur totale"]
 ARC = {'on': False}     # toiture cintrée (ferme en arc) pour la génération en cours
 ONDE_STYLES = [(u"Lisse", 0.0), (u"Ondulée (ondes 76 mm)", 0.076), (u"Nervurée (pas 250 mm)", 0.250),
                (u"Trapézoïdale (pas 333 mm)", 0.333), (u"Petites ondes (18 mm)", 0.018)]
@@ -142,13 +144,17 @@ PLAYER_INPUTS = [
     ('releve',           u"Relèvement du faîtage (m)",              2.0, 0.0, 10.0, 0.1),
     ('entraxe',          u"Entraxe des portiques (m)",              5.0, 2.0, 12.0, 0.1),
     ('debord',           u"Débord de toiture (m)",                  0.5, 0.0, 2.0, 0.05),
+    ('nefs',             u"Nombre de nefs (hangar jumelé)",         1, 1, 6, 1),
     ('avec_poteaux',     u"Poteaux",                                True, None, None, None),
     ('sel_poteau',       u"Poteaux : type chargé",                  None, None, None, 'sel:StructuralColumnTypes'),
     ('rfa_poteau',       u"Poteaux : charger une famille (.rfa)",   "", None, None, 'file'),
     ('avec_fermes',      u"Fermes",                                 True, None, None, None),
     ('sel_ferme',        u"Fermes : type chargé",                   None, None, None, 'sel:StructuralFramingTypes'),
     ('rfa_ferme',        u"Fermes : charger une famille (.rfa)",    "", None, None, 'file'),
-    ('treillis',         u"Treillis : 0 Pratt, 1 Howe, 2 Warren, 3 portique (traverses), 4 arc (ferme cintrée)", 0, 0, 4, 1),
+    ('treillis',         u"Treillis : 0 Pratt, 1 Howe, 2 Warren, 3 portique (traverses), 4 arc (ferme cintrée), 5 âme pleine à inertie variable", 0, 0, 5, 1),
+    ('iv_h1',            u"Inertie variable : hauteur au poteau (m, 0 = auto portée/30)", 0.0, 0.0, 2.0, 0.01),
+    ('iv_h2',            u"Inertie variable : hauteur au faîtage (m, 0 = auto portée/60)", 0.0, 0.0, 1.5, 0.01),
+    ('iv_seg',           u"Inertie variable : tronçons par traverse", 6, 2, 12, 1),
     ('fermes_auto',      u"Fermes : types et panneaux automatiques selon la portée", False, None, None, None),
     ('avec_jarrets',     u"Jarrets (portique) / jambes de force (ferme)", True, None, None, None),
     ('jar_l',            u"Jarrets : longueur (m, 0 = auto portée/10)", 0.0, 0.0, 6.0, 0.05),
@@ -264,7 +270,7 @@ PLAYER_INPUTS = [
     ('fond_p',           u"Profondeur d'arase sous le niveau (m)",  0.3, 0.0, 1.5, 0.05),
     ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
 ]
-PLAYER_INT_KEYS = ('apercu', 'plat_ep', 'plat_deb', 'onde_bardage', 'onde_couverture', 'onde_sens', 'pr_cv', 'treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes', 'bard_mode', 'roof_mode',
+PLAYER_INT_KEYS = ('nefs', 'iv_seg', 'apercu', 'plat_ep', 'plat_deb', 'onde_bardage', 'onde_couverture', 'onde_sens', 'pr_cv', 'treillis', 'panneaux', 'cv_travees', 'door_mode', 'descentes', 'bard_mode', 'roof_mode',
                    'porte_style', 'evac_mode', 'lant_rangs', 'lant_pas', 'acro_tour',
                    'auv_cote', 'band_mode', 'pass_cote', 'esc_pos', 'pr_type', 'pr_pos', 'pr_rail')
 
@@ -1168,7 +1174,7 @@ def truss_members(W, He, Hr, npan, kind):
         npan += 1
     ys = [W * k / float(npan) for k in range(npan + 1)]
     mid = npan // 2
-    if kind == 3:
+    if kind in (3, 5):
         # Portique : deux traverses (poutres) seulement ; les pannes sont
         # posées directement dessus.
         if Hr - He < 1e-6:
@@ -1763,6 +1769,11 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                  pass_floor=None, rail_type=None, stair_type=None, crane=None, web_symbol=None,
                  haunch_symbol=None, plate=None):
     log = []
+    int_s, int_n = bool(v.get('_int_s')), bool(v.get('_int_n'))   # côtés mitoyens (hangar jumelé)
+    nef_tag = u"_NEF{0}".format(int(v.get('_nef', 0))) if v.get('_nef') else u""
+
+    def interior(side):
+        return (side in (u"sud", 'sud') and int_s) or (side in (u"nord", 'nord') and int_n)
     ARC['on'] = int(v.get('treillis', 0)) == 4 and v['h_faitage'] - v['h_sabliere'] > 0.05
     col_bases = []          # (poteau, type) pour les platines
     build_hangar.stairs_jobs = []
@@ -1810,6 +1821,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     H_acro_long = (Hr if acro_all else He) + hp + rt_th + ah
     H_acro_gable = H_acro_long if acro_all else H_gable
     parapet_sides = (('nord', 'sud', 'ouest', 'est') if acro_all else ('nord', 'sud')) if acro else ()
+    parapet_sides = tuple(sd for sd in parapet_sides if not interior(sd))
     layers = []   # (nom, type, base, haut long-pan, haut pignon, décalage d'axe, couche de tête ?)
     if bard_type is not None:
         soub = m2ft(v.get('soubassement', 0.0))
@@ -1829,6 +1841,8 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     # débords réels de la couverture : ovy côté égouts, ovg côté pignons
     gap = m2ft(v.get('acro_gap', 0.3)) if v.get('avec_eaux') else 0.0
     ovy = (ei - gap) if acro else ovx
+    ovy_s = 0.0 if int_s else ovy           # noue : couverture arrêtée sur la file mitoyenne
+    ovy_n = 0.0 if int_n else ovy
     ovg = (ei - gap) if acro_all else ovx
     # nu extérieur des parois long-pan, mesuré depuis l'axe des poteaux
     face = eo if bard_type is not None else wall_width(wall_type, m2ft(0.2)) / 2.0
@@ -1837,13 +1851,16 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     top_walls = []
     for name, wt, base, h_long, h_gable, e, is_top in layers:
         xa, xb = x0 - e, x0 + L + e
-        ya, yb = y0 - e, y0 + W + e
+        ya = y0 if int_s else y0 - e        # côté mitoyen : pignon arrêté sur la file
+        yb = y0 + W if int_n else y0 + W + e
         # tracé horaire => face extérieure vers l'extérieur
         sides = (('ouest', pt(xa, ya), pt(xa, yb), h_gable),
                  ('nord', pt(xa, yb), pt(xb, yb), h_long),
                  ('est', pt(xb, yb), pt(xb, ya), h_gable),
                  ('sud', pt(xb, ya), pt(xa, ya), h_long))
         for side, a, b, h in sides:
+            if interior(side):
+                continue                    # pas de paroi sur une file mitoyenne
             w = DB.Wall.Create(doc, DB.Line.CreateBound(a, b), wt.Id, level.Id, h - base, base, False, False)
             tag_element(w)
             walls[(name, side)] = (w, base, h, e)
@@ -1853,7 +1870,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
 
     # Altitude réelle du niveau en coordonnées internes, lue sur un mur posé
     # (évite tout décalage point de base / origine interne).
-    first = walls[(layers[0][0], 'sud')]
+    first = walls.get((layers[0][0], 'sud')) or walls.get((layers[0][0], 'ouest'))
     z0 = first[0].get_BoundingBox(None).Min.Z - first[1]
     for name, wt, base, h_long, h_gable, e, is_top in layers:
         if name == 'soubassement':
@@ -1868,7 +1885,9 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
 
     # ---- Dalle (jusqu'au nu intérieur de l'enveloppe) --------------------
     if floor_type is not None:
-        fx0, fx1, fy0, fy1 = x0 - ch, x0 + L + ch, y0 - ch, y0 + W + ch
+        fx0, fx1 = x0 - ch, x0 + L + ch
+        fy0 = y0 if int_s else y0 - ch
+        fy1 = y0 + W if int_n else y0 + W + ch
         corners = [pt(fx0, fy0, z0), pt(fx1, fy0, z0), pt(fx1, fy1, z0), pt(fx0, fy1, z0)]
         loop = DB.CurveLoop()
         for i in range(4):
@@ -1885,13 +1904,13 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         view = plan_view_for_refplane()
         rp = doc.Create.NewReferencePlane(pt(x0, y0, z0), pt(x0, y0 + W, z0), DB.XYZ(0, 0, 1), view)
         try:
-            rp.Name = RP_NAME
+            rp.Name = RP_NAME + nef_tag
         except Exception:
             pass
         slope = (Hr - He) / (W / 2.0)
         prof = DB.CurveArray()
-        a = pt(x0, y0 - ovy, z0 + roof_under(-ovy))
-        c = pt(x0, y0 + W + ovy, z0 + roof_under(W + ovy))
+        a = pt(x0, y0 - ovy_s, z0 + roof_under(-ovy_s))
+        c = pt(x0, y0 + W + ovy_n, z0 + roof_under(W + ovy_n))
         if ARC['on']:
             # couverture cintrée : arc concentrique à la membrure, décalé des pannes
             b = pt(x0, y0 + W / 2.0, z0 + roof_under(W / 2.0))
@@ -2022,7 +2041,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             doc.Regenerate()
         nb = 0
         for x in xs:
-            for y in (y0, y0 + W):
+            for y in ((y0 + W,) if int_s else (y0, y0 + W)):     # file mitoyenne : posée par la nef voisine
                 fi = doc.Create.NewFamilyInstance(DB.XYZ(x, y, z0), col_symbol, level, StructuralType.Column)
                 col_bases.append((fi, col_symbol))
                 try:
@@ -2045,6 +2064,58 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             wsym.Activate()
             doc.Regenerate()
         nb, fails = 0, 0
+        if int(v.get('treillis', 0)) == 5:
+            # Âme pleine à inertie variable : chaque traverse est découpée en
+            # tronçons dont la hauteur décroît du poteau au faîtage ; les dessus
+            # restent alignés sur la ligne d'appui des pannes.
+            bars = []
+            h_ref = section_height(truss_symbol, m2ft(0.40))
+            h1 = m2ft(v.get('iv_h1', 0.0)) or max(m2ft(0.30), W / 30.0)
+            h2 = m2ft(v.get('iv_h2', 0.0)) or max(m2ft(0.20), W / 60.0)
+            nseg = max(2, int(v.get('iv_seg', 6)))
+            cache_iv, exact = {}, True
+
+            def iv_type(h):
+                key = int(round(ft2m(h) * 100))          # au centimètre
+                if key not in cache_iv:
+                    hh = m2ft(key / 100.0)
+                    t_, ok_ = sized_type(truss_symbol, u"Hangar PRS h={0}".format(key * 10), [(PRS_H, hh)])
+                    if not ok_:
+                        t_ = auto_member_type(truss_symbol, hh)
+                    if not t_.IsActive:
+                        t_.Activate()
+                        doc.Regenerate()
+                    cache_iv[key] = (t_, ok_)
+                return cache_iv[key]
+            yc_ = W / 2.0
+            ang_ = math.atan2(Hr - He, yc_)
+            for x in xs:
+                for side in (0, 1):
+                    for i in range(nseg):
+                        t0, t1 = i / float(nseg), (i + 1) / float(nseg)
+                        hseg = h1 + (h2 - h1) * (t0 + t1) / 2.0
+                        typ, ok_ = iv_type(hseg)
+                        exact = exact and ok_
+                        hs_ = section_height(typ, hseg)
+                        dn = h_ref / 2.0 - hs_ / 2.0     # abaissement perpendiculaire de l'axe
+                        pts_ = []
+                        for t_ in (t0, t1):
+                            yy = yc_ * t_
+                            zz = He + (Hr - He) * t_
+                            pts_.append((yy + math.sin(ang_) * dn, zz - math.cos(ang_) * dn))
+                        if side == 1:
+                            pts_ = [(W - a_, b_) for a_, b_ in pts_]
+                        fi = place_member(DB.XYZ(x, y0 + pts_[0][0], z0 + pts_[0][1]),
+                                          DB.XYZ(x, y0 + pts_[1][0], z0 + pts_[1][1]), typ, level, False, False)
+                        if fi is None:
+                            fails += 1
+                        else:
+                            center_justify(fi)
+                            nb += 1
+            log.append(u"Traverses à inertie variable : {0} tronçons, hauteur {1:.0f} mm au poteau → {2:.0f} mm "
+                       u"au faîtage ({3} par traverse){4}".format(
+                           nb, ft2m(h1) * 1000, ft2m(h2) * 1000, nseg,
+                           u"" if exact else u" — hauteurs approchées par les types existants de la famille"))
         for x in xs:
             for (ya, za), (yb, zb), role in bars:
                 fi = place_member(DB.XYZ(x, y0 + ya, z0 + za), DB.XYZ(x, y0 + yb, z0 + zb),
@@ -2056,7 +2127,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                     center_justify(fi)
                     nb += 1
         kind = TRUSS_KINDS[int(v.get('treillis', 0))]
-        if int(v.get('treillis', 0)) == 3:
+        if int(v.get('treillis', 0)) in (3, 5):
             log.append(u"Portiques : {0} traverses ({1} portiques) en {2}, pannes posées sur les traverses".format(
                 nb, len(xs), symbol_label(truss_symbol)))
         else:
@@ -2070,7 +2141,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         # Barre inclinée sous la traverse (ou l'entrait), du nu intérieur du
         # poteau jusqu'à la sous-face de la traverse à la longueur du jarret.
         if v.get('avec_jarrets'):
-            portal = int(v.get('treillis', 0)) == 3
+            portal = int(v.get('treillis', 0)) in (3, 5)
             jsym = haunch_symbol or truss_symbol
             if not jsym.IsActive:
                 jsym.Activate()
@@ -2161,8 +2232,8 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                     crosses.append(((xa, ye, He), (xb, yc, Hr)))
                     crosses.append(((xb, ye, He), (xa, yc, Hr)))
             if v.get('cv_longpans'):
-                # palées de stabilité dans les deux longs pans
-                for ye in (0.0, W):
+                # palées de stabilité dans les long-pans extérieurs
+                for ye in [yy_ for yy_, sd_ in ((0.0, 'sud'), (W, 'nord')) if not interior(sd_)]:
                     crosses.append(((xa, ye, 0.0), (xb, ye, He)))
                     crosses.append(((xb, ye, 0.0), (xa, ye, He)))
             for (ax, ay, az), (bx, by, bz) in crosses:
@@ -2317,7 +2388,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         if col_symbol is not None:
             pier_c = max(m2ft(0.40), 2.0 * chc + m2ft(0.20))
             for x in xs:
-                for yy in (y0, y0 + W):
+                for yy in ((y0 + W,) if int_s else (y0, y0 + W)):
                     supports.append((x, yy, m2ft(v.get('fond_a', 1.5)), pier_c, u"poteau"))
         if post_symbol is not None:
             pier_p = max(m2ft(0.30), section_height(post_symbol, m2ft(0.20)) + m2ft(0.20))
@@ -2470,9 +2541,9 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             rt_a = roof_thickness(roof_type, m2ft(0.2))
             ch_a = section_height(cons_sym, m2ft(0.2)) if cons_sym is not None else 0.0
             jobs = []      # (côté, axe 'y' ou 'x', position du nu, sens, début, fin)
-            if mode_a in (0, 2):
+            if mode_a in (0, 2) and not int_s:
                 jobs.append((u"sud", 'y', y0 - face, -1.0))
-            if mode_a in (1, 2):
+            if mode_a in (1, 2) and not int_n:
                 jobs.append((u"nord", 'y', y0 + W + face, 1.0))
             if mode_a == 3:
                 gsides = []
@@ -2513,7 +2584,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                         q2 = pt(f0 + sg * dep, a0, za - drop)
                         nrm = rpa.Normal.Y
                     try:
-                        rpa.Name = RP_NAME + u"_AUVENT_{0}".format(k_a)
+                        rpa.Name = RP_NAME + nef_tag + u"_AUVENT_{0}".format(k_a)
                     except Exception:
                         pass
                     prof_a = DB.CurveArray()
@@ -2583,9 +2654,9 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                     if acro:
                         log.append(u"Bandeaux d'égout non créés : égouts derrière les acrotères")
                     else:
-                        eav = roof_eave_refs(roof, y0 - ovy, y0 + W + ovy)
+                        eav = roof_eave_refs(roof, y0 - ovy_s, y0 + W + ovy_n)
                         for sd_ in (u"sud", u"nord"):
-                            if eav.get(sd_):
+                            if eav.get(sd_) and not interior(sd_):
                                 groups.append(eav[sd_])
             for refs in groups:
                 try:
@@ -2685,7 +2756,7 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                 bays_r = braced_bays(len(xs) - 1, mode_cv - 1)
                 z_lo = z0 + m2ft(0.30)
                 z_hi = z_rw_top - rw_h - bk_h - m2ft(0.05)
-                for yl in (y0, y0 + W):
+                for yl in ((y0 + W,) if int_s else (y0, y0 + W)):
                     for b_ in bays_r:
                         xa_c, xb_c = xs[b_], xs[b_ + 1]
                         for p_, q_ in ((DB.XYZ(xa_c, yl, z_lo), DB.XYZ(xb_c, yl, z_hi)),
@@ -2799,13 +2870,14 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
         try:
             lvp = DB.Level.Create(doc, level.Elevation + hpas)
             try:
-                lvp.Name = LVL_PASS + u" +{0:.2f}".format(ft2m(hpas))
+                lvp.Name = LVL_PASS + u" +{0:.2f}{1}".format(ft2m(hpas), nef_tag)
             except Exception:
                 pass
         except Exception as ex:
             log.append(u"Niveau de passerelle non créé : {0}".format(ex))
         mode_p = int(v.get('pass_cote', 0))
         sides_p = [u"sud", u"nord"] if mode_p == 2 else ([u"nord"] if mode_p == 1 else [u"sud"])
+        sides_p = [sd for sd in sides_p if not interior(sd)]
         ft_p = pass_floor if pass_floor is not None else floor_type
         ft_th = roof_thickness(ft_p, m2ft(0.05)) if ft_p is not None else 0.0
         bsym = purlin_symbol or truss_symbol
@@ -2972,7 +3044,8 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
 
         # long-pans (sud, nord) : une file continue par niveau
         for zz in levels_l:
-            for yy, ny in ((y0 - off, -1.0), (y0 + W + off, 1.0)):
+            for yy, ny in [(y_, n_) for y_, n_, sd_ in ((y0 - off, -1.0, 'sud'), (y0 + W + off, 1.0, 'nord'))
+                           if not interior(sd_)]:
                 k = girt(DB.XYZ(x0, yy, z0 + zz), DB.XYZ(x0 + L, yy, z0 + zz), DB.XYZ(0.0, ny, 0.0))
                 nb += k
                 fails += 1 - k
@@ -3037,13 +3110,15 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                 except Exception:
                     gut_type = gutter_type
                 doc.Regenerate()
-                edges = roof_eave_refs(roof, y0 - ovy, y0 + W + ovy)
+                edges = roof_eave_refs(roof, y0 - ovy_s, y0 + W + ovy_n)
             if pipe_type is None:
                 log.append(u"Descentes non créées : aucun type de canalisation dans le projet "
                            u"(Gérer → Transférer les normes du projet depuis un gabarit plomberie : "
                            u"types de canalisation et types de réseau de canalisation).")
-            for side, sgn, yedge, yface in ((u"sud", -1.0, y0 - ovy, y0 - face),
-                                            (u"nord", 1.0, y0 + W + ovy, y0 + W + face)):
+            for side, sgn, yedge, yface in ((u"sud", -1.0, y0 - ovy_s, y0 - face),
+                                            (u"nord", 1.0, y0 + W + ovy_n, y0 + W + face)):
+                if side == u"sud" and int_s:
+                    continue          # noue traitée par la nef voisine
                 # position du fond de gouttière (lue sur la gouttière posée)
                 g_bot, g_mid = z_edge - m2ft(0.12), yedge + sgn * m2ft(0.06)
                 if gut_type is not None:
@@ -3067,6 +3142,9 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
                 # Descentes : canalisation verticale contre la paroi puis
                 # dévoiement jusqu'au fond de la gouttière
                 if pipe_type is None:
+                    continue
+                if side == u"nord" and int_n:
+                    log.append(u"Chéneau de noue posé ; descentes de noue à prévoir (intérieures)")
                     continue
                 y_pipe = yface + sgn * (r + m2ft(0.03))
                 z_kink = g_bot - m2ft(0.30)
@@ -3387,6 +3465,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     add_slider('releve',     u"Relèvement du faîtage",   u"m", rel0, 0.0, 10.0, 0.1)
     add_slider('entraxe',    u"Entraxe des portiques",   u"m", 5.0, 2.0, 12.0, 0.1)
     add_slider('debord',     u"Débord de toiture",       u"m", 0.5, 0.0, 2.0, 0.05)
+    add_slider('nefs',       u"Nombre de nefs (jumelé)", u"", 1, 1, 6, 1)
 
     # Ossature
     section(u"Ossature")
@@ -3601,6 +3680,12 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         cb_auv.Enabled = on
         cb_bmode.Enabled = bool(ck_band.Checked)
         cb_band.Enabled = bool(ck_band.Checked)
+
+    # Âme pleine à inertie variable
+    section(u"Âme pleine à inertie variable (treillis : dernier choix)")
+    add_slider('iv_h1', u"Hauteur au poteau (0 = portée / 30)", u"m", 0.0, 0.0, 2.0, 0.01)
+    add_slider('iv_h2', u"Hauteur au faîtage (0 = portée / 60)", u"m", 0.0, 0.0, 1.5, 0.01)
+    add_slider('iv_seg', u"Tronçons par traverse", u"", 6, 2, 12, 1)
 
     # Jarrets et platines
     section(u"Jarrets et platines de pied de poteau")
@@ -5106,7 +5191,7 @@ def main():
     web_symbol = None
     if v.get('fermes_auto') and truss_symbol is not None:
         span = v['largeur']
-        portal = int(v.get('treillis', 0)) == 3
+        portal = int(v.get('treillis', 0)) in (3, 5)
         # pré-dimensionnement indicatif : traverse de portique ~ L/40,
         # membrures de ferme ~ L/120, treillis ~ 70 % des membrures
         t_ch = m2ft(span / 40.0 if portal else max(0.10, span / 120.0))
@@ -5201,13 +5286,30 @@ def main():
         bard_type, msg_b = resolve_envelope(st['bard_entry'], 'wall', v, wall_types, roof_types)
         roof_type, msg_r = resolve_envelope(st['roof_entry'], 'roof', v, wall_types, roof_types)
         load_log += [m for m in (msg_b, msg_r) if m]
-        log = load_log + build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol,
-                                       purlin_symbol, brace_symbol, bard_type,
-                                       post_symbol, girt_symbol, foot_symbol, pier_symbol,
-                                       g_type, st.get('pipe_type'), door_symbol, skylight_symbol,
-                                       st.get('sweep_type'), coping_profile, st.get('fascia_type'),
-                                       st.get('pass_floor'), st.get('rail_type'), st.get('stair_type'),
-                                       crane, web_symbol, haunch_symbol, plate)
+        # Hangar jumelé : une nef après l'autre, côte à côte (files mitoyennes
+        # partagées, noues entre les nefs)
+        nefs = max(1, int(v.get('nefs', 1)))
+        log = list(load_log)
+        jobs_all = []
+        for k_nef in range(nefs):
+            vk = dict(v)
+            vk['origine_y'] = v['origine_y'] + k_nef * v['largeur']
+            vk['_int_s'] = k_nef > 0
+            vk['_int_n'] = k_nef < nefs - 1
+            vk['_nef'] = k_nef
+            lk = build_hangar(vk, level, wall_type, floor_type, roof_type, col_symbol, truss_symbol,
+                              purlin_symbol, brace_symbol, bard_type,
+                              post_symbol, girt_symbol, foot_symbol, pier_symbol,
+                              g_type, st.get('pipe_type'), door_symbol, skylight_symbol,
+                              st.get('sweep_type'), coping_profile, st.get('fascia_type'),
+                              st.get('pass_floor'), st.get('rail_type'), st.get('stair_type'),
+                              crane, web_symbol, haunch_symbol, plate)
+            jobs_all += list(getattr(build_hangar, 'stairs_jobs', []))
+            if nefs == 1:
+                log += lk
+            else:
+                log += [u"Nef {0} : {1}".format(k_nef + 1, l_) for l_ in lk]
+        build_hangar.stairs_jobs = jobs_all
         sub.Commit()
     except Exception:
         sub.RollBack()
@@ -5230,6 +5332,8 @@ def main():
 
     head = u"Hangar {0:g} x {1:g} m - sablière {2:g} m / faîtage {3:g} m - niveau {4}".format(
         v['longueur'], v['largeur'], v['h_sabliere'], v['h_faitage'], v['niveau'])
+    if int(v.get('nefs', 1)) > 1:
+        head += u" - {0} nefs jumelées ({1:g} m au total)".format(int(v['nefs']), v['largeur'] * int(v['nefs']))
     if n_del:
         head += u" (ancien hangar remplacé : {0} éléments)".format(n_del)
     return u"\n".join([head] + [u" - " + l for l in log])
