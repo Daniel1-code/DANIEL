@@ -209,6 +209,19 @@ qu'ils ne coupent pas une panne (ajustez l'entraxe des pannes ou la longueur).
 - **Sans famille de porte sectionnelle** : une simple baie est découpée, comme avant. Une porte ordinaire, par exemple une porte simple battante, n'est jamais choisie d'office.
 
 
+**Gabarit de passage (camions, porte-conteneurs).** Liste *Gabarit de passage* (Portes) et entrée `porte_gabarit` du Player :
+
+| Gabarit | Largeur libre | Hauteur libre |
+|---|---|---|
+| Voiture / utilitaire | 3,0 m | 3,0 m |
+| Camion porteur | 4,0 m | 4,5 m |
+| Semi-remorque porte-conteneur 40' | 4,5 m | 5,0 m |
+| Conteneur High Cube / convoi | 5,0 m | 5,5 m |
+
+Le gabarit choisi porte la largeur et la hauteur de porte au minimum requis (on peut les agrandir), et active les portes si elles étaient à « Aucune ». Pour une remorque qui **traverse** le hangar, choisir *Les deux pignons*.
+
+**Hauteur maxi de porte** : avec des fermes treillis ou en arc, la porte reste sous l'entrait (sablière - 0,10 m). Avec un **portique** (traverses ou âme pleine), la porte peut monter dans le pignon jusque sous les traverses, au droit de ses bords (- 0,60 m) : c'est la solution pour faire entrer une semi-remorque sans monter toute la sablière. La ligne d'information de la fenêtre indique le plus grand véhicule qui passe et la hauteur maxi ; le compte rendu aussi. Un gabarit non respecté bloque la génération avec un message clair.
+
 **Ouverture de la porte** (curseur *Ouverture de la porte*, entrée `porte_ouv` dans le Player, 0 % fermée → 100 % ouverte) : le script cherche dans la famille de porte un paramètre d'occurrence qui pilote l'ouverture (« Ouverture », « Opening », « Angle d'ouverture », « Hauteur d'ouverture », « Ouvert »…) et le règle : angle de 0 à 90°, hauteur ouverte = hauteur de porte × %, pourcentage, ou oui/non à partir de 50 %. Si la famille n'a pas ce paramètre, le compte rendu le signale (la largeur et la hauteur de la baie se règlent avec leurs curseurs et la poignée de l'aperçu).
 ### Fondations
 

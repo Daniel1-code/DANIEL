@@ -72,6 +72,36 @@ POS_FIELDS = [
     ('origine_y',  u"Origine Y (m)",                0.0),
 ]
 DOOR_MODES = [u"Aucune", u"Pignon Ouest", u"Pignon Est", u"Les deux pignons"]
+# Gabarits de passage (libellé, largeur libre mini m, hauteur libre mini m)
+PASSAGES = [(u"Libre (dimensions saisies)", 0.0, 0.0),
+            (u"Voiture / utilitaire (3,0 x 3,0 m)", 3.0, 3.0),
+            (u"Camion porteur (4,0 x 4,5 m)", 4.0, 4.5),
+            (u"Semi-remorque porte-conteneur 40' (4,5 x 5,0 m)", 4.5, 5.0),
+            (u"Conteneur High Cube / convoi (5,0 x 5,5 m)", 5.0, 5.5)]
+
+
+def door_max_h(v):
+    """Hauteur de porte maxi dans le pignon : sous l'entrait (sablière) pour
+    une ferme treillis ou en arc ; sous les traverses, au droit des bords de
+    la porte, pour un portique (âme pleine) - 0,60 m de traverse."""
+    He, Hr, W = v['h_sabliere'], v['h_faitage'], v['largeur']
+    if int(v.get('treillis', 0)) in (3, 5) and W > 0:
+        yb = max(0.0, (W - v.get('porte_l', 0.0)) / 2.0)
+        return max(He - 0.1, He + (Hr - He) * yb / (W / 2.0) - 0.6)
+    return He - 0.1
+
+
+def passage_check(v):
+    """(libellé du plus grand gabarit qui passe, libellé du gabarit visé ou '', ok)."""
+    best = u"aucun véhicule courant"
+    for lb, gl, gh in PASSAGES[1:]:
+        if v.get('porte_l', 0) >= gl and v.get('porte_h', 0) >= gh:
+            best = lb
+    k = int(v.get('porte_gabarit', 0))
+    if k > 0:
+        lb, gl, gh = PASSAGES[k]
+        return best, lb, (v.get('porte_l', 0) >= gl and v.get('porte_h', 0) >= gh)
+    return best, u"", True
 # Aspect du tablier des portes sectionnelles : (libellé, pas du motif en m)
 DOOR_STYLES = [(u"Lisse", 0.0), (u"Ondulée (ondes 76 mm)", 0.076),
                (u"Nervurée (nervures 150 mm)", 0.150), (u"Rainurée par panneau (500 mm)", 0.500)]
@@ -176,6 +206,7 @@ PLAYER_INPUTS = [
     ('door_mode',        u"Portes : 0 aucune, 1 ouest, 2 est, 3 les deux", 3, 0, 3, 1),
     ('porte_l',          u"Largeur de porte (m)",                   6.0, 1.0, 30.0, 0.1),
     ('porte_h',          u"Hauteur de porte (m)",                   5.0, 1.0, 15.0, 0.1),
+    ('porte_gabarit',    u"Passage : 0 libre, 1 voiture 3x3, 2 camion 4x4,5, 3 semi-remorque conteneur 4,5x5, 4 High Cube 5x5,5 (m)", 0, 0, 4, 1),
     ('porte_ouv',        u"Ouverture de la porte (%, 0 = fermée, 100 = ouverte)", 0, 0, 100, 5),
     ('sel_porte',        u"Portes : type de porte chargé (famille de porte)", None, None, None, 'sel:FamilyTypes'),
     ('rfa_porte',        u"Portes : charger une famille de porte sectionnelle (.rfa)", "", None, None, 'file'),
@@ -236,7 +267,7 @@ PLAYER_INPUTS = [
     ('fut_h',            u"Fûts : surélévation au-dessus du niveau (m, 0 = arasés au sol)", 0.0, 0.0, 1.5, 0.05),
     ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
 ]
-PLAYER_INT_KEYS = ('nefs', 'upn_sens', 'liernes', 'iv_seg', 'apercu', 'onde_bardage', 'onde_couverture', 'onde_sens', 'treillis', 'panneaux', 'cv_travees', 'door_mode', 'bard_mode', 'roof_mode',
+PLAYER_INT_KEYS = ('nefs', 'porte_gabarit', 'upn_sens', 'liernes', 'iv_seg', 'apercu', 'onde_bardage', 'onde_couverture', 'onde_sens', 'treillis', 'panneaux', 'cv_travees', 'door_mode', 'bard_mode', 'roof_mode',
                    'porte_style', 'lant_rangs', 'lant_pas', 'acro_tour',
                    'auv_cote', 'band_mode', 'pass_cote')
 
@@ -1554,8 +1585,14 @@ def validate(v):
             err.append(u"Les dimensions de porte doivent être > 0.")
         if v['porte_l'] > v['largeur'] - 0.4:
             err.append(u"La porte est trop large pour le pignon.")
-        if v['porte_h'] > v['h_sabliere'] - 0.1:
-            err.append(u"La porte doit rester sous la hauteur sablière.")
+        hm_ = door_max_h(v)
+        if v['porte_h'] > hm_ + 1e-6:
+            err.append(u"Porte trop haute : {0:.2f} m maxi ({1}). Pour un camion, monter la hauteur sablière "
+                       u"ou choisir un portique.".format(
+                           hm_, u"sous les traverses" if int(v.get('treillis', 0)) in (3, 5) else u"sous l'entrait des fermes"))
+        _b, lb_, ok_ = passage_check(v)
+        if not ok_:
+            err.append(u"Gabarit « {0} » : agrandir la porte.".format(lb_))
     if v.get('avec_bardage'):
         if not (0 <= v.get('soubassement', 0) <= v['h_sabliere'] - 0.5):
             err.append(u"Soubassement : entre 0 et la hauteur sablière moins 0,50 m.")
@@ -1817,6 +1854,8 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
     dm = v['door_mode']
     if dm != 0:
         dw, dh = m2ft(v['porte_l']), m2ft(v['porte_h'])
+        log.append(u"Passage libre des portes : {0:g} x {1:g} m ({2})".format(
+            v['porte_l'], v['porte_h'], passage_check(v)[0]))
         yc = y0 + W / 2.0
         door_sides = []
         if dm in (1, 3):
@@ -3092,6 +3131,9 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     add_slider('porte_l', u"Largeur de porte", u"m", 6.0, 1.0, 30.0, 0.1)
     add_slider('porte_h', u"Hauteur de porte", u"m", 5.0, 1.0, 15.0, 0.1)
     add_slider('porte_ouv', u"Ouverture de la porte (0 = fermée)", u"%", 0, 0, 100, 5)
+    lbl(u"Gabarit de passage (véhicule qui doit entrer)", X0, cur['y'], CW, 20, 9.5, MUTED)
+    cur['y'] += 22
+    cb_gab = left_combo([p_[0] for p_ in PASSAGES], int(saved.get('porte_gabarit', 0)))
     door_entries = family_entries(extra.get('door_symbols', []), extra.get('lib_doors', []), NO_DOOR)
     if door_entries[0][0] != 'none':
         # sans famille sectionnelle reconnue, « simple ouverture » par défaut
@@ -3551,6 +3593,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
             v[k] = parse_num(boxes[k].Text)
         v['h_faitage'] = v['h_sabliere'] + v['releve']
         v['door_mode'] = int(cb_door.SelectedIndex)
+        v['porte_gabarit'] = int(cb_gab.SelectedIndex)
         v['onde_bardage'] = int(cb_ob.SelectedIndex)
         v['onde_couverture'] = int(cb_oc.SelectedIndex)
         v['onde_sens'] = int(cb_os.SelectedIndex)
@@ -3604,6 +3647,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
             lb_info.Text = (u"Surface au sol : {0:.1f} m²    Volume : {1:.0f} m³    Pente toiture : {2:.1f}°\n"
                             u"Portiques : {3} (entraxe réel {4:.2f} m)    Hauteur au faîtage : {5:.2f} m").format(
                 surf, vol, pente, n + 1, v['longueur'] / n, v['h_faitage'])
+            if v['door_mode'] != 0:
+                best_, _l, _o = passage_check(v)
+                lb_info.Text += u"\nPorte {0} x {1} m : passe {2} (hauteur maxi {3:.2f} m)".format(
+                    fmt(v['porte_l']), fmt(v['porte_h']), best_, door_max_h(v))
             bt_ok.Enabled = True
         else:
             lb_info.ForeColor = SD.Color.FromArgb(255, 120, 110)
@@ -3982,7 +4029,7 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
             set_box('entraxe', min(v0['longueur'], max(1.0, snap(v0['entraxe'] + dx / sp))))
         elif key == 'porte':
             dl = min(v0['largeur'] - 0.4, max(0.5, snap(v0['porte_l'] + 2.0 * dx / s)))
-            dh = min(v0['h_sabliere'] - 0.1, max(0.5, snap(v0['porte_h'] - dy / s)))
+            dh = min(door_max_h(v0), max(0.5, snap(v0['porte_h'] - dy / s)))
             set_box('porte_l', dl)
             set_box('porte_h', dh)
         panel.Invalidate()
@@ -4116,6 +4163,24 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     ck_ech.CheckedChanged += safe(on_ech)
     on_ech()
     cb_door.SelectedIndexChanged += h_refresh
+
+    def on_gab(sender=None, args=None):
+        # le gabarit porte la largeur / hauteur au minimum requis
+        k_ = cb_gab.SelectedIndex
+        if k_ <= 0:
+            return
+        try:
+            l_, h_ = parse_num(boxes['porte_l'].Text), parse_num(boxes['porte_h'].Text)
+        except Exception:
+            l_, h_ = 0.0, 0.0
+        if l_ < PASSAGES[k_][1]:
+            boxes['porte_l'].Text = fmt_num(PASSAGES[k_][1])
+        if h_ < PASSAGES[k_][2]:
+            boxes['porte_h'].Text = fmt_num(PASSAGES[k_][2])
+        if cb_door.SelectedIndex == 0:
+            cb_door.SelectedIndex = 3
+    cb_gab.SelectedIndexChanged += safe(on_gab)
+    cb_gab.SelectedIndexChanged += h_refresh
     bt_cporte.Click += safe(pick_porte)
     ck_lant.CheckedChanged += h_refresh
     ck_lant.CheckedChanged += safe(on_lant)
@@ -4388,6 +4453,11 @@ def player_state(inputs, levels, wall_types, floor_types, roof_types, col_symbol
     if not v.pop('avec_cv', True):
         v['cv_toiture'] = False
         v['cv_longpans'] = False
+    k_g = int(v.get('porte_gabarit', 0))
+    if 0 < k_g < len(PASSAGES):
+        # gabarit de passage : dimensions de porte portées au minimum requis
+        v['porte_l'] = max(v['porte_l'], PASSAGES[k_g][1])
+        v['porte_h'] = max(v['porte_h'], PASSAGES[k_g][2])
     if 0.0 < v.get('pente', 0.0) < 80.0:
         # pente imposée : le relèvement s'en déduit (demi-portée x tan(pente))
         v['releve'] = round(v['largeur'] / 2.0 * math.tan(math.radians(v['pente'])), 3)
