@@ -145,6 +145,10 @@ DEF_COL_BARD = [176, 184, 192]
 DEF_COL_ROOF = [96, 104, 112]
 DEF_COL_BETON = [190, 186, 178]
 BRACE_BAYS = [u"Travées d'extrémité", u"Extrémités + centre", u"Toutes les travées"]
+CV_TOIT_FORMES = [u"Grande croix par versant", u"Croix par panneau (treillis en X)",
+                  u"Treillis Warren (zigzag)", u"Treillis Pratt (en N)", u"Diagonale simple par versant"]
+CV_PALEE_FORMES = [u"Croix de Saint-André (X)", u"Diagonale simple (alternée)", u"En K",
+                   u"En V inversé (Λ, passage libre)", u"En V", u"Double croix (2 étages)"]
 # --------------------------------------------------------------------------
 # Version « Dynamo Player » : une entrée de graphe par réglage, dans cet ordre
 # (IN[0], IN[1], ...). step None = interrupteur oui/non. build_dyn.py relit
@@ -195,6 +199,8 @@ PLAYER_INPUTS = [
     ('cv_travees',       u"Travées contreventées : 0 extrémités, 1 + centre, 2 toutes", 0, 0, 2, 1),
     ('cv_toiture',       u"Poutre au vent (toiture)",               True, None, None, None),
     ('cv_longpans',      u"Palées (long-pans)",                     True, None, None, None),
+    ('cv_forme_toit',    u"Poutre au vent : 0 grande croix, 1 croix par panneau, 2 Warren, 3 Pratt (N), 4 diagonale simple", 0, 0, 4, 1),
+    ('cv_forme_palee',   u"Palées : 0 croix X, 1 diagonale simple, 2 en K, 3 en Λ (passage), 4 en V, 5 double croix", 0, 0, 5, 1),
     ('avec_potelets',    u"Potelets de pignon",                     True, None, None, None),
     ('sel_potelet',      u"Potelets : type chargé",                 None, None, None, 'sel:StructuralColumnTypes'),
     ('rfa_potelet',      u"Potelets : charger une famille (.rfa)",  "", None, None, 'file'),
@@ -267,7 +273,7 @@ PLAYER_INPUTS = [
     ('fut_h',            u"Fûts : surélévation au-dessus du niveau (m, 0 = arasés au sol)", 0.0, 0.0, 1.5, 0.05),
     ('supprimer',        u"Supprimer le hangar (au lieu de générer)", False, None, None, None),
 ]
-PLAYER_INT_KEYS = ('nefs', 'porte_gabarit', 'upn_sens', 'liernes', 'iv_seg', 'apercu', 'onde_bardage', 'onde_couverture', 'onde_sens', 'treillis', 'panneaux', 'cv_travees', 'door_mode', 'bard_mode', 'roof_mode',
+PLAYER_INT_KEYS = ('nefs', 'cv_forme_toit', 'cv_forme_palee', 'porte_gabarit', 'upn_sens', 'liernes', 'iv_seg', 'apercu', 'onde_bardage', 'onde_couverture', 'onde_sens', 'treillis', 'panneaux', 'cv_travees', 'door_mode', 'bard_mode', 'roof_mode',
                    'porte_style', 'lant_rangs', 'lant_pas', 'acro_tour',
                    'auv_cote', 'band_mode', 'pass_cote')
 
@@ -1195,6 +1201,59 @@ def gable_girt_spans(W, He, Hr, z, margin, door=None):
         d0, d1 = yc - door[0] / 2.0, yc + door[0] / 2.0
         spans = [(a, min(b, d0)), (max(a, d1), b)]
     return [(p, q) for p, q in spans if q - p > margin]
+
+
+def roof_brace_segments(form, xa, xb, W, He, Hr):
+    """Barres de la poutre au vent d'une travée (xa..xb), dans les deux
+    versants, sur la ligne d'appui des fermes : [((x, y, z), (x, y, z)), ...]
+    en coordonnées locales du hangar."""
+    yc = W / 2.0
+
+    def zr(y):
+        if ARC['on']:
+            return arc_z(y, W, He, Hr)
+        return He + (Hr - He) * (1.0 - abs(y - yc) / yc)
+    slope_len = math.hypot(yc, Hr - He)
+    k = 1 if form in (0, 4) else max(1, min(8, int(round(slope_len / max(xb - xa, 1e-6)))))
+    segs = []
+    for side in (0, 1):
+        def P(x, t):
+            y = yc * t if side == 0 else W - yc * t
+            return (x, y, zr(y))
+        for j in range(k):
+            t0, t1 = j / float(k), (j + 1) / float(k)
+            A, B, C, D = P(xa, t0), P(xb, t0), P(xb, t1), P(xa, t1)
+            if form in (0, 1):
+                segs += [(A, C), (B, D)]
+            elif form == 2:
+                segs.append((A, C) if j % 2 == 0 else (B, D))
+            else:
+                segs.append((A, C))
+    return segs
+
+
+def wall_brace_segments(form, xa, xb, ye, zb, zt, flip=False):
+    """Barres d'une palée de long-pan entre deux poteaux (xa, xb) à y = ye,
+    du pied (zb) à la sablière (zt)."""
+    A, B, C, D = (xa, ye, zb), (xb, ye, zb), (xb, ye, zt), (xa, ye, zt)
+
+    def mid(p, q):
+        return tuple((p[i] + q[i]) / 2.0 for i in range(3))
+    if form == 1:
+        return [(B, D)] if flip else [(A, C)]
+    if form == 2:                           # K : deux barres vers mi-hauteur du poteau opposé
+        M = mid(B, C)
+        return [(A, M), (D, M)]
+    if form == 3:                           # Λ : du pied des poteaux au milieu de la sablière
+        M = mid(D, C)
+        return [(A, M), (B, M)]
+    if form == 4:                           # V : de la sablière au milieu du pied
+        M = mid(A, B)
+        return [(D, M), (C, M)]
+    if form == 5:                           # double croix + entretoise à mi-hauteur
+        E, F_ = mid(A, D), mid(B, C)
+        return [(A, F_), (E, B), (E, C), (D, F_), (E, F_)]
+    return [(A, C), (B, D)]
 
 
 def braced_bays(n, mode):
@@ -2214,20 +2273,19 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             doc.Regenerate()
         bays = braced_bays(n, int(v.get('cv_travees', 0)))
         nb, fails = 0, 0
-        yc = W / 2.0
-        for b in bays:
+        f_toit = int(v.get('cv_forme_toit', 0))
+        f_pal = int(v.get('cv_forme_palee', 0))
+        for i_b, b in enumerate(bays):
             xa, xb = xs[b], xs[b + 1]
             crosses = []
             if v.get('cv_toiture'):
-                # poutre au vent : croix de Saint-André dans chaque versant
-                for ye in (0.0, W):
-                    crosses.append(((xa, ye, He), (xb, yc, Hr)))
-                    crosses.append(((xb, ye, He), (xa, yc, Hr)))
+                # poutre au vent : forme choisie dans chaque versant
+                crosses += roof_brace_segments(f_toit, xa, xb, W, He, Hr)
             if v.get('cv_longpans'):
-                # palées de stabilité dans les long-pans extérieurs
+                # palées de stabilité dans les long-pans extérieurs (pied sur
+                # le fût s'il est surélevé)
                 for ye in [yy_ for yy_, sd_ in ((0.0, 'sud'), (W, 'nord')) if not interior(sd_)]:
-                    crosses.append(((xa, ye, 0.0), (xb, ye, He)))
-                    crosses.append(((xb, ye, 0.0), (xa, ye, He)))
+                    crosses += wall_brace_segments(f_pal, xa, xb, ye, fut, He, flip=(i_b % 2 == 1))
             for (ax, ay, az), (bx, by, bz) in crosses:
                 fi = place_member(DB.XYZ(ax, y0 + ay, z0 + az), DB.XYZ(bx, y0 + by, z0 + bz),
                                   brace_symbol, level, True, True)
@@ -2240,8 +2298,13 @@ def build_hangar(v, level, wall_type, floor_type, roof_type, col_symbol, truss_s
             where.append(u"toiture")
         if v.get('cv_longpans'):
             where.append(u"long-pans")
-        log.append(u"Contreventements ({0}) : {1} barres dans {2} travée(s) en {3}".format(
-            u" + ".join(where), nb, len(bays), symbol_label(brace_symbol)))
+        formes = []
+        if v.get('cv_toiture'):
+            formes.append(u"toiture : " + CV_TOIT_FORMES[f_toit].lower())
+        if v.get('cv_longpans'):
+            formes.append(u"palées : " + CV_PALEE_FORMES[f_pal].lower())
+        log.append(u"Contreventements ({0}) : {1} barres dans {2} travée(s) en {3} — {4}".format(
+            u" + ".join(where), nb, len(bays), symbol_label(brace_symbol), u" ; ".join(formes)))
         if fails:
             log.append(u"ATTENTION : {0} barres de contreventement non créées".format(fails))
 
@@ -3105,6 +3168,12 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     lbl(u"Liernes entre pannes (files par travée)", X0, cur['y'], CW, 20, 9.5, MUTED)
     cur['y'] += 22
     cb_lier = left_combo(LIERNE_MODES, int(saved.get('liernes', 1)))
+    lbl(u"Contreventement de toiture (poutre au vent) : forme", X0, cur['y'], CW, 20, 9.5, MUTED)
+    cur['y'] += 22
+    cb_cvt = left_combo(CV_TOIT_FORMES, int(saved.get('cv_forme_toit', 0)))
+    lbl(u"Palées de stabilité (long-pans) : forme", X0, cur['y'], CW, 20, 9.5, MUTED)
+    cur['y'] += 22
+    cb_cvp = left_combo(CV_PALEE_FORMES, int(saved.get('cv_forme_palee', 0)))
     lier_entries = family_entries(frm_symbols, lib_frms, u"(aucun profil de lierne)")
     cb_lierp = left_family_combo(u"Profil des liernes (rond, cornière…)", lier_entries,
                                  saved.get('type_lierne'), LIERNE_PREF)
@@ -3627,6 +3696,8 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
         v['avec_cv'] = cb_brc.SelectedIndex > 0
         v['cv_travees'] = int(cb_bays.SelectedIndex)
         v['cv_toiture'] = bool(ck_roof.Checked)
+        v['cv_forme_toit'] = int(cb_cvt.SelectedIndex)
+        v['cv_forme_palee'] = int(cb_cvp.SelectedIndex)
         v['cv_longpans'] = bool(ck_wall.Checked)
         v['avec_potelets'] = cb_pot.SelectedIndex > 0
         v['avec_lisses'] = cb_lis.SelectedIndex > 0
@@ -3939,9 +4010,10 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
             for b in braced_bays(n, v.get('cv_travees', 0)):
                 xa, xb = L * b / float(n), L * (b + 1) / float(n)
                 if v.get('cv_toiture'):
-                    for ye in (0.0, W):
-                        g.DrawLine(pen_cv, Q(lay, v, xa, ye), Q(lay, v, xb, W / 2.0))
-                        g.DrawLine(pen_cv, Q(lay, v, xb, ye), Q(lay, v, xa, W / 2.0))
+                    ARC['on'] = int(v.get('treillis', 0)) == 4 and v['h_faitage'] - v['h_sabliere'] > 0.05
+                    for (pa_, pb_) in roof_brace_segments(int(v.get('cv_forme_toit', 0)), xa, xb, W,
+                                                          v['h_sabliere'], v['h_faitage']):
+                        g.DrawLine(pen_cv, Q(lay, v, pa_[0], pa_[1]), Q(lay, v, pb_[0], pb_[1]))
                 if v.get('cv_longpans'):
                     for ye in (0.0, W):
                         g.DrawLine(pen_cvw, Q(lay, v, xa, ye), Q(lay, v, xb, ye))
@@ -4216,6 +4288,8 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
     on_roof()
     cb_brc.SelectedIndexChanged += h_refresh
     cb_bays.SelectedIndexChanged += h_refresh
+    cb_cvt.SelectedIndexChanged += h_refresh
+    cb_cvp.SelectedIndexChanged += h_refresh
     ck_roof.CheckedChanged += h_refresh
     ck_wall.CheckedChanged += h_refresh
     ck_fond.CheckedChanged += h_refresh

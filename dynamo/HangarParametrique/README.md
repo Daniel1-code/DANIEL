@@ -286,11 +286,23 @@ La pente se règle directement : curseur **Pente de toiture** (°) dans Géomét
 
 ### Contreventements
 
-- **Poutre au vent** : une croix de Saint-André dans chaque versant de toiture, au niveau des arbalétriers.
-- **Palées de stabilité** : une croix de Saint-André dans chaque long pan, du sol jusqu'à la sablière.
+- **Poutre au vent** (toiture, au niveau des arbalétriers), forme au choix :
+  - *Grande croix par versant* : une croix de Saint-André de l'égout au faîtage ;
+  - *Croix par panneau* : le versant est découpé en panneaux à peu près carrés (largeur de travée), une croix dans chacun ;
+  - *Treillis Warren* : diagonales en zigzag, une par panneau ;
+  - *Treillis Pratt (en N)* : diagonales toutes dans le même sens, une par panneau ;
+  - *Diagonale simple par versant* : un seul tirant.
+- **Palées de stabilité** (long-pans, du pied des poteaux — ou du dessus du fût surélevé — à la sablière), forme au choix :
+  - *Croix de Saint-André (X)* ;
+  - *Diagonale simple* : un tirant, alterné d'une travée à l'autre ;
+  - *En K* : deux barres qui se rejoignent à mi-hauteur du poteau opposé ;
+  - *En V inversé (Λ)* : des pieds de poteaux au milieu de la sablière, **laisse un passage libre** au centre de la travée ;
+  - *En V* : de la sablière au milieu du pied ;
+  - *Double croix (2 étages)* : deux croix superposées avec une entretoise à mi-hauteur.
+- Les formes se choisissent dans la section Ossature (listes *Contreventement de toiture* et *Palées de stabilité*) ; dans le Player : `cv_forme_toit` (0 à 4) et `cv_forme_palee` (0 à 5).
 - **Travées contreventées** : les deux travées d'extrémité, les extrémités plus la travée centrale, ou toutes les travées.
 
-Dans l'aperçu, les contreventements sont représentés en violet sur le plan.
+Dans l'aperçu, les contreventements sont représentés en violet sur le plan (forme de la poutre au vent comprise).
 
 L'aperçu (coupe sur le pignon et plan) ainsi que la surface, le volume et la pente se mettent à jour pendant la saisie.
 
