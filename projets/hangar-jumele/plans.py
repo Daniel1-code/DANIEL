@@ -96,21 +96,16 @@ for j in range(13):
 for j in (0, 6, 11):
     x1, x2 = X(j*E), X((j+1)*E)
     b.append(f"<path d='M{x1},{oy} L{x2},{Y(HP)} M{x1},{Y(HP)} L{x2},{oy}' stroke='{RED}' stroke-width='1.6' fill='none'/>")
-# portes sectionnelles
-for x in (3*E + 0.6, 8*E + 0.6):
-    b.append(f"<rect x='{X(x)}' y='{Y(4.5)}' width='{5*k}' height='{4.5*k}' fill='#a9b4bf' stroke='{INK}'/>")
-    for z in range(1, 9):
-        b.append(f"<line x1='{X(x)}' y1='{Y(z*0.5)}' x2='{X(x+5)}' y2='{Y(z*0.5)}' stroke='{INK}' stroke-width='.5'/>")
 b.append(f"<line x1='{X(-2)}' y1='{oy}' x2='{X(77)}' y2='{oy}' stroke='{INK}' stroke-width='2'/>")
 b.append(dim_h(X(0), X(E), oy+100, "6,25", 12))
 b.append(dim_h(X(0), X(L), oy+130, "75,00 m — 12 travées × 6,25 m", 14))
 b.append(dim_v(X(-1.2), oy, Y(HP), "5,50", 12))
-b.append(f"<text x='{X(L)}' y='{Y(HP)-20}' {FONT} font-size='12' fill='{RED}' text-anchor='end'>Palées de stabilité (croix de St-André) : travées 1, 7 et 12 — portes sectionnelles 5,00 × 4,50 indicatives</text>")
+b.append(f"<text x='{X(L)}' y='{Y(HP)-20}' {FONT} font-size='12' fill='{RED}' text-anchor='end'>Palées de stabilité (croix de St-André) : travées 1, 7 et 12 — aucune ouverture en long-pan (portes sur pignons)</text>")
 open("img/elevation-long-pan.svg", "w").write(frame("ÉLÉVATION LONG-PAN", "Files 1 à 13 — bardage acier nervuré vertical", 1360, 420, "".join(b)))
 
 # ---------------- PLAN D'IMPLANTATION ----------------
 k = 16.5; ox, oy = 80, 150
-POT = (4, 8, 12, 16, 24, 28, 32, 36)
+POT = (3.5, 7, 13, 16.5, 23.5, 27, 33, 36.5)
 X = lambda x: ox + x * k; Yp = lambda y: oy + y * k     # x = longueur, y = largeur
 b = [f"<rect x='{X(0)}' y='{Yp(0)}' width='{L*k}' height='{B*k}' fill='#eef1f4' stroke='{INK}' stroke-width='2'/>"]
 for yy, t in ((0, "A"), (S, "B"), (B, "C")):
@@ -130,10 +125,49 @@ for j in (0, 11):
     for y0 in (0, S):
         x1, x2 = X(j*E), X((j+1)*E)
         b.append(f"<path d='M{x1},{Yp(y0)} L{x2},{Yp(y0+S)} M{x1},{Yp(y0+S)} L{x2},{Yp(y0)}' stroke='{RED}' stroke-width='1.3' fill='none'/>")
+for x in (0, L):
+    for zc in (S/2, 1.5*S):
+        b.append(f"<line x1='{X(x)}' y1='{Yp(zc-3)}' x2='{X(x)}' y2='{Yp(zc+3)}' stroke='{BLUE}' stroke-width='7'/>")
+        b.append(f"<text x='{X(x)+(-14 if x == 0 else 14)}' y='{Yp(zc)+4}' {FONT} font-size='11' fill='{BLUE}' text-anchor='{'end' if x == 0 else 'start'}' transform='rotate(-90 {X(x)+(-14 if x == 0 else 14)} {Yp(zc)+4})'>porte 6,00 × 4,50</text>")
 b.append(f"<text x='{X(L/2)}' y='{Yp(S/2)+6}' {FONT} font-size='18' fill='{GREY}' text-anchor='middle'>NEF 1 — 20 × 75 m = 1 500 m²</text>")
 b.append(f"<text x='{X(L/2)}' y='{Yp(1.5*S)+6}' {FONT} font-size='18' fill='{GREY}' text-anchor='middle'>NEF 2 — 20 × 75 m = 1 500 m²</text>")
 b.append(dim_h(X(0), X(L), Yp(B)+70, "75,00 m", 14))
 b.append(dim_v(X(L)+50, Yp(B), Yp(0), "40,00 m", 13))
-b.append(f"<text x='{X(0)}' y='{Yp(B)+110}' {FONT} font-size='12' fill='{GREY}'>■ poteaux (39) — ■ potelets de pignon (16) — □ semelles isolées — croix rouges : poutres au vent en toiture (travées 1 et 12)</text>")
+b.append(f"<text x='{X(0)}' y='{Yp(B)+110}' {FONT} font-size='12' fill='{GREY}'>■ poteaux (39) — ■ potelets de pignon (16) — □ semelles isolées — croix rouges : poutres au vent (travées 1 et 12) — traits bleus : portes sectionnelles (pignons uniquement)</text>")
 open("img/plan-implantation.svg", "w").write(frame("PLAN D'IMPLANTATION — Portiques et fondations", "Surface couverte 3 000 m² (2 nefs de 20 × 75 m) — 13 portiques, entraxe 6,25 m", 1400, 950, "".join(b)))
 print("ok")
+
+# ---------------- ÉLÉVATION PIGNON ----------------
+k = 30; ox, oy = 110, 330
+X = lambda x: ox + x * k; Y = lambda z: oy - z * k
+b = [f"<rect x='{X(-2)}' y='{oy}' width='{(B+4)*k}' height='40' fill='#e9e4da'/>"]
+prof = [(0, 0), (B, 0), (B, HP), (1.5*S, HF), (S, HP), (S/2, HF), (0, HP)]
+b.append(f"<polygon points='{' '.join(f'{X(x)},{Y(z)}' for x, z in prof)}' fill='#dfe5ea' stroke='{INK}' stroke-width='1.5'/>")
+b.append(f"<clipPath id='g'><polygon points='{' '.join(f'{X(x)},{Y(z)}' for x, z in prof)}'/></clipPath><g clip-path='url(#g)'>")
+for i in range(1, int(B/0.25)):
+    b.append(f"<line x1='{X(i*0.25)}' y1='{Y(HF)}' x2='{X(i*0.25)}' y2='{oy}' stroke='#c7cfd6' stroke-width='0.6'/>")
+b.append("</g>")
+b.append(f"<polyline points='{' '.join(f'{X(x)},{Y(z)-4}' for x, z in [(-0.3, HP-0.03), (S/2, HF), (S, HP), (1.5*S, HF), (B+0.3, HP-0.03)])}' fill='none' stroke='#7d8895' stroke-width='8'/>")
+for z in POT[:4]:
+    b.append(f"<line x1='{X(z)}' y1='{oy}' x2='{X(z)}' y2='{Y(HP + F*(z if z <= S/2 else S-z)/(S/2))}' stroke='{INK}' stroke-dasharray='5 3' opacity='.5'/>")
+for z in POT[4:]:
+    u = z - S
+    b.append(f"<line x1='{X(z)}' y1='{oy}' x2='{X(z)}' y2='{Y(HP + F*(u if u <= S/2 else S-u)/(S/2))}' stroke='{INK}' stroke-dasharray='5 3' opacity='.5'/>")
+for zc in (S/2, 1.5*S):
+    x0 = zc - 3
+    b.append(f"<rect x='{X(x0)}' y='{Y(4.5)}' width='{6*k}' height='{4.5*k}' fill='#a9b4bf' stroke='{INK}' stroke-width='1.5'/>")
+    for i in range(1, 9):
+        b.append(f"<line x1='{X(x0)}' y1='{Y(i*0.5)}' x2='{X(x0+6)}' y2='{Y(i*0.5)}' stroke='{INK}' stroke-width='.6'/>")
+    b.append(f"<rect x='{X(x0)-4}' y='{Y(4.75)}' width='{6*k+8}' height='8' fill='{INK}'/>")
+    b.append(dim_h(X(x0), X(x0+6), oy+60, "6,00", 12))
+    b.append(dim_v(X(x0+6)+20, oy, Y(4.5), "4,50", 12))
+b.append(f"<rect x='{X(S-2.7)}' y='{Y(2.1)}' width='{1.0*k}' height='{2.1*k}' fill='#334d66' stroke='{INK}'/>")
+b.append(f"<text x='{X(S-2.2)}' y='{Y(2.4)}' {FONT} font-size='11' fill='{INK}' text-anchor='middle'>piétonne</text>")
+b.append(f"<line x1='{X(-2)}' y1='{oy}' x2='{X(B+2)}' y2='{oy}' stroke='{INK}' stroke-width='2'/>")
+for x, t in ((0, "A"), (S, "B"), (B, "C")):
+    b.append(bubble(X(x), oy + 105, t))
+b.append(dim_h(X(0), X(B), oy+140, "40,00 m", 14))
+b.append(dim_v(X(-1.0), oy, Y(HP), "5,50", 12))
+b.append(dim_v(X(B+1.3), oy, Y(HF), "6,70", 12))
+b.append(f"<text x='{X(B)}' y='{Y(HF)-30}' {FONT} font-size='12' fill='{RED}' text-anchor='end'>Une porte sectionnelle 6,00 × 4,50 par nef, sur chaque pignon (4 au total) + porte piétonne 1,00 × 2,10 — potelets en pointillés</text>")
+open("img/elevation-pignon.svg", "w").write(frame("ÉLÉVATION PIGNON (files 1 et 13)", "Les portes sont placées uniquement sur les pignons, entre potelets HEA 180 avec linteau", 1480, 520, "".join(b)))

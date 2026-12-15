@@ -2,7 +2,7 @@
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hangar métallique jumelé 2 × 20 m × 75 m</title>
-<meta name="claude:search" content="Dossier d'avant-projet d'un hangar métallique jumelé de deux nefs de 20 m sur 75 m de long, portiques tous les 6,25 m, poteaux de 5,50 m et faîtage à 6,70 m. Il réunit une image 3D réaliste, une vue de l'ossature, la coupe transversale cotée, le plan d'implantation, l'élévation, le prédimensionnement des profilés et le métré acier. Équivalent d'une note descriptive de charpente métallique ou d'un dossier de bâtiment industriel.">
+<meta name="claude:search" content="Dossier d'avant-projet d'un hangar métallique jumelé de deux nefs de 20 m sur 75 m de long, portiques tous les 6,25 m, poteaux de 5,50 m et faîtage à 6,70 m. Il réunit une image 3D réaliste, une vue de l'ossature, la coupe transversale cotée, le plan d'implantation, les élévations du pignon (avec les portes) et du long-pan, le prédimensionnement des profilés et le métré acier. Équivalent d'une note descriptive de charpente métallique ou d'un dossier de bâtiment industriel.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -53,7 +53,7 @@ html{scroll-padding-top:60px}
  <div>
   <span class="tag">Avant-projet charpente métallique</span>
   <h1>Hangar métallique jumelé 2 × 20 m × 75 m</h1>
-  <p>Deux nefs accolées de 20 m sur un poteau central commun, 13 portiques tous les 6,25 m, poteaux de 5,50 m et faîtage à 6,70 m.</p>
+  <p>Deux nefs accolées de 20 m sur un poteau central commun, 13 portiques tous les 6,25 m, poteaux de 5,50 m et faîtage à 6,70 m. Accès uniquement par les pignons.</p>
   <ul class="kpi">
    <li><b>3 000 m²</b><span>surface couverte (40 × 75 m)</span></li>
    <li><b>≈ 102 t</b><span>acier de charpente (34 kg/m²)</span></li>
@@ -61,11 +61,11 @@ html{scroll-padding-top:60px}
    <li><b>12 %</b><span>pente de toiture (6,8°)</span></li>
   </ul>
  </div>
- <img src="img/rendu-exterieur.jpg" alt="Image 3D du hangar jumelé : bardage acier gris clair, deux toitures à deux versants gris anthracite, portes sectionnelles sur le long-pan et sur le pignon, aire de manœuvre en enrobé">
+ <img src="img/rendu-exterieur.jpg" alt="Image 3D du hangar jumelé : bardage acier gris clair, deux toitures à deux versants gris anthracite, deux portes sectionnelles sur le pignon, long-pan sans ouverture, aire de manœuvre en enrobé">
 </div></header>
 
 <nav><div class="scroll">
- <a href="#coupe">Coupe</a><a href="#plan">Plan</a><a href="#elevation">Élévation</a><a href="#ossature">Ossature 3D</a><a href="#descriptif">Descriptif</a><a href="#calcul">Prédimensionnement</a><a href="#metre">Métré acier</a>
+ <a href="#coupe">Coupe</a><a href="#plan">Plan</a><a href="#pignon">Pignon et portes</a><a href="#elevation">Long-pan</a><a href="#ossature">Ossature 3D</a><a href="#descriptif">Descriptif</a><a href="#calcul">Prédimensionnement</a><a href="#metre">Métré acier</a>
 </div></nav>
 
 <section id="coupe"><div class="wrap">
@@ -81,19 +81,25 @@ html{scroll-padding-top:60px}
  <figure class="draw"><img src="img/plan-implantation.svg" alt="Plan d'implantation : files 1 à 13 tous les 6,25 m, axes A, B, C à 0, 20 et 40 m, poutres au vent dans les travées d'extrémité"></figure>
 </div></section>
 
-<section id="elevation"><div class="wrap">
- <h2>Élévation long-pan : stabilité par croix de Saint-André</h2>
- <p class="lead">Palées de stabilité dans les travées 1, 7 et 12 de chaque long-pan ; les portes sont placées dans les travées libres.</p>
- <figure class="draw"><img src="img/elevation-long-pan.svg" alt="Élévation du long-pan de 75 m avec files 1 à 13, croix de contreventement et deux portes sectionnelles"></figure>
+<section id="pignon"><div class="wrap">
+ <h2>Élévation pignon : les portes sont uniquement sur les pignons</h2>
+ <p class="lead">Chaque nef a une porte sectionnelle de 6,00 × 4,50 m sur chacun de ses pignons, soit 4 portes au total, plus une porte piétonne par pignon. Les portes sont encadrées par les potelets HEA 180 et un linteau.</p>
+ <figure class="draw"><img src="img/elevation-pignon.svg" alt="Élévation du pignon de 40 m avec deux portes sectionnelles de 6,00 × 4,50 m centrées sur chaque nef et une porte piétonne"></figure>
 </div></section>
 
-<section id="ossature" class="alt"><div class="wrap">
+<section id="elevation" class="alt"><div class="wrap">
+ <h2>Élévation long-pan : bardage continu, sans ouverture</h2>
+ <p class="lead">Les long-pans restent fermés. Leur stabilité est assurée par des palées en croix de Saint-André dans les travées 1, 7 et 12.</p>
+ <figure class="draw"><img src="img/elevation-long-pan.svg" alt="Élévation du long-pan de 75 m avec files 1 à 13 et croix de contreventement, sans porte"></figure>
+</div></section>
+
+<section id="ossature"><div class="wrap">
  <h2>Ossature : bardage retiré sur 5 travées</h2>
  <p class="lead">Portiques en bleu acier, pannes et lisses filantes, contreventements en rouge (palées verticales et poutres au vent en toiture).</p>
  <figure><img src="img/rendu-ossature.jpg" alt="Vue 3D de l'ossature métallique : portiques, pannes, lisses et croix de contreventement, la suite du bâtiment étant bardée" style="border-radius:6px"></figure>
 </div></section>
 
-<section id="descriptif"><div class="wrap">
+<section id="descriptif" class="alt"><div class="wrap">
  <h2>Descriptif de l'ouvrage</h2>
  <div class="grid2">
   <div>
@@ -118,14 +124,15 @@ html{scroll-padding-top:60px}
    <ul class="spec">
     <li>Pannes IPE 120, 9 lignes par versant (entraxe ≈ 1,26 m)</li>
     <li>Lisses de bardage UAP 100 à 1,60 / 3,20 / 4,60 m</li>
-    <li>Potelets de pignon HEA 180 tous les 4 m environ (8 par pignon)</li>
+    <li>Potelets de pignon HEA 180 (8 par pignon), placés pour encadrer les portes</li>
     <li>Palées de stabilité L 70×7 en croix : travées 1, 7 et 12</li>
     <li>Poutres au vent en toiture : travées 1 et 12</li>
    </ul>
    <h3>Enveloppe et fondations</h3>
    <ul class="spec">
     <li>Couverture bac acier 75/100e ≈ 3 020 m², plaques translucides en éclairage zénithal</li>
-    <li>Bardage acier nervuré ≈ 1 310 m², portes sectionnelles 5,00 × 4,50 m</li>
+    <li>Bardage acier nervuré ≈ 1 310 m², long-pans sans ouverture</li>
+    <li>Portes sur pignons uniquement : 4 portes sectionnelles 6,00 × 4,50 m (une par nef et par pignon) et 2 portes piétonnes 1,00 × 2,10 m</li>
     <li>Chéneau central en file B, gouttières de rive et descentes EP</li>
     <li>55 semelles isolées BA (26 de rive, 13 centrales, 16 de potelets) ; dallage BA</li>
    </ul>
@@ -133,7 +140,7 @@ html{scroll-padding-top:60px}
  </div>
 </div></section>
 
-<section id="calcul" class="alt"><div class="wrap">
+<section id="calcul"><div class="wrap">
  <h2>Prédimensionnement : traverse IPE 400 à 85 %, pannes IPE 120 à 50 %</h2>
  <p class="lead">Vérifications simplifiées à l'ELU (1,35 G + 1,5 Q) et à l'ELS, acier S235. Charges : couverture + pannes 0,22 kN/m², entretien/neige forfaitaire 0,50 kN/m².</p>
  <table class="stack">
@@ -147,7 +154,7 @@ html{scroll-padding-top:60px}
  <div class="note"><b>À faire valider par un bureau d'études.</b> Ce prédimensionnement ne couvre pas le vent (pression et soulèvement), la neige réelle du site, les combinaisons dissymétriques, l'instabilité (flambement, déversement) ni le calcul des assemblages et des fondations. Les charges sont à adapter au lieu du projet (EN 1991) et la note de calcul complète à établir selon l'EN 1993.</div>
 </div></section>
 
-<section id="metre"><div class="wrap">
+<section id="metre" class="alt"><div class="wrap">
  <h2>Métré acier : environ 102 tonnes</h2>
  <p class="lead">Les traverses et les pannes représentent les deux tiers du poids : ce sont les postes à optimiser en priorité (profilés reconstitués à inertie variable, pannes Z formées à froid).</p>
  <table class="stack">

@@ -13,7 +13,8 @@ longueur 75 m, 13 portiques à 6,25 m d'entraxe, poteaux de 5,50 m, flèche de t
 | `index.html` | Dossier complet (rendus, plans, descriptif, prédimensionnement, métré) |
 | `img/coupe-transversale.svg` | Coupe transversale cotée du portique courant |
 | `img/plan-implantation.svg` | Plan des files, axes, poteaux, potelets et semelles |
-| `img/elevation-long-pan.svg` | Élévation long-pan avec palées de stabilité |
+| `img/elevation-pignon.svg` | Élévation pignon avec les portes |
+| `img/elevation-long-pan.svg` | Élévation long-pan (sans ouverture) avec palées de stabilité |
 | `img/rendu-exterieur.jpg`, `img/rendu-ossature.jpg` | Images 3D (Three.js) |
 | `calc.py` → `resultats.json` | Prédimensionnement simplifié et métré acier |
 | `plans.py` | Génération des plans SVG |
@@ -32,6 +33,7 @@ longueur 75 m, 13 portiques à 6,25 m d'entraxe, poteaux de 5,50 m, flèche de t
 | Potelets de pignon | HEA 180, 8 par pignon |
 | Contreventement | L 70×7 en croix — palées travées 1, 7, 12 ; poutres au vent travées 1, 12 |
 | Acier total | ≈ 102 t (34 kg/m²) |
+| Portes | Pignons uniquement : 4 portes sectionnelles 6,00 × 4,50 m + 2 portes piétonnes |
 | Fondations | 55 semelles isolées BA |
 
 Régénérer : `python3 calc.py && python3 plans.py`.
