@@ -6,6 +6,7 @@ using System.Linq;
 using Autodesk.Revit.DB;
 using DanCI.BOQ.Core.Sheets;
 using CoreProjectInfo = DanCI.BOQ.Core.Model.ProjectInfo;
+using BoqLog = DanCI.BOQ.Core.Diagnostics.BoqLog;
 
 namespace DanCI.BOQ.Addin.Analysis
 {
@@ -45,6 +46,8 @@ namespace DanCI.BOQ.Addin.Analysis
             using (var t = new Transaction(doc, "DanCI BOQ — Mise en feuille"))
             {
                 t.Start();
+                pendingSkins = new List<(ElementId, XYZ)>();
+                var total = System.Diagnostics.Stopwatch.StartNew();
                 try
                 {
                     var taken = new HashSet<string>(new FilteredElementCollector(doc).OfClass(typeof(ViewSheet)).Cast<ViewSheet>().Select(s => s.SheetNumber), StringComparer.OrdinalIgnoreCase);
@@ -55,7 +58,10 @@ namespace DanCI.BOQ.Addin.Analysis
                         // Mesure de chaque vue sur une feuille provisoire (taille reelle de ce qu'elle montre, annotations comprises).
                         var inputs = new List<SheetViewInput>();
                         var byKey = new Dictionary<string, View>();
-                        ViewSheet probe = ViewSheet.Create(doc, ElementId.InvalidElementId);
+                        var clock = System.Diagnostics.Stopwatch.StartNew();
+                        // 0.250.3 : toutes les vues mesurees ENSEMBLE (une seule regeneration du modele) au lieu d'une par vue.
+                        Dictionary<ElementId, (double W, double H)> sizes = MeasureAll(doc, views.Select(x => x.View));
+                        BoqLog.Info("Mise en feuille : " + views.Count + " vue(s) préparée(s) et mesurée(s) en " + clock.ElapsedMilliseconds + " ms.");
                         foreach (var v in views)
                         {
                             string key = v.View.Id.ToString();
@@ -64,7 +70,7 @@ namespace DanCI.BOQ.Addin.Analysis
                             // 0.250.0 : details et vues de dessin gardent leur echelle (leur contenu est dessine pour elle) ;
                             // une perspective n'a pas d'echelle reglable.
                             if (v.Kind == SheetViewKind.Detail || (v.View as View3D)?.IsPerspective == true) input.FixedScale = Math.Max(1, v.View.Scale);
-                            var size = Measure(doc, probe, v.View);
+                            var size = sizes.TryGetValue(v.View.Id, out var m) ? m : (0, 0);
                             input.WidthMm = size.W;
                             input.HeightMm = size.H;
                             inputs.Add(input);
@@ -77,12 +83,16 @@ namespace DanCI.BOQ.Addin.Analysis
                         for (int pass = 0; pass < 3; pass++)
                         {
                             bool changed = false;
+                            clock.Restart();
+                            foreach (PlannedSheet ps in plan.Sheets)
+                                foreach (ViewPlacement p in ps.Views)
+                                    SetScale(byKey[p.View.Key], p.Scale > 0 ? p.Scale : ps.Scale, scaleNotes);
+                            Dictionary<ElementId, (double W, double H)> again = MeasureAll(doc, plan.Sheets.SelectMany(ps => ps.Views).Select(p => byKey[p.View.Key]));
                             foreach (PlannedSheet ps in plan.Sheets)
                                 foreach (ViewPlacement p in ps.Views)
                                 {
                                     View view = byKey[p.View.Key];
-                                    SetScale(view, p.Scale > 0 ? p.Scale : ps.Scale, scaleNotes);
-                                    var size = Measure(doc, probe, view);
+                                    var size = again.TryGetValue(view.Id, out var m) ? m : (0, 0);
                                     if (!(size.W > 0 && size.H > 0)) continue;
                                     if (Math.Abs(size.W - p.View.WidthMm) > 0.02 * p.View.WidthMm || Math.Abs(size.H - p.View.HeightMm) > 0.02 * p.View.HeightMm)
                                     {
@@ -91,16 +101,16 @@ namespace DanCI.BOQ.Addin.Analysis
                                         changed = true;
                                     }
                                 }
+                            BoqLog.Info("Mise en feuille : échelles vérifiées (passe " + (pass + 1) + ") en " + clock.ElapsedMilliseconds + " ms.");
                             if (!changed) break;
                             plan = SheetPlanner.Plan(inputs, options, taken);
                         }
                         foreach (string m in scaleNotes.Problems) Note(outcome, m);
-                        doc.Delete(probe.Id);
 
                         outcome.Problems.AddRange(plan.Problems);
                         foreach (PlannedSheet ps in plan.Sheets)
                         {
-                            var clock = System.Diagnostics.Stopwatch.StartNew();
+                            clock.Restart();
                             taken.Add(ps.Number);
                             ViewSheet sheet = NewSheet(doc, ps.Number, ps.Name);
                             foreach (ViewPlacement p in ps.Views)
@@ -111,18 +121,19 @@ namespace DanCI.BOQ.Addin.Analysis
                             }
                             ctx.PlacedSheets.Add(sheet);
                             Finish(ctx, sheet, ps.ScaleText, ps.Views.Count + " vue(s)");
-                            DanCI.BOQ.Core.Diagnostics.BoqLog.Info("Mise en feuille : " + sheet.SheetNumber + " faite en " + clock.ElapsedMilliseconds + " ms.");
+                            BoqLog.Info("Mise en feuille : " + sheet.SheetNumber + " faite en " + clock.ElapsedMilliseconds + " ms (" + ctx.PlacedSheets.Count + "/" + plan.Sheets.Count + ").");
                         }
                     }
                     // 0.250.2 : chevauchements verifies une seule fois, apres toutes les feuilles (une regeneration au lieu d'une par feuille).
                     if (ctx.PlacedSheets.Count > 0)
                     {
-                        doc.Regenerate();
+                        FlushSkins(doc);
                         foreach (ViewSheet s in ctx.PlacedSheets) CheckOverlaps(doc, s, outcome);
                     }
                     if (options.DanciViews) DanciViewSheets(ctx);
                     if (options.Schedules) ScheduleSheets(ctx);
                     if (options.BarTable) BarSheets(ctx, bars, projectTitle);
+                    FlushSkins(doc);
                     if (outcome.Sheets.Count == 0)
                     {
                         if (outcome.Problems.Count == 0) outcome.Problems.Add("Rien à mettre en feuille (cochez au moins une famille de vues, les vues DanCI, les nomenclatures ou le ferraillage).");
@@ -137,6 +148,11 @@ namespace DanCI.BOQ.Addin.Analysis
                     outcome.Sheets.Clear();
                     outcome.FirstSheet = ElementId.InvalidElementId;
                     outcome.Problems.Add("Mise en feuille annulée : " + ex.Message);
+                }
+                finally
+                {
+                    pendingSkins = null;
+                    BoqLog.Info("Mise en feuille : terminée en " + (total.ElapsedMilliseconds / 1000) + " s.");
                 }
             }
             return outcome;
@@ -167,6 +183,49 @@ namespace DanCI.BOQ.Addin.Analysis
             sheet.SheetNumber = SheetPlanner.SafeName(number);
             sheet.Name = SheetPlanner.SafeName(name);
             return sheet;
+        }
+
+        /// <summary>
+        /// 0.250.3 : taille reelle (mm) de plusieurs vues, posees ensemble sur une feuille provisoire et mesurees apres
+        /// UNE seule regeneration (avant : une regeneration complete du modele par vue, tres lent sur un gros projet).
+        /// </summary>
+        private static Dictionary<ElementId, (double W, double H)> MeasureAll(Document doc, IEnumerable<View> views)
+        {
+            var result = new Dictionary<ElementId, (double W, double H)>();
+            List<View> list = views.Where(v => v != null).GroupBy(v => v.Id).Select(g => g.First()).ToList();
+            if (list.Count == 0) return result;
+            ViewSheet probe = ViewSheet.Create(doc, ElementId.InvalidElementId);
+            var placed = new List<(View View, Viewport Port)>();
+            foreach (View v in list)
+            {
+                if (!Viewport.CanAddViewToSheet(doc, probe.Id, v.Id)) { result[v.Id] = (0, 0); continue; }
+                try { placed.Add((v, Viewport.Create(doc, probe.Id, v.Id, XYZ.Zero))); }
+                catch (Autodesk.Revit.Exceptions.ApplicationException) { result[v.Id] = (0, 0); }
+            }
+            doc.Regenerate();
+            foreach (var (v, vp) in placed)
+            {
+                Outline o = vp.GetBoxOutline();
+                double scale = Math.Max(1, v.Scale);
+                result[v.Id] = ((o.MaximumPoint.X - o.MinimumPoint.X) / Mm * scale, (o.MaximumPoint.Y - o.MinimumPoint.Y) / Mm * scale);
+            }
+            doc.Delete(probe.Id);
+            return result;
+        }
+
+        /// <summary>0.250.3 : habillages poses sans regeneration ; recentres tous ensemble apres une seule regeneration.</summary>
+        private static List<(ElementId Port, XYZ Want)> pendingSkins;
+
+        private static void FlushSkins(Document doc)
+        {
+            doc.Regenerate();
+            if (pendingSkins == null || pendingSkins.Count == 0) return;
+            foreach (var (id, want) in pendingSkins)
+            {
+                if (doc.GetElement(id) is Viewport vp) { try { vp.SetBoxCenter(want); } catch (Autodesk.Revit.Exceptions.ApplicationException) { } }
+            }
+            pendingSkins.Clear();
+            doc.Regenerate();
         }
 
         /// <summary>Taille reelle (mm) de ce que montre une vue, mesuree sur une feuille provisoire ; (0, 0) si impossible.</summary>
@@ -388,10 +447,16 @@ namespace DanCI.BOQ.Addin.Analysis
                 var probe = ViewSheet.Create(doc, ElementId.InvalidElementId);
                 int? scale = null;
                 IEnumerable<int> candidates = ctx.Options.Scale > 0 ? new[] { ctx.Options.Scale.Value } : SheetPlanner.StandardScales.Where(s => s >= 20);
+                double needW = 0, needH = 0;
                 foreach (int s in candidates)
                 {
+                    // 0.250.3 : la taille reelle mesuree ne fait que grandir avec l'echelle (la legende garde sa taille papier) :
+                    // les echelles trop petites d'apres la derniere mesure sont sautees sans regenerer le modele.
+                    if (needW > 0 && (needW / s * SheetPlanner.Safety > free || needH / s * SheetPlanner.Safety + SheetPlanner.TitleSpace > area.H)) continue;
                     ScaleWithLegend(doc, v, s, legendNotes, ctx.Outcome);
                     var size = Measure(doc, probe, v);
+                    needW = Math.Max(needW, size.W);
+                    needH = Math.Max(needH, size.H);
                     if (size.W > 0 && size.W / v.Scale * SheetPlanner.Safety <= free && size.H / v.Scale * SheetPlanner.Safety + SheetPlanner.TitleSpace <= area.H) { scale = v.Scale; break; }
                 }
                 doc.Delete(probe.Id);
@@ -529,6 +594,7 @@ namespace DanCI.BOQ.Addin.Analysis
             using (var t = new Transaction(doc, "DanCI BOQ — Cartouches"))
             {
                 t.Start();
+                pendingSkins = new List<(ElementId, XYZ)>();
                 try
                 {
                     // Les logos sont recharges : anciens types DanCI supprimes (leurs images disparaissent avec eux).
@@ -557,6 +623,7 @@ namespace DanCI.BOQ.Addin.Analysis
                         outcome.Updated++;
                         outcome.Sheets.Add(sheet.SheetNumber + " — " + sheet.Name);
                     }
+                    FlushSkins(doc);
                     t.Commit();
                 }
                 catch (Exception ex)
@@ -566,6 +633,7 @@ namespace DanCI.BOQ.Addin.Analysis
                     outcome.Sheets.Clear();
                     outcome.Problems.Add("Mise à jour annulée : " + ex.Message);
                 }
+                finally { pendingSkins = null; }
             }
             return outcome;
         }
@@ -983,11 +1051,14 @@ namespace DanCI.BOQ.Addin.Analysis
                 catch (Autodesk.Revit.Exceptions.ApplicationException) { skipped++; }
             }
             if (skipped > 0) DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Habillage " + view.Name + " : " + skipped + " aplat(s) trop petit(s) omis.");
-            doc.Regenerate();
+            if (pendingSkins == null) doc.Regenerate();
             double minX = fills.Min(f => f.Points.Min(q => q.X)), maxX = fills.Max(f => f.Points.Max(q => q.X));
             double minY = fills.Min(f => f.Points.Min(q => q.Y)), maxY = fills.Max(f => f.Points.Max(q => q.Y));
-            Viewport vp = Viewport.Create(doc, sheet.Id, view.Id, new XYZ((minX + maxX) / 2 * Mm, (minY + maxY) / 2 * Mm, 0));
+            var want = new XYZ((minX + maxX) / 2 * Mm, (minY + maxY) / 2 * Mm, 0);
+            Viewport vp = Viewport.Create(doc, sheet.Id, view.Id, want);
             NoTitle(doc, vp);
+            // 0.250.3 : pendant une mise en feuille, recentrage fait plus tard pour toutes les feuilles a la fois.
+            pendingSkins?.Add((vp.Id, want));
             // 0.250.2 : le calage par « GetModelToProjectionTransforms » echouait toujours sur une vue de dessin
             // (« The view does not return transforms ») et coutait une regeneration par feuille. Vue a 1:1 et cadre
             // centre sur l'etendue des aplats : le centre suffit.

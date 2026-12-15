@@ -4199,6 +4199,15 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Correctif 0.250.3 — Mise en feuille : mesures des vues regroupées (gros projets)
+
+- **Cause principale de la lenteur trouvée.** Pour connaître la taille de chaque vue, DanCI la posait sur une feuille provisoire et faisait recalculer **tout le modèle** par Revit, une fois par vue, puis encore jusqu'à 3 fois par vue pour vérifier les échelles. Avec « Toutes les vues du modèle » sur un gros projet, cela faisait des centaines de recalculs complets, de plus en plus lents (plusieurs heures).
+- Maintenant toutes les vues sont posées **ensemble** sur la feuille provisoire et mesurées après **un seul** recalcul ; idem pour chaque vérification des échelles (4 recalculs au plus en tout, au lieu de 4 par vue).
+- Les habillages de couleur des feuilles sont recentrés tous ensemble à la fin (au lieu d'un recalcul par feuille).
+- Vues 3D colorées DanCI : les échelles certainement trop petites sont sautées sans recalcul.
+- Le journal DanCI indique : le temps de préparation et de mesure des vues, chaque passe d'échelles, chaque feuille (« 12/40 »…) et la durée totale.
+- Rien ne change dans le rangement, les échelles, les calculs ni les exports.
+
 ### Correctif 0.250.2 — Mise en feuille plus rapide, autotest sans erreur
 
 - **Mise en feuille beaucoup moins lente sur les gros projets.** Revit recalculait tout le modèle plusieurs fois pour chaque feuille (contrôle des chevauchements, vignette 3D, calage de l'habillage), et ce temps grandissait à chaque feuille ajoutée. Maintenant :
