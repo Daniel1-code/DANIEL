@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Hangar paramétrique - Revit 2026 / Dynamo 3.x (CPython3 ou PythonNet3)
+Hangar paramétrique - Revit 2026 (Dynamo 3, CPython3) et Revit 2027 (Dynamo 4, PythonNet3)
 
 Script embarqué dans HangarParametrique.dyn. Il s'exécute depuis Dynamo Player :
 l'utilisateur ne voit qu'une petite fenêtre de saisie (WinForms), jamais le graphe.
@@ -1211,7 +1211,13 @@ def library_rfa():
             roots.append(str(kv.Value))
     except Exception:
         pass
-    for r in (r"C:\ProgramData\Autodesk\RVT 2026\Libraries",):
+    try:
+        ver_ = str(doc.Application.VersionNumber)
+    except Exception:
+        ver_ = "2026"
+    for r in (r"C:\ProgramData\Autodesk\RVT %s\Libraries" % ver_,
+              r"C:\ProgramData\Autodesk\RVT 2027\Libraries",
+              r"C:\ProgramData\Autodesk\RVT 2026\Libraries"):
         if r not in roots:
             roots.append(r)
     col_kw = ("poteaux porteurs", "structural columns", "poteaux")
@@ -3635,7 +3641,11 @@ def show_dialog(levels, wall_types, floor_types, roof_types, col_symbols, frm_sy
 
     # En-tête
     lbl(u"Hangar paramétrique", X0, cur['y'], 220, 22, 10.0, MUTED)
-    badge = lbl(u"Revit 2026", X0 + CW - 90, cur['y'], 90, 22, 9.0, ACCENT, "Segoe UI Semibold")
+    try:
+        rv_ = u"Revit " + str(doc.Application.VersionNumber)
+    except Exception:
+        rv_ = u"Revit"
+    badge = lbl(rv_, X0 + CW - 90, cur['y'], 90, 22, 9.0, ACCENT, "Segoe UI Semibold")
     badge.TextAlign = SD.ContentAlignment.MiddleCenter
     badge.BackColor = SD.Color.FromArgb(22, 52, 34)
     cur['y'] += 32
