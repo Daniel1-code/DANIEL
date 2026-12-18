@@ -483,3 +483,20 @@ de poteau, escaliers et ponts roulants (poutres de roulement, corbeaux,
 contreventement de roulement) ont été retirés du script. Ils restent dans
 l'historique git si besoin. Le chéneau central des hangars jumelés a été
 refait en profil en U Revit (voir « Chéneau central »).
+
+## Version SANS Python (`HangarSansPython.dyn`)
+
+Pour un Dynamo où aucun moteur Python ne fonctionne (message « Le moteur Python
+sélectionné est introuvable », même sur un nœud Python vide) : ce graphe n'utilise
+que des nœuds livrés avec Dynamo (curseurs, interrupteurs, listes déroulantes Revit
+et un bloc de code DesignScript). Il marche dans Revit 2026 et 2027 sans package.
+
+- Crée avec les types Revit choisis : poteaux, fermes (portique, Pratt, Howe,
+  Warren), pannes, contreventements (travées d'extrémité), potelets de pignon,
+  lisses, murs (bardage), dalle et couverture par extrusion.
+- Lancer depuis une **vue en plan** (la couverture a besoin d'un plan de référence).
+- Régler « Unité de longueur du projet » : 0 = mm (gabarits français), 1 = cm, 2 = m.
+- Les pignons des murs s'arrêtent à la sablière : sélectionner les deux murs de
+  pignon → « Attacher haut/base » → cliquer la couverture.
+- Moins complet que la version Python (pas de fenêtre, pas de chéneau, d'ondes,
+  d'échantignolles…). Généré par `build_sans_python.py`.

@@ -1,0 +1,2126 @@
+{
+  "Uuid": "a75f4463-6588-5cf1-a41b-4de2564b7dfe",
+  "IsCustomNode": false,
+  "Description": "Hangar paramétrique SANS Python : curseurs + types Revit choisis dans les listes déroulantes. Marche dans Revit 2026 et 2027 sans moteur Python.",
+  "Name": "Hangar paramétrique (sans Python)",
+  "ElementResolver": {
+    "ResolutionMap": {}
+  },
+  "Inputs": [
+    {
+      "Id": "fad0ee24fc645d3bb00951a554ab66db",
+      "Name": "01 · Longueur du hangar (m)",
+      "Type": "number",
+      "Type2": "number",
+      "Value": "40",
+      "MaximumValue": 150.0,
+      "MinimumValue": 5.0,
+      "StepValue": 0.5,
+      "NumberType": "Double",
+      "Description": "Longueur du hangar (m)",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "a13cfe36569250b0bb1f2ca52f8dea44",
+      "Name": "02 · Portée / largeur (m)",
+      "Type": "number",
+      "Type2": "number",
+      "Value": "20",
+      "MaximumValue": 60.0,
+      "MinimumValue": 5.0,
+      "StepValue": 0.5,
+      "NumberType": "Double",
+      "Description": "Portée / largeur (m)",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "4c5a0eb4b9b552d4b4a20972f9e87429",
+      "Name": "03 · Hauteur des poteaux (m)",
+      "Type": "number",
+      "Type2": "number",
+      "Value": "7",
+      "MaximumValue": 20.0,
+      "MinimumValue": 2.0,
+      "StepValue": 0.1,
+      "NumberType": "Double",
+      "Description": "Hauteur des poteaux (m)",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "ba991b4ce8ff5ec18517418e5ac73d9c",
+      "Name": "04 · Pente de toiture (°)",
+      "Type": "number",
+      "Type2": "number",
+      "Value": "11",
+      "MaximumValue": 45.0,
+      "MinimumValue": 2.0,
+      "StepValue": 0.5,
+      "NumberType": "Double",
+      "Description": "Pente de toiture (°)",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "61a78a0420f55f3d80db984dbaf5fddf",
+      "Name": "05 · Entraxe des portiques (m)",
+      "Type": "number",
+      "Type2": "number",
+      "Value": "5",
+      "MaximumValue": 12.0,
+      "MinimumValue": 2.0,
+      "StepValue": 0.1,
+      "NumberType": "Double",
+      "Description": "Entraxe des portiques (m)",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "e56606f49c6956a6830849ae722993d5",
+      "Name": "06 · Entraxe des pannes (m)",
+      "Type": "number",
+      "Type2": "number",
+      "Value": "1.5",
+      "MaximumValue": 4.0,
+      "MinimumValue": 0.5,
+      "StepValue": 0.05,
+      "NumberType": "Double",
+      "Description": "Entraxe des pannes (m)",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "fa109d37a5d85f8993e124d87490c63e",
+      "Name": "07 · Ferme : 0 portique (traverses), 1 Pratt, 2 Howe, 3 Warren",
+      "Type": "number",
+      "Type2": "number",
+      "Value": "0",
+      "MaximumValue": 3,
+      "MinimumValue": 0,
+      "StepValue": 1,
+      "NumberType": "Integer",
+      "Description": "Ferme : 0 portique (traverses), 1 Pratt, 2 Howe, 3 Warren",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "7a4c75dbfc7753f68a53a055ddbd9d72",
+      "Name": "08 · Panneaux par ferme (treillis)",
+      "Type": "number",
+      "Type2": "number",
+      "Value": "8",
+      "MaximumValue": 24,
+      "MinimumValue": 2,
+      "StepValue": 2,
+      "NumberType": "Integer",
+      "Description": "Panneaux par ferme (treillis)",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "13b6547fb32f58b6bf5352cef62d2098",
+      "Name": "09 · Débord de toiture (m)",
+      "Type": "number",
+      "Type2": "number",
+      "Value": "0.5",
+      "MaximumValue": 2.0,
+      "MinimumValue": 0.0,
+      "StepValue": 0.05,
+      "NumberType": "Double",
+      "Description": "Débord de toiture (m)",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "0f41e5b2900a521db0111033f53f3aa4",
+      "Name": "10 · Hauteur des pannes (mm)",
+      "Type": "number",
+      "Type2": "number",
+      "Value": "140",
+      "MaximumValue": 400.0,
+      "MinimumValue": 50.0,
+      "StepValue": 5.0,
+      "NumberType": "Double",
+      "Description": "Hauteur des pannes (mm)",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "a4519ea10c6f5a768786269d5847128b",
+      "Name": "11 · Entraxe des potelets de pignon (m)",
+      "Type": "number",
+      "Type2": "number",
+      "Value": "5",
+      "MaximumValue": 10.0,
+      "MinimumValue": 2.0,
+      "StepValue": 0.1,
+      "NumberType": "Double",
+      "Description": "Entraxe des potelets de pignon (m)",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "0cfcc0d66b3457a6b46b72f855b40e04",
+      "Name": "12 · Entraxe des lisses de bardage (m)",
+      "Type": "number",
+      "Type2": "number",
+      "Value": "1.8",
+      "MaximumValue": 3.0,
+      "MinimumValue": 0.8,
+      "StepValue": 0.05,
+      "NumberType": "Double",
+      "Description": "Entraxe des lisses de bardage (m)",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "a980bf291b535eee9fdaa91b5850d579",
+      "Name": "13 · Murs : décalage vers l'extérieur des poteaux (m)",
+      "Type": "number",
+      "Type2": "number",
+      "Value": "0.25",
+      "MaximumValue": 1.0,
+      "MinimumValue": 0.0,
+      "StepValue": 0.01,
+      "NumberType": "Double",
+      "Description": "Murs : décalage vers l'extérieur des poteaux (m)",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "6a9a38e2c6f45ba69c47977b9826842c",
+      "Name": "14 · Origine X (m)",
+      "Type": "number",
+      "Type2": "number",
+      "Value": "0",
+      "MaximumValue": 200.0,
+      "MinimumValue": -200.0,
+      "StepValue": 0.5,
+      "NumberType": "Double",
+      "Description": "Origine X (m)",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "352157fe491c5f12bf28e689cf509ad2",
+      "Name": "15 · Origine Y (m)",
+      "Type": "number",
+      "Type2": "number",
+      "Value": "0",
+      "MaximumValue": 200.0,
+      "MinimumValue": -200.0,
+      "StepValue": 0.5,
+      "NumberType": "Double",
+      "Description": "Origine Y (m)",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "960731dc29445322b178aa131438701b",
+      "Name": "16 · Unité de longueur du projet : 0 mm, 1 cm, 2 m",
+      "Type": "number",
+      "Type2": "number",
+      "Value": "0",
+      "MaximumValue": 2,
+      "MinimumValue": 0,
+      "StepValue": 1,
+      "NumberType": "Integer",
+      "Description": "Unité de longueur du projet : 0 mm, 1 cm, 2 m",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "37aa59aec06655e98a109ce8d0f4f778",
+      "Name": "17 · Poteaux",
+      "Type": "boolean",
+      "Type2": "boolean",
+      "Value": "true",
+      "Description": "Poteaux",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "d3a5fcb5eeca512a817d3652e8fdeffc",
+      "Name": "18 · Fermes / traverses",
+      "Type": "boolean",
+      "Type2": "boolean",
+      "Value": "true",
+      "Description": "Fermes / traverses",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "26d4089582ec568aaeaaf88884721899",
+      "Name": "19 · Pannes",
+      "Type": "boolean",
+      "Type2": "boolean",
+      "Value": "true",
+      "Description": "Pannes",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "9650711b7349590b8467cd061df57e2f",
+      "Name": "20 · Contreventements (travées d'extrémité)",
+      "Type": "boolean",
+      "Type2": "boolean",
+      "Value": "true",
+      "Description": "Contreventements (travées d'extrémité)",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "6355fd1aea4e5ffaa058adf796d3b306",
+      "Name": "21 · Potelets de pignon",
+      "Type": "boolean",
+      "Type2": "boolean",
+      "Value": "true",
+      "Description": "Potelets de pignon",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "81199e509f71582d89cb3fe32c7fe3d7",
+      "Name": "22 · Lisses de bardage",
+      "Type": "boolean",
+      "Type2": "boolean",
+      "Value": "true",
+      "Description": "Lisses de bardage",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "86059bc313865177bbcd1cecabc2887c",
+      "Name": "23 · Murs / bardage",
+      "Type": "boolean",
+      "Type2": "boolean",
+      "Value": "true",
+      "Description": "Murs / bardage",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "8d97b81e3e855deb98b22cf0f68133fd",
+      "Name": "24 · Dalle",
+      "Type": "boolean",
+      "Type2": "boolean",
+      "Value": "true",
+      "Description": "Dalle",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "3184d3f406d05692aee2593e3b7b5cf0",
+      "Name": "25 · Couverture",
+      "Type": "boolean",
+      "Type2": "boolean",
+      "Value": "true",
+      "Description": "Couverture",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "8d56902000375ef2a6c486700c643f00",
+      "Name": "26 · Niveau",
+      "Type": "selection",
+      "Type2": "dropdownSelection",
+      "Value": "",
+      "Description": "Niveau",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "afba3cbdbf955d7fa7b8024e7d843662",
+      "Name": "27 · Type des poteaux",
+      "Type": "selection",
+      "Type2": "dropdownSelection",
+      "Value": "",
+      "Description": "Type des poteaux",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "b94c53f6459c5959b951b3e30ab015a1",
+      "Name": "28 · Type des fermes / traverses",
+      "Type": "selection",
+      "Type2": "dropdownSelection",
+      "Value": "",
+      "Description": "Type des fermes / traverses",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "0d46d1e42ffd5723895e9597ec6955a6",
+      "Name": "29 · Type des pannes",
+      "Type": "selection",
+      "Type2": "dropdownSelection",
+      "Value": "",
+      "Description": "Type des pannes",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "8d36099a78045c469cc9f678dcee95c7",
+      "Name": "30 · Type des contreventements",
+      "Type": "selection",
+      "Type2": "dropdownSelection",
+      "Value": "",
+      "Description": "Type des contreventements",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "81970c2a60cc536c97199eab1792382c",
+      "Name": "31 · Type des potelets",
+      "Type": "selection",
+      "Type2": "dropdownSelection",
+      "Value": "",
+      "Description": "Type des potelets",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "5d7b4e34b1b4592cbc730a6feaaf7e0f",
+      "Name": "32 · Type des lisses",
+      "Type": "selection",
+      "Type2": "dropdownSelection",
+      "Value": "",
+      "Description": "Type des lisses",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "7dc5e5e2b8d15454a0aee4dcb45b57fb",
+      "Name": "33 · Type de mur (bardage)",
+      "Type": "selection",
+      "Type2": "dropdownSelection",
+      "Value": "",
+      "Description": "Type de mur (bardage)",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "8d1b0906af995f7c9251a2cc988f1485",
+      "Name": "34 · Type de dalle",
+      "Type": "selection",
+      "Type2": "dropdownSelection",
+      "Value": "",
+      "Description": "Type de dalle",
+      "SelectedIndex": 0
+    },
+    {
+      "Id": "b15582f90d355229b0cf9e01e9d7663a",
+      "Name": "35 · Type de toit (couverture)",
+      "Type": "selection",
+      "Type2": "dropdownSelection",
+      "Value": "",
+      "Description": "Type de toit (couverture)",
+      "SelectedIndex": 0
+    }
+  ],
+  "Outputs": [
+    {
+      "Id": "a9f8afb71b3e51489349c65bc56da816",
+      "Name": "Compte rendu",
+      "Type": "unknown",
+      "InitialValue": "",
+      "Description": "Dimensions et nombre de barres créées"
+    }
+  ],
+  "Nodes": [
+    {
+      "ConcreteType": "CoreNodeModels.Input.DoubleSlider, CoreNodeModels",
+      "NumberType": "Double",
+      "MaximumValue": 150.0,
+      "MinimumValue": 5.0,
+      "StepValue": 0.5,
+      "InputValue": 40.0,
+      "NodeType": "NumberInputNode",
+      "Id": "fad0ee24fc645d3bb00951a554ab66db",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "fad89a939f4a5361823bc5a6af9de0dc",
+          "Name": "",
+          "Description": "Double",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Produces numeric values"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.DoubleSlider, CoreNodeModels",
+      "NumberType": "Double",
+      "MaximumValue": 60.0,
+      "MinimumValue": 5.0,
+      "StepValue": 0.5,
+      "InputValue": 20.0,
+      "NodeType": "NumberInputNode",
+      "Id": "a13cfe36569250b0bb1f2ca52f8dea44",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "b075e95fe8c1598c8e348662172f26e0",
+          "Name": "",
+          "Description": "Double",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Produces numeric values"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.DoubleSlider, CoreNodeModels",
+      "NumberType": "Double",
+      "MaximumValue": 20.0,
+      "MinimumValue": 2.0,
+      "StepValue": 0.1,
+      "InputValue": 7.0,
+      "NodeType": "NumberInputNode",
+      "Id": "4c5a0eb4b9b552d4b4a20972f9e87429",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "2f5514ac7eb75a25ba940a3683e82303",
+          "Name": "",
+          "Description": "Double",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Produces numeric values"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.DoubleSlider, CoreNodeModels",
+      "NumberType": "Double",
+      "MaximumValue": 45.0,
+      "MinimumValue": 2.0,
+      "StepValue": 0.5,
+      "InputValue": 11.0,
+      "NodeType": "NumberInputNode",
+      "Id": "ba991b4ce8ff5ec18517418e5ac73d9c",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "fd9bbfa57a405c0fb9cc5df2665cfcd9",
+          "Name": "",
+          "Description": "Double",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Produces numeric values"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.DoubleSlider, CoreNodeModels",
+      "NumberType": "Double",
+      "MaximumValue": 12.0,
+      "MinimumValue": 2.0,
+      "StepValue": 0.1,
+      "InputValue": 5.0,
+      "NodeType": "NumberInputNode",
+      "Id": "61a78a0420f55f3d80db984dbaf5fddf",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "097e059ad945563aab6fa96f06621923",
+          "Name": "",
+          "Description": "Double",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Produces numeric values"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.DoubleSlider, CoreNodeModels",
+      "NumberType": "Double",
+      "MaximumValue": 4.0,
+      "MinimumValue": 0.5,
+      "StepValue": 0.05,
+      "InputValue": 1.5,
+      "NodeType": "NumberInputNode",
+      "Id": "e56606f49c6956a6830849ae722993d5",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "6ebb71cd9ab25ce0911a256e39059c63",
+          "Name": "",
+          "Description": "Double",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Produces numeric values"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.IntegerSlider, CoreNodeModels",
+      "NumberType": "Integer",
+      "MaximumValue": 3,
+      "MinimumValue": 0,
+      "StepValue": 1,
+      "InputValue": 0,
+      "NodeType": "NumberInputNode",
+      "Id": "fa109d37a5d85f8993e124d87490c63e",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "2559a656b6b353fa92c0060306df0642",
+          "Name": "",
+          "Description": "Int64",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Génère des valeurs entières"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.IntegerSlider, CoreNodeModels",
+      "NumberType": "Integer",
+      "MaximumValue": 24,
+      "MinimumValue": 2,
+      "StepValue": 2,
+      "InputValue": 8,
+      "NodeType": "NumberInputNode",
+      "Id": "7a4c75dbfc7753f68a53a055ddbd9d72",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "64fd84773b4e508d9b09f5b5724c8375",
+          "Name": "",
+          "Description": "Int64",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Génère des valeurs entières"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.DoubleSlider, CoreNodeModels",
+      "NumberType": "Double",
+      "MaximumValue": 2.0,
+      "MinimumValue": 0.0,
+      "StepValue": 0.05,
+      "InputValue": 0.5,
+      "NodeType": "NumberInputNode",
+      "Id": "13b6547fb32f58b6bf5352cef62d2098",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "dfd0f65ac088511a9a96560e4e13b175",
+          "Name": "",
+          "Description": "Double",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Produces numeric values"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.DoubleSlider, CoreNodeModels",
+      "NumberType": "Double",
+      "MaximumValue": 400.0,
+      "MinimumValue": 50.0,
+      "StepValue": 5.0,
+      "InputValue": 140.0,
+      "NodeType": "NumberInputNode",
+      "Id": "0f41e5b2900a521db0111033f53f3aa4",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "c94b22f9b4a15d71981174c7e2d8e436",
+          "Name": "",
+          "Description": "Double",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Produces numeric values"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.DoubleSlider, CoreNodeModels",
+      "NumberType": "Double",
+      "MaximumValue": 10.0,
+      "MinimumValue": 2.0,
+      "StepValue": 0.1,
+      "InputValue": 5.0,
+      "NodeType": "NumberInputNode",
+      "Id": "a4519ea10c6f5a768786269d5847128b",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "d6d77532e5b654c997ef3fc2f8cfc73d",
+          "Name": "",
+          "Description": "Double",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Produces numeric values"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.DoubleSlider, CoreNodeModels",
+      "NumberType": "Double",
+      "MaximumValue": 3.0,
+      "MinimumValue": 0.8,
+      "StepValue": 0.05,
+      "InputValue": 1.8,
+      "NodeType": "NumberInputNode",
+      "Id": "0cfcc0d66b3457a6b46b72f855b40e04",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "981020f74be15938b0eaf2354938de1c",
+          "Name": "",
+          "Description": "Double",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Produces numeric values"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.DoubleSlider, CoreNodeModels",
+      "NumberType": "Double",
+      "MaximumValue": 1.0,
+      "MinimumValue": 0.0,
+      "StepValue": 0.01,
+      "InputValue": 0.25,
+      "NodeType": "NumberInputNode",
+      "Id": "a980bf291b535eee9fdaa91b5850d579",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "d70688af1aab54debb62dab938cf6772",
+          "Name": "",
+          "Description": "Double",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Produces numeric values"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.DoubleSlider, CoreNodeModels",
+      "NumberType": "Double",
+      "MaximumValue": 200.0,
+      "MinimumValue": -200.0,
+      "StepValue": 0.5,
+      "InputValue": 0.0,
+      "NodeType": "NumberInputNode",
+      "Id": "6a9a38e2c6f45ba69c47977b9826842c",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "34d934777a285d21983b6f5bb6af0633",
+          "Name": "",
+          "Description": "Double",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Produces numeric values"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.DoubleSlider, CoreNodeModels",
+      "NumberType": "Double",
+      "MaximumValue": 200.0,
+      "MinimumValue": -200.0,
+      "StepValue": 0.5,
+      "InputValue": 0.0,
+      "NodeType": "NumberInputNode",
+      "Id": "352157fe491c5f12bf28e689cf509ad2",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "a62a2284d18a59eaa8426632ba872edf",
+          "Name": "",
+          "Description": "Double",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Produces numeric values"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.IntegerSlider, CoreNodeModels",
+      "NumberType": "Integer",
+      "MaximumValue": 2,
+      "MinimumValue": 0,
+      "StepValue": 1,
+      "InputValue": 0,
+      "NodeType": "NumberInputNode",
+      "Id": "960731dc29445322b178aa131438701b",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "a8ca4d6919525279a5a144b5d45df2b1",
+          "Name": "",
+          "Description": "Int64",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Génère des valeurs entières"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
+      "NodeType": "BooleanInputNode",
+      "InputValue": true,
+      "Id": "37aa59aec06655e98a109ce8d0f4f778",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "7635b89f2811581691973c9aea7da72e",
+          "Name": "",
+          "Description": "Boolean",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Enables selection between True and False"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
+      "NodeType": "BooleanInputNode",
+      "InputValue": true,
+      "Id": "d3a5fcb5eeca512a817d3652e8fdeffc",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "2ce641143cda592b939a5b32e40bf81c",
+          "Name": "",
+          "Description": "Boolean",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Enables selection between True and False"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
+      "NodeType": "BooleanInputNode",
+      "InputValue": true,
+      "Id": "26d4089582ec568aaeaaf88884721899",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "a31146f2c5ee5a8682ec595d0f2bd7a5",
+          "Name": "",
+          "Description": "Boolean",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Enables selection between True and False"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
+      "NodeType": "BooleanInputNode",
+      "InputValue": true,
+      "Id": "9650711b7349590b8467cd061df57e2f",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "fc0df6cc876f5dce84818b30431f07bd",
+          "Name": "",
+          "Description": "Boolean",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Enables selection between True and False"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
+      "NodeType": "BooleanInputNode",
+      "InputValue": true,
+      "Id": "6355fd1aea4e5ffaa058adf796d3b306",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "609150418af95904b144763e3fa203f5",
+          "Name": "",
+          "Description": "Boolean",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Enables selection between True and False"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
+      "NodeType": "BooleanInputNode",
+      "InputValue": true,
+      "Id": "81199e509f71582d89cb3fe32c7fe3d7",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "2682e8540f0f587d86098d60fe12565a",
+          "Name": "",
+          "Description": "Boolean",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Enables selection between True and False"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
+      "NodeType": "BooleanInputNode",
+      "InputValue": true,
+      "Id": "86059bc313865177bbcd1cecabc2887c",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "b25ed434fad25193b3f4aa2060ee198a",
+          "Name": "",
+          "Description": "Boolean",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Enables selection between True and False"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
+      "NodeType": "BooleanInputNode",
+      "InputValue": true,
+      "Id": "8d97b81e3e855deb98b22cf0f68133fd",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "282b9252913d5c9a81a3ae8b2d48b57e",
+          "Name": "",
+          "Description": "Boolean",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Enables selection between True and False"
+    },
+    {
+      "ConcreteType": "CoreNodeModels.Input.BoolSelector, CoreNodeModels",
+      "NodeType": "BooleanInputNode",
+      "InputValue": true,
+      "Id": "3184d3f406d05692aee2593e3b7b5cf0",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "bfd1e98931c15916bf4bb69ce7662dd8",
+          "Name": "",
+          "Description": "Boolean",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Enables selection between True and False"
+    },
+    {
+      "ConcreteType": "DSRevitNodesUI.Levels, DSRevitNodesUI",
+      "SelectedIndex": 0,
+      "SelectedString": "",
+      "NodeType": "ExtensionNode",
+      "Id": "8d56902000375ef2a6c486700c643f00",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "c29337075fd65ba282ccdf28158aff2a",
+          "Name": "Levels",
+          "Description": "Élément choisi",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Liste déroulante Revit"
+    },
+    {
+      "ConcreteType": "DSRevitNodesUI.StructuralColumnTypes, DSRevitNodesUI",
+      "SelectedIndex": 0,
+      "SelectedString": "",
+      "NodeType": "ExtensionNode",
+      "Id": "afba3cbdbf955d7fa7b8024e7d843662",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "ba723a590ecc51678993ea5a50adc6fe",
+          "Name": "StructuralColumnTypes",
+          "Description": "Élément choisi",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Liste déroulante Revit"
+    },
+    {
+      "ConcreteType": "DSRevitNodesUI.StructuralFramingTypes, DSRevitNodesUI",
+      "SelectedIndex": 0,
+      "SelectedString": "",
+      "NodeType": "ExtensionNode",
+      "Id": "b94c53f6459c5959b951b3e30ab015a1",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "4e7df75cbd035981b3c3b36a7f138809",
+          "Name": "StructuralFramingTypes",
+          "Description": "Élément choisi",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Liste déroulante Revit"
+    },
+    {
+      "ConcreteType": "DSRevitNodesUI.StructuralFramingTypes, DSRevitNodesUI",
+      "SelectedIndex": 0,
+      "SelectedString": "",
+      "NodeType": "ExtensionNode",
+      "Id": "0d46d1e42ffd5723895e9597ec6955a6",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "12fbba10048b53bca2ceea3acc53f058",
+          "Name": "StructuralFramingTypes",
+          "Description": "Élément choisi",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Liste déroulante Revit"
+    },
+    {
+      "ConcreteType": "DSRevitNodesUI.StructuralFramingTypes, DSRevitNodesUI",
+      "SelectedIndex": 0,
+      "SelectedString": "",
+      "NodeType": "ExtensionNode",
+      "Id": "8d36099a78045c469cc9f678dcee95c7",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "4f70d6d4e14f5863a5f8c2eff58facd1",
+          "Name": "StructuralFramingTypes",
+          "Description": "Élément choisi",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Liste déroulante Revit"
+    },
+    {
+      "ConcreteType": "DSRevitNodesUI.StructuralColumnTypes, DSRevitNodesUI",
+      "SelectedIndex": 0,
+      "SelectedString": "",
+      "NodeType": "ExtensionNode",
+      "Id": "81970c2a60cc536c97199eab1792382c",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "49bfa00d4cb85350b43f282bce0167d4",
+          "Name": "StructuralColumnTypes",
+          "Description": "Élément choisi",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Liste déroulante Revit"
+    },
+    {
+      "ConcreteType": "DSRevitNodesUI.StructuralFramingTypes, DSRevitNodesUI",
+      "SelectedIndex": 0,
+      "SelectedString": "",
+      "NodeType": "ExtensionNode",
+      "Id": "5d7b4e34b1b4592cbc730a6feaaf7e0f",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "0e251c0bfe8d529f8969161ac37c101f",
+          "Name": "StructuralFramingTypes",
+          "Description": "Élément choisi",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Liste déroulante Revit"
+    },
+    {
+      "ConcreteType": "DSRevitNodesUI.WallTypes, DSRevitNodesUI",
+      "SelectedIndex": 0,
+      "SelectedString": "",
+      "NodeType": "ExtensionNode",
+      "Id": "7dc5e5e2b8d15454a0aee4dcb45b57fb",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "b2fe70f7c1bf55ffb5b3fddcb98b33bc",
+          "Name": "WallTypes",
+          "Description": "Élément choisi",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Liste déroulante Revit"
+    },
+    {
+      "ConcreteType": "DSRevitNodesUI.FloorTypes, DSRevitNodesUI",
+      "SelectedIndex": 0,
+      "SelectedString": "",
+      "NodeType": "ExtensionNode",
+      "Id": "8d1b0906af995f7c9251a2cc988f1485",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "03dfc22ca5a050468adbb03eea9fc089",
+          "Name": "FloorTypes",
+          "Description": "Élément choisi",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Liste déroulante Revit"
+    },
+    {
+      "ConcreteType": "DSRevitNodesUI.RoofTypes, DSRevitNodesUI",
+      "SelectedIndex": 0,
+      "SelectedString": "",
+      "NodeType": "ExtensionNode",
+      "Id": "b15582f90d355229b0cf9e01e9d7663a",
+      "Inputs": [],
+      "Outputs": [
+        {
+          "Id": "875a35361a725006a829c05b416a7158",
+          "Name": "RoofTypes",
+          "Description": "Élément choisi",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Liste déroulante Revit"
+    },
+    {
+      "ConcreteType": "Dynamo.Graph.Nodes.CodeBlockNodeModel, DynamoCore",
+      "Code": "// Hangar paramétrique SANS Python (DesignScript, nœuds Dynamo de base)\n// Toutes les cotes des curseurs sont en mètres ; f convertit vers l'unité du projet.\n// Repère : X = longueur (portiques), Y = portée, Z = hauteur depuis le niveau.\ndef pt(x, y, z, ox, oy, z0, f) {\n    return Point.ByCoordinates((ox + x) * f, (oy + y) * f, z0 + z * f);\n}\ndef ln(a, b) {\n    return Line.ByStartPointEndPoint(a, b);\n}\ndef zr(y, W, He, R) {\n    return He + R * (1 - Math.Abs(y - W / 2) / (W / 2));\n}\n\nL = a01_longueur + 0 * (a02_portee + a03_hauteur_poteaux + a04_pente + a05_entraxe_portiques + a06_entraxe_pannes + a07_type_ferme + a08_panneaux + a09_debord + a10_hauteur_pannes + a11_entraxe_potelets + a12_entraxe_lisses + a13_decalage_parois + a14_origine_x + a15_origine_y + a16_unite);\nbOk = [a17_avec_poteaux, a18_avec_fermes, a19_avec_pannes, a20_avec_cv, a21_avec_potelets, a22_avec_lisses, a23_avec_murs, a24_avec_dalle, a25_avec_toit];\ntypes = [a26_niveau, a27_type_poteaux, a28_type_fermes, a29_type_pannes, a30_type_cv, a31_type_potelets, a32_type_lisses, a33_type_murs, a34_type_dalle, a35_type_toit];\n\nW = a02_portee;\nHe = a03_hauteur_poteaux;\nR = W / 2 * Math.Tan(a04_pente);\nHr = He + R;\nhp = a10_hauteur_pannes / 1000;\ndeb = a09_debord;\nox = a14_origine_x;\noy = a15_origine_y;\nf = a16_unite == 1 ? 100 : (a16_unite == 2 ? 1 : 1000);\nniv = a26_niveau;\nz0 = niv.ProjectElevation;\nnFr = Math.Max(1, Math.Round(L / a05_entraxe_portiques));\n\n// ---- Poteaux de portique ----\nlPoteaux = [Imperative] {\n    r1 = [];\n    i1 = 0;\n    while (i1 <= nFr) {\n        x1 = L * i1 / nFr;\n        r1 = List.AddItemToEnd(ln(pt(x1, 0, 0, ox, oy, z0, f), pt(x1, 0, He, ox, oy, z0, f)), r1);\n        r1 = List.AddItemToEnd(ln(pt(x1, W, 0, ox, oy, z0, f), pt(x1, W, He, ox, oy, z0, f)), r1);\n        i1 = i1 + 1;\n    }\n    return r1;\n};\n\n// ---- Fermes : 0 portique (2 traverses), 1 Pratt, 2 Howe, 3 Warren ----\nlFermes = [Imperative] {\n    r2 = [];\n    kd = a07_type_ferme;\n    np = a08_panneaux;\n    if (np < 2) { np = 2; }\n    if (np % 2 == 1) { np = np + 1; }\n    mid = np / 2;\n    eps = 0.001;\n    i2 = 0;\n    while (i2 <= nFr) {\n        x2 = L * i2 / nFr;\n        // traverses (membrure supérieure)\n        r2 = List.AddItemToEnd(ln(pt(x2, 0, He, ox, oy, z0, f), pt(x2, W / 2, Hr, ox, oy, z0, f)), r2);\n        r2 = List.AddItemToEnd(ln(pt(x2, W / 2, Hr, ox, oy, z0, f), pt(x2, W, He, ox, oy, z0, f)), r2);\n        if (kd > 0) {\n            // entrait (membrure inférieure)\n            r2 = List.AddItemToEnd(ln(pt(x2, 0, He, ox, oy, z0, f), pt(x2, W, He, ox, oy, z0, f)), r2);\n            k2 = 1;\n            while (k2 < np) {\n                yk = W * k2 / np;\n                if (kd != 3) {\n                    // montants (légèrement décalés : une poutre ne peut pas être verticale)\n                    r2 = List.AddItemToEnd(ln(pt(x2, yk, He, ox, oy, z0, f), pt(x2, yk + eps, zr(yk, W, He, R), ox, oy, z0, f)), r2);\n                }\n                k2 = k2 + 1;\n            }\n            k3 = 0;\n            while (k3 < np) {\n                ya = W * k3 / np;\n                yb = W * (k3 + 1) / np;\n                za = zr(ya, W, He, R);\n                zb = zr(yb, W, He, R);\n                gauche = k3 < mid;\n                // diagonale : (ya, haut) -> (yb, bas) ou (ya, bas) -> (yb, haut)\n                descend = true;\n                if (kd == 1) { descend = gauche; }\n                elseif (kd == 2) { descend = !gauche; }\n                else { descend = (k3 % 2 == 1); }\n                if (descend) {\n                    if (za - He > 0.01) {\n                        r2 = List.AddItemToEnd(ln(pt(x2, ya, za, ox, oy, z0, f), pt(x2, yb, He, ox, oy, z0, f)), r2);\n                    }\n                } else {\n                    if (zb - He > 0.01) {\n                        r2 = List.AddItemToEnd(ln(pt(x2, ya, He, ox, oy, z0, f), pt(x2, yb, zb, ox, oy, z0, f)), r2);\n                    }\n                }\n                k3 = k3 + 1;\n            }\n        }\n        i2 = i2 + 1;\n    }\n    return r2;\n};\n\n// ---- Pannes : posées sur les traverses, du débord ouest au débord est ----\nlPannes = [Imperative] {\n    r3 = [];\n    lr = Math.Sqrt((W / 2) * (W / 2) + R * R);\n    n3 = Math.Max(1, Math.Ceiling(lr / a06_entraxe_pannes));\n    j3 = 0;\n    while (j3 <= n3) {\n        y3 = (W / 2) * j3 / n3;\n        z3 = zr(y3, W, He, R) + hp;\n        r3 = List.AddItemToEnd(ln(pt(0 - deb, y3, z3, ox, oy, z0, f), pt(L + deb, y3, z3, ox, oy, z0, f)), r3);\n        if (j3 < n3) {\n            r3 = List.AddItemToEnd(ln(pt(0 - deb, W - y3, z3, ox, oy, z0, f), pt(L + deb, W - y3, z3, ox, oy, z0, f)), r3);\n        }\n        j3 = j3 + 1;\n    }\n    return r3;\n};\n\n// ---- Contreventements : croix en toiture et en long-pans, travées d'extrémité ----\nlCv = [Imperative] {\n    r4 = [];\n    bays = [0, nFr - 1];\n    if (nFr < 2) { bays = [0]; }\n    for (b4 in bays) {\n        xa = L * b4 / nFr;\n        xb = L * (b4 + 1) / nFr;\n        // poutre au vent : une croix par versant\n        r4 = List.AddItemToEnd(ln(pt(xa, 0, He, ox, oy, z0, f), pt(xb, W / 2, Hr, ox, oy, z0, f)), r4);\n        r4 = List.AddItemToEnd(ln(pt(xb, 0, He, ox, oy, z0, f), pt(xa, W / 2, Hr, ox, oy, z0, f)), r4);\n        r4 = List.AddItemToEnd(ln(pt(xa, W, He, ox, oy, z0, f), pt(xb, W / 2, Hr, ox, oy, z0, f)), r4);\n        r4 = List.AddItemToEnd(ln(pt(xb, W, He, ox, oy, z0, f), pt(xa, W / 2, Hr, ox, oy, z0, f)), r4);\n        // palées de long-pan : croix de Saint-André\n        for (y4 in [0, W]) {\n            r4 = List.AddItemToEnd(ln(pt(xa, y4, 0, ox, oy, z0, f), pt(xb, y4, He, ox, oy, z0, f)), r4);\n            r4 = List.AddItemToEnd(ln(pt(xb, y4, 0, ox, oy, z0, f), pt(xa, y4, He, ox, oy, z0, f)), r4);\n        }\n    }\n    return r4;\n};\n\n// ---- Potelets de pignon (jusque sous la traverse) ----\nlPotelets = [Imperative] {\n    r5 = [];\n    m5 = Math.Max(1, Math.Ceiling(W / a11_entraxe_potelets));\n    k5 = 1;\n    while (k5 < m5) {\n        y5 = W * k5 / m5;\n        h5 = zr(y5, W, He, R) - 0.2;\n        for (x5 in [0, L]) {\n            r5 = List.AddItemToEnd(ln(pt(x5, y5, 0, ox, oy, z0, f), pt(x5, y5, h5, ox, oy, z0, f)), r5);\n        }\n        k5 = k5 + 1;\n    }\n    return r5;\n};\n\n// ---- Lisses de bardage (long-pans et pignons, sous la sablière) ----\nlLisses = [Imperative] {\n    r6 = [];\n    zb6 = 0.3;\n    zt6 = He - 0.15;\n    n6 = Math.Max(1, Math.Ceiling((zt6 - zb6) / a12_entraxe_lisses));\n    d6 = a13_decalage_parois / 2;\n    j6 = 0;\n    while (j6 <= n6) {\n        z6 = zb6 + (zt6 - zb6) * j6 / n6;\n        r6 = List.AddItemToEnd(ln(pt(0, 0 - d6, z6, ox, oy, z0, f), pt(L, 0 - d6, z6, ox, oy, z0, f)), r6);\n        r6 = List.AddItemToEnd(ln(pt(0, W + d6, z6, ox, oy, z0, f), pt(L, W + d6, z6, ox, oy, z0, f)), r6);\n        r6 = List.AddItemToEnd(ln(pt(0 - d6, 0, z6, ox, oy, z0, f), pt(0 - d6, W, z6, ox, oy, z0, f)), r6);\n        r6 = List.AddItemToEnd(ln(pt(L + d6, 0, z6, ox, oy, z0, f), pt(L + d6, W, z6, ox, oy, z0, f)), r6);\n        j6 = j6 + 1;\n    }\n    return r6;\n};\n\n// ---- Murs (bardage), tracés dans le sens horaire : face extérieure dehors ----\ndm = a13_decalage_parois;\npm = [pt(0 - dm, 0 - dm, 0, ox, oy, z0, f), pt(0 - dm, W + dm, 0, ox, oy, z0, f),\n      pt(L + dm, W + dm, 0, ox, oy, z0, f), pt(L + dm, 0 - dm, 0, ox, oy, z0, f)];\nlMurs = [ln(pm[0], pm[1]), ln(pm[1], pm[2]), ln(pm[2], pm[3]), ln(pm[3], pm[0])];\n\n// ---- Dalle (contour sur l'axe des poteaux) ----\ncDalle = PolyCurve.ByPoints([pt(0, 0, 0, ox, oy, z0, f), pt(L, 0, 0, ox, oy, z0, f),\n                             pt(L, W, 0, ox, oy, z0, f), pt(0, W, 0, ox, oy, z0, f)], true);\n\n// ---- Couverture : toit par extrusion, profil à deux pentes posé sur les pannes ----\nyd = deb;\nzd = He + hp - deb * R / (W / 2);\nprofil = PolyCurve.ByPoints([pt(L / 2, 0 - yd, zd, ox, oy, z0, f), pt(L / 2, W / 2, Hr + hp, ox, oy, z0, f),\n                             pt(L / 2, W + yd, zd, ox, oy, z0, f)], false);\n// longueur d'extrusion : en pieds (unité interne de Revit), de part et d'autre du plan\next = (L / 2 + deb) / 0.3048;\n\n// ---- Création des éléments Revit (types choisis dans les listes déroulantes) ----\npoteaux = Revit.Elements.StructuralFraming.ColumnByCurve(a17_avec_poteaux ? lPoteaux : [], niv, a27_type_poteaux);\nfermes = Revit.Elements.StructuralFraming.BeamByCurve(a18_avec_fermes ? lFermes : [], niv, a28_type_fermes);\npannes = Revit.Elements.StructuralFraming.BeamByCurve(a19_avec_pannes ? lPannes : [], niv, a29_type_pannes);\ncv = Revit.Elements.StructuralFraming.BraceByCurve(a20_avec_cv ? lCv : [], niv, a30_type_cv);\npotelets = Revit.Elements.StructuralFraming.ColumnByCurve(a21_avec_potelets ? lPotelets : [], niv, a31_type_potelets);\nlisses = Revit.Elements.StructuralFraming.BeamByCurve(a22_avec_lisses ? lLisses : [], niv, a32_type_lisses);\nmurs = Revit.Elements.Wall.ByCurveAndHeight(a23_avec_murs ? lMurs : [], He * f, niv, a33_type_murs);\ndalle = Revit.Elements.Floor.ByOutlineTypeAndLevel(a24_avec_dalle ? [cDalle] : [], a34_type_dalle, niv);\nrpA = a25_avec_toit ? [pt(L / 2, 0, 0, ox, oy, z0, f)] : [];\nrpB = a25_avec_toit ? [pt(L / 2, W, 0, ox, oy, z0, f)] : [];\nplan = Revit.Elements.ReferencePlane.ByStartPointEndPoint(rpA, rpB);\ntoit = Revit.Elements.Roof.ByOutlineExtrusionTypeAndLevel(profil, a35_type_toit, niv, plan, 0 - ext, ext);\n\nnb = [a17_avec_poteaux ? List.Count(lPoteaux) : 0, a18_avec_fermes ? List.Count(lFermes) : 0,\n      a19_avec_pannes ? List.Count(lPannes) : 0, a20_avec_cv ? List.Count(lCv) : 0,\n      a21_avec_potelets ? List.Count(lPotelets) : 0, a22_avec_lisses ? List.Count(lLisses) : 0];\nrapport = \"Hangar \" + L + \" x \" + W + \" m - poteaux \" + He + \" m - faitage \" + (Math.Round(Hr * 100) / 100) + \" m - \" + (nFr + 1) + \" portiques - barres : poteaux \" + nb[0] + \", fermes \" + nb[1] + \", pannes \" + nb[2] + \", contreventements \" + nb[3] + \", potelets \" + nb[4] + \", lisses \" + nb[5];\n",
+      "Id": "a9f8afb71b3e51489349c65bc56da816",
+      "NodeType": "CodeBlockNode",
+      "Inputs": [
+        {
+          "Id": "40650c81a93e550c88fe4c8b367ae0e7",
+          "Name": "a01_longueur",
+          "Description": "a01_longueur",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "d5f442688d645775b942aa8a22a941ce",
+          "Name": "a02_portee",
+          "Description": "a02_portee",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "e07c4a4c3b16521f804cc83667d232bb",
+          "Name": "a03_hauteur_poteaux",
+          "Description": "a03_hauteur_poteaux",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "4f315d03eb98530b872c8ae1f833a249",
+          "Name": "a04_pente",
+          "Description": "a04_pente",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "763b8ceb102a5bd88a44d5cad6954456",
+          "Name": "a05_entraxe_portiques",
+          "Description": "a05_entraxe_portiques",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "7afc57cf916e5a8292ad657f37591e20",
+          "Name": "a06_entraxe_pannes",
+          "Description": "a06_entraxe_pannes",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "9c5b920e9f815b5c913cbd4a9f213245",
+          "Name": "a07_type_ferme",
+          "Description": "a07_type_ferme",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "b8209c914c5a557da284f4e8673d3187",
+          "Name": "a08_panneaux",
+          "Description": "a08_panneaux",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "433a43203f3856599bf9271b816068a0",
+          "Name": "a09_debord",
+          "Description": "a09_debord",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "bbcb3453255d5375991a02796a74c1ca",
+          "Name": "a10_hauteur_pannes",
+          "Description": "a10_hauteur_pannes",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "f3b8f0fc16415de2a7167c6105c9a8f0",
+          "Name": "a11_entraxe_potelets",
+          "Description": "a11_entraxe_potelets",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "67ec2f71d0d0528185e23cd10fa40b5d",
+          "Name": "a12_entraxe_lisses",
+          "Description": "a12_entraxe_lisses",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "c2bc2ddd99b55193be857ab79494d4d9",
+          "Name": "a13_decalage_parois",
+          "Description": "a13_decalage_parois",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "e6e156ba8bec51eaba08a57cdbc59011",
+          "Name": "a14_origine_x",
+          "Description": "a14_origine_x",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "f595dba5a68250a98ffe16119fcff78c",
+          "Name": "a15_origine_y",
+          "Description": "a15_origine_y",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "434dbdfbe0f755929217bb037b57edc0",
+          "Name": "a16_unite",
+          "Description": "a16_unite",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "72b2687e1101551389e610f7516b84b8",
+          "Name": "a17_avec_poteaux",
+          "Description": "a17_avec_poteaux",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "58353caf32255b1dadcaae54f0851ccc",
+          "Name": "a18_avec_fermes",
+          "Description": "a18_avec_fermes",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "f9c34bf4057254f4a5cd8cf63eabb0f2",
+          "Name": "a19_avec_pannes",
+          "Description": "a19_avec_pannes",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "61b1604751cc53dca40002a5bfc9a731",
+          "Name": "a20_avec_cv",
+          "Description": "a20_avec_cv",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "7c72faa01cd35a1781f4179c899606ab",
+          "Name": "a21_avec_potelets",
+          "Description": "a21_avec_potelets",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "6c59f462f0d958f0b6bf20e27c8a293f",
+          "Name": "a22_avec_lisses",
+          "Description": "a22_avec_lisses",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "599fc072b75956d691d2aa4146af29b5",
+          "Name": "a23_avec_murs",
+          "Description": "a23_avec_murs",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "49f87b683bde55718a0c8ad2c1b44664",
+          "Name": "a24_avec_dalle",
+          "Description": "a24_avec_dalle",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "c2a9f324b73f502c9978325e445a47b3",
+          "Name": "a25_avec_toit",
+          "Description": "a25_avec_toit",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "ff08a8837e635f8fb39fc4753137d686",
+          "Name": "a26_niveau",
+          "Description": "a26_niveau",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "9fa38fc1dc505c08ae53e565a71716d9",
+          "Name": "a27_type_poteaux",
+          "Description": "a27_type_poteaux",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "84288ad68ea756b4a2cadba820c5f5fc",
+          "Name": "a28_type_fermes",
+          "Description": "a28_type_fermes",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "85e1bad699de5675a086d1b4e7ed99b3",
+          "Name": "a29_type_pannes",
+          "Description": "a29_type_pannes",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "1b1d17fcc01f5cc8a995fccfbaeef9d8",
+          "Name": "a30_type_cv",
+          "Description": "a30_type_cv",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "e4cff72b537d51faaddee592ceac1983",
+          "Name": "a31_type_potelets",
+          "Description": "a31_type_potelets",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "37b7b72b8ab55afcbdd1d3c28a891df4",
+          "Name": "a32_type_lisses",
+          "Description": "a32_type_lisses",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "c798a32ccdf555e38cba90456fc0aea8",
+          "Name": "a33_type_murs",
+          "Description": "a33_type_murs",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "89dc1722ad4b54a1bf051ae2f5a837ab",
+          "Name": "a34_type_dalle",
+          "Description": "a34_type_dalle",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        },
+        {
+          "Id": "48c87e3a192a594e8a5152aeda0ad3c6",
+          "Name": "a35_type_toit",
+          "Description": "a35_type_toit",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Outputs": [
+        {
+          "Id": "2ce92a2e5d5454c98e9648847f08c794",
+          "Name": "rapport",
+          "Description": "Compte rendu",
+          "UsingDefaultValue": false,
+          "Level": 2,
+          "UseLevels": false,
+          "KeepListStructure": false
+        }
+      ],
+      "Replication": "Disabled",
+      "Description": "Hangar paramétrique (DesignScript, sans Python)"
+    }
+  ],
+  "Connectors": [
+    {
+      "Start": "fad89a939f4a5361823bc5a6af9de0dc",
+      "End": "40650c81a93e550c88fe4c8b367ae0e7",
+      "Id": "83b096d91fad5bf6bd83bdba2d4f12b7",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "b075e95fe8c1598c8e348662172f26e0",
+      "End": "d5f442688d645775b942aa8a22a941ce",
+      "Id": "87e1de2485e25fb49919cd10d19f118d",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "2f5514ac7eb75a25ba940a3683e82303",
+      "End": "e07c4a4c3b16521f804cc83667d232bb",
+      "Id": "cf4c05061d4a50d6b4a1e6cca3c51469",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "fd9bbfa57a405c0fb9cc5df2665cfcd9",
+      "End": "4f315d03eb98530b872c8ae1f833a249",
+      "Id": "9f884dd8915057b8891d517bc2cfe3cf",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "097e059ad945563aab6fa96f06621923",
+      "End": "763b8ceb102a5bd88a44d5cad6954456",
+      "Id": "9a6ad92165ba5f01b117ecacfc61f3b3",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "6ebb71cd9ab25ce0911a256e39059c63",
+      "End": "7afc57cf916e5a8292ad657f37591e20",
+      "Id": "6706cfb3f07457d8b74dec895f0cf33f",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "2559a656b6b353fa92c0060306df0642",
+      "End": "9c5b920e9f815b5c913cbd4a9f213245",
+      "Id": "b9c74883f7dc5f5fa485c49145091926",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "64fd84773b4e508d9b09f5b5724c8375",
+      "End": "b8209c914c5a557da284f4e8673d3187",
+      "Id": "b4f4f6231e715d2f821134328e359a1f",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "dfd0f65ac088511a9a96560e4e13b175",
+      "End": "433a43203f3856599bf9271b816068a0",
+      "Id": "f8d58fe6aec250bba82d6e07459a65d2",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "c94b22f9b4a15d71981174c7e2d8e436",
+      "End": "bbcb3453255d5375991a02796a74c1ca",
+      "Id": "996c32cb21d4566e923e7c41d8e6f3f4",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "d6d77532e5b654c997ef3fc2f8cfc73d",
+      "End": "f3b8f0fc16415de2a7167c6105c9a8f0",
+      "Id": "dd4f3f3ac34059ce9e29b56126c11c61",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "981020f74be15938b0eaf2354938de1c",
+      "End": "67ec2f71d0d0528185e23cd10fa40b5d",
+      "Id": "f5ad7d6d133359a49266130261592241",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "d70688af1aab54debb62dab938cf6772",
+      "End": "c2bc2ddd99b55193be857ab79494d4d9",
+      "Id": "040681fba5255028813100965b64554c",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "34d934777a285d21983b6f5bb6af0633",
+      "End": "e6e156ba8bec51eaba08a57cdbc59011",
+      "Id": "f4ef245cfa3e5b30a152ecd561e20cb2",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "a62a2284d18a59eaa8426632ba872edf",
+      "End": "f595dba5a68250a98ffe16119fcff78c",
+      "Id": "8894864e87d25d4b9c59574e7b9c2f8a",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "a8ca4d6919525279a5a144b5d45df2b1",
+      "End": "434dbdfbe0f755929217bb037b57edc0",
+      "Id": "d50f111b54195b8eb7bf74e55b0387b3",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "7635b89f2811581691973c9aea7da72e",
+      "End": "72b2687e1101551389e610f7516b84b8",
+      "Id": "a38471ca26645757b6bfabb4352a2e45",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "2ce641143cda592b939a5b32e40bf81c",
+      "End": "58353caf32255b1dadcaae54f0851ccc",
+      "Id": "528e0e9fc75d579a9c1c20580a721c5b",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "a31146f2c5ee5a8682ec595d0f2bd7a5",
+      "End": "f9c34bf4057254f4a5cd8cf63eabb0f2",
+      "Id": "338e67ae89395ef0bd49e67a4a179644",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "fc0df6cc876f5dce84818b30431f07bd",
+      "End": "61b1604751cc53dca40002a5bfc9a731",
+      "Id": "e890431642125cbb938edf5fdccac5b7",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "609150418af95904b144763e3fa203f5",
+      "End": "7c72faa01cd35a1781f4179c899606ab",
+      "Id": "8834a44dc0175a39879119c4f9b3f3b5",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "2682e8540f0f587d86098d60fe12565a",
+      "End": "6c59f462f0d958f0b6bf20e27c8a293f",
+      "Id": "d20e7a3ce022597c803be7e0c8811bc8",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "b25ed434fad25193b3f4aa2060ee198a",
+      "End": "599fc072b75956d691d2aa4146af29b5",
+      "Id": "a42e9d0e41e851ebb7d5ee45a08d03fe",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "282b9252913d5c9a81a3ae8b2d48b57e",
+      "End": "49f87b683bde55718a0c8ad2c1b44664",
+      "Id": "9b3bb5d1c913591195fd0d1db4b6697e",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "bfd1e98931c15916bf4bb69ce7662dd8",
+      "End": "c2a9f324b73f502c9978325e445a47b3",
+      "Id": "ac302e8621d15c5892dba3932a263e29",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "c29337075fd65ba282ccdf28158aff2a",
+      "End": "ff08a8837e635f8fb39fc4753137d686",
+      "Id": "e51468f624c25ef6b30079e96958f46b",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "ba723a590ecc51678993ea5a50adc6fe",
+      "End": "9fa38fc1dc505c08ae53e565a71716d9",
+      "Id": "c0a6fa91e36f5ee0acf5b67c60c9b093",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "4e7df75cbd035981b3c3b36a7f138809",
+      "End": "84288ad68ea756b4a2cadba820c5f5fc",
+      "Id": "bfa5e4efd862517da8b0817adeaac374",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "12fbba10048b53bca2ceea3acc53f058",
+      "End": "85e1bad699de5675a086d1b4e7ed99b3",
+      "Id": "df4e01fd2a985b2096a7a1d3b03abf25",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "4f70d6d4e14f5863a5f8c2eff58facd1",
+      "End": "1b1d17fcc01f5cc8a995fccfbaeef9d8",
+      "Id": "23da3c401ba958a780831088e0c0473a",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "49bfa00d4cb85350b43f282bce0167d4",
+      "End": "e4cff72b537d51faaddee592ceac1983",
+      "Id": "c54ada7c4a71592a93fcdff295f8b29a",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "0e251c0bfe8d529f8969161ac37c101f",
+      "End": "37b7b72b8ab55afcbdd1d3c28a891df4",
+      "Id": "0b5479cd3a7251f3b87d3c23ef3ebddf",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "b2fe70f7c1bf55ffb5b3fddcb98b33bc",
+      "End": "c798a32ccdf555e38cba90456fc0aea8",
+      "Id": "9f25eee9c6435ae99db2054997258f19",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "03dfc22ca5a050468adbb03eea9fc089",
+      "End": "89dc1722ad4b54a1bf051ae2f5a837ab",
+      "Id": "af9dadc525c85922af9ac5892686e092",
+      "IsHidden": "False"
+    },
+    {
+      "Start": "875a35361a725006a829c05b416a7158",
+      "End": "48c87e3a192a594e8a5152aeda0ad3c6",
+      "Id": "d144e1f35531586f9e0b79279ace9a15",
+      "IsHidden": "False"
+    }
+  ],
+  "Dependencies": [],
+  "NodeLibraryDependencies": [],
+  "EnableLegacyPolyCurveBehavior": false,
+  "Thumbnail": "",
+  "GraphDocumentationURL": null,
+  "ExtensionWorkspaceData": [],
+  "Author": "",
+  "Linting": {
+    "activeLinter": "None",
+    "activeLinterId": "7b75fb44-43fd-4631-a878-29f4d5d8399a",
+    "warningCount": 0,
+    "errorCount": 0
+  },
+  "Bindings": [],
+  "View": {
+    "Dynamo": {
+      "ScaleFactor": 0.01,
+      "HasRunWithoutCrash": true,
+      "IsVisibleInDynamoLibrary": true,
+      "Version": "3.7.0.11777",
+      "RunType": "Manual",
+      "RunPeriod": "1000"
+    },
+    "Camera": {
+      "Name": "_Background Preview",
+      "EyeX": -17.0,
+      "EyeY": 24.0,
+      "EyeZ": 50.0,
+      "LookX": 12.0,
+      "LookY": -13.0,
+      "LookZ": -58.0,
+      "UpX": 0.0,
+      "UpY": 1.0,
+      "UpZ": 0.0
+    },
+    "ConnectorPins": [],
+    "NodeViews": [
+      {
+        "Id": "fad0ee24fc645d3bb00951a554ab66db",
+        "Name": "01 · Longueur du hangar (m)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 0.0
+      },
+      {
+        "Id": "a13cfe36569250b0bb1f2ca52f8dea44",
+        "Name": "02 · Portée / largeur (m)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 90.0
+      },
+      {
+        "Id": "4c5a0eb4b9b552d4b4a20972f9e87429",
+        "Name": "03 · Hauteur des poteaux (m)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 180.0
+      },
+      {
+        "Id": "ba991b4ce8ff5ec18517418e5ac73d9c",
+        "Name": "04 · Pente de toiture (°)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 270.0
+      },
+      {
+        "Id": "61a78a0420f55f3d80db984dbaf5fddf",
+        "Name": "05 · Entraxe des portiques (m)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 360.0
+      },
+      {
+        "Id": "e56606f49c6956a6830849ae722993d5",
+        "Name": "06 · Entraxe des pannes (m)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 450.0
+      },
+      {
+        "Id": "fa109d37a5d85f8993e124d87490c63e",
+        "Name": "07 · Ferme : 0 portique (traverses), 1 Pratt, 2 Howe, 3 Warren",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 540.0
+      },
+      {
+        "Id": "7a4c75dbfc7753f68a53a055ddbd9d72",
+        "Name": "08 · Panneaux par ferme (treillis)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 630.0
+      },
+      {
+        "Id": "13b6547fb32f58b6bf5352cef62d2098",
+        "Name": "09 · Débord de toiture (m)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 720.0
+      },
+      {
+        "Id": "0f41e5b2900a521db0111033f53f3aa4",
+        "Name": "10 · Hauteur des pannes (mm)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 810.0
+      },
+      {
+        "Id": "a4519ea10c6f5a768786269d5847128b",
+        "Name": "11 · Entraxe des potelets de pignon (m)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 900.0
+      },
+      {
+        "Id": "0cfcc0d66b3457a6b46b72f855b40e04",
+        "Name": "12 · Entraxe des lisses de bardage (m)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 990.0
+      },
+      {
+        "Id": "a980bf291b535eee9fdaa91b5850d579",
+        "Name": "13 · Murs : décalage vers l'extérieur des poteaux (m)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 1080.0
+      },
+      {
+        "Id": "6a9a38e2c6f45ba69c47977b9826842c",
+        "Name": "14 · Origine X (m)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 1170.0
+      },
+      {
+        "Id": "352157fe491c5f12bf28e689cf509ad2",
+        "Name": "15 · Origine Y (m)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 1260.0
+      },
+      {
+        "Id": "960731dc29445322b178aa131438701b",
+        "Name": "16 · Unité de longueur du projet : 0 mm, 1 cm, 2 m",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 1350.0
+      },
+      {
+        "Id": "37aa59aec06655e98a109ce8d0f4f778",
+        "Name": "17 · Poteaux",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 1440.0
+      },
+      {
+        "Id": "d3a5fcb5eeca512a817d3652e8fdeffc",
+        "Name": "18 · Fermes / traverses",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 1530.0
+      },
+      {
+        "Id": "26d4089582ec568aaeaaf88884721899",
+        "Name": "19 · Pannes",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 1620.0
+      },
+      {
+        "Id": "9650711b7349590b8467cd061df57e2f",
+        "Name": "20 · Contreventements (travées d'extrémité)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 1710.0
+      },
+      {
+        "Id": "6355fd1aea4e5ffaa058adf796d3b306",
+        "Name": "21 · Potelets de pignon",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 1800.0
+      },
+      {
+        "Id": "81199e509f71582d89cb3fe32c7fe3d7",
+        "Name": "22 · Lisses de bardage",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 1890.0
+      },
+      {
+        "Id": "86059bc313865177bbcd1cecabc2887c",
+        "Name": "23 · Murs / bardage",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 1980.0
+      },
+      {
+        "Id": "8d97b81e3e855deb98b22cf0f68133fd",
+        "Name": "24 · Dalle",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 2070.0
+      },
+      {
+        "Id": "3184d3f406d05692aee2593e3b7b5cf0",
+        "Name": "25 · Couverture",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 2160.0
+      },
+      {
+        "Id": "8d56902000375ef2a6c486700c643f00",
+        "Name": "26 · Niveau",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 2250.0
+      },
+      {
+        "Id": "afba3cbdbf955d7fa7b8024e7d843662",
+        "Name": "27 · Type des poteaux",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 2340.0
+      },
+      {
+        "Id": "b94c53f6459c5959b951b3e30ab015a1",
+        "Name": "28 · Type des fermes / traverses",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 2430.0
+      },
+      {
+        "Id": "0d46d1e42ffd5723895e9597ec6955a6",
+        "Name": "29 · Type des pannes",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 2520.0
+      },
+      {
+        "Id": "8d36099a78045c469cc9f678dcee95c7",
+        "Name": "30 · Type des contreventements",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 2610.0
+      },
+      {
+        "Id": "81970c2a60cc536c97199eab1792382c",
+        "Name": "31 · Type des potelets",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 2700.0
+      },
+      {
+        "Id": "5d7b4e34b1b4592cbc730a6feaaf7e0f",
+        "Name": "32 · Type des lisses",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 2790.0
+      },
+      {
+        "Id": "7dc5e5e2b8d15454a0aee4dcb45b57fb",
+        "Name": "33 · Type de mur (bardage)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 2880.0
+      },
+      {
+        "Id": "8d1b0906af995f7c9251a2cc988f1485",
+        "Name": "34 · Type de dalle",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 2970.0
+      },
+      {
+        "Id": "b15582f90d355229b0cf9e01e9d7663a",
+        "Name": "35 · Type de toit (couverture)",
+        "IsSetAsInput": true,
+        "IsSetAsOutput": false,
+        "Excluded": false,
+        "ShowGeometry": false,
+        "X": 0.0,
+        "Y": 3060.0
+      },
+      {
+        "Id": "a9f8afb71b3e51489349c65bc56da816",
+        "Name": "Hangar sans Python (calcul + création Revit)",
+        "IsSetAsInput": false,
+        "IsSetAsOutput": true,
+        "Excluded": false,
+        "ShowGeometry": true,
+        "X": 700.0,
+        "Y": 0.0
+      }
+    ],
+    "Annotations": [],
+    "X": 0.0,
+    "Y": 0.0,
+    "Zoom": 0.5
+  }
+}
