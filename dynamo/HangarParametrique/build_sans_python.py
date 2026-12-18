@@ -67,6 +67,10 @@ def pt(x, y, z, ox, oy, z0, f) {
 def ln(a, b) {
     return Line.ByStartPointEndPoint(a, b);
 }
+def nbOk(e : var[]..[]) {
+    return List.Count(List.Clean(List.Flatten([e], -1), false));
+}
+
 def zr(y, W, He, R) {
     return He + R * (1 - Math.Abs(y - W / 2) / (W / 2));
 }
@@ -278,7 +282,7 @@ toit = Revit.Elements.Roof.ByOutlineExtrusionTypeAndLevel(profil, a35_type_toit,
 nb = [a17_avec_poteaux ? List.Count(lPoteaux) : 0, a18_avec_fermes ? List.Count(lFermes) : 0,
       a19_avec_pannes ? List.Count(lPannes) : 0, a20_avec_cv ? List.Count(lCv) : 0,
       a21_avec_potelets ? List.Count(lPotelets) : 0, a22_avec_lisses ? List.Count(lLisses) : 0];
-rapport = "Hangar " + L + " x " + W + " m - poteaux " + He + " m - faitage " + (Math.Round(Hr * 100) / 100) + " m - " + (nFr + 1) + " portiques - barres : poteaux " + nb[0] + ", fermes " + nb[1] + ", pannes " + nb[2] + ", contreventements " + nb[3] + ", potelets " + nb[4] + ", lisses " + nb[5];
+rapport = "Hangar " + L + " x " + W + " m - poteaux " + He + " m - faitage " + (Math.Round(Hr * 100) / 100) + " m - " + (nFr + 1) + " portiques - barres : poteaux " + nb[0] + ", fermes " + nb[1] + ", pannes " + nb[2] + ", contreventements " + nb[3] + ", potelets " + nb[4] + ", lisses " + nb[5] + " --- CREES DANS REVIT : murs " + nbOk(murs) + ", dalle " + nbOk(dalle) + ", plan de ref " + nbOk(plan) + ", toit " + nbOk(toit) + ", poteaux " + nbOk(poteaux) + ", fermes " + nbOk(fermes);
 """
 
 
