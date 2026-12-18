@@ -59,7 +59,7 @@ INPUTS = [
 ]
 
 CODE = u"""// Hangar paramétrique SANS Python (DesignScript, nœuds Dynamo de base)
-// Toutes les cotes des curseurs sont en mètres ; f convertit vers l'unité du projet.
+// Toutes les cotes des curseurs sont en metres, f convertit vers l unite du projet.
 // Repère : X = longueur (portiques), Y = portée, Z = hauteur depuis le niveau.
 def pt(x, y, z, ox, oy, z0, f) {
     return Point.ByCoordinates((ox + x) * f, (oy + y) * f, z0 + z * f);
@@ -106,8 +106,12 @@ lFermes = [Imperative] {
     r2 = [];
     kd = a07_type_ferme;
     np = a08_panneaux;
-    if (np < 2) { np = 2; }
-    if (np % 2 == 1) { np = np + 1; }
+    if (np < 2) {
+        np = 2;
+    }
+    if (np % 2 == 1) {
+        np = np + 1;
+    }
     mid = np / 2;
     eps = 0.001;
     i2 = 0;
@@ -137,9 +141,13 @@ lFermes = [Imperative] {
                 gauche = k3 < mid;
                 // diagonale : (ya, haut) -> (yb, bas) ou (ya, bas) -> (yb, haut)
                 descend = true;
-                if (kd == 1) { descend = gauche; }
-                elseif (kd == 2) { descend = !gauche; }
-                else { descend = (k3 % 2 == 1); }
+                if (kd == 1) {
+                    descend = gauche;
+                } elseif (kd == 2) {
+                    descend = !gauche;
+                } else {
+                    descend = (k3 % 2 == 1);
+                }
                 if (descend) {
                     if (za - He > 0.01) {
                         r2 = List.AddItemToEnd(ln(pt(x2, ya, za, ox, oy, z0, f), pt(x2, yb, He, ox, oy, z0, f)), r2);
@@ -175,11 +183,13 @@ lPannes = [Imperative] {
     return r3;
 };
 
-// ---- Contreventements : croix en toiture et en long-pans, travées d'extrémité ----
+// ---- Contreventements : croix en toiture et en long-pans, travées d extrémité ----
 lCv = [Imperative] {
     r4 = [];
     bays = [0, nFr - 1];
-    if (nFr < 2) { bays = [0]; }
+    if (nFr < 2) {
+        bays = [0];
+    }
     for (b4 in bays) {
         xa = L * b4 / nFr;
         xb = L * (b4 + 1) / nFr;
@@ -238,7 +248,7 @@ pm = [pt(0 - dm, 0 - dm, 0, ox, oy, z0, f), pt(0 - dm, W + dm, 0, ox, oy, z0, f)
       pt(L + dm, W + dm, 0, ox, oy, z0, f), pt(L + dm, 0 - dm, 0, ox, oy, z0, f)];
 lMurs = [ln(pm[0], pm[1]), ln(pm[1], pm[2]), ln(pm[2], pm[3]), ln(pm[3], pm[0])];
 
-// ---- Dalle (contour sur l'axe des poteaux) ----
+// ---- Dalle (contour sur l axe des poteaux) ----
 cDalle = PolyCurve.ByPoints([pt(0, 0, 0, ox, oy, z0, f), pt(L, 0, 0, ox, oy, z0, f),
                              pt(L, W, 0, ox, oy, z0, f), pt(0, W, 0, ox, oy, z0, f)], true);
 
@@ -247,7 +257,7 @@ yd = deb;
 zd = He + hp - deb * R / (W / 2);
 profil = PolyCurve.ByPoints([pt(L / 2, 0 - yd, zd, ox, oy, z0, f), pt(L / 2, W / 2, Hr + hp, ox, oy, z0, f),
                              pt(L / 2, W + yd, zd, ox, oy, z0, f)], false);
-// longueur d'extrusion : en pieds (unité interne de Revit), de part et d'autre du plan
+// longueur d extrusion : en pieds (unité interne de Revit), de part et d autre du plan
 ext = (L / 2 + deb) / 0.3048;
 
 // ---- Création des éléments Revit (types choisis dans les listes déroulantes) ----
