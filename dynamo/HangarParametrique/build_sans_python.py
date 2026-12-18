@@ -261,16 +261,17 @@ profil = PolyCurve.ByPoints([pt(L / 2, 0 - yd, zd, ox, oy, z0, f), pt(L / 2, W /
 ext = (L / 2 + deb) / 0.3048;
 
 // ---- Création des éléments Revit (types choisis dans les listes déroulantes) ----
-poteaux = Revit.Elements.StructuralFraming.ColumnByCurve(a17_avec_poteaux ? lPoteaux : [], niv, a27_type_poteaux);
-fermes = Revit.Elements.StructuralFraming.BeamByCurve(a18_avec_fermes ? lFermes : [], niv, a28_type_fermes);
-pannes = Revit.Elements.StructuralFraming.BeamByCurve(a19_avec_pannes ? lPannes : [], niv, a29_type_pannes);
-cv = Revit.Elements.StructuralFraming.BraceByCurve(a20_avec_cv ? lCv : [], niv, a30_type_cv);
-potelets = Revit.Elements.StructuralFraming.ColumnByCurve(a21_avec_potelets ? lPotelets : [], niv, a31_type_potelets);
-lisses = Revit.Elements.StructuralFraming.BeamByCurve(a22_avec_lisses ? lLisses : [], niv, a32_type_lisses);
-murs = Revit.Elements.Wall.ByCurveAndHeight(a23_avec_murs ? lMurs : [], He * f, niv, a33_type_murs);
-dalle = Revit.Elements.Floor.ByOutlineTypeAndLevel(a24_avec_dalle ? [cDalle] : [], a34_type_dalle, niv);
-rpA = a25_avec_toit ? [pt(L / 2, 0, 0, ox, oy, z0, f)] : [];
-rpB = a25_avec_toit ? [pt(L / 2, W, 0, ox, oy, z0, f)] : [];
+// Interrupteur : List.TakeItems garde toute la liste (oui) ou aucun élément (non)
+poteaux = Revit.Elements.StructuralFraming.ColumnByCurve(List.TakeItems(lPoteaux, a17_avec_poteaux ? 100000 : 0), niv, a27_type_poteaux);
+fermes = Revit.Elements.StructuralFraming.BeamByCurve(List.TakeItems(lFermes, a18_avec_fermes ? 100000 : 0), niv, a28_type_fermes);
+pannes = Revit.Elements.StructuralFraming.BeamByCurve(List.TakeItems(lPannes, a19_avec_pannes ? 100000 : 0), niv, a29_type_pannes);
+cv = Revit.Elements.StructuralFraming.BraceByCurve(List.TakeItems(lCv, a20_avec_cv ? 100000 : 0), niv, a30_type_cv);
+potelets = Revit.Elements.StructuralFraming.ColumnByCurve(List.TakeItems(lPotelets, a21_avec_potelets ? 100000 : 0), niv, a31_type_potelets);
+lisses = Revit.Elements.StructuralFraming.BeamByCurve(List.TakeItems(lLisses, a22_avec_lisses ? 100000 : 0), niv, a32_type_lisses);
+murs = Revit.Elements.Wall.ByCurveAndHeight(List.TakeItems(lMurs, a23_avec_murs ? 100000 : 0), He * f, niv, a33_type_murs);
+dalle = Revit.Elements.Floor.ByOutlineTypeAndLevel(List.TakeItems([cDalle], a24_avec_dalle ? 100000 : 0), a34_type_dalle, niv);
+rpA = List.TakeItems([pt(L / 2, 0, 0, ox, oy, z0, f)], a25_avec_toit ? 100000 : 0);
+rpB = List.TakeItems([pt(L / 2, W, 0, ox, oy, z0, f)], a25_avec_toit ? 100000 : 0);
 plan = Revit.Elements.ReferencePlane.ByStartPointEndPoint(rpA, rpB);
 toit = Revit.Elements.Roof.ByOutlineExtrusionTypeAndLevel(profil, a35_type_toit, niv, plan, 0 - ext, ext);
 
