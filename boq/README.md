@@ -4199,6 +4199,13 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Correctif 0.250.4 — Mise en feuille : « Object reference not set to an instance of an object » ; autotest 9/9
+
+- **Mise en feuille annulée par « Object reference not set to an instance of an object » : corrigé.** Depuis la 0.250.3, DanCI posait certaines vues (habillage de couleur du cartouche, vignette 3D, vues à mesurer) sans laisser Revit les calculer d'abord ; Revit peut alors ne rien rendre, et la suite s'arrêtait. Maintenant, si Revit ne rend rien, DanCI lui fait calculer le modèle une fois et réessaie : aussi rapide quand tout va bien, sans arrêt sinon.
+- En cas d'échec, le détail complet de l'erreur est écrit dans le journal DanCI (pour trouver la cause du premier coup).
+- **Autotest « Fenêtre » : dernière erreur de liaison supprimée.** Les couleurs prises sur l'élément parent (pastilles des onglets, listes de couleurs) pouvaient être vides ; elles gardent maintenant l'affichage par défaut, sans erreur. Un test automatique refuse désormais toute nouvelle couleur ou police liée sans cette protection.
+- Rien ne change dans le rangement, les échelles, les calculs ni les exports.
+
 ### Correctif 0.250.3 — Mise en feuille : mesures des vues regroupées (gros projets)
 
 - **Cause principale de la lenteur trouvée.** Pour connaître la taille de chaque vue, DanCI la posait sur une feuille provisoire et faisait recalculer **tout le modèle** par Revit, une fois par vue, puis encore jusqu'à 3 fois par vue pour vérifier les échelles. Avec « Toutes les vues du modèle » sur un gros projet, cela faisait des centaines de recalculs complets, de plus en plus lents (plusieurs heures).

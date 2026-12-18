@@ -117,7 +117,7 @@ namespace DanCI.BOQ.Addin.Analysis
                             {
                                 View view = byKey[p.View.Key];
                                 SetScale(view, p.Scale > 0 ? p.Scale : ps.Scale, outcome);
-                                Viewport.Create(doc, sheet.Id, view.Id, new XYZ(p.CenterXMm * Mm, p.CenterYMm * Mm, 0));
+                                Place(doc, sheet.Id, view.Id, new XYZ(p.CenterXMm * Mm, p.CenterYMm * Mm, 0));
                             }
                             ctx.PlacedSheets.Add(sheet);
                             Finish(ctx, sheet, ps.ScaleText, ps.Views.Count + " vue(s)");
@@ -147,7 +147,9 @@ namespace DanCI.BOQ.Addin.Analysis
                     if (t.HasStarted() && !t.HasEnded()) t.RollBack();
                     outcome.Sheets.Clear();
                     outcome.FirstSheet = ElementId.InvalidElementId;
-                    outcome.Problems.Add("Mise en feuille annulée : " + ex.Message);
+                    // 0.250.4 : detail complet (pile d'appels) dans le journal DanCI pour trouver la cause du premier coup.
+                    BoqLog.Error("Mise en feuille annulée.", ex);
+                    outcome.Problems.Add("Mise en feuille annulée : " + ex.Message + " (détail dans le journal DanCI)");
                 }
                 finally
                 {
@@ -199,18 +201,34 @@ namespace DanCI.BOQ.Addin.Analysis
             foreach (View v in list)
             {
                 if (!Viewport.CanAddViewToSheet(doc, probe.Id, v.Id)) { result[v.Id] = (0, 0); continue; }
-                try { placed.Add((v, Viewport.Create(doc, probe.Id, v.Id, XYZ.Zero))); }
-                catch (Autodesk.Revit.Exceptions.ApplicationException) { result[v.Id] = (0, 0); }
+                try { placed.Add((v, Place(doc, probe.Id, v.Id, XYZ.Zero))); }
+                catch (Exception ex) when (ex is Autodesk.Revit.Exceptions.ApplicationException || ex is InvalidOperationException) { result[v.Id] = (0, 0); }
             }
             doc.Regenerate();
             foreach (var (v, vp) in placed)
             {
-                Outline o = vp.GetBoxOutline();
+                Outline o = vp?.GetBoxOutline();
+                if (o == null) { result[v.Id] = (0, 0); continue; }
                 double scale = Math.Max(1, v.Scale);
                 result[v.Id] = ((o.MaximumPoint.X - o.MinimumPoint.X) / Mm * scale, (o.MaximumPoint.Y - o.MinimumPoint.Y) / Mm * scale);
             }
             doc.Delete(probe.Id);
             return result;
+        }
+
+        /// <summary>
+        /// 0.250.4 : pose d'une vue sur une feuille. Une vue tout juste creee ou modifiee, pas encore calculee par Revit,
+        /// peut etre refusee sans erreur (Revit ne rend rien) : on fait alors calculer le modele une fois et on reessaie.
+        /// Rapide quand tout va bien, plus jamais d'« Object reference not set to an instance of an object ».
+        /// </summary>
+        private static Viewport Place(Document doc, ElementId sheetId, ElementId viewId, XYZ at)
+        {
+            Viewport vp = Viewport.Create(doc, sheetId, viewId, at);
+            if (vp != null) return vp;
+            doc.Regenerate();
+            vp = Viewport.Create(doc, sheetId, viewId, at);
+            if (vp == null) throw new InvalidOperationException("Revit refuse de poser la vue « " + ((doc.GetElement(viewId) as View)?.Name ?? viewId.ToString()) + " » sur la feuille.");
+            return vp;
         }
 
         /// <summary>0.250.3 : habillages poses sans regeneration ; recentres tous ensemble apres une seule regeneration.</summary>
@@ -232,9 +250,10 @@ namespace DanCI.BOQ.Addin.Analysis
         private static (double W, double H) Measure(Document doc, ViewSheet probe, View view)
         {
             if (!Viewport.CanAddViewToSheet(doc, probe.Id, view.Id)) return (0, 0);
-            Viewport vp = Viewport.Create(doc, probe.Id, view.Id, XYZ.Zero);
+            Viewport vp = Place(doc, probe.Id, view.Id, XYZ.Zero);
             doc.Regenerate();
             Outline o = vp.GetBoxOutline();
+            if (o == null) { doc.Delete(vp.Id); return (0, 0); }
             double scale = Math.Max(1, view.Scale);
             var r = ((o.MaximumPoint.X - o.MinimumPoint.X) / Mm * scale, (o.MaximumPoint.Y - o.MinimumPoint.Y) / Mm * scale);
             doc.Delete(vp.Id);
@@ -352,13 +371,13 @@ namespace DanCI.BOQ.Addin.Analysis
                     double k = Math.Max(rw / slot.W, rh / slot.H) * 1.06;
                     if (k > 0 && !double.IsInfinity(k)) v.Scale = Math.Max(1, (int)Math.Ceiling(k));
                     if (!Viewport.CanAddViewToSheet(doc, sheet.Id, v.Id)) { doc.Delete(v.Id); return; }
-                    Viewport placed = Viewport.Create(doc, sheet.Id, v.Id, center);
+                    Viewport placed = Place(doc, sheet.Id, v.Id, center);
                     NoTitle(doc, placed);
                     return;
                 }
                 doc.Regenerate();
                 if (!Viewport.CanAddViewToSheet(doc, sheet.Id, v.Id)) { doc.Delete(v.Id); return; }
-                Viewport vp = Viewport.Create(doc, sheet.Id, v.Id, center);
+                Viewport vp = Place(doc, sheet.Id, v.Id, center);
                 NoTitle(doc, vp);
                 doc.Regenerate();
                 Outline o = vp.GetBoxOutline();
@@ -377,6 +396,7 @@ namespace DanCI.BOQ.Addin.Analysis
         /// <summary>Type de fenetre sans titre (cree au besoin en copiant le type courant).</summary>
         private static void NoTitle(Document doc, Viewport vp)
         {
+            if (vp == null) return;
             try
             {
                 bool Untitled(ElementType et) => et?.get_Parameter(BuiltInParameter.VIEWPORT_ATTR_SHOW_LABEL)?.AsInteger() == 0;
@@ -428,7 +448,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 View legend = legendName == null ? null : new FilteredElementCollector(doc).OfClass(typeof(ViewDrafting)).Cast<View>().FirstOrDefault(x => x.Name == legendName);
                 if (legend != null && !onSheet.Contains(legend.Id) && Viewport.CanAddViewToSheet(doc, sheet.Id, legend.Id))
                 {
-                    Viewport lp = Viewport.Create(doc, sheet.Id, legend.Id, XYZ.Zero);
+                    Viewport lp = Place(doc, sheet.Id, legend.Id, XYZ.Zero);
                     doc.Regenerate();
                     Outline o = lp.GetBoxOutline();
                     double lw = (o.MaximumPoint.X - o.MinimumPoint.X) / Mm, lh = (o.MaximumPoint.Y - o.MinimumPoint.Y) / Mm;
@@ -461,7 +481,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 }
                 doc.Delete(probe.Id);
                 if (!scale.HasValue) Note(ctx.Outcome, "« " + viewName + " » : trop grande pour le format " + ctx.Format.Name + " (prenez un format plus grand).");
-                Viewport vp3 = Viewport.Create(doc, sheet.Id, v.Id, new XYZ((area.X + free / 2) * Mm, (area.Y + area.H / 2 + SheetPlanner.TitleSpace / 2) * Mm, 0));
+                Viewport vp3 = Place(doc, sheet.Id, v.Id, new XYZ((area.X + free / 2) * Mm, (area.Y + area.H / 2 + SheetPlanner.TitleSpace / 2) * Mm, 0));
                 // Recentrage sur la boite reelle de la vue dans la zone libre.
                 doc.Regenerate();
                 Outline ob = vp3.GetBoxOutline();
@@ -631,7 +651,8 @@ namespace DanCI.BOQ.Addin.Analysis
                     if (t.HasStarted() && !t.HasEnded()) t.RollBack();
                     outcome.Updated = 0;
                     outcome.Sheets.Clear();
-                    outcome.Problems.Add("Mise à jour annulée : " + ex.Message);
+                    BoqLog.Error("Mise à jour des cartouches annulée.", ex);
+                    outcome.Problems.Add("Mise à jour annulée : " + ex.Message + " (détail dans le journal DanCI)");
                 }
                 finally { pendingSkins = null; }
             }
@@ -1055,7 +1076,7 @@ namespace DanCI.BOQ.Addin.Analysis
             double minX = fills.Min(f => f.Points.Min(q => q.X)), maxX = fills.Max(f => f.Points.Max(q => q.X));
             double minY = fills.Min(f => f.Points.Min(q => q.Y)), maxY = fills.Max(f => f.Points.Max(q => q.Y));
             var want = new XYZ((minX + maxX) / 2 * Mm, (minY + maxY) / 2 * Mm, 0);
-            Viewport vp = Viewport.Create(doc, sheet.Id, view.Id, want);
+            Viewport vp = Place(doc, sheet.Id, view.Id, want);
             NoTitle(doc, vp);
             // 0.250.3 : pendant une mise en feuille, recentrage fait plus tard pour toutes les feuilles a la fois.
             pendingSkins?.Add((vp.Id, want));

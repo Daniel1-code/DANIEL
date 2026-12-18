@@ -537,7 +537,7 @@
             <Setter Property="HorizontalAlignment" Value="Left"/>
             <Setter Property="Margin" Value="1,6,0,7"/>
             <Setter Property="CornerRadius" Value="1.5"/>
-            <Setter Property="Background" Value="{Binding Tag, RelativeSource={RelativeSource AncestorType=TabItem}, FallbackValue=#FF00E5FF}"/>
+            <Setter Property="Background" Value="{Binding Tag, RelativeSource={RelativeSource AncestorType=TabItem}, FallbackValue=#FF00E5FF, Converter={StaticResource SafeBrush}}"/>
         </Style>
         <!-- Article du BOQ descriptif (partagé par les présentations par niveau et par lot). -->
                 <!-- 0.147.0 : chaque article est une carte : code en pastille, designation, description, composition, metre ; chiffres a droite. -->
@@ -1018,19 +1018,19 @@
                     </StackPanel>
                     <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <Button Command="{Binding AnalyzeCommand}" Margin="4,0,4,0" FontWeight="SemiBold" Tag="primary" MinWidth="104"
-                                ToolTip="Métrer la maquette Revit ouverte selon le périmètre choisi ci-dessous."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="11" Height="11" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Play}"/><TextBlock Text="Analyser" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
+                                ToolTip="Métrer la maquette Revit ouverte selon le périmètre choisi ci-dessous."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="11" Height="11" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}, Converter={StaticResource SafeBrush}}" Data="{x:Static vm:NavIcons.Play}"/><TextBlock Text="Analyser" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
                         <Button Command="{Binding AnalyzeIfcCommand}" Margin="0,0,4,0"
-                                ToolTip="Métrer une maquette IFC (ArchiCAD, Tekla, Allplan, Revit…) sans l'ouvrir dans Revit : DanCI lit ses quantités de base, puis calcule le BOQ avec les prix et paramètres du projet ouvert. Exporter crée les fichiers à côté de l'IFC."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Cube}"/><TextBlock Text="Analyser un IFC…" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
+                                ToolTip="Métrer une maquette IFC (ArchiCAD, Tekla, Allplan, Revit…) sans l'ouvrir dans Revit : DanCI lit ses quantités de base, puis calcule le BOQ avec les prix et paramètres du projet ouvert. Exporter crée les fichiers à côté de l'IFC."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}, Converter={StaticResource SafeBrush}}" Data="{x:Static vm:NavIcons.Cube}"/><TextBlock Text="Analyser un IFC…" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
                         <Button Command="{Binding PreviewCommand}" Tag="violet" Margin="0,0,4,0"
-                                ToolTip="Voir le PDF page par page et le classeur Excel feuille par feuille AVANT d'écrire les fichiers."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Eye}"/><TextBlock Text="Aperçu…" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
+                                ToolTip="Voir le PDF page par page et le classeur Excel feuille par feuille AVANT d'écrire les fichiers."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}, Converter={StaticResource SafeBrush}}" Data="{x:Static vm:NavIcons.Eye}"/><TextBlock Text="Aperçu…" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
                         <Button Command="{Binding ExportWordCommand}" Tag="word" Margin="0,0,4,0"
-                                ToolTip="Crée seulement le devis Word (.docx), modifiable, et l'ouvre aussitôt dans Word. Même contenu que le PDF : page de garde, note de méthode, BOQ, BPU, hypothèses, récapitulatifs, totaux, visas."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Descriptive}"/><TextBlock Text="Devis Word" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
+                                ToolTip="Crée seulement le devis Word (.docx), modifiable, et l'ouvre aussitôt dans Word. Même contenu que le PDF : page de garde, note de méthode, BOQ, BPU, hypothèses, récapitulatifs, totaux, visas."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}, Converter={StaticResource SafeBrush}}" Data="{x:Static vm:NavIcons.Descriptive}"/><TextBlock Text="Devis Word" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
                         <Button Command="{Binding ExportIllustratedCommand}" Tag="violet" Margin="0,0,4,0"
-                                ToolTip="Devis illustré : un PDF court prêt à envoyer au client (page de garde à votre logo, bâtiment étage par étage, résumé par corps d'état, détail avec vos prix unitaires). Il s'ouvre aussitôt."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Levels}"/><TextBlock Text="Devis illustré" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
+                                ToolTip="Devis illustré : un PDF court prêt à envoyer au client (page de garde à votre logo, bâtiment étage par étage, résumé par corps d'état, détail avec vos prix unitaires). Il s'ouvre aussitôt."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}, Converter={StaticResource SafeBrush}}" Data="{x:Static vm:NavIcons.Levels}"/><TextBlock Text="Devis illustré" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
                         <Button Command="{Binding ExportEnglishCommand}" Margin="0,0,4,0"
-                                ToolTip="Bill of Quantities en anglais (Afrique anglophone, bailleurs) : un classeur Excel à formules vivantes et un PDF, fichiers séparés. Mêmes quantités, mêmes prix et mêmes totaux que le devis français ; les textes non traduits sont listés dans la feuille « To translate »."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Descriptive}"/><TextBlock Text="BOQ en anglais" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
+                                ToolTip="Bill of Quantities en anglais (Afrique anglophone, bailleurs) : un classeur Excel à formules vivantes et un PDF, fichiers séparés. Mêmes quantités, mêmes prix et mêmes totaux que le devis français ; les textes non traduits sont listés dans la feuille « To translate »."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}, Converter={StaticResource SafeBrush}}" Data="{x:Static vm:NavIcons.Descriptive}"/><TextBlock Text="BOQ en anglais" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
                         <Button Command="{Binding ExportCommand}" Tag="green" FontWeight="SemiBold"
-                                ToolTip="Classeur Excel (page de garde, BOQ à formules vivantes, récapitulatif, détail du métré, audit, hypothèses), PDF prêt à signer, devis Word modifiable, planning MS Project et CSV bruts."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Download}"/><TextBlock Text="Exporter Excel / PDF / Word" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
+                                ToolTip="Classeur Excel (page de garde, BOQ à formules vivantes, récapitulatif, détail du métré, audit, hypothèses), PDF prêt à signer, devis Word modifiable, planning MS Project et CSV bruts."><Button.Content><StackPanel Orientation="Horizontal"><Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}, Converter={StaticResource SafeBrush}}" Data="{x:Static vm:NavIcons.Download}"/><TextBlock Text="Exporter Excel / PDF / Word" VerticalAlignment="Center"/></StackPanel></Button.Content></Button>
                     </WrapPanel>
                     <Border/>
                 </DockPanel>
@@ -2140,7 +2140,7 @@
                                                                 <ItemsControl.ItemTemplate>
                                                                     <DataTemplate>
                                                                         <Border Width="13" Height="{Binding Height}" Margin="0,0,4,0" VerticalAlignment="Bottom" CornerRadius="3.5,3.5,1,1" ToolTip="{Binding Tip}"
-                                                                                Background="{Binding DataContext.Color, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Opacity="{Binding Opacity}"/>
+                                                                                Background="{Binding DataContext.Color, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource SafeBrush}}" Opacity="{Binding Opacity}"/>
                                                                     </DataTemplate>
                                                                 </ItemsControl.ItemTemplate>
                                                             </ItemsControl>
@@ -2548,7 +2548,7 @@
                                                 <Button Command="{Binding DataContext.ExportIllustratedCommand, RelativeSource={RelativeSource AncestorType=Window}}" Tag="violet" HorizontalAlignment="Left" FontWeight="SemiBold"
                                                         ToolTip="Crée le devis illustré (PDF) et l'ouvre aussitôt.">
                                                     <StackPanel Orientation="Horizontal">
-                                                        <Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="{x:Static vm:NavIcons.Download}"/>
+                                                        <Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}, Converter={StaticResource SafeBrush}}" Data="{x:Static vm:NavIcons.Download}"/>
                                                         <TextBlock Text="Générer le PDF" VerticalAlignment="Center"/>
                                                     </StackPanel>
                                                 </Button>
@@ -4531,7 +4531,7 @@
                                     <!-- 0.234.0 : suivi terrain mobile (page pour le telephone, puis import du retour). -->
                                     <Button Command="{Binding PrepareFieldSurveyCommand}" Margin="0" VerticalAlignment="Center"
                                             ToolTip="Crée une page à ouvrir sur le téléphone, sans internet ni application : tâches niveau par niveau, éléments à cocher (fait, en cours), notes et photos. Le téléphone renvoie ensuite un fichier de relevé.">
-                                        <StackPanel Orientation="Horizontal"><Path Width="11" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                        <StackPanel Orientation="Horizontal"><Path Width="11" Height="13" Stretch="Uniform" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}, Converter={StaticResource SafeBrush}}"
                                               Data="M5,1 L13,1 C14.1,1 15,1.9 15,3 L15,21 C15,22.1 14.1,23 13,23 L5,23 C3.9,23 3,22.1 3,21 L3,3 C3,1.9 3.9,1 5,1 Z M5,4 L5,19 L13,19 L13,4 Z M9,20 A1,1 0 1 0 9.01,20 Z"/><TextBlock Text="Relevé mobile…" VerticalAlignment="Center"/></StackPanel>
                                     </Button>
                                     <Button Content="Importer un relevé terrain…" Command="{Binding ImportFieldSurveyCommand}" Margin="6,0,0,0" VerticalAlignment="Center"
@@ -4660,7 +4660,7 @@
                                         <ControlTemplate TargetType="RadioButton">
                                             <Border x:Name="Chip" CornerRadius="12" Padding="12,3" BorderThickness="1" BorderBrush="#33FFFFFF" Background="{DynamicResource Fx.Chic.Chip}">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Border Width="9" Height="9" CornerRadius="4.5" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                    <Border Width="9" Height="9" CornerRadius="4.5" Background="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource SafeBrush}}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                                     <TextBlock x:Name="Txt" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource Fx.Chic.Sub}" FontSize="11.5"/>
                                                 </StackPanel>
                                             </Border>
@@ -5972,7 +5972,7 @@
                                                             <Style TargetType="Border">
                                                                 <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
                                                                 <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="BorderBrush" Value="{Binding AccentBrush}"/></DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="BorderBrush" Value="{Binding AccentBrush, Converter={StaticResource SafeBrush}}"/></DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
                                                         </Border.Style>
@@ -6091,7 +6091,7 @@
                                                             <Style TargetType="Border">
                                                                 <Setter Property="BorderBrush" Value="{DynamicResource Fx.Chic.Edge}"/>
                                                                 <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="BorderBrush" Value="{Binding Brush}"/></DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="BorderBrush" Value="{Binding Brush, Converter={StaticResource SafeBrush}}"/></DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
                                                         </Border.Style>
