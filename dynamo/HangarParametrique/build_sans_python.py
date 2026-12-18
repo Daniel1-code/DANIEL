@@ -374,7 +374,7 @@ def build():
         "Connectors": conns,
         "Dependencies": [],
         "NodeLibraryDependencies": [],
-        "EnableLegacyPolyCurveBehavior": False,
+        "EnableLegacyPolyCurveBehavior": True,
         "Thumbnail": "",
         "GraphDocumentationURL": None,
         "ExtensionWorkspaceData": [],
