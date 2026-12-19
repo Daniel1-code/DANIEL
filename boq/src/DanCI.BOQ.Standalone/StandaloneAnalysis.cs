@@ -42,7 +42,9 @@ namespace DanCI.BOQ.Standalone
             LoadResult load = LoadConfiguration(priceLibraryPath, estimate);
             Core.Extraction.ExtractionSettings extraction = load.Configuration?.Extraction ?? new Core.Extraction.ExtractionSettings();
             BoqLog.Info("Analyse IFC (DanCI autonome) : " + path);
-            Core.Ifc.IfcExtraction x = Core.Ifc.IfcQuantityExtractor.Extract(Core.Ifc.IfcStepReader.Load(path), extraction);
+            Core.Ifc.IfcStepReader reader = Core.Ifc.IfcStepReader.Load(path);
+            Core.Ifc.IfcExtraction x = Core.Ifc.IfcQuantityExtractor.Extract(reader, extraction);
+            Geometry = ReadGeometry(reader, x);
             BoqResult boq = null;
             string failure = null;
             if (load.HasErrors)
@@ -73,6 +75,29 @@ namespace DanCI.BOQ.Standalone
                 Duration = DateTime.Now - start,
                 Failure = failure
             };
+        }
+
+        /// <summary>
+        /// Formes 3D du dernier IFC analyse (0.252.0) : vue 3D integree, batiment du tableau de bord et maquette 3D
+        /// HTML des exports. Null si illisibles. Affichage seulement : le metre n'en depend jamais.
+        /// </summary>
+        public static ModelGeometry Geometry { get; private set; }
+
+        private static ModelGeometry ReadGeometry(Core.Ifc.IfcStepReader reader, Core.Ifc.IfcExtraction x)
+        {
+            try
+            {
+                var measured = new HashSet<long>(x.Quantities.Select(q => q.ElementId));
+                ModelGeometry g = Core.Ifc.IfcGeometryReader.Read(reader, measured, TimeSpan.FromSeconds(60));
+                BoqLog.Info("Formes 3D IFC : " + g.Elements.Count + " élément(s), " + g.TriangleCount + " triangle(s)."
+                    + (g.Warnings.Count > 0 ? " " + string.Join(" ", g.Warnings) : string.Empty));
+                return g;
+            }
+            catch (Exception ex) when (!(ex is OutOfMemoryException))
+            {
+                BoqLog.Error("Formes 3D IFC non lues : le métré n'est pas touché.", ex);
+                return null;
+            }
         }
 
         /// <summary>Recalcul (forfaits, prix) sur les quantites deja lues : l'IFC n'est pas relu.</summary>
@@ -195,7 +220,8 @@ namespace DanCI.BOQ.Standalone
                 DocumentTitle = outcome.DocumentTitle,
                 ScopeDescription = outcome.ScopeDescription,
                 GeneratedAt = DateTime.Now,
-                LogoPath = new[] { "logo.png", "logo.jpg" }.Select(n => Path.Combine(ConfigDirectory, n)).FirstOrDefault(File.Exists)
+                LogoPath = new[] { "logo.png", "logo.jpg" }.Select(n => Path.Combine(ConfigDirectory, n)).FirstOrDefault(File.Exists),
+                Geometry = Geometry   // 0.252.0 : maquette 3D HTML interactive avec les exports
             };
 
         /// <summary>Dossier des exports : a cote de l'IFC s'il est inscriptible, sinon Documents\DanCI\BOQ.</summary>

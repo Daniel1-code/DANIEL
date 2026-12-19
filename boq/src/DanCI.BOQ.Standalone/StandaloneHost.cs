@@ -18,14 +18,17 @@ namespace DanCI.BOQ.Standalone
 {
     /// <summary>
     /// Remplace Revit aupres de la fenetre DanCI : la source du modele est un fichier IFC. Les actions qui
-    /// n'existent que dans Revit (selection, vues colorees, feuilles, parametres) l'indiquent simplement dans la
-    /// barre d'etat, sans rien casser. Etape 1 : analyse IFC, BOQ, prix, planning, parametres, licence, exports.
+    /// n'existent que dans Revit (feuilles, parametres, nomenclatures) l'indiquent simplement dans la barre d'etat,
+    /// sans rien casser. Etape 1 : analyse IFC, BOQ, prix, planning, parametres, licence, exports. Etape 2 (0.252.0) :
+    /// vue 3D integree (selection, isolement, couleurs, suivi, simulation 4D) et batiment 3D du tableau de bord.
     /// </summary>
     internal sealed class StandaloneHost : IBoqHost
     {
         private BoqWindow window;
         private AnalysisOutcome last;
         private string ifcPath;
+        private Viewer3DWindow viewer;
+        private bool recordNoticeShown;
 
         public BoqWindow Window => window;
 
@@ -73,7 +76,7 @@ namespace DanCI.BOQ.Standalone
         private void RevitOnly(string what)
         {
             if (window != null) window.ViewModel.IsBusy = false;
-            SetStatus(what + " : disponible dans DanCI pour Revit. DanCI autonome travaille sur les fichiers IFC (la vue 3D intégrée arrive à l'étape 2).");
+            SetStatus(what + " : disponible dans DanCI pour Revit. DanCI autonome travaille sur les fichiers IFC (vue 3D intégrée : fenêtre « DanCI — Vue 3D »).");
         }
 
         private bool HasBoq()
@@ -288,6 +291,7 @@ namespace DanCI.BOQ.Standalone
             vm.SetLevels(outcome.LevelElevations.OrderBy(kv => kv.Value).Select(kv => kv.Key));
             vm.SetDashboardModel(null);
             ShowOutcome(outcome);
+            ShowModel3D(outcome, path);
             vm.SetChanges(ChangesViewModel.From(null, "DanCI autonome : « Ce qui a changé » compare les analyses de maquettes Revit, pas les fichiers IFC."));
             window.Title = "DanCI — " + Path.GetFileName(path);
             SetStatus("IFC analysé : " + outcome.ScopeDescription + ". Exporter crée les fichiers à côté de l'IFC.");
@@ -528,15 +532,164 @@ namespace DanCI.BOQ.Standalone
 
         // ------------------------------------------------------------------ fonctions propres a Revit (etape 2 et suivantes)
 
-        public void RequestSelection(IReadOnlyCollection<ElementRef> elements) => RevitOnly("Sélection dans la maquette");
         public void RequestPreview() => RevitOnly("Aperçu");
+
+        // ------------------------------------------------------------------ vue 3D integree (0.252.0)
+
+        /// <summary>Batiment du tableau de bord + vue 3D integree, a partir des formes lues dans l'IFC. Tout echec laisse le metre intact.</summary>
+        private void ShowModel3D(AnalysisOutcome outcome, string path)
+        {
+            ModelGeometry geometry = StandaloneAnalysis.Geometry;
+            BoqWindowViewModel vm = window.ViewModel;
+            try
+            {
+                if (geometry != null && geometry.Elements.Count > 0)
+                {
+                    List<string> order = vm.Dashboard?.Visuals?.Levels.Select(l => l.Level).ToList() ?? Levels.ToList();
+                    var model = Core.Dashboard.BuildingModel3D.Build(geometry, outcome.Quantities, order);
+                    model.Note = "Bâtiment 3D lu dans l'IFC : " + model.ElementCount + " élément(s)."
+                        + (model.FarElements > 0 ? " " + model.FarElements + " objet(s) très éloigné(s) écarté(s)." : string.Empty);
+                    vm.SetDashboardModel(model.IsEmpty ? null : model);
+                }
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Bâtiment 3D du tableau de bord (IFC) non construit.", ex);
+                try { vm.SetDashboardModel(null); } catch { }
+            }
+            try
+            {
+                bool existed = viewer != null;
+                Viewer3DWindow v = Viewer(activate: false);   // une nouvelle fenetre charge deja le dernier IFC
+                if (existed || !ReferenceEquals(last, outcome)) v.SetModel(Path.GetFileName(path), geometry, outcome.Quantities, outcome.Boq);
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Vue 3D intégrée non ouverte.", ex);
+            }
+        }
+
+        /// <summary>Fenetre « DanCI — Vue 3D » : creee au besoin (rouverte si elle a ete fermee), toujours devant la fenetre DanCI.</summary>
+        private Viewer3DWindow Viewer(bool activate)
+        {
+            if (viewer == null)
+            {
+                viewer = new Viewer3DWindow { Owner = window, ShowActivated = activate };
+                viewer.Closed += (s, e) => viewer = null;
+                if (last != null && ifcPath != null)
+                    viewer.SetModel(Path.GetFileName(ifcPath), StandaloneAnalysis.Geometry, last.Quantities, last.Boq);
+                viewer.Show();
+            }
+            else
+            {
+                if (viewer.WindowState == WindowState.Minimized) viewer.WindowState = WindowState.Normal;
+                if (!viewer.IsVisible) viewer.Show();
+                if (activate) viewer.Activate();
+            }
+            return viewer;
+        }
+
+        /// <summary>Vue 3D prete ? Sinon explique pourquoi dans la barre d'etat.</summary>
+        private Viewer3DWindow Ready3D(string what)
+        {
+            if (window != null) window.ViewModel.IsBusy = false;
+            if (last == null || ifcPath == null)
+            {
+                SetStatus(what + " : ouvrez d'abord un fichier IFC.");
+                return null;
+            }
+            Viewer3DWindow v = Viewer(activate: true);
+            if (v.DrawnCount == 0)
+            {
+                SetStatus(what + " : aucune forme 3D lisible dans cet IFC (le métré reste juste).");
+                return null;
+            }
+            return v;
+        }
+
+        public void RequestSelection(IReadOnlyCollection<ElementRef> elements) => Run("Sélection", () =>
+        {
+            Viewer3DWindow v = Ready3D("Sélection");
+            if (v == null) return;
+            var ids = (elements ?? new ElementRef[0]).Select(r => r.ElementId).Distinct().ToList();
+            int shown = v.ShowSelection(ids, null);
+            SetStatus(shown == ids.Count
+                ? shown + " élément(s) en orange dans la vue 3D."
+                : shown + " élément(s) sur " + ids.Count + " montré(s) dans la vue 3D (les autres n'ont pas de forme 3D dans l'IFC).");
+        });
+
+        public void RequestIsolate(IReadOnlyCollection<long> hostElementIds, string label) => Run("Isoler", () =>
+        {
+            Viewer3DWindow v = Ready3D("Isoler");
+            if (v == null) return;
+            int shown = v.ShowIsolated(hostElementIds ?? new long[0], label);
+            SetStatus("Vue 3D : " + shown + " élément(s) isolé(s)" + (string.IsNullOrWhiteSpace(label) ? "." : " — " + label + "."));
+        });
+
+        public void RequestResetIsolation() => Run("Vue 3D", () =>
+        {
+            if (viewer == null) return;   // rien a remettre
+            viewer.ShowNormal(null);
+            SetStatus("Vue 3D : tous les éléments, couleurs de la maquette.");
+        });
+
+        public void RequestColorize(Core.Dashboard.ColoringMode mode) => Run("Vue 3D colorée", () =>
+        {
+            Viewer3DWindow v = Ready3D("Vue 3D colorée");
+            if (v == null || last?.Boq == null) return;
+            Core.Dashboard.ColoringResult r = Core.Dashboard.ModelColoring.Build(last.Boq, mode);
+            string name = mode == Core.Dashboard.ColoringMode.Reliability ? "statut (mesuré, estimé, forfait)"
+                        : mode == Core.Dashboard.ColoringMode.Price ? "prix renseigné ou manquant"
+                        : mode == Core.Dashboard.ColoringMode.Cost ? "coût de l'élément" : "lot";
+            int shown = v.ShowColors(r.Colors, r.Legend, "Couleurs par " + name);
+            SetStatus("Vue 3D colorée par " + name + " : " + shown + " élément(s). Les éléments hors métré sont en verre.");
+        });
+
+        public void RequestTrackingView(IReadOnlyDictionary<ElementRef, string> colors, string legend) => Run("Vue 3D du suivi", () =>
+        {
+            Viewer3DWindow v = Ready3D("Vue 3D du suivi");
+            if (v == null) return;
+            var byId = new Dictionary<long, string>();
+            foreach (var kv in colors ?? new Dictionary<ElementRef, string>()) byId[kv.Key.ElementId] = kv.Value;
+            int shown = v.ShowColors(byId, null, string.IsNullOrWhiteSpace(legend) ? "Suivi d'exécution" : legend);
+            SetStatus("Vue 3D du suivi : " + shown + " élément(s) colorés.");
+        });
+
+        /// <summary>Simulation 4D dans la vue 3D integree. TOUJOURS signaler l'image au Studio (sinon il attend).</summary>
+        public void RequestSimulation4D(Sim4DFrame frame)
+        {
+            if (frame == null) return;
+            Dispatcher d = window?.Dispatcher ?? Application.Current?.Dispatcher;
+            Action draw = () =>
+            {
+                try
+                {
+                    if (viewer == null && (last == null || ifcPath == null)) return;
+                    Viewer3DWindow v = Viewer(activate: false);
+                    v.ShowFrame(frame.Built, frame.Running, frame.All, frame.Label, frame.AngleDeg, frame.ElevationDeg);
+                    if (!string.IsNullOrEmpty(frame.Record) && !recordNoticeShown)
+                    {
+                        recordNoticeShown = true;
+                        SetStatus("Simulation 4D dans la vue 3D. Enregistrement vidéo : disponible dans DanCI pour Revit.");
+                    }
+                }
+                catch (Exception ex) { BoqLog.Error("Image de simulation 4D non dessinée.", ex); }
+                finally
+                {
+                    try { frame.Applied?.Invoke(); } catch (Exception ex) { BoqLog.Warn("Studio 4D : signal d'image : " + ex.Message); }
+                }
+            };
+            if (d == null) draw(); else d.BeginInvoke(DispatcherPriority.Render, draw);   // jamais en direct : le Studio enchaine l'image suivante sur ce signal
+        }
+
+        public void RequestEndSimulation4D() => Run("Fin de simulation", () =>
+        {
+            recordNoticeShown = false;
+            viewer?.ShowNormal(null);
+        });
         public void RequestShowChart() => RevitOnly("Panneau Diagramme");
         public void RequestSchedules() => RevitOnly("Nomenclatures Revit");
         public void RequestExcavation3D(IReadOnlyList<ElementQuantity> excavations) => RevitOnly("Fouilles en 3D");
-        public void RequestIsolate(IReadOnlyCollection<long> hostElementIds, string label) => RevitOnly("Isoler dans la vue 3D");
-        public void RequestResetIsolation() => RevitOnly("Vue 3D");
-        public void RequestSimulation4D(Sim4DFrame frame) => RevitOnly("Simulation 4D");
-        public void RequestEndSimulation4D() { }
         public void RequestSimulationReport(Sim4DReportRequest request) => RevitOnly("Rapport de simulation 4D");
         public void RequestUserGuide(IReadOnlyDictionary<string, byte[]> captures) => RevitOnly("Guide illustré");
         public void RequestWriteParameters() => RevitOnly("Écrire les codes et prix dans le modèle");
@@ -568,10 +721,8 @@ namespace DanCI.BOQ.Standalone
         public void RequestUpdateTitleBlocks(ProjectInfo info, Core.Sheets.SheetOptions look) => RevitOnly("Cartouches");
         public void RequestEnergyExport() => RevitOnly("Énergie");
         public void RequestColorizeEnergy() => RevitOnly("Vue 3D énergie");
-        public void RequestColorize(Core.Dashboard.ColoringMode mode) => RevitOnly("Vue 3D colorée");
         public void RequestFreezeRevision() => RevitOnly("Figer une révision");
         public void RequestSelectionForTracking(Action<IReadOnlyCollection<ElementRef>, string> onSelection) => RevitOnly("Suivi par sélection");
-        public void RequestTrackingView(IReadOnlyDictionary<ElementRef, string> colors, string legend) => RevitOnly("Vue 3D du suivi");
         public void RequestCadDrawing(Action<Core.Takeoff.PlanDrawing, string> onDrawing)
         {
             // Pas de dessin DWG sans Revit a cette etape : la page de metre s'ouvre sur un plan PDF.
