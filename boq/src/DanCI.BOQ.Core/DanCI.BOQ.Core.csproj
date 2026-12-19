@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Coeur du metre : modeles (LigneBOQ, Article, Lot), moteur de regles, prix, coefficients.
+    ZERO dependance Revit : tout ce qui est ici se teste sans Revit (DanCI.BOQ.Tests).
+    Un test d'architecture echoue si une reference RevitAPI apparait.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(DanCIDotNet)</TargetFramework>
+    <RootNamespace>DanCI.BOQ.Core</RootNamespace>
+    <AssemblyName>DanCI.BOQ.Core</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- 0.234.0 : page « Relevé terrain » du telephone (HTML autonome), donnees inserees a la preparation. -->
+    <EmbeddedResource Include="Assets\releve_terrain.html" LogicalName="DanCI.BOQ.Core.releve_terrain.html" />
+    <!-- 0.237.0 : page « Métré sur plan » (PDF ou DWG) et pdf.js 3.11.174 (Apache 2.0) pour lire les PDF sans internet. -->
+    <EmbeddedResource Include="Assets\metre_plan.html" LogicalName="DanCI.BOQ.Core.metre_plan.html" />
+    <EmbeddedResource Include="Assets\glossaire_en.json" LogicalName="DanCI.BOQ.Core.glossaire_en.json" />
+    <EmbeddedResource Include="Assets\interface_en.json" LogicalName="DanCI.BOQ.Core.interface_en.json" />
+    <EmbeddedResource Include="Assets\pdfjs\pdf.min.js" LogicalName="DanCI.BOQ.Core.pdfjs.pdf.min.js" />
+    <EmbeddedResource Include="Assets\pdfjs\pdf.worker.min.js" LogicalName="DanCI.BOQ.Core.pdfjs.pdf.worker.min.js" />
+  </ItemGroup>
+</Project>

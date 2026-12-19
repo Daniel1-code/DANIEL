@@ -1,0 +1,48 @@
+DanCI — Métré & BOQ, VERSION AUTONOME (sans Revit) — étape 2
+=============================================================
+
+Ce que fait cette version
+-------------------------
+- Ouvre un fichier IFC (exporté de Revit, ArchiCAD, Tekla, Allplan…), SANS Revit.
+- Calcule le BOQ avec les MÊMES règles, le même catalogue et les mêmes prix que l'extension Revit.
+- Prix, paramètres du projet, planning, forfaits : enregistrés à côté de l'IFC (fichier « .danciboq.json »).
+- Exports : Excel, PDF, Word, devis illustré, BOQ en anglais, planning MS Project, CSV.
+- Vue 3D intégrée : la maquette IFC en 3D, à côté de la fenêtre DanCI.
+- Même licence que l'extension Revit (même clé, même essai).
+
+Installer
+---------
+1. Décompressez tout le zip.
+2. Double-cliquez sur Installer.cmd (aucun droit administrateur demandé).
+3. Lancez « DanCI » depuis le Bureau, ou : clic droit sur un .ifc > Ouvrir avec > DanCI.
+Rien d'autre à installer : le programme contient tout ce qu'il lui faut (y compris les composants PDF).
+Windows 10 ou 11, 64 bits.
+
+Utiliser
+--------
+- Bouton « Analyser » : choisissez un fichier IFC. Un nouveau clic relit le même IFC (fichier mis à jour).
+- Onglet IFC : ouvrir un autre fichier.
+- Les exports sont écrits à côté de l'IFC (ou dans Documents\DanCI\BOQ si ce dossier est protégé).
+  Ils comprennent la maquette 3D interactive (fichier HTML à ouvrir dans le navigateur).
+
+Vue 3D
+------
+- Elle s'ouvre toute seule après l'analyse d'un IFC (fenêtre « DanCI — Vue 3D »).
+- Glisser : tourner. Clic droit : déplacer. Molette : zoom. Double-clic : recentrer.
+- Clic sur un élément : sa fiche (type, niveau, matériau, quantités, lignes du BOQ).
+- Les boutons de DanCI qui montrent des éléments (ligne du BOQ, constat, niveau, couleurs par lot,
+  statut, coût ou prix, suivi, simulation 4D du Studio) s'affichent dans cette vue.
+- Limites : ouvertures non creusées (murs pleins), surfaces courbes NURBS non dessinées,
+  éléments très détaillés montrés par une boîte. La vue l'indique en haut à gauche.
+- C'est un affichage : il ne change aucune quantité.
+
+Pas encore dans cette version (prévu)
+-------------------------------------
+- Étape 3 : métré sur plans DXF (le métré sur plan PDF fonctionne déjà).
+- Étape 4 : installateur Windows classique (Setup.exe).
+- Les fonctions qui modifient une maquette Revit (feuilles, paramètres, nomenclatures) restent dans l'extension Revit.
+  Dans la version autonome, leur bouton affiche simplement « disponible dans DanCI pour Revit ».
+- Enregistrement vidéo de la simulation 4D : dans l'extension Revit.
+
+Désinstaller : Desinstaller.cmd (vos projets, exports et licence sont conservés).
+Journal en cas de problème : %APPDATA%\DanCI\BOQ\logs (le chemin exact s'affiche dans le message d'erreur).
