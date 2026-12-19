@@ -5952,6 +5952,13 @@
                                     <TextBlock x:Name="LightModeNote" Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,0,0,22" FontSize="11"
                                                Text="Graphiques vivants, bâtiment 3D qui tourne, balayages et halos s'arrêtent ; couleurs, cadres et icônes restent. Aucun calcul ne change. S'applique à la prochaine ouverture de la fenêtre."/>
 
+                                    <!-- 0.250.5 : mode sans echec (active tout seul apres une fermeture brutale de Revit). -->
+                                    <CheckBox x:Name="SafeModeBox" Content="Mode sans échec : fenêtre dessinée par le processeur, sans effets (activé tout seul si Revit s&apos;est fermé brusquement)"
+                                              Style="{StaticResource Fx.ToggleChip}" HorizontalAlignment="Left" Margin="0,0,0,4"
+                                              Loaded="SafeModeBox_Loaded" Click="SafeModeBox_Click"/>
+                                    <TextBlock Foreground="{DynamicResource Fx.Chic.Note}" TextWrapping="Wrap" Margin="0,0,0,22" FontSize="11"
+                                               Text="Si la carte graphique ou son pilote fait fermer Revit, ce mode l&apos;évite : la fenêtre DanCI est dessinée par le processeur, un peu moins fluide. Aucun calcul ne change. S&apos;applique à la prochaine ouverture de la fenêtre."/>
+
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
                                         <Border Width="3" Height="18" CornerRadius="1.5" Background="#FFFF4FD8" Margin="0,0,10,0" VerticalAlignment="Center"/>
                                         <TextBlock Text="Thèmes complets" FontFamily="{DynamicResource Fx.Font.Title}" FontSize="18" Foreground="{DynamicResource Fx.Chic.Title}" VerticalAlignment="Center"/>

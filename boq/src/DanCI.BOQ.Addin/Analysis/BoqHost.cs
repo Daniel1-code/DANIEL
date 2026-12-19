@@ -54,7 +54,9 @@ namespace DanCI.BOQ.Addin.Analysis
                 // Licence : sans activation (essai termine, licence expiree...), DanCI ne s'ouvre pas.
                 if (instance?.window == null && !AddinLicense.EnsureCanOpen()) return;
                 Ensure();
+                if (instance.window == null) CrashGuard.Step("Ouverture de la fenêtre DanCI");
                 instance.Show(app);
+                ExplainSafeMode();
                 if (tab.HasValue && instance.window != null)
                 {
                     instance.window.ViewModel.SelectedTab = tab.Value;
@@ -75,6 +77,25 @@ namespace DanCI.BOQ.Addin.Analysis
                     "\n\nEnvoyez ce fichier à l'éditeur pour la correction.");
                 return;
             }
+        }
+
+        /// <summary>
+        /// 0.250.5 : apres une fermeture brutale de Revit pendant une etape DanCI, dit une fois a l'utilisateur
+        /// ou c'etait et que la fenetre s'ouvre en mode sans echec (aucun calcul ne change).
+        /// </summary>
+        private static void ExplainSafeMode()
+        {
+            if (!CrashGuard.CrashNotShown) return;
+            CrashGuard.CrashNotShown = false;
+            try
+            {
+                Autodesk.Revit.UI.TaskDialog.Show("DanCI — Métré & BOQ",
+                    "La dernière fois, Revit s'est fermé brusquement pendant :\n" + CrashGuard.PreviousCrash +
+                    "\n\nDanCI s'ouvre maintenant en MODE SANS ÉCHEC : fenêtre dessinée par le processeur (sans la carte graphique) et sans effets animés. " +
+                    "Les calculs, les exports et la maquette ne changent pas.\n\nPour revenir à l'affichage normal : Paramètres > Interface > décochez « Mode sans échec ».\n\n" +
+                    "Si Revit se ferme encore, envoyez le journal à l'éditeur :\n" + BoqLog.CurrentFile);
+            }
+            catch (Exception ex) { BoqLog.Warn("Message du mode sans échec non affiché : " + ex.Message); }
         }
 
         /// <summary>0.205.0 : cause la plus interne d'une erreur, en clair, avec le chemin du journal (message montre par Revit).</summary>
@@ -1723,14 +1744,17 @@ namespace DanCI.BOQ.Addin.Analysis
             }
             var vm = new BoqWindowViewModel(this);
             vm.SetLevels(AnalysisService.LevelNames(doc));
+            CrashGuard.Step("Ouverture de la fenêtre DanCI : lecture du projet (prix, réglages)");
             LoadProjectContext(vm, doc);
+            CrashGuard.Step("Ouverture de la fenêtre DanCI : création de la fenêtre" + (CrashGuard.SafeMode ? " (mode sans échec)" : string.Empty));
             window = new BoqWindow(vm);
             if (BoqWindow.ThemeError != null)
             {
                 BoqLog.Warn("Thème futuriste non chargé (fenêtre en contrôles standard) : " + BoqWindow.ThemeError);
             }
             new WindowInteropHelper(window) { Owner = app.MainWindowHandle };
-            window.Closed += (s, e) => window = null;
+            window.Closed += (s, e) => { window = null; CrashGuard.Clear(); };
+            CrashGuard.Step("Ouverture de la fenêtre DanCI : premier affichage");
             window.Show();
         }
 
@@ -3520,7 +3544,14 @@ namespace DanCI.BOQ.Addin.Analysis
                 }
                 try
                 {
+                    // 0.250.5 : boite noire, l'action en cours (nom de la demande de la fenetre).
+                    string name = next.Method.Name;
+                    int a = name.IndexOf('<'), b = name.IndexOf('>');
+                    if (a >= 0 && b > a + 1) name = name.Substring(a + 1, b - a - 1);
+                    CrashGuard.Step("Action dans Revit : " + name);
                     next(app);
+                    if (window != null) CrashGuard.Step("Fenêtre DanCI ouverte (après « " + name + " »)");
+                    else CrashGuard.Clear();
                 }
                 catch (Exception ex)
                 {

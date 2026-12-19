@@ -48,6 +48,8 @@ namespace DanCI.BOQ.Addin
                 };
             }
             catch (Exception ex) { BoqLog.Warn("Boîte noire non installée : " + ex.Message); }
+            // 0.250.5 : Revit s'est-il ferme brusquement pendant une etape DanCI la derniere fois ?
+            CrashGuard.CheckPrevious();
             foreach (string line in RuntimeReport.Build(host))
             {
                 BoqLog.Info(line);
@@ -107,6 +109,7 @@ namespace DanCI.BOQ.Addin
         public Result OnShutdown(UIControlledApplication application)
         {
             Analysis.ChartServer.Unregister();
+            CrashGuard.Clear();   // 0.250.5 : fermeture normale de Revit
             BoqLog.Info("Arrêt de " + ProductInfo.Name + ".");
             return Result.Succeeded;
         }

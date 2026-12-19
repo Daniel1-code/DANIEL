@@ -34,6 +34,9 @@ namespace DanCI.BOQ.UI.Views
             PrepareSplash();
             ContentRendered += (s, e) => ShowSplash();
             Loaded += (s, e) => InitPageTitle();
+            // 0.250.5 : boite noire et mode sans echec (apres une fermeture brutale de Revit).
+            SourceInitialized += (s, e) => SoftwareRenderingIfSafe();
+            ContentRendered += (s, e) => DanCI.BOQ.Core.Diagnostics.CrashGuard.Step("Fenêtre DanCI affichée" + (DanCI.BOQ.Core.Diagnostics.CrashGuard.SafeMode ? " (mode sans échec)" : string.Empty));
             // 0.212.0 : sommaire fixe du tableau de bord (affichage seulement).
             // 0.214.0 : sections rangees par chapitre (1 vue d'ensemble, 2 chantier, 3 couts).
             DashRail.Attach(DashScroll, new (string, FrameworkElement, int)[]
@@ -746,7 +749,12 @@ namespace DanCI.BOQ.UI.Views
             PaintPageGlow(vm.PageAccent);
             vm.PropertyChanged += (s, e) =>
             {
-                if (e.PropertyName == nameof(BoqWindowViewModel.PageTitle)) { AnimatePageTitle(vm.PageTitle); AnimatePageArrival(); }
+                if (e.PropertyName == nameof(BoqWindowViewModel.PageTitle))
+                {
+                    if (!windowClosed) DanCI.BOQ.Core.Diagnostics.CrashGuard.Step("Fenêtre DanCI : page « " + vm.PageTitle + " »");
+                    AnimatePageTitle(vm.PageTitle);
+                    AnimatePageArrival();
+                }
                 if (e.PropertyName == nameof(BoqWindowViewModel.PageAccent)) PaintPageGlow(vm.PageAccent);
             };
             if (DanciEmblem.AnimationsAllowed)
@@ -942,6 +950,7 @@ namespace DanCI.BOQ.UI.Views
         private void OnWindowClosed(object sender, System.EventArgs e)
         {
             windowClosed = true;
+            DanCI.BOQ.Core.Diagnostics.CrashGuard.Clear();   // 0.250.5 : fermeture normale (aussi la fenetre de l'autotest)
             void Safe(string what, System.Action act)
             {
                 try { act(); }
@@ -986,6 +995,37 @@ namespace DanCI.BOQ.UI.Views
                 };
             }
             catch (System.Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Garde-fou permanent non installé : " + ex.Message); }
+        }
+
+        /// <summary>
+        /// 0.250.5 : en mode sans echec, la fenetre DanCI est dessinee par le processeur (pas par la carte graphique) :
+        /// un pilote graphique qui plante fait fermer Revit sans aucun message. Seule cette fenetre est concernee.
+        /// </summary>
+        private void SoftwareRenderingIfSafe()
+        {
+            if (!DanCI.BOQ.Core.Diagnostics.CrashGuard.SafeMode) return;
+            try
+            {
+                if (System.Windows.Interop.HwndSource.FromVisual(this) is System.Windows.Interop.HwndSource src && src.CompositionTarget != null)
+                {
+                    src.CompositionTarget.RenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+                    DanCI.BOQ.Core.Diagnostics.BoqLog.Info("Mode sans échec : fenêtre dessinée par le processeur, effets coupés.");
+                }
+            }
+            catch (System.Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Mode sans échec : dessin par le processeur impossible (" + ex.Message + ")."); }
+        }
+
+        private void SafeModeBox_Loaded(object sender, RoutedEventArgs e)
+        {
+            try { SafeModeBox.IsChecked = DanCI.BOQ.Core.Diagnostics.CrashGuard.SafeMode; } catch (System.Exception) { }
+        }
+
+        private void SafeModeBox_Click(object sender, RoutedEventArgs e)
+        {
+            bool on = SafeModeBox.IsChecked == true;
+            DanCI.BOQ.Core.Diagnostics.CrashGuard.SetSafeMode(on);
+            if (DataContext is BoqWindowViewModel vm)
+                vm.Status = "Mode sans échec " + (on ? "activé" : "désactivé") + " : fermez puis rouvrez la fenêtre DanCI pour l'appliquer.";
         }
 
         // ---- 0.220.0 : case « Mode leger » (Parametres > Interface).

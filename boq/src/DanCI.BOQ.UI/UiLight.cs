@@ -37,6 +37,8 @@ namespace DanCI.BOQ.UI
         {
             get
             {
+                // 0.250.5 : le mode sans echec coupe aussi tous les effets.
+                if (DanCI.BOQ.Core.Diagnostics.CrashGuard.SafeMode) return true;
                 if (active.HasValue) return active.Value;
                 bool on = DefaultOn;
                 try

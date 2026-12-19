@@ -4199,6 +4199,12 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Correctif 0.250.5 — Revit qui se ferme brusquement : boîte noire et mode sans échec
+
+- **Boîte noire.** Tant que la fenêtre DanCI est ouverte, l'étape en cours (ouverture, lecture des prix, page affichée, action dans Revit…) est notée dans `%AppData%\DanCI\BOQ\en_cours.txt` et dans le journal. À une fermeture normale, ce fichier est effacé. S'il reste au démarrage suivant, Revit s'est fermé brusquement pendant cette étape : DanCI l'écrit dans le journal (« FERMETURE BRUTALE DE REVIT détectée… ») et vous la montre à la prochaine ouverture.
+- **Mode sans échec, activé tout seul après une fermeture brutale.** La fenêtre DanCI est alors dessinée par le processeur au lieu de la carte graphique (un pilote graphique qui plante fait fermer Revit sans aucun message .NET), et tous les effets animés sont coupés. Seule la fenêtre DanCI est concernée, pas Revit. Case « Mode sans échec » dans Paramètres > Interface pour le retirer ou le remettre (s'applique à la prochaine ouverture de la fenêtre).
+- Rien ne change dans les calculs, les exports ni la maquette.
+
 ### Correctif 0.250.4 — Mise en feuille : « Object reference not set to an instance of an object » ; autotest 9/9
 
 - **Mise en feuille annulée par « Object reference not set to an instance of an object » : corrigé.** Depuis la 0.250.3, DanCI posait certaines vues (habillage de couleur du cartouche, vignette 3D, vues à mesurer) sans laisser Revit les calculer d'abord ; Revit peut alors ne rien rendre, et la suite s'arrêtait. Maintenant, si Revit ne rend rien, DanCI lui fait calculer le modèle une fois et réessaie : aussi rapide quand tout va bien, sans arrêt sinon.
