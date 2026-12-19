@@ -38,6 +38,28 @@ namespace DanCI.BOQ.Tests
             Assert.Empty(offenders);
         }
 
+        /// <summary>
+        /// DanCI autonome (DanCI.exe) doit s'installer sur un poste SANS Revit : aucune source « using Autodesk »,
+        /// aucun paquet Revit, aucune reference aux projets qui lisent Revit.
+        /// </summary>
+        [Fact]
+        public void DanCI_autonome_ne_depend_pas_de_Revit()
+        {
+            string dir = FindRepoDirectory(Path.Combine("src", "DanCI.BOQ.Standalone"));
+            var offenders = Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories)
+                .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
+                .Where(f => File.ReadAllLines(f).Any(l => l.TrimStart().StartsWith("using Autodesk")))
+                .ToArray();
+            Assert.Empty(offenders);
+            string csproj = File.ReadAllText(Path.Combine(dir, "DanCI.BOQ.Standalone.csproj"));
+            Assert.DoesNotContain("Revit.Api", csproj);
+            Assert.DoesNotContain("DanCI.BOQ.Addin.csproj", csproj);
+            Assert.DoesNotContain("DanCI.BOQ.RevitAdapter", csproj);
+            // Le seul fichier partage avec l'extension (la licence) ne doit pas non plus dependre de Revit.
+            string license = File.ReadAllText(Path.Combine(FindRepoDirectory(Path.Combine("src", "DanCI.BOQ.Addin")), "AddinLicense.cs"));
+            Assert.DoesNotContain("using Autodesk", license);
+        }
+
         [Fact]
         public void La_version_de_Revit_ciblee_est_inscrite_dans_l_assembly()
         {

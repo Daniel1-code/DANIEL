@@ -4199,6 +4199,17 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveauté 0.251.0 — DanCI autonome, étape 1 : un programme Windows qui ouvre les fichiers IFC, sans Revit
+
+- **Nouveau programme `DanCI.exe`** (projet `src/DanCI.BOQ.Standalone`), livré à part dans `DanCI_Autonome_<version>_win-x64.zip`. Il réutilise tels quels le moteur, les exports et la fenêtre DanCI ; seule la source du modèle change : un **fichier IFC** au lieu de la maquette Revit.
+- **Mêmes règles que l'extension** : même catalogue, mêmes règles, mêmes prix (installation, entreprise ou projet), même analyse IFC. Un IFC donne le même BOQ dans Revit et dans DanCI autonome. Aucune quantité n'est inventée : seules celles de l'IFC sont lues.
+- **Projet** : prix, paramètres, planning et forfaits sont enregistrés à côté de l'IFC (`<nom>.danciboq.json`, `<nom>_prix.json`). Les exports (Excel, PDF, Word, devis illustré, BOQ en anglais, planning MS Project, CSV, audit) sont écrits à côté de l'IFC, ou dans `Documents\DanCI\BOQ` si ce dossier est protégé.
+- **Licence** : la même que l'extension (même clé, même essai, mêmes marques) ; le fichier `AddinLicense.cs` est partagé, pas copié.
+- **Installation** : `Installer.cmd` (sans droit administrateur) copie le programme dans `%LOCALAPPDATA%\Programs\DanCI`, crée les raccourcis (Bureau, menu Démarrer) et ajoute « Ouvrir avec DanCI » pour les `.ifc` (le programme par défaut n'est pas changé). Le programme contient son propre .NET et les composants PDF : rien d'autre à installer. `Desinstaller.cmd` garde licence, projets et exports.
+- **Pas encore** : vue 3D intégrée (étape 2), métré sur DXF (étape 3), Setup.exe (étape 4). Les fonctions qui agissent sur une maquette Revit (sélection, vues colorées, feuilles, paramètres, simulation 4D dans Revit) affichent « disponible dans DanCI pour Revit », sans erreur.
+- **L'extension Revit n'est pas modifiée.** Un test automatique vérifie que DanCI autonome ne dépend pas de Revit.
+- Construire le paquet : `tools/package-standalone.sh` (ou `dotnet publish src/DanCI.BOQ.Standalone -c R2026 --self-contained true`).
+
 ### Correctif 0.250.6 — Autotest : dernière erreur de couleur vide
 
 - L'autotest écoute toutes les erreurs d'affichage pendant qu'il parcourt la fenêtre, y compris celles du **panneau « Diagramme »** ouvert dans Revit (il se met à jour en même temps). Ce panneau et le **Studio 4D** avaient encore des couleurs liées sans protection : une couleur vide y gardait l'affichage par défaut mais produisait une erreur. Elles passent maintenant par le même convertisseur sûr que la fenêtre principale (rien ne change à l'écran).
