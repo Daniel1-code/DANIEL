@@ -19,10 +19,13 @@ namespace DanCI.BOQ.Tests
         private static readonly Regex SetterBinding = new Regex(
             @"Property=""(Background|Foreground|Fill|Stroke|BorderBrush|FontFamily)""\s+Value=""\{Binding((?:[^{}""]|\{[^{}""]*\})*)\}""", RegexOptions.Compiled);
 
-        [Fact]
-        public void Couleurs_et_polices_liees_de_la_fenetre_protegees_contre_le_vide()
+        [Theory]
+        [InlineData("Views", "BoqWindow.xaml")]
+        [InlineData("Chart", "ViewChartPanel.xaml")]     // 0.250.6 : panneau Diagramme (ouvert dans Revit pendant l'autotest)
+        [InlineData("Studio", "Studio4DWindow.xaml")]
+        public void Couleurs_et_polices_liees_de_la_fenetre_protegees_contre_le_vide(string folder, string file)
         {
-            string xaml = File.ReadAllText(Path.Combine(FindRepoDirectory(Path.Combine("src", "DanCI.BOQ.UI", "Views")), "BoqWindow.xaml"));
+            string xaml = File.ReadAllText(Path.Combine(FindRepoDirectory(Path.Combine("src", "DanCI.BOQ.UI", folder)), file));
             var bad = BrushBinding.Matches(xaml).Cast<Match>().Concat(SetterBinding.Matches(xaml).Cast<Match>())
                 .Where(m => !m.Groups[2].Value.Contains("Converter") && !m.Groups[2].Value.Contains("TargetNullValue"))
                 // Une couleur prise sur la couleur du texte d'un bouton n'est jamais vide.

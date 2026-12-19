@@ -282,7 +282,13 @@ namespace DanCI.BOQ.UI.Diagnostics
                 // Les liaisons du survol, de la recherche, etc. hors des donnees de l'extension sont ignorees.
                 if (line.Length > 0)
                 {
-                    Errors.Add(line.Length > 300 ? line.Substring(0, 300) + "…" : line);
+                    // 0.250.6 : la partie utile (quelle liaison, quel element, quelle propriete) est a la FIN du
+                    // message de WPF ; elle etait coupee. On garde le debut et toujours « BindingExpression:… ».
+                    int at = line.IndexOf("BindingExpression:", System.StringComparison.Ordinal);
+                    string head = line.Length > 160 ? line.Substring(0, 160) + "… " : line;
+                    string where = at > 160 ? line.Substring(at) : string.Empty;
+                    if (where.Length > 400) where = where.Substring(0, 400) + "…";
+                    Errors.Add(head + where);
                 }
             }
         }

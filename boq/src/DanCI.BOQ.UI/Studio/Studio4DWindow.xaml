@@ -1,11 +1,13 @@
 <Window x:Class="DanCI.BOQ.UI.Studio.Studio4DWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:th="clr-namespace:DanCI.BOQ.UI.Themes"
         xmlns:vm="clr-namespace:DanCI.BOQ.UI.ViewModels"
         Title="DanCI — Studio 4D" Width="1240" Height="360" MinWidth="820" MinHeight="150"
         WindowStartupLocation="Manual" ShowInTaskbar="False" FontSize="12" FontFamily="{DynamicResource Fx.Font.Base}"
         Background="#FF070D1A" Foreground="#FFE6EDF8">
     <Window.Resources>
+        <th:SafeBrushConverter x:Key="SafeBrush"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <vm:PathGeometryConverter x:Key="PathGeo"/>
         <!-- 0.185.0 : style epure, aligne sur le tableau de bord (couleurs fixes : le Studio reste sombre). -->
@@ -275,7 +277,7 @@
                         </ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Rectangle Width="{Binding Width}" Height="{Binding Height}" Fill="{Binding Fill}" ToolTip="{Binding Tooltip}" RadiusX="1.5" RadiusY="1.5"/>
+                                <Rectangle Width="{Binding Width}" Height="{Binding Height}" Fill="{Binding Fill, Converter={StaticResource SafeBrush}}" ToolTip="{Binding Tooltip}" RadiusX="1.5" RadiusY="1.5"/>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -299,7 +301,7 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="{Binding Title}" FontSize="10.5" FontWeight="{Binding Weight}" Foreground="{DynamicResource Fx.Text}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                 <Border Grid.Column="1" Width="120" Height="5" Background="#FF1E2B45" CornerRadius="2.5" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                    <Border Width="{Binding BarWidth}" Background="{Binding Fill}" CornerRadius="2.5" HorizontalAlignment="Left"/>
+                                    <Border Width="{Binding BarWidth}" Background="{Binding Fill, Converter={StaticResource SafeBrush}}" CornerRadius="2.5" HorizontalAlignment="Left"/>
                                 </Border>
                                 <TextBlock Grid.Column="2" Text="{Binding Percent}" FontSize="10.5" HorizontalAlignment="Right" Foreground="{DynamicResource Fx.Muted}" VerticalAlignment="Center"/>
                             </Grid>
@@ -363,7 +365,7 @@
                                         <TextBlock Width="434" Margin="30,0,0,0" Text="{Binding Title}" FontSize="11" Foreground="{DynamicResource Fx.Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                         <Canvas Width="{Binding DataContext.Boq.GanttWidth, RelativeSource={RelativeSource AncestorType=Window}}" Height="26" Margin="-24,0,0,0">
                                             <Border Canvas.Left="{Binding BarLeft}" Canvas.Top="10" Width="{Binding BarWidth}" Height="6" CornerRadius="3"
-                                                    Background="{Binding Color}" Opacity="0.5"/>
+                                                    Background="{Binding Color, Converter={StaticResource SafeBrush}}" Opacity="0.5"/>
                                         </Canvas>
                                     </StackPanel>
                                     <Border x:Name="RowBack" Visibility="{Binding IsTask, Converter={StaticResource BoolToVis}}" Background="Transparent">
@@ -379,7 +381,7 @@
                                             </Grid>
                                             <Canvas Width="{Binding DataContext.Boq.GanttWidth, RelativeSource={RelativeSource AncestorType=Window}}" Height="26">
                                                 <Border x:Name="Bar" Canvas.Left="{Binding BarLeft}" Canvas.Top="5" Width="{Binding BarWidth}" Height="16" CornerRadius="5"
-                                                        Background="{Binding Color}" BorderBrush="Transparent" BorderThickness="1" Opacity="0.5">
+                                                        Background="{Binding Color, Converter={StaticResource SafeBrush}}" BorderBrush="Transparent" BorderThickness="1" Opacity="0.5">
                                                     <Grid>
                                                         <TextBlock Text="{Binding Duration}" FontSize="9" FontWeight="SemiBold" Foreground="#FF070D1A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                     </Grid>
@@ -425,8 +427,8 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Grid Opacity="{Binding Opacity}">
-                                    <Path x:Name="LinkLine" Data="{Binding Data, Converter={StaticResource PathGeo}}" Stroke="{Binding Color}" StrokeThickness="{Binding Thickness}"/>
-                                    <Path Data="{Binding Arrow, Converter={StaticResource PathGeo}}" Fill="{Binding Color}"/>
+                                    <Path x:Name="LinkLine" Data="{Binding Data, Converter={StaticResource PathGeo}}" Stroke="{Binding Color, Converter={StaticResource SafeBrush}}" StrokeThickness="{Binding Thickness}"/>
+                                    <Path Data="{Binding Arrow, Converter={StaticResource PathGeo}}" Fill="{Binding Color, Converter={StaticResource SafeBrush}}"/>
                                 </Grid>
                                 <DataTemplate.Triggers>
                                     <!-- Animation SEULEMENT pour les liens en cours (des centaines d'animations ralentissaient Revit) -->
