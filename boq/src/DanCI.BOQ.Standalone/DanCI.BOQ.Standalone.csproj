@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    DanCI autonome (etape 1) : programme Windows SANS Revit. Il ouvre un fichier IFC et reutilise tels quels
+    le moteur (Core), les exports (Export) et la fenetre DanCI (UI). Aucune reference a l'API Revit :
+    l'extension Revit (DanCI.BOQ.Addin) n'est ni modifiee ni necessaire.
+    Compiler / publier : dotnet publish src/DanCI.BOQ.Standalone -c R2026 (voir tools/package-standalone.sh).
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$(DanCIDotNet)-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseAppHost>true</UseAppHost>
+    <RootNamespace>DanCI.BOQ.Standalone</RootNamespace>
+    <AssemblyName>DanCI</AssemblyName>
+    <StartupObject>DanCI.BOQ.Standalone.Program</StartupObject>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Icone du programme (emblème DanCI : hexagone et trois dalles), aussi utilisee par Setup.exe. -->
+    <ApplicationIcon>DanCI.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DanCI.BOQ.Core\DanCI.BOQ.Core.csproj" />
+    <ProjectReference Include="..\DanCI.BOQ.Export\DanCI.BOQ.Export.csproj" />
+    <ProjectReference Include="..\DanCI.BOQ.UI\DanCI.BOQ.UI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Meme licence que l'extension (meme cle, memes marques d'essai) : fichier partage, pas de copie. -->
+    <Compile Include="..\DanCI.BOQ.Addin\AddinLicense.cs" Link="Shared\AddinLicense.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Catalogue, regles et prix de l'installation : les memes fichiers que l'extension. -->
+    <None Include="..\..\config\**\*" LinkBase="config" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

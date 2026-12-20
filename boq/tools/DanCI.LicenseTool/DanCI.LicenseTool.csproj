@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Outil de l'EDITEUR (jamais livre aux clients) : cree et verifie les licences DanCI avec la cle privee.
+    Publication : dotnet publish tools/DanCI.LicenseTool -c R2026 -r win-x64 -p:PublishSingleFile=true (autonome)
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(DanCIDotNet)</TargetFramework>
+    <AssemblyName>DanCI-Licences</AssemblyName>
+    <RootNamespace>DanCI.LicenseTool</RootNamespace>
+    <Nullable>disable</Nullable>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/DanCI.BOQ.Core/DanCI.BOQ.Core.csproj" />
+  </ItemGroup>
+</Project>

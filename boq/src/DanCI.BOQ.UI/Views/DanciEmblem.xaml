@@ -1,0 +1,61 @@
+<UserControl x:Class="DanCI.BOQ.UI.Views.DanciEmblem"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="44" Height="44" IsHitTestVisible="False">
+    <!--
+      EMBLEME DanCI (0.120.0) : hexagone a contour degrade cyan / violet / orange, trois dalles
+      isometriques empilees (base cyan, etage violet, toiture orange : les couleurs du batiment du
+      tableau de bord), anneau en pointilles qui tourne lentement et petite etoile qui scintille.
+      Dessine sur une grille de 64 x 64, mis a l'echelle par la Viewbox.
+    -->
+    <Viewbox Stretch="Uniform">
+        <Canvas Width="64" Height="64">
+            <Canvas.Resources>
+                <LinearGradientBrush x:Key="Edge" StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#FF22E4FF" Offset="0"/>
+                    <GradientStop Color="#FF8B6CFF" Offset="0.55"/>
+                    <GradientStop Color="#FFFF8A00" Offset="1"/>
+                </LinearGradientBrush>
+            </Canvas.Resources>
+            <!-- Anneau en pointilles qui tourne -->
+            <Ellipse Width="63" Height="63" Canvas.Left="0.5" Canvas.Top="0.5" Stroke="{StaticResource Edge}" StrokeThickness="1.2"
+                     StrokeDashArray="12 7 3 7" Opacity="0.8" RenderTransformOrigin="0.5,0.5">
+                <Ellipse.RenderTransform><RotateTransform x:Name="Spin"/></Ellipse.RenderTransform>
+            </Ellipse>
+            <!-- Hexagone -->
+            <Polygon Points="57.1,46.5 32,61 6.9,46.5 6.9,17.5 32,3 57.1,17.5" Stroke="{StaticResource Edge}" StrokeThickness="2.4" StrokeLineJoin="Round">
+                <Polygon.Fill>
+                    <RadialGradientBrush Center="0.5,0.35" GradientOrigin="0.5,0.35" RadiusX="0.7" RadiusY="0.7">
+                        <GradientStop Color="#FF16305E" Offset="0"/>
+                        <GradientStop Color="#FF070E1C" Offset="1"/>
+                    </RadialGradientBrush>
+                </Polygon.Fill>
+                <Polygon.Effect>
+                    <DropShadowEffect Color="#FF22E4FF" BlurRadius="8" ShadowDepth="0" Opacity="0.55"/>
+                </Polygon.Effect>
+            </Polygon>
+            <!-- Dalle du bas : cyan -->
+            <Canvas x:Name="Slab0">
+                <Polygon Points="20,38 32,32 44,38 32,44" Fill="#FF22E4FF"/>
+                <Polygon Points="20,38 32,44 32,48 20,42" Fill="#FF0D8FB0"/>
+                <Polygon Points="32,44 44,38 44,42 32,48" Fill="#FF08627D"/>
+            </Canvas>
+            <!-- Dalle du milieu : violet -->
+            <Canvas x:Name="Slab1">
+                <Polygon Points="20,29 32,23 44,29 32,35" Fill="#FFA38BFF"/>
+                <Polygon Points="20,29 32,35 32,39 20,33" Fill="#FF6A4FD6"/>
+                <Polygon Points="32,35 44,29 44,33 32,39" Fill="#FF4B36A8"/>
+            </Canvas>
+            <!-- Dalle du haut : toiture orange -->
+            <Canvas x:Name="Slab2">
+                <Polygon Points="20,20 32,14 44,20 32,26" Fill="#FFFFA53A"/>
+                <Polygon Points="20,20 32,26 32,30 20,24" Fill="#FFD26A00"/>
+                <Polygon Points="32,26 44,20 44,24 32,30" Fill="#FFA35200"/>
+            </Canvas>
+            <!-- Etoile qui scintille -->
+            <Path Data="M52,4 L53.4,8.6 L58,10 L53.4,11.4 L52,16 L50.6,11.4 L46,10 L50.6,8.6 Z" Fill="White" RenderTransformOrigin="0.5,0.5">
+                <Path.RenderTransform><ScaleTransform x:Name="Twinkle" ScaleX="0.6" ScaleY="0.6"/></Path.RenderTransform>
+            </Path>
+        </Canvas>
+    </Viewbox>
+</UserControl>

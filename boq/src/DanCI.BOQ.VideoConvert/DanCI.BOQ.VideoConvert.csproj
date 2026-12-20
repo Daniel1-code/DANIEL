@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Conversion AVI (Motion-JPEG) -> MP4 (H.264) avec Media Foundation, l'encodeur INTEGRE a
+    Windows 10/11 : aucun composant a installer. Programme SEPARE lance par l'add-in a la fin
+    d'un enregistrement : un echec de l'encodeur ne peut pas affecter Revit, et l'AVI est garde.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(DanCIDotNet)-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <UseAppHost>true</UseAppHost>
+    <RollForward>Major</RollForward>
+    <RootNamespace>DanCI.BOQ.VideoConvert</RootNamespace>
+    <AssemblyName>DanCI.BOQ.VideoConvert</AssemblyName>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DanCI.BOQ.Core\DanCI.BOQ.Core.csproj" />
+  </ItemGroup>
+</Project>
