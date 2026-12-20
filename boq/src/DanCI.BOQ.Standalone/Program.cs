@@ -27,6 +27,9 @@ namespace DanCI.BOQ.Standalone
             AppDomain.CurrentDomain.UnhandledException += (s, e) => BoqLog.Error("Erreur fatale (DanCI autonome).", e.ExceptionObject as Exception);
 
             BoqLog.Info("DanCI autonome " + typeof(Program).Assembly.GetName().Version + " — démarrage.");
+            // 0.255.0 : boite noire a part. Avant, DanCI autonome ecrivait le meme fichier temoin que l'extension Revit :
+            // ouvert en meme temps que Revit, il faisait croire a une fermeture brutale de Revit (mode sans echec a tort).
+            CrashGuard.UseFolder(Path.Combine(Path.GetDirectoryName(BoqLog.DefaultDirectory) ?? BoqLog.DefaultDirectory, "autonome"));
             if (!Directory.Exists(StandaloneAnalysis.ConfigDirectory))
             {
                 MessageBox.Show("Dossier « config » introuvable à côté de DanCI.exe :\n" + StandaloneAnalysis.ConfigDirectory +

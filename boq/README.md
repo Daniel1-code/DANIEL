@@ -4199,6 +4199,15 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Correctif 0.255.0 — Revit 2027 qui se fermait en rouvrant DanCI
+
+- **Le constat (journal d'un utilisateur, Revit 2027.4, .NET 10)** : la fenêtre DanCI s'ouvre bien la première fois. Si on la ferme puis la rouvre dans la même session de Revit, Revit se ferme parfois tout seul, au « premier affichage » de la nouvelle fenêtre. Aucune erreur .NET n'est notée : l'arrêt vient du dessin de la fenêtre (carte graphique / moteur d'affichage), pas d'un calcul.
+- **La correction** : dans Revit, fermer la fenêtre DanCI la **cache** au lieu de la détruire. Le bouton du ruban la fait revenir telle quelle (même page, mêmes résultats), sans recréer la fenêtre ni la 3D. Pendant qu'elle est cachée, l'horloge, la bande défilante et la simulation du tableau de bord sont en pause.
+- Elle n'est vraiment fermée que si on l'ouvre pour **un autre projet** (pour relire ses prix et réglages), ou à l'arrêt de Revit.
+- **Fausse alerte corrigée** : DanCI autonome et l'extension Revit partageaient le même fichier « boîte noire ». DanCI autonome ouvert à côté de Revit pouvait faire croire à une fermeture brutale de Revit, et activer le mode sans échec à tort. DanCI autonome a maintenant sa propre boîte noire (`%APPDATA%\DanCI\BOQ\autonome`).
+- La version affichée par l'extension suit maintenant la version du produit (0.255.0).
+- Rien ne change dans les calculs, les exports ni la maquette.
+
 ### Nouveauté 0.254.0 — DanCI autonome, étape 4 : installateur Setup.exe
 
 - **Un vrai installateur Windows** : `DanCI_Autonome_<version>_Setup.exe` (environ 59 Mo, plus léger que le zip). Un double-clic ouvre un assistant en français aux couleurs de DanCI : accueil, installation, puis « Lancer DanCI maintenant » et « Lire le mode d'emploi ».

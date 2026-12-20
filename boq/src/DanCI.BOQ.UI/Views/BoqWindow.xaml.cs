@@ -16,6 +16,7 @@ namespace DanCI.BOQ.UI.Views
             DanCI.BOQ.UI.Localization.UiLanguage.Attach(this);
             DecorateNavGroups();
             Closed += OnWindowClosed;
+            IsVisibleChanged += OnVisibleChanged;   // 0.255.0 : fenetre cachee (Revit) = effets en pause
             ApplyTheme();
             // Apparence choisie (Parametres > Interface), mise a jour en direct.
             DanCI.BOQ.UI.Themes.ThemeColors.Attach(Resources);
@@ -964,6 +965,30 @@ namespace DanCI.BOQ.UI.Views
             Safe("bande défilante", () => tickerClock?.Controller?.Stop());
             Safe("modèle de la fenêtre", () => (DataContext as BoqWindowViewModel)?.Detach());
             DanCI.BOQ.Core.Diagnostics.BoqLog.Info("Fenêtre DanCI fermée : minuteries et animations arrêtées.");
+        }
+
+        /// <summary>
+        /// 0.255.0 : dans Revit, fermer la fenetre la cache (elle n'est plus recreee). Cachee, elle ne fait plus rien :
+        /// horloge, bande defilante et simulation du tableau de bord en pause ; tout reprend a son retour.
+        /// </summary>
+        private void OnVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (windowClosed) return;
+            try
+            {
+                if (IsVisible)
+                {
+                    tickerClockTimer?.Start();
+                    if (!tickerPaused) tickerClock?.Controller?.Resume();
+                }
+                else
+                {
+                    tickerClockTimer?.Stop();
+                    tickerClock?.Controller?.Pause();
+                    (DataContext as BoqWindowViewModel)?.PauseWhileHidden();
+                }
+            }
+            catch (System.Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Fenêtre cachée ou réaffichée : " + ex.Message); }
         }
 
         private static bool safetyNet;

@@ -30,6 +30,12 @@ namespace DanCI.BOQ.Addin.Analysis
         private readonly ExternalEvent externalEvent;
         private readonly Queue<Action<UIApplication>> requests = new Queue<Action<UIApplication>>();
         private BoqWindow window;
+
+        // 0.255.0 : fermer la fenetre DanCI la CACHE (elle n'est pas detruite). Sous Revit 2027, recreer la fenetre
+        // dans la meme session faisait parfois fermer Revit au premier affichage (journal : « premier affichage »).
+        // Elle revient telle quelle au prochain clic ; elle n'est vraiment fermee que pour un autre projet ou a l'arret.
+        private Document windowDocument;
+        private bool closingForReal;
         private AnalysisOutcome last;
         private DanCI.BOQ.Core.Carbon.CarbonResult lastCarbon;
         /// <summary>0.243.0 : energie grise (valeurs en MJ dans les champs « Kg »).</summary>
@@ -69,7 +75,7 @@ namespace DanCI.BOQ.Addin.Analysis
                 Exception root = ex;
                 while (root.InnerException != null) root = root.InnerException;
                 BoqLog.Error("Ouverture de la fenêtre DanCI impossible. Cause : " + root.GetType().Name + " — " + root.Message, ex);
-                try { instance?.window?.Close(); } catch (Exception) { }
+                try { instance?.CloseForReal(); } catch (Exception) { }
                 if (instance != null) instance.window = null;
                 Autodesk.Revit.UI.TaskDialog.Show("DanCI — Métré & BOQ",
                     "La fenêtre DanCI n'a pas pu s'ouvrir. La maquette n'est pas modifiée.\n\nCause : " + root.GetType().Name + " — " + root.Message +
@@ -1732,9 +1738,21 @@ namespace DanCI.BOQ.Addin.Analysis
         private void Show(UIApplication app)
         {
             Document doc = app.ActiveUIDocument.Document;
+            if (window != null && !window.IsVisible && !SameDocument(windowDocument, doc))
+            {
+                // Fenetre cachee d'un autre projet : elle est vraiment fermee, la nouvelle lit les prix et reglages de ce projet.
+                BoqLog.Info("Fenêtre DanCI cachée d'un autre projet : fermée pour lire celui-ci.");
+                CloseForReal();
+            }
             if (window != null)
             {
                 window.ViewModel.SetLevels(AnalysisService.LevelNames(doc));
+                if (!window.IsVisible)
+                {
+                    CrashGuard.Step("Réaffichage de la fenêtre DanCI (cachée, non recréée)");
+                    window.Show();
+                    BoqLog.Info("Fenêtre DanCI réaffichée telle quelle (non recréée).");
+                }
                 if (window.WindowState == System.Windows.WindowState.Minimized)
                 {
                     window.WindowState = System.Windows.WindowState.Normal;
@@ -1748,14 +1766,59 @@ namespace DanCI.BOQ.Addin.Analysis
             LoadProjectContext(vm, doc);
             CrashGuard.Step("Ouverture de la fenêtre DanCI : création de la fenêtre" + (CrashGuard.SafeMode ? " (mode sans échec)" : string.Empty));
             window = new BoqWindow(vm);
+            windowDocument = doc;
             if (BoqWindow.ThemeError != null)
             {
                 BoqLog.Warn("Thème futuriste non chargé (fenêtre en contrôles standard) : " + BoqWindow.ThemeError);
             }
             new WindowInteropHelper(window) { Owner = app.MainWindowHandle };
-            window.Closed += (s, e) => { window = null; CrashGuard.Clear(); };
+            BoqWindow created = window;
+            created.Closing += (s, e) =>
+            {
+                if (closingForReal || e.Cancel) return;
+                try
+                {
+                    e.Cancel = true;
+                    created.Hide();
+                    CrashGuard.Clear();   // rien en cours : la fenetre est seulement cachee
+                    BoqLog.Info("Fenêtre DanCI cachée (pas détruite) : elle revient telle quelle au prochain clic.");
+                }
+                catch (Exception ex)
+                {
+                    // Si la fenetre ne peut pas etre cachee, elle se ferme normalement (comportement d'avant).
+                    e.Cancel = false;
+                    BoqLog.Warn("Fenêtre DanCI : masquage impossible, fermeture normale (" + ex.Message + ").");
+                }
+            };
+            created.Closed += (s, e) => { if (ReferenceEquals(window, created)) { window = null; windowDocument = null; } CrashGuard.Clear(); };
             CrashGuard.Step("Ouverture de la fenêtre DanCI : premier affichage");
             window.Show();
+        }
+
+        private static bool SameDocument(Document a, Document b)
+        {
+            try { return a != null && b != null && a.IsValidObject && b.IsValidObject && a.Equals(b); }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>Fermeture reelle de la fenetre (autre projet, arret de Revit) : minuteries et animations arretees.</summary>
+        private void CloseForReal()
+        {
+            BoqWindow w = window;
+            if (w == null) return;
+            closingForReal = true;
+            try { w.Close(); }
+            catch (Exception ex) { BoqLog.Warn("Fenêtre DanCI : fermeture : " + ex.Message); }
+            finally { closingForReal = false; }
+            window = null;
+            windowDocument = null;
+        }
+
+        /// <summary>Arret de Revit : la fenetre cachee est vraiment fermee.</summary>
+        public static void Shutdown()
+        {
+            try { instance?.CloseForReal(); }
+            catch (Exception ex) { BoqLog.Warn("Arrêt : fenêtre DanCI non fermée (" + ex.Message + ")."); }
         }
 
         public void RequestAnalysis(AnalysisScope scope, IReadOnlyList<ManualLine> manualLines) => Enqueue(app => Analyze(app, scope, manualLines));

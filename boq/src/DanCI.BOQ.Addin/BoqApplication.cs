@@ -109,6 +109,7 @@ namespace DanCI.BOQ.Addin
         public Result OnShutdown(UIControlledApplication application)
         {
             Analysis.ChartServer.Unregister();
+            Analysis.BoqHost.Shutdown();   // 0.255.0 : la fenetre cachee est vraiment fermee
             CrashGuard.Clear();   // 0.250.5 : fermeture normale de Revit
             BoqLog.Info("Arrêt de " + ProductInfo.Name + ".");
             return Result.Succeeded;

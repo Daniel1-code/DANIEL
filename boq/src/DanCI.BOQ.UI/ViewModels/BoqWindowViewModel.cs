@@ -1824,6 +1824,13 @@ namespace DanCI.BOQ.UI.ViewModels
         /// est ouvert : la fenetre fermee ne doit plus l'ecouter (sinon chaque reouverture ajoutait un ecouteur
         /// fantome qui continuait a travailler). Les minuteries du tableau de bord (lecture 4D, visite) s'arretent.
         /// </summary>
+        /// <summary>0.255.0 : fenetre cachee (pas fermee) : la simulation et la visite du tableau de bord s'arretent.</summary>
+        public void PauseWhileHidden()
+        {
+            try { dashboard?.Scene?.Stop(); dashboard?.Scene?.StopTour(); }
+            catch (Exception ex) { DanCI.BOQ.Core.Diagnostics.BoqLog.Warn("Fenêtre cachée : tableau de bord non arrêté : " + ex.Message); }
+        }
+
         public void Detach()
         {
             detached = true;
