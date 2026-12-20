@@ -16,6 +16,8 @@
     <StartupObject>DanCI.BOQ.Standalone.Program</StartupObject>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Icone du programme (emblème DanCI : hexagone et trois dalles), aussi utilisee par Setup.exe. -->
+    <ApplicationIcon>DanCI.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\DanCI.BOQ.Core\DanCI.BOQ.Core.csproj" />

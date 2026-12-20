@@ -21,6 +21,17 @@ namespace DanCI.BOQ.UI.ViewModels
     {
         private ICommand planPdfCommand, planDwgCommand, importPlanCommand;
 
+        /// <summary>
+        /// Bouton du dessin CAO (0.253.0) : dans Revit « Dessin DWG de la vue… » (inchange) ; DanCI autonome le remplace
+        /// par « Plan DXF… » (fichier choisi sur le disque). A regler avant l'ouverture de la fenetre.
+        /// </summary>
+        public string CadButtonText { get; set; } = "Dessin DWG de la vue…";
+
+        public string CadButtonTip { get; set; } =
+            "Lit le DWG (ou DXF, DGN) importé ou lié dans la vue active de Revit — sélectionnez-le s'il y en a plusieurs — et l'ouvre dans la page de métré, déjà à l'échelle, avec ses calques et leurs totaux.";
+
+        public string CadReadingStatus { get; set; } = "Lecture du dessin DWG dans la vue active de Revit…";
+
         private string PlanProjectName => ProjectIdentity?.Name ?? outcome?.DocumentTitle ?? "Projet";
 
         private DanCI.BOQ.Core.Pricing.Currency PlanCurrency => outcome?.Boq?.Currency ?? outcome?.Configuration?.Settings?.Currency ?? DanCI.BOQ.Core.Pricing.Currency.USD;
@@ -66,7 +77,7 @@ namespace DanCI.BOQ.UI.ViewModels
 
         public ICommand PlanDwgCommand => planDwgCommand ?? (planDwgCommand = new RelayCommand(_ =>
         {
-            Status = "Lecture du dessin DWG dans la vue active de Revit…";
+            Status = CadReadingStatus;
             host.RequestCadDrawing((drawing, problem) =>
             {
                 if (drawing == null) { Status = problem ?? "Aucun dessin DWG lu."; return; }

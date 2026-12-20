@@ -4199,6 +4199,30 @@ Nouvel aspect des onglets Plans et documents et Audit (0.160.0, visuel seulement
 
 **Correctif 0.222.0 (bâtiment 3D)** : éléments manquants ou déformés dans la vue 3D. (1) Un élément très détaillé pouvait être dessiné à moitié (lecture arrêtée en cours de route) : il est maintenant relu au niveau de détail « gros » de Revit, sinon il n'est plus dessiné en morceaux. (2) Les boîtes de remplacement ne servent plus que pour un élément droit et aligné sur les axes (un mur en biais ou courbe, une poutre inclinée devenait un gros bloc). (3) Les objets hors métré très détaillés (mobilier, garde-corps) ont un plafond plus bas pour ne plus prendre la place du bâtiment. (4) Maquette 3D interactive : une forme trop détaillée est d'abord relue en détail « gros » avant d'être remplacée par une boîte. Le texte sous le bâtiment indique ce qui n'est pas dessiné et pourquoi. Aucune quantité modifiée.
 
+### Nouveauté 0.254.0 — DanCI autonome, étape 4 : installateur Setup.exe
+
+- **Un vrai installateur Windows** : `DanCI_Autonome_<version>_Setup.exe` (environ 59 Mo, plus léger que le zip). Un double-clic ouvre un assistant en français aux couleurs de DanCI : accueil, installation, puis « Lancer DanCI maintenant » et « Lire le mode d'emploi ».
+- **Sans droit administrateur**, pour le compte Windows courant, dans le même dossier que `Installer.cmd` (`%LOCALAPPDATA%\Programs\DanCI`) : raccourcis Bureau et menu Démarrer, « Ouvrir avec DanCI » pour les `.ifc` (le programme par défaut n'est pas changé).
+- **Désinstallation dans Paramètres > Applications** (« DanCI — Métré & BOQ (autonome) »), avec version, éditeur, taille et icône. Licence, projets et exports sont conservés.
+- **Mise à jour** : relancer le Setup.exe de la nouvelle version. DanCI ouvert ? L'installateur demande de le fermer. Le dossier `config` est d'abord copié à côté (`DanCI_config_<date>`), comme avec `Installer.cmd`.
+- **Sûr** : dossier d'installation fixe (pas de page de choix), et le dossier n'est supprimé que s'il contient bien DanCI (`DanCI.exe` et `DanCI.dll`). Un test automatique vérifie ces règles dans le script.
+- **Contrôles** : Windows 10 ou 11, 64 bits. Installation sans fenêtre pour les services informatiques : `Setup.exe /S` (désinstallation : `/S` aussi).
+- **Icône DanCI** : l'emblème (hexagone et trois dalles) devient l'icône du programme, des raccourcis et de l'installateur.
+- **Signature** : l'installateur n'est pas signé ; Windows peut afficher « Windows a protégé votre ordinateur » (Informations complémentaires > Exécuter quand même). L'éditeur peut le signer avec son certificat : `signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /sha1 <empreinte> DanCI_Autonome_<version>_Setup.exe`.
+- **Construction** : `tools/package-standalone.sh` produit le zip et le Setup.exe (NSIS 3, `makensis`, sous Linux ou Windows). Script : `install/autonome/DanCI-Setup.nsi`. Le zip avec `Installer.cmd` reste fourni.
+- Rien d'autre ne change : calculs, exports et extension Revit sont identiques.
+
+### Nouveauté 0.253.0 — DanCI autonome, étape 3 : métré sur plans DXF
+
+- **Un plan DXF, sans Revit.** Dans l'onglet **Forfaits**, le bouton « Dessin DWG de la vue… » devient **« Plan DXF… »** dans DanCI autonome : choisissez un fichier `.dxf`, DanCI le lit et ouvre la même page de métré que pour un DWG dans Revit (lignes et blocs par calque, en mètres réels, sans échelle à caler). Ensuite tout est identique : ouvrages, mode de mesure, envoi dans le BOQ.
+- **Unité du dessin** : lue dans le fichier ($INSUNITS : mm, cm, m, pouces, pieds…). Si le fichier ne la donne pas, DanCI **demande** l'unité en montrant la taille du dessin dans chaque unité ; elle n'est jamais supposée.
+- **Ce qui est lu** (nouveau `Core/Takeoff/DxfReader.cs`) : lignes, polylignes (avec arcs), anciennes polylignes, cercles, arcs, ellipses, splines (par nœuds ou par points de passage), blocs insérés avec rotation, échelle, miroir et blocs imbriqués ; le calque 0 d'un bloc prend celui de l'insertion (règle DXF). DXF texte de toutes versions, accents UTF-8 ou anciens.
+- **Ce qui est laissé de côté, et dit** : calques gelés ou éteints, espace papier (cartouches, mises en page), textes, cotes, hachures. Le message après la lecture indique ce qui a été ignoré.
+- **DWG** : le format DWG est fermé ; DanCI le reconnaît et explique comment l'enregistrer en DXF (AutoCAD « Enregistrer sous », ou ODA File Converter gratuit). Le DXF binaire est aussi signalé.
+- **Vérifié** sur un plan DXF réalisé avec un autre logiciel (ezdxf) : surfaces et longueurs identiques à moins de 0,1 % (les courbes sont découpées en petits segments).
+- **L'extension Revit ne change pas** : le bouton y garde son nom et lit toujours le DWG de la vue. Aucun calcul ni export existant n'est modifié.
+- 10 tests automatiques ajoutés (unités, unité absente, arcs, blocs tournés, calques cachés et espace papier, anciennes polylignes, splines, DWG et DXF binaire, accents).
+
 ### Nouveauté 0.252.0 — DanCI autonome, étape 2 : vue 3D intégrée
 
 - **La maquette IFC en 3D, sans Revit.** Après l'analyse d'un IFC, la fenêtre **« DanCI — Vue 3D »** s'ouvre à côté de la fenêtre DanCI : glisser pour tourner, clic droit pour déplacer, molette pour zoomer, double-clic pour recentrer, boutons 3D / Dessus / Face / Côté / Tout afficher. Un clic sur un élément affiche sa fiche (type, niveau, matériau, quantités lues dans l'IFC, nombre de lignes du BOQ).

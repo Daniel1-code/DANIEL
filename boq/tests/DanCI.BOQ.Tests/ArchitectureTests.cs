@@ -60,6 +60,28 @@ namespace DanCI.BOQ.Tests
             Assert.DoesNotContain("using Autodesk", license);
         }
 
+        /// <summary>
+        /// Setup.exe (NSIS) : installation SANS droit administrateur, dans un dossier fixe (pas de page de choix
+        /// du dossier), et suppression recursive seulement du dossier du programme, quand il contient bien DanCI.
+        /// </summary>
+        [Fact]
+        public void Setup_installe_sans_administrateur_et_ne_supprime_que_le_dossier_DanCI()
+        {
+            string nsi = File.ReadAllText(Path.Combine(FindRepoDirectory(Path.Combine("install", "autonome")), "DanCI-Setup.nsi"));
+            var lines = nsi.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith(";")).ToArray();
+            Assert.Contains("RequestExecutionLevel user", lines);
+            Assert.Contains("InstallDir \"$LOCALAPPDATA\\Programs\\DanCI\"", lines);
+            Assert.DoesNotContain(lines, l => l.Contains("MUI_PAGE_DIRECTORY") || l.Contains("InstallDirRegKey"));
+            Assert.DoesNotContain(lines, l => l.StartsWith("WriteReg", StringComparison.Ordinal) && l.Contains("HKLM"));
+            var rmdir = lines.Where(l => l.StartsWith("RMDir /r", StringComparison.OrdinalIgnoreCase)).ToArray();
+            Assert.NotEmpty(rmdir);
+            Assert.All(rmdir, l => Assert.Equal("RMDir /r \"$INSTDIR\"", l));
+            // Chaque RMDir /r est precede (dans les 8 lignes) du controle DanCI.exe + DanCI.dll.
+            for (int i = 0; i < lines.Length; i++)
+                if (lines[i].StartsWith("RMDir /r", StringComparison.Ordinal))
+                    Assert.Contains("DanCI.dll", string.Join(" ", lines.Skip(Math.Max(0, i - 8)).Take(8)));
+        }
+
         [Fact]
         public void La_version_de_Revit_ciblee_est_inscrite_dans_l_assembly()
         {

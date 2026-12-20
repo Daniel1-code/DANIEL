@@ -1,5 +1,5 @@
-DanCI — Métré & BOQ, VERSION AUTONOME (sans Revit) — étape 2
-=============================================================
+﻿DanCI — Métré & BOQ, VERSION AUTONOME (sans Revit)
+===================================================
 
 Ce que fait cette version
 -------------------------
@@ -8,13 +8,24 @@ Ce que fait cette version
 - Prix, paramètres du projet, planning, forfaits : enregistrés à côté de l'IFC (fichier « .danciboq.json »).
 - Exports : Excel, PDF, Word, devis illustré, BOQ en anglais, planning MS Project, CSV.
 - Vue 3D intégrée : la maquette IFC en 3D, à côté de la fenêtre DanCI.
+- Métré sur plans DXF (et PDF) : longueurs, surfaces et nombres par calque, envoyés dans le BOQ.
 - Même licence que l'extension Revit (même clé, même essai).
 
 Installer
 ---------
-1. Décompressez tout le zip.
-2. Double-cliquez sur Installer.cmd (aucun droit administrateur demandé).
-3. Lancez « DanCI » depuis le Bureau, ou : clic droit sur un .ifc > Ouvrir avec > DanCI.
+Méthode simple : double-cliquez sur DanCI_Autonome_<version>_Setup.exe et suivez l'assistant.
+- Aucun droit administrateur demandé : DanCI s'installe pour votre compte Windows
+  (dossier %LOCALAPPDATA%\Programs\DanCI).
+- Raccourci « DanCI » sur le Bureau et dans le menu Démarrer ; clic droit sur un .ifc > Ouvrir avec > DanCI.
+- Mise à jour : relancez simplement le Setup.exe de la nouvelle version (fermez DanCI avant).
+- Désinstaller : Paramètres > Applications > « DanCI — Métré & BOQ (autonome) ».
+  Votre licence, vos projets et vos exports sont conservés.
+- Si Windows affiche « Windows a protégé votre ordinateur » : cliquez sur « Informations complémentaires »
+  puis « Exécuter quand même ». Ce message disparaît quand l'installateur est signé par l'éditeur.
+- Installation sans fenêtre (service informatique) : DanCI_Autonome_<version>_Setup.exe /S
+
+Autre méthode (zip) : décompressez tout le zip, puis double-cliquez sur Installer.cmd.
+Les deux méthodes installent au même endroit ; l'une remplace l'autre sans problème.
 Rien d'autre à installer : le programme contient tout ce qu'il lui faut (y compris les composants PDF).
 Windows 10 ou 11, 64 bits.
 
@@ -36,13 +47,23 @@ Vue 3D
   éléments très détaillés montrés par une boîte. La vue l'indique en haut à gauche.
 - C'est un affichage : il ne change aucune quantité.
 
-Pas encore dans cette version (prévu)
--------------------------------------
-- Étape 3 : métré sur plans DXF (le métré sur plan PDF fonctionne déjà).
-- Étape 4 : installateur Windows classique (Setup.exe).
+Métré sur plan DXF
+------------------
+- Onglet Forfaits > « Plan DXF… » : choisissez un fichier .dxf. La page de métré s'ouvre dans le navigateur,
+  avec les lignes et les blocs du plan par calque, en mètres réels (pas d'échelle à caler).
+- Si le fichier ne dit pas son unité, DanCI vous la demande (mm, cm, m, pouces, pieds) en montrant
+  la taille du dessin dans chaque unité. Elle n'est jamais devinée.
+- Calques gelés ou éteints, espace papier (cartouche), textes, cotes et hachures sont ignorés.
+- Fichier DWG : enregistrez-le d'abord en DXF (AutoCAD : Enregistrer sous > DXF ;
+  ou le logiciel gratuit ODA File Converter). Le DWG est un format fermé.
+- Plan PDF : bouton « Plan PDF… » (l'échelle se cale sur une cote connue).
+
+Restent dans l'extension Revit
+------------------------------
 - Les fonctions qui modifient une maquette Revit (feuilles, paramètres, nomenclatures) restent dans l'extension Revit.
   Dans la version autonome, leur bouton affiche simplement « disponible dans DanCI pour Revit ».
 - Enregistrement vidéo de la simulation 4D : dans l'extension Revit.
 
-Désinstaller : Desinstaller.cmd (vos projets, exports et licence sont conservés).
+Désinstaller : Paramètres > Applications (installation par Setup.exe), ou Desinstaller.cmd (installation par le zip).
+Vos projets, exports et licence sont conservés.
 Journal en cas de problème : %APPDATA%\DanCI\BOQ\logs (le chemin exact s'affiche dans le message d'erreur).

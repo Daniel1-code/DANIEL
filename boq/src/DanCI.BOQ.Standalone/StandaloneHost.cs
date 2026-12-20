@@ -35,7 +35,14 @@ namespace DanCI.BOQ.Standalone
         /// <summary>Ouvre la fenetre DanCI ; ouvre aussi l'IFC donne au demarrage (double-clic sur un .ifc).</summary>
         public BoqWindow Open(string startIfc)
         {
-            var vm = new BoqWindowViewModel(this);
+            var vm = new BoqWindowViewModel(this)
+            {
+                // 0.253.0 : metre sur plan DXF (fichier sur le disque) a la place du DWG de la vue Revit.
+                CadButtonText = "Plan DXF…",
+                CadButtonTip = "Ouvre un plan DXF (enregistré depuis AutoCAD, BricsCAD, ArchiCAD…) dans la page de métré, déjà à l'échelle, " +
+                               "avec ses calques et leurs totaux (longueurs, surfaces des contours fermés, nombre de blocs). Un DWG doit d'abord être enregistré en DXF.",
+                CadReadingStatus = "Choisissez un plan DXF…"
+            };
             window = new BoqWindow(vm);
             if (BoqWindow.ThemeError != null) BoqLog.Warn("Thème non chargé (contrôles standard) : " + BoqWindow.ThemeError);
             window.Title = "DanCI — Métré & BOQ (autonome, fichiers IFC)";
@@ -723,11 +730,83 @@ namespace DanCI.BOQ.Standalone
         public void RequestColorizeEnergy() => RevitOnly("Vue 3D énergie");
         public void RequestFreezeRevision() => RevitOnly("Figer une révision");
         public void RequestSelectionForTracking(Action<IReadOnlyCollection<ElementRef>, string> onSelection) => RevitOnly("Suivi par sélection");
+        /// <summary>
+        /// 0.253.0 (etape 3) : metre sur plan DXF sans Revit. Le plan choisi est lu (lignes, polylignes, arcs, blocs par
+        /// calque), mis en metres (unite du fichier, sinon demandee) et ouvert dans la page de metre, comme le DWG de Revit.
+        /// </summary>
         public void RequestCadDrawing(Action<Core.Takeoff.PlanDrawing, string> onDrawing)
         {
-            // Pas de dessin DWG sans Revit a cette etape : la page de metre s'ouvre sur un plan PDF.
-            onDrawing?.Invoke(null, "Dessin DWG : lecture par Revit seulement pour l'instant. Métré sur plan PDF disponible (étape 3 : DXF).");
+            if (window != null) window.ViewModel.IsBusy = false;
+            var dialog = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "DanCI — ouvrir un plan DXF pour le métré",
+                Filter = "Plans DXF (*.dxf)|*.dxf|Dessins DWG (*.dwg)|*.dwg|Tous les fichiers (*.*)|*.*",
+                CheckFileExists = true
+            };
+            try { if (ifcPath != null) dialog.InitialDirectory = Path.GetDirectoryName(ifcPath); } catch (ArgumentException) { }
+            if (dialog.ShowDialog(window) != true)
+            {
+                onDrawing?.Invoke(null, "Aucun plan DXF choisi.");
+                return;
+            }
+            string path = dialog.FileName;
+            SetStatus("Lecture du plan « " + Path.GetFileName(path) + " »…");
+            Dispatcher ui = window?.Dispatcher ?? Application.Current?.Dispatcher;
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                Core.Takeoff.DxfDocument doc = null;
+                string problem;
+                try { doc = Core.Takeoff.DxfReader.Load(path, out problem); }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is OutOfMemoryException)
+                {
+                    BoqLog.Warn("Plan DXF illisible : " + ex.Message);
+                    problem = "Plan illisible : " + ex.Message + " (fichier ouvert dans un autre logiciel ?)";
+                }
+                Action next = () => OpenDxf(doc, problem, onDrawing);
+                if (ui == null) next(); else ui.BeginInvoke(DispatcherPriority.Background, next);
+            });
         }
+
+        private void OpenDxf(Core.Takeoff.DxfDocument doc, string problem, Action<Core.Takeoff.PlanDrawing, string> onDrawing)
+        {
+            try
+            {
+                if (doc == null) { onDrawing?.Invoke(null, problem ?? "Plan DXF illisible."); return; }
+                double? factor = doc.UnitToMeters;
+                string unit = doc.UnitName;
+                if (!factor.HasValue)
+                {
+                    (double w, double h) = Core.Takeoff.DxfReader.Extent(doc);
+                    var ask = new DxfUnitDialog(doc.Name, w, h) { Owner = window };
+                    if (ask.ShowDialog() != true || !ask.UnitToMeters.HasValue)
+                    {
+                        onDrawing?.Invoke(null, "Unité du plan non choisie : plan non ouvert.");
+                        return;
+                    }
+                    factor = ask.UnitToMeters;
+                    unit = ask.UnitName + " (choisi par vous)";
+                }
+                Core.Takeoff.PlanDrawing drawing = Core.Takeoff.DxfReader.ToDrawing(doc, factor.Value);
+                if (drawing.Polylines.Count == 0 && drawing.Blocks.Count == 0)
+                {
+                    onDrawing?.Invoke(null, "Le plan « " + doc.Name + " » ne contient ni ligne ni bloc à métrer (calques gelés ou éteints ?).");
+                    return;
+                }
+                var notes = new List<string> { "Unité du plan : " + unit + "." };
+                if (doc.HiddenLayerEntities > 0) notes.Add(doc.HiddenLayerEntities + " objet(s) sur des calques gelés ou éteints ignoré(s).");
+                if (doc.PaperSpaceEntities > 0) notes.Add(doc.PaperSpaceEntities + " objet(s) de l'espace papier (cartouche, mise en page) ignoré(s).");
+                if (doc.Skipped.Count > 0) notes.Add("Non lus : " + string.Join(", ", doc.Skipped.OrderBy(x => x).Take(6)) + ".");
+                if (drawing.Truncated) notes.Add("Plan très chargé : lecture arrêtée à " + Core.Takeoff.PlanTakeoff.MaxVertices.ToString("#,##0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) + " sommets.");
+                BoqLog.Info("Métré DXF : « " + drawing.Name + " », unité " + unit + ", " + drawing.Layers.Count + " calques, " + drawing.Polylines.Count + " lignes, " + drawing.Blocks.Count + " blocs. " + string.Join(" ", notes));
+                onDrawing?.Invoke(drawing, string.Join(" ", notes));
+            }
+            catch (Exception ex)
+            {
+                BoqLog.Error("Plan DXF.", ex);
+                onDrawing?.Invoke(null, "Plan DXF non ouvert : " + ex.Message + " (détails dans le journal).");
+            }
+        }
+
         public void RequestEnglishGlossary() => RevitOnly("Glossaire anglais");
         public void RequestMercuriale(string path, Action<Core.Pricing.MercurialeTable, string> onRead) => RevitOnly("Mercuriale");
     }
